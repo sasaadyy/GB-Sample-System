@@ -59,7 +59,9 @@
             <select id="filterType" onchange="renderReport()">
               <option value="all">Semua (IN & OUT)</option>
               <option value="IN">Hanya IN</option>
-              <option value="OUT">Hanya OUT</option>
+              <option value="OUT">Semua OUT (Export & Scrap)</option>
+              <option value="OUT_EXPORT">OUT - Export</option>
+              <option value="OUT_SCRAP">OUT - Scrap / Disposal</option>
             </select>
           </div>
           <div class="form-row">
@@ -121,6 +123,27 @@
 
     function getDocNumber(doc) {
       return doc.request_no || doc.doc_no || doc.doc_number || '';
+    }
+
+    function isScrapDoc(doc) {
+      const docNo = String(getDocNumber(doc) || '');
+      return doc.type === 'OUT' && (doc.out_type === 'scrap' || docNo.startsWith('SCR-'));
+    }
+
+    function getTypeDisplayLabel(doc) {
+      if (doc.type === 'OUT') {
+        return isScrapDoc(doc) ? 'OUT (Scrap)' : 'OUT (Export)';
+      }
+      return doc.type || '-';
+    }
+
+    function matchesTypeFilter(doc, filterType) {
+      if (filterType === 'all') return true;
+      if (filterType === 'IN') return doc.type === 'IN';
+      if (filterType === 'OUT') return doc.type === 'OUT';
+      if (filterType === 'OUT_SCRAP') return doc.type === 'OUT' && isScrapDoc(doc);
+      if (filterType === 'OUT_EXPORT') return doc.type === 'OUT' && !isScrapDoc(doc);
+      return true;
     }
 
     // Samakan kriteria dokumen valid dengan Dashboard & Database IN/OUT
@@ -204,7 +227,7 @@
 
       const matchedDocs = validReqs
         .filter(r => {
-          const matchType = type === 'all' || r.type === type;
+          const matchType = matchesTypeFilter(r, type);
           let matchDate = true;
           if (start) matchDate = matchDate && (r.tanggal >= start);
           if (end) matchDate = matchDate && (r.tanggal <= end);
@@ -217,6 +240,7 @@
       matchedDocs.forEach(r => {
         const items = normalizeDocItems(r);
         const docNumber = getDocNumber(r) || '-';
+        const typeLabel = getTypeDisplayLabel(r);
         const pic = r.surindo_pic || r.pic || '-';
         const remarks = (r.remarks !== undefined && r.remarks !== null && String(r.remarks).trim() !== '')
           ? r.remarks
@@ -226,7 +250,7 @@
         if (items.length === 0) {
           rawRows.push({
             doc_number: docNumber,
-            type: r.type || '-',
+            type: typeLabel,
             tanggal: r.tanggal || '-',
             pic,
             part_name: '-',
@@ -240,7 +264,7 @@
           items.forEach(it => {
             rawRows.push({
               doc_number: docNumber,
-              type: r.type || '-',
+              type: typeLabel,
               tanggal: r.tanggal || '-',
               pic,
               part_name: it.part_name || '-',
