@@ -6,6 +6,14 @@
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     input:disabled, textarea:disabled { background-color: #e2e8f0 !important; color: #64748b !important; cursor: not-allowed !important; }
+    
+    /* Style untuk tab yang belum bisa diklik */
+    .tabnav button:disabled {
+      background-color: #e2e8f0 !important;
+      color: #94a3b8 !important;
+      cursor: not-allowed !important;
+      border: 1px solid #cbd5e1;
+    }
   </style>
 </head>
 <body>
@@ -30,9 +38,9 @@
       </div>
 
       <div class="tabnav">
-        <button class="active" onclick="switchTab('dokumen', this)">1. Dokumen</button>
-        <button onclick="switchTab('barang', this)">2. Barang</button>
-        <button onclick="switchTab('packing', this)">3. Packing List</button>
+        <button class="active" id="btnTab1" onclick="switchTab('dokumen', this)">1. Dokumen</button>
+        <button id="btnTab2" onclick="switchTab('barang', this)" disabled>2. Barang</button>
+        <button id="btnTab3" onclick="switchTab('packing', this)" disabled>3. Packing List</button>
       </div>
 
       <!-- TAB 1: DOKUMEN -->
@@ -48,7 +56,7 @@
           </div>
           <div class="form-row">
             <label>Factory Code</label>
-            <select id="outFactory">
+            <select id="outFactory" onchange="checkExistingDoc()">
               <option value="I">I</option>
               <option value="II">II</option>
             </select>
@@ -102,6 +110,10 @@
           <thead><tr><th>Part Name</th><th>Part No</th><th>Qty OUT</th><th>Aksi</th></tr></thead>
           <tbody id="listBarang"></tbody>
         </table>
+        
+        <div style="margin-top: 20px; text-align: right;">
+          <button class="btn btn-secondary" onclick="lanjutKePacking()">Lanjut ke Packing List →</button>
+        </div>
       </div>
 
       <!-- TAB 3: PACKING -->
@@ -147,7 +159,30 @@
     const partSel = document.getElementById('outPartName');
     MASTER_PARTS.forEach(p => partSel.innerHTML += `<option value="${p.part_no}">${p.part_name}</option>`);
 
+    // ================= LOGIKA KUNCI TAB =================
+    function unlockTab2() {
+      document.getElementById('btnTab2').disabled = false;
+    }
+
+    function unlockTab3() {
+      document.getElementById('btnTab3').disabled = false;
+    }
+
+    function lanjutKePacking() {
+      if (currentDoc.items.length === 0) {
+        return alert('Tambahkan minimal 1 barang terlebih dahulu!');
+      }
+      unlockTab3();
+      // Pindah ke tab packing secara otomatis
+      const btnTab3 = document.getElementById('btnTab3');
+      switchTab('packing', btnTab3);
+    }
+    // =====================================================
+
     function switchTab(tab, btn) {
+      // Cek jika tombol tab yang diklik sedang disabled, hentikan fungsi
+      if (btn.disabled) return;
+
       document.querySelectorAll('.tabnav button').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
       btn.classList.add('active');
@@ -230,6 +265,11 @@
             autoFillSupplier();
           }
         }
+        
+        // Buka tab 2 & 3 jika data sudah ada
+        unlockTab2();
+        if (currentDoc.items.length > 0) unlockTab3();
+
         renderBarang();
         renderPacking();
       } else {
@@ -252,6 +292,11 @@
         document.getElementById('suppId').value = '';
         document.getElementById('suppName').value = '';
         document.getElementById('suppAddress').value = '';
+        
+        // Kunci kembali Tab 2 & 3
+        document.getElementById('btnTab2').disabled = true;
+        document.getElementById('btnTab3').disabled = true;
+
         renderBarang();
         renderPacking();
       }
@@ -267,7 +312,7 @@
 
       let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
       
-      // LOGIKA VBA: Validasi Duplikat Part Name (1 PIC, 1 Tanggal)
+      // Logika VBA: Validasi Duplikat
       for (let newItem of currentDoc.items) {
         const isDuplicate = allRequests.some(r => 
           r.type === 'OUT' && 
@@ -281,7 +326,7 @@
         }
       }
 
-      // LOGIKA VBA: Hitung Sequence (Format: Factory-YY-XXX)
+      // Logika VBA: Sequence
       const year = new Date(dateVal).getFullYear().toString().slice(-2);
       const prefix = `${factoryVal}-${year}-`;
       let maxSeq = 0;
@@ -311,6 +356,9 @@
       document.getElementById('btnGenerate').disabled = true;
       document.getElementById('btnGenerate').textContent = '✅ Siap Disimpan';
       document.getElementById('btnGenerate').style.background = '#64748b';
+      
+      // BUKA AKSES KE TAB 2
+      unlockTab2();
     }
 
     function tambahBarang() {
