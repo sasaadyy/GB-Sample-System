@@ -36,14 +36,14 @@
   <div class="main-content">
     <div class="topbar"><h3>Report Data</h3></div>
     <div class="container">
-      <!-- RINGKASAN SINKRON DENGAN DASHBOARD & STOK -->
+      <!-- RINGKASAN SINKRON DENGAN DASHBOARD -->
       <div class="grid-3" style="margin-bottom: 16px;">
         <div class="card" style="padding: 16px;">
           <div style="font-size: 13px; color: #64748b;">Total Qty IN</div>
           <div id="sumQtyIn" style="font-size: 22px; font-weight: bold; color: #059669;">0</div>
         </div>
         <div class="card" style="padding: 16px;">
-          <div style="font-size: 13px; color: #64748b;">Total Qty OUT</div>
+          <div style="font-size: 13px; color: #64748b;">Total Qty OUT (Approved)</div>
           <div id="sumQtyOut" style="font-size: 22px; font-weight: bold; color: #dc2626;">0</div>
         </div>
         <div class="card" style="padding: 16px;">
@@ -98,7 +98,7 @@
               <th>Part Name</th>
               <th>Part Number</th>
               <th>Qty</th>
-              <th>Purpose</th>
+              <th>Remarks</th>
               <th>Status</th>
             </tr>
           </thead>
@@ -119,8 +119,30 @@
       "'": '&#39;'
     }[ch]));
 
+    function getDocNumber(doc) {
+      return doc.request_no || doc.doc_no || doc.doc_number || '';
+    }
+
+    // Samakan kriteria dokumen valid dengan Dashboard & Database IN/OUT
+    function isValidSystemDoc(doc) {
+      if (!doc || !doc.type) return false;
+      const docNo = getDocNumber(doc);
+      if (!docNo) return false;
+
+      if (doc.type === 'OUT') {
+        const validStatus = ['pending', 'approved', 'completed'].includes(doc.status);
+        const validPrefix = docNo.startsWith('OUT-I-') || docNo.startsWith('SCR-I-');
+        return validStatus && validPrefix;
+      }
+
+      if (doc.type === 'IN') {
+        return true;
+      }
+
+      return false;
+    }
+
     function normalizeDocItems(doc) {
-      // Mendukung struktur baru (doc.items array) maupun struktur lama (doc.item object)
       if (Array.isArray(doc.items) && doc.items.length > 0) {
         return doc.items.map(it => ({
           category: it.category || '-',
@@ -142,22 +164,23 @@
       return [];
     }
 
-    function hitungRingkasanGlobal(allReqs) {
+    // Ringkasan stok mengikuti Dashboard: IN dijumlahkan, OUT hanya yang 'approved'
+    function hitungRingkasanSinkron(validReqs) {
       let totalIn = 0;
-      let totalOut = 0;
+      let totalOutApproved = 0;
 
-      allReqs.forEach(r => {
+      validReqs.forEach(r => {
         const items = normalizeDocItems(r);
         if (r.type === 'IN') {
           items.forEach(it => { totalIn += Number(it.qty || 0); });
-        } else if (r.type === 'OUT') {
-          items.forEach(it => { totalOut += Number(it.qty || 0); });
+        } else if (r.type === 'OUT' && r.status === 'approved') {
+          items.forEach(it => { totalOutApproved += Number(it.qty || 0); });
         }
       });
 
       document.getElementById('sumQtyIn').textContent = totalIn.toLocaleString('id-ID');
-      document.getElementById('sumQtyOut').textContent = totalOut.toLocaleString('id-ID');
-      document.getElementById('sumSaldo').textContent = (totalIn - totalOut).toLocaleString('id-ID');
+      document.getElementById('sumQtyOut').textContent = totalOutApproved.toLocaleString('id-ID');
+      document.getElementById('sumSaldo').textContent = (totalIn - totalOutApproved).toLocaleString('id-ID');
     }
 
     function resetFilter() {
@@ -175,24 +198,30 @@
       const keyword = document.getElementById('searchPart').value.trim().toLowerCase();
 
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
-      hitungRingkasanGlobal(allReqs);
+      const validReqs = allReqs.filter(isValidSystemDoc);
 
-      const matchedDocs = allReqs.filter(r => {
-        const matchType = type === 'all' || r.type === type;
-        let matchDate = true;
-        if (start) matchDate = matchDate && (r.tanggal >= start);
-        if (end) matchDate = matchDate && (r.tanggal <= end);
-        return matchType && matchDate;
-      });
+      hitungRingkasanSinkron(validReqs);
+
+      const matchedDocs = validReqs
+        .filter(r => {
+          const matchType = type === 'all' || r.type === type;
+          let matchDate = true;
+          if (start) matchDate = matchDate && (r.tanggal >= start);
+          if (end) matchDate = matchDate && (r.tanggal <= end);
+          return matchType && matchDate;
+        })
+        .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
       const rawRows = [];
 
       matchedDocs.forEach(r => {
         const items = normalizeDocItems(r);
-        const docNumber = r.doc_no || r.doc_number || r.request_no || '-';
+        const docNumber = getDocNumber(r) || '-';
         const pic = r.surindo_pic || r.pic || '-';
-        const purpose = r.purpose || '-';
-        const status = r.type === 'OUT' ? (r.status || 'pending') : '-';
+        const remarks = (r.remarks !== undefined && r.remarks !== null && String(r.remarks).trim() !== '')
+          ? r.remarks
+          : (r.purpose || '-');
+        const status = r.type === 'OUT' ? (r.status || 'pending') : 'received';
 
         if (items.length === 0) {
           rawRows.push({
@@ -200,29 +229,25 @@
             type: r.type || '-',
             tanggal: r.tanggal || '-',
             pic,
-            part_name: r.type === 'OUT' ? (r.supplier_name || '-') : '-',
+            part_name: '-',
             part_no: '-',
             qty: 0,
             unit: '',
-            purpose,
+            remarks,
             status
           });
         } else {
           items.forEach(it => {
-            const partName = r.type === 'OUT'
-              ? `${it.part_name}${r.supplier_name ? ' (' + r.supplier_name + ')' : ''}`
-              : (it.part_name || '-');
-
             rawRows.push({
               doc_number: docNumber,
               type: r.type || '-',
               tanggal: r.tanggal || '-',
               pic,
-              part_name: partName,
+              part_name: it.part_name || '-',
               part_no: it.part_no || '-',
               qty: Number(it.qty || 0),
               unit: it.unit || '',
-              purpose,
+              remarks,
               status
             });
           });
@@ -244,14 +269,14 @@
 
       tbody.innerHTML = filteredRows.map(row => `
         <tr>
-          <td>${escHtml(row.doc_number)}</td>
+          <td><strong>${escHtml(row.doc_number)}</strong></td>
           <td>${escHtml(row.type)}</td>
           <td>${escHtml(row.tanggal)}</td>
           <td>${escHtml(row.pic)}</td>
           <td>${escHtml(row.part_name)}</td>
           <td>${escHtml(row.part_no)}</td>
           <td>${row.qty.toLocaleString('id-ID')} ${escHtml(row.unit)}</td>
-          <td>${escHtml(row.purpose)}</td>
+          <td>${escHtml(row.remarks)}</td>
           <td>${escHtml(row.status)}</td>
         </tr>
       `).join('');
@@ -260,7 +285,7 @@
     function exportCSV() {
       if (filteredRows.length === 0) return alert('Tidak ada data untuk di-export');
 
-      const headers = ['Doc Number', 'Tipe', 'Tanggal', 'PIC', 'Part Name', 'Part Number', 'Qty', 'Unit', 'Purpose', 'Status'];
+      const headers = ['Doc Number', 'Tipe', 'Tanggal', 'PIC', 'Part Name', 'Part Number', 'Qty', 'Unit', 'Remarks', 'Status'];
       const lines = [headers.join(',')];
 
       filteredRows.forEach(row => {
@@ -274,7 +299,7 @@
           escapeCSV(row.part_no),
           escapeCSV(row.qty),
           escapeCSV(row.unit),
-          escapeCSV(row.purpose),
+          escapeCSV(row.remarks),
           escapeCSV(row.status)
         ].join(','));
       });
