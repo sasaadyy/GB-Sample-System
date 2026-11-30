@@ -6,14 +6,7 @@
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     input:disabled, textarea:disabled { background-color: #e2e8f0 !important; color: #64748b !important; cursor: not-allowed !important; }
-    
-    /* Style untuk tab yang belum bisa diklik */
-    .tabnav button:disabled {
-      background-color: #e2e8f0 !important;
-      color: #94a3b8 !important;
-      cursor: not-allowed !important;
-      border: 1px solid #cbd5e1;
-    }
+    .tabnav button:disabled { background-color: #e2e8f0 !important; color: #94a3b8 !important; cursor: not-allowed !important; border: 1px solid #cbd5e1; }
   </style>
 </head>
 <body>
@@ -159,30 +152,17 @@
     const partSel = document.getElementById('outPartName');
     MASTER_PARTS.forEach(p => partSel.innerHTML += `<option value="${p.part_no}">${p.part_name}</option>`);
 
-    // ================= LOGIKA KUNCI TAB =================
-    function unlockTab2() {
-      document.getElementById('btnTab2').disabled = false;
-    }
-
-    function unlockTab3() {
-      document.getElementById('btnTab3').disabled = false;
-    }
+    function unlockTab2() { document.getElementById('btnTab2').disabled = false; }
+    function unlockTab3() { document.getElementById('btnTab3').disabled = false; }
 
     function lanjutKePacking() {
-      if (currentDoc.items.length === 0) {
-        return alert('Tambahkan minimal 1 barang terlebih dahulu!');
-      }
+      if (currentDoc.items.length === 0) return alert('Tambahkan minimal 1 barang terlebih dahulu!');
       unlockTab3();
-      // Pindah ke tab packing secara otomatis
-      const btnTab3 = document.getElementById('btnTab3');
-      switchTab('packing', btnTab3);
+      switchTab('packing', document.getElementById('btnTab3'));
     }
-    // =====================================================
 
     function switchTab(tab, btn) {
-      // Cek jika tombol tab yang diklik sedang disabled, hentikan fungsi
       if (btn.disabled) return;
-
       document.querySelectorAll('.tabnav button').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
       btn.classList.add('active');
@@ -265,11 +245,8 @@
             autoFillSupplier();
           }
         }
-        
-        // Buka tab 2 & 3 jika data sudah ada
         unlockTab2();
         if (currentDoc.items.length > 0) unlockTab3();
-
         renderBarang();
         renderPacking();
       } else {
@@ -293,15 +270,14 @@
         document.getElementById('suppName').value = '';
         document.getElementById('suppAddress').value = '';
         
-        // Kunci kembali Tab 2 & 3
         document.getElementById('btnTab2').disabled = true;
         document.getElementById('btnTab3').disabled = true;
-
         renderBarang();
         renderPacking();
       }
     }
 
+    // ================= GENERATE REQUEST NUMBER (FORMAT OUT-I-26-XXX) =================
     function generateRequestNo() {
       const dateVal = document.getElementById('outDate').value;
       const suppVal = document.getElementById('suppId').value;
@@ -312,30 +288,25 @@
 
       let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
       
-      // Logika VBA: Validasi Duplikat
-      for (let newItem of currentDoc.items) {
-        const isDuplicate = allRequests.some(r => 
-          r.type === 'OUT' && 
-          r.surindo_pic === currentDoc.surindo_pic && 
-          r.tanggal === dateVal &&
-          r.items && r.items.some(oldItem => oldItem.part_name === newItem.part_name)
-        );
-        if (isDuplicate) {
-          alert(`Gagal Generate!\nPIC '${currentDoc.surindo_pic}' sudah pernah menginput Part Name '${newItem.part_name}' pada tanggal ${dateVal}.`);
-          return;
-        }
+      const isDuplicatePic = allRequests.some(r => 
+        r.type === 'OUT' && 
+        r.surindo_pic === currentDoc.surindo_pic && 
+        r.tanggal === dateVal
+      );
+      if (isDuplicatePic) {
+        alert(`Gagal Generate!\nPIC '${currentDoc.surindo_pic}' sudah pernah menginput dokumen OUT pada tanggal ${dateVal}.`);
+        return;
       }
 
-      // Logika VBA: Sequence
       const year = new Date(dateVal).getFullYear().toString().slice(-2);
-      const prefix = `${factoryVal}-${year}-`;
+      const prefix = `OUT-${factoryVal}-${year}-`;
       let maxSeq = 0;
 
       allRequests.forEach(r => {
-        if (r.request_no && r.request_no.startsWith(prefix)) {
+        if (r.type === 'OUT' && r.request_no && r.request_no.startsWith(prefix)) {
           const parts = r.request_no.split('-');
-          if (parts.length === 3) {
-            const seq = parseInt(parts[2], 10);
+          if (parts.length === 4) { // OUT - I - 26 - 001
+            const seq = parseInt(parts[3], 10);
             if (seq > maxSeq) maxSeq = seq;
           }
         }
@@ -357,7 +328,6 @@
       document.getElementById('btnGenerate').textContent = '✅ Siap Disimpan';
       document.getElementById('btnGenerate').style.background = '#64748b';
       
-      // BUKA AKSES KE TAB 2
       unlockTab2();
     }
 
