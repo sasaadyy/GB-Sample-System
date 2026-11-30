@@ -129,12 +129,19 @@
       }
     }
 
+    // [REVISI] Validasi Anti-Duplikat Barang di Daftar Sementara
     function tambahBarangKeTabel() {
       const partNo = document.getElementById('inPartName').value;
       const partData = MASTER_PARTS.find(p => p.part_no === partNo);
       const qty = Number(document.getElementById('inQty').value);
 
       if (!partData || qty <= 0) return alert('Pilih Part Name dan isi Qty dengan benar!');
+
+      // Cek apakah part_no sudah ada di dalam array daftarBarang
+      const isDuplicate = daftarBarang.some(item => item.part_no === partData.part_no);
+      if (isDuplicate) {
+        return alert('Barang ini sudah ada di dalam daftar! Hapus terlebih dahulu jika ingin mengubah jumlahnya.');
+      }
 
       daftarBarang.push({
         category: document.getElementById('inCat').value,
