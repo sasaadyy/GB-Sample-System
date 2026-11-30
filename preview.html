@@ -65,6 +65,12 @@
       margin: 12px 0 14px;
       letter-spacing: 0.4px;
     }
+    .sec-title {
+      font-weight: 700;
+      margin: 14px 0 4px;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
     .sheet-table {
       width: 100%;
       border-collapse: collapse;
@@ -86,13 +92,6 @@
       font-weight: 700;
       text-transform: uppercase;
       background: #f8fafc;
-    }
-    .sec-banner {
-      font-weight: 700;
-      text-transform: uppercase;
-      background: #f1f5f9;
-      width: 115px;
-      vertical-align: middle !important;
     }
     .c { text-align: center; }
     .r { text-align: right; }
@@ -196,9 +195,9 @@
       }
       destParts.push(`<div style="margin-top:6px;"><strong>PIC:</strong> ${esc(suppPic)}</div>`);
 
-      // ===== Baris Contents =====
+      // ===== Baris Contents (Tanpa Kolom Section) =====
       let totalQty = 0;
-      const contentRowsHtml = items.length > 0
+      const builtContentRows = items.length > 0
         ? items.map((it, idx) => {
             const qtyNum = Number(it.qty) || 0;
             totalQty += qtyNum;
@@ -211,32 +210,39 @@
                 <td class="c">${esc(it.unit)}</td>
                 <td class="c">${esc(it.part_no)}</td>
               </tr>`;
-          }).join('')
+          }).join('') + `
+            <tr class="tot-row">
+              <td colspan="3" class="r">TOTAL QTY</td>
+              <td class="c">${totalQty.toLocaleString('id-ID')}</td>
+              <td colspan="2" class="c">${items.length} Item(s)</td>
+            </tr>`
         : `
           <tr>
             <td class="c" colspan="6">Belum ada data barang</td>
+          </tr>
+          <tr class="tot-row">
+            <td colspan="3" class="r">TOTAL QTY</td>
+            <td class="c">0</td>
+            <td colspan="2" class="c">0 Item(s)</td>
           </tr>`;
 
-      // ===== Baris Packing List (Mendukung >= 1 Box) =====
+      // ===== Baris Packing List (Tanpa Kolom Section, Mendukung >= 1 Box) =====
       let totalGross = 0;
       let totalNett = 0;
       let hasGross = false;
       let hasNett = false;
 
-      const packingRowsHtml = packing.length > 0
+      const builtPackingRows = packing.length > 0
         ? packing.map((pk, idx) => {
             const boxLabel = pk.jumlah_box && String(pk.jumlah_box).trim() !== ''
               ? esc(pk.jumlah_box)
               : `Box ${idx + 1}`;
-
             const rawDim = String(pk.dimensi || '').trim();
             const dimText = rawDim
               ? esc(rawDim) + (/cm/i.test(rawDim) ? '' : ' cm')
               : '-';
-
             const gValid = pk.gross !== undefined && pk.gross !== null && String(pk.gross).trim() !== '' && !isNaN(Number(pk.gross));
             const nValid = pk.nett !== undefined && pk.nett !== null && String(pk.nett).trim() !== '' && !isNaN(Number(pk.nett));
-
             const gVal = gValid ? Number(pk.gross) : 0;
             const nVal = nValid ? Number(pk.nett) : 0;
 
@@ -256,174 +262,6 @@
                 <td class="r">${gValid ? gVal.toFixed(2) : '-'}</td>
                 <td class="r">${nValid ? nVal.toFixed(2) : '-'}</td>
               </tr>`;
-          }).join('')
-        : `
-          <tr>
-            <td class="c" colspan="4">Belum ada data packing list</td>
-          </tr>`;
-
-      const approvedDateText = doc.approved_at ? fmtDate(doc.approved_at) : '';
-      const issuedDateText = fmtDate(doc.tanggal);
-
-      document.getElementById('docContent').innerHTML = `
-        <div class="top-header-grid">
-          <div class="to-block">
-            <p>TO : PURCHASING Dept.</p>
-            <p>From : G/B WORKS TECHNICAL</p>
-          </div>
-
-          <table class="sign-box">
-            <thead>
-              <tr>
-                <th>Approved</th>
-                <th>Checked</th>
-                <th>Issued</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="sign-space"></td>
-                <td class="sign-space"></td>
-                <td class="sign-space"></td>
-              </tr>
-              <tr>
-                <td class="sign-name">${esc(doc.approved_by || DEFAULT_APPROVER)}</td>
-                <td class="sign-name">${esc(doc.checked_by || '')}</td>
-                <td class="sign-name">${esc(pic)}</td>
-              </tr>
-              <tr>
-                <td style="font-size:10px;">${approvedDateText}</td>
-                <td style="font-size:10px;"></td>
-                <td style="font-size:10px;">${issuedDateText}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="doc-title">TRANSPORT REQUEST SHEET</div>
-
-        <!-- BLOK INFORMASI DOKUMEN -->
-        <table class="sheet-table">
-          <colgroup>
-            <col style="width:21%;">
-            <col style="width:29%;">
-            <col style="width:14%;">
-            <col style="width:36%;">
-          </colgroup>
-          <tr>
-            <td class="lbl-cell">Request No.</td>
-            <td class="bold">${esc(doc.request_no || '-')}</td>
-            <td class="lbl-cell c">Date</td>
-            <td class="c">${fmtDate(doc.tanggal)}</td>
-          </tr>
-          <tr>
-            <td class="lbl-cell">Request Section</td>
-            <td colspan="3">${esc(DEFAULT_SECTION)}</td>
-          </tr>
-          <tr>
-            <td class="lbl-cell">Sender</td>
-            <td colspan="3">WORKS TECHNICAL SURINDO ( ${esc(String(pic).toUpperCase())} )</td>
-          </tr>
-          <tr>
-            <td class="lbl-cell">The Destination</td>
-            <td colspan="3" class="dest-detail">${destParts.join('')}</td>
-          </tr>
-          <tr>
-            <td class="lbl-cell">Purpose</td>
-            <td colspan="3">${esc(doc.purpose || '-')}</td>
-          </tr>
-        </table>
-
-        <!-- BLOK CONTENTS -->
-        <table class="sheet-table">
-          <colgroup>
-            <col style="width:16%;">
-            <col style="width:6%;">
-            <col style="width:16%;">
-            <col style="width:31%;">
-            <col style="width:9%;">
-            <col style="width:8%;">
-            <col style="width:14%;">
-          </colgroup>
-          <thead>
-            <tr>
-              <th>Section</th>
-              <th>No</th>
-              <th>Category</th>
-              <th>Part Name</th>
-              <th>Qty</th>
-              <th>Unit</th>
-              <th>Part Number</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${contentRowsHtml.replace(/<tr>/g, (m, offset, str) => {
-              // Pasang sel CONTENTS pada baris pertama saja dengan rowspan
-              return m;
-            })}
-          </tbody>
-        </table>
-      `;
-
-      // Pasang tabel Contents dengan rowspan yang tepat agar border menyatu rapi
-      const contentsRowSpan = items.length > 0 ? items.length + 1 : 2;
-      const firstCellPrefix = (idx) => idx === 0
-        ? `<td class="sec-banner c" rowspan="${contentsRowSpan}">CONTENTS</td>`
-        : '';
-
-      const builtContentRows = items.length > 0
-        ? items.map((it, idx) => {
-            const qtyNum = Number(it.qty) || 0;
-            return `
-              <tr>
-                ${firstCellPrefix(idx)}
-                <td class="c">${idx + 1}</td>
-                <td class="c">${esc(it.category)}</td>
-                <td>${esc(it.part_name)}</td>
-                <td class="c">${qtyNum.toLocaleString('id-ID')}</td>
-                <td class="c">${esc(it.unit)}</td>
-                <td class="c">${esc(it.part_no)}</td>
-              </tr>`;
-          }).join('') + `
-            <tr class="tot-row">
-              <td colspan="3" class="r">TOTAL QTY</td>
-              <td class="c">${totalQty.toLocaleString('id-ID')}</td>
-              <td colspan="2" class="c">${items.length} Item(s)</td>
-            </tr>`
-        : `
-          <tr>
-            <td class="sec-banner c" rowspan="2">CONTENTS</td>
-            <td class="c" colspan="6">Belum ada data barang</td>
-          </tr>
-          <tr class="tot-row">
-            <td colspan="3" class="r">TOTAL QTY</td>
-            <td class="c">0</td>
-            <td colspan="2" class="c">0 Item(s)</td>
-          </tr>`;
-
-      const packingRowSpan = packing.length > 0 ? packing.length + 2 : 3;
-      const builtPackingRows = packing.length > 0
-        ? packing.map((pk, idx) => {
-            const boxLabel = pk.jumlah_box && String(pk.jumlah_box).trim() !== ''
-              ? esc(pk.jumlah_box)
-              : `Box ${idx + 1}`;
-            const rawDim = String(pk.dimensi || '').trim();
-            const dimText = rawDim
-              ? esc(rawDim) + (/cm/i.test(rawDim) ? '' : ' cm')
-              : '-';
-            const gValid = pk.gross !== undefined && pk.gross !== null && String(pk.gross).trim() !== '' && !isNaN(Number(pk.gross));
-            const nValid = pk.nett !== undefined && pk.nett !== null && String(pk.nett).trim() !== '' && !isNaN(Number(pk.nett));
-            const gVal = gValid ? Number(pk.gross) : 0;
-            const nVal = nValid ? Number(pk.nett) : 0;
-
-            return `
-              <tr>
-                ${idx === 0 ? `<td class="sec-banner c" rowspan="${packingRowSpan}">PACKING LIST</td>` : ''}
-                <td class="c bold">${boxLabel}</td>
-                <td class="c">${dimText}</td>
-                <td class="r">${gValid ? gVal.toFixed(2) : '-'}</td>
-                <td class="r">${nValid ? nVal.toFixed(2) : '-'}</td>
-              </tr>`;
           }).join('') + `
             <tr class="tot-row">
               <td class="c">${packing.length} Box(es)</td>
@@ -433,7 +271,6 @@
             </tr>`
         : `
           <tr>
-            <td class="sec-banner c" rowspan="3">PACKING LIST</td>
             <td class="c" colspan="4">Belum ada data packing list</td>
           </tr>
           <tr class="tot-row">
@@ -468,11 +305,6 @@
                 <td class="sign-name">${esc(doc.approved_by || DEFAULT_APPROVER)}</td>
                 <td class="sign-name">${esc(doc.checked_by || '')}</td>
                 <td class="sign-name">${esc(pic)}</td>
-              </tr>
-              <tr>
-                <td style="font-size:10px;">${approvedDateText}</td>
-                <td style="font-size:10px;"></td>
-                <td style="font-size:10px;">${issuedDateText}</td>
               </tr>
             </tbody>
           </table>
@@ -512,20 +344,19 @@
           </tr>
         </table>
 
-        <!-- BLOK CONTENTS -->
+        <!-- JUDUL & TABEL CONTENTS -->
+        <div class="sec-title">CONTENTS</div>
         <table class="sheet-table">
           <colgroup>
-            <col style="width:16%;">
-            <col style="width:6%;">
-            <col style="width:15%;">
-            <col style="width:30%;">
-            <col style="width:9%;">
-            <col style="width:8%;">
-            <col style="width:16%;">
+            <col style="width:7%;">
+            <col style="width:18%;">
+            <col style="width:35%;">
+            <col style="width:10%;">
+            <col style="width:10%;">
+            <col style="width:20%;">
           </colgroup>
           <thead>
             <tr>
-              <th>Section</th>
               <th>No</th>
               <th>Category</th>
               <th>Part Name</th>
@@ -539,18 +370,17 @@
           </tbody>
         </table>
 
-        <!-- BLOK PACKING LIST (MULTI-BOX) -->
+        <!-- JUDUL & TABEL PACKING LIST (MULTI-BOX) -->
+        <div class="sec-title">PACKING LIST</div>
         <table class="sheet-table">
           <colgroup>
-            <col style="width:16%;">
-            <col style="width:18%;">
-            <col style="width:34%;">
-            <col style="width:16%;">
-            <col style="width:16%;">
+            <col style="width:20%;">
+            <col style="width:40%;">
+            <col style="width:20%;">
+            <col style="width:20%;">
           </colgroup>
           <thead>
             <tr>
-              <th>Section</th>
               <th>Box No.</th>
               <th>Dimension (L x W x H)</th>
               <th>Gross (Kg)</th>
