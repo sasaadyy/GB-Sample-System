@@ -35,6 +35,7 @@
               <th>Tanggal</th>
               <th>PIC</th>
               <th>Part Name</th>
+              <th>Part Number</th>
               <th>Jumlah</th>
               <th>Unit</th>
               <th>Aksi</th>
@@ -58,7 +59,7 @@
       const tbody = document.getElementById('tbodyIN');
 
       if (docs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center">Belum ada data IN</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center">Belum ada data IN</td></tr>';
         return;
       }
 
@@ -74,7 +75,7 @@
               <td style="${topBorder}"><strong>${esc(r.request_no)}</strong></td>
               <td style="${topBorder}">${esc(r.tanggal)}</td>
               <td style="${topBorder}">${esc(r.surindo_pic || '-')}</td>
-              <td colspan="3" style="${topBorder} text-align:center">-</td>
+              <td colspan="4" style="${topBorder} text-align:center">-</td>
               <td style="${topBorder}"><button class="btn btn-danger btn-small" onclick="hapusDokumen('${esc(r.id)}')">Hapus Dokumen</button></td>
             </tr>`;
         }
@@ -87,6 +88,7 @@
               <td rowspan="${span}" style="${topBorder} vertical-align: top;">${esc(r.surindo_pic || '-')}</td>
             ` : ''}
             <td style="${i === 0 ? topBorder : ''}">${esc(it.part_name)}</td>
+            <td style="${i === 0 ? topBorder : ''}">${esc(it.part_no || '-')}</td>
             <td style="${i === 0 ? topBorder : ''}">${esc(it.qty)}</td>
             <td style="${i === 0 ? topBorder : ''}">${esc(it.unit)}</td>
             ${i === 0 ? `
@@ -102,7 +104,7 @@
     function hapusDokumen(id) {
       if (!confirm('Hapus dokumen ini? Saldo stok akan ikut berkurang.')) return;
       let all = JSON.parse(localStorage.getItem('requests') || '[]');
-      all = all.filter(r => r.id !== id);
+      all = all.filter(r => String(r.id) !== String(id));
       localStorage.setItem('requests', JSON.stringify(all));
       renderTabel();
     }
