@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Data Movement</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .toolbar-movement {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .toolbar-controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .search-movement-input {
+      width: 280px;
+      max-width: 100%;
+    }
+    .out-mode-select {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      font-size: 13px;
+    }
+    .num-col {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .center-col {
+      text-align: center;
+    }
+    .saldo-plus {
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+    .saldo-zero {
+      font-weight: 700;
+      color: #475569;
+    }
+    .saldo-minus {
+      font-weight: 700;
+      color: #dc2626;
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <h2>Factory Golf Ball 1</h2>
+    <a href="/dashboard.html">📊 Dashboard</a>
+    <a href="/input-in.html">📥 Input IN</a>
+    <a href="/input-out.html">📤 Input OUT</a>
+    <a href="/data-movement.html" class="active">🔄 Data Movement</a>
+    <a href="/report.html">📑 Report</a>
+    <a href="/master-data.html">🗄️ Master Data</a>
+    <a href="/index.html" style="margin-top: auto;">🚪 Logout</a>
+  </div>
+
+  <div class="main-content">
+    <div class="topbar">
+      <h3 style="margin:0;">Data Movement Barang</h3>
+      <div>Role: <strong>PIC WTGB</strong></div>
+    </div>
+
+    <div class="container">
+      <!-- RINGKASAN TOTAL MOVEMENT -->
+      <div class="grid-3" style="margin-bottom: 16px;">
+        <div class="card" style="padding: 16px;">
+          <div style="font-size: 13px; color: #64748b;">Total Qty IN</div>
+          <div id="sumMoveIn" style="font-size: 22px; font-weight: bold; color: #059669;">0</div>
+        </div>
+        <div class="card" style="padding: 16px;">
+          <div style="font-size: 13px; color: #64748b;">Total Qty OUT</div>
+          <div id="sumMoveOut" style="font-size: 22px; font-weight: bold; color: #dc2626;">0</div>
+        </div>
+        <div class="card" style="padding: 16px;">
+          <div style="font-size: 13px; color: #64748b;">Total Saldo Akhir</div>
+          <div id="sumMoveSaldo" style="font-size: 22px; font-weight: bold; color: #1e3a8a;">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar-movement">
+          <h3 style="margin: 0;">Rekap Movement per Item (<span id="totalMovementCount">0</span>)</h3>
+          <div class="toolbar-controls">
+            <select id="outCalcMode" class="out-mode-select" onchange="renderMovementTable()" title="Mode hitung Qty OUT">
+              <option value="approved">Qty OUT: Approved saja (Sinkron Stok)</option>
+              <option value="all">Qty OUT: Semua OUT (Termasuk Pending)</option>
+            </select>
+            <input
+              type="text"
+              id="searchMovementInput"
+              class="search-movement-input"
+              placeholder="Cari Part Name / Part Number / Unit..."
+              oninput="renderMovementTable()"
+            />
+            <button type="button" class="btn btn-secondary btn-small" onclick="resetMovementSearch()">Reset</button>
+            <button type="button" class="btn btn-success btn-small" onclick="exportMovementExcel()">Export ke Excel</button>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 50px;" class="center-col">No</th>
+              <th>Part Name</th>
+              <th>Part Number</th>
+              <th class="center-col">Unit</th>
+              <th class="num-col">Stock Awal</th>
+              <th class="num-col">Qty IN</th>
+              <th class="num-col">Qty OUT</th>
+              <th class="num-col">Saldo Akhir</th>
+            </tr>
+          </thead>
+          <tbody id="movementTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/masterData.js"></script>
+  <script>
+    const MASTER_PARTS_STORAGE_KEY = 'master_parts';
+    const STOCK_AWAL_DEFAULT = 0;
+    let filteredMovementRows = [];
+
+    const escHtml = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[ch]));
+
+    function normalizePartKey(partNo) {
+      return String(partNo ?? '').trim().toUpperCase();
+    }
+
+    function getAllMasterParts() {
+      const defaults = (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS))
+        ? MASTER_PARTS
+        : (Array.isArray(window.MASTER_PARTS) ? window.MASTER_PARTS : []);
+
+      let stored = [];
+      try {
+        const raw = localStorage.getItem(MASTER_PARTS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (Array.isArray(parsed)) stored = parsed;
+      } catch (_) {}
+
+      const mapByPartNo = new Map();
+
+      defaults.forEach(p => {
+        const key = normalizePartKey(p?.part_no);
+        if (key) {
+          mapByPartNo.set(key, {
+            part_name: p.part_name || '-',
+            part_no: String(p.part_no).trim(),
+            unit: p.unit || '-'
+          });
+        }
+      });
+
+      stored.forEach(p => {
+        const key = normalizePartKey(p?.part_no);
+        if (key) {
+          mapByPartNo.set(key, {
+            part_name: p.part_name || '-',
+            part_no: String(p.part_no).trim(),
+            unit: p.unit || '-'
+          });
+        }
+      });
+
+      return mapByPartNo;
+    }
+
+    function extractDocItems(doc) {
+      if (Array.isArray(doc.items) && doc.items.length > 0) {
+        return doc.items.map(it => ({
+          part_name: it.part_name || '-',
+          part_no: it.part_no || '',
+          unit: it.unit || '-',
+          qty: doc.type === 'IN'
+            ? Number(it.qty || 0)
+            : Number(it.qty_out ?? it.qty ?? 0)
+        }));
+      }
+      if (doc.item) {
+        return [{
+          part_name: doc.item.part_name || '-',
+          part_no: doc.item.part_no || '',
+          unit: doc.item.unit || '-',
+          qty: Number(doc.item.qty ?? doc.item.qty_out ?? 0)
+        }];
+      }
+      return [];
+    }
+
+    function buildMovementData(outMode) {
+      const partMap = getAllMasterParts();
+      const movementMap = new Map();
+
+      // Inisialisasi semua item dari master part dengan Stock Awal = 0
+      partMap.forEach((part, key) => {
+        movementMap.set(key, {
+          part_name: part.part_name,
+          part_no: part.part_no,
+          unit: part.unit,
+          stock_awal: STOCK_AWAL_DEFAULT,
+          qty_in: 0,
+          qty_out: 0,
+          saldo_akhir: STOCK_AWAL_DEFAULT
+        });
+      });
+
+      const allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+
+      allRequests.forEach(doc => {
+        if (!doc || !doc.type) return;
+        const items = extractDocItems(doc);
+
+        items.forEach(it => {
+          const key = normalizePartKey(it.part_no);
+          if (!key) return;
+
+          if (!movementMap.has(key)) {
+            movementMap.set(key, {
+              part_name: it.part_name || '-',
+              part_no: String(it.part_no).trim(),
+              unit: it.unit || '-',
+              stock_awal: STOCK_AWAL_DEFAULT,
+              qty_in: 0,
+              qty_out: 0,
+              saldo_akhir: STOCK_AWAL_DEFAULT
+            });
+          }
+
+          const row = movementMap.get(key);
+          if (it.part_name && (!row.part_name || row.part_name === '-')) {
+            row.part_name = it.part_name;
+          }
+          if (it.unit && (!row.unit || row.unit === '-')) {
+            row.unit = it.unit;
+          }
+
+          if (doc.type === 'IN') {
+            row.qty_in += Number(it.qty || 0);
+          } else if (doc.type === 'OUT') {
+            const includeOut = outMode === 'all'
+              ? ['pending', 'approved', 'completed'].includes(doc.status)
+              : doc.status === 'approved';
+
+            if (includeOut) {
+              row.qty_out += Number(it.qty || 0);
+            }
+          }
+        });
+      });
+
+      const rows = Array.from(movementMap.values()).map(r => ({
+        ...r,
+        saldo_akhir: Number(r.stock_awal || 0) + Number(r.qty_in || 0) - Number(r.qty_out || 0)
+      }));
+
+      return rows;
+    }
+
+    function resetMovementSearch() {
+      document.getElementById('searchMovementInput').value = '';
+      renderMovementTable();
+    }
+
+    function renderMovementTable() {
+      const outMode = document.getElementById('outCalcMode').value;
+      const keyword = document.getElementById('searchMovementInput').value.trim().toLowerCase();
+
+      const allRows = buildMovementData(outMode);
+
+      filteredMovementRows = keyword
+        ? allRows.filter(r =>
+            String(r.part_name || '').toLowerCase().includes(keyword) ||
+            String(r.part_no || '').toLowerCase().includes(keyword) ||
+            String(r.unit || '').toLowerCase().includes(keyword)
+          )
+        : allRows;
+
+      let totalIn = 0;
+      let totalOut = 0;
+      let totalSaldo = 0;
+
+      filteredMovementRows.forEach(r => {
+        totalIn += Number(r.qty_in || 0);
+        totalOut += Number(r.qty_out || 0);
+        totalSaldo += Number(r.saldo_akhir || 0);
+      });
+
+      document.getElementById('sumMoveIn').textContent = totalIn.toLocaleString('id-ID');
+      document.getElementById('sumMoveOut').textContent = totalOut.toLocaleString('id-ID');
+      document.getElementById('sumMoveSaldo').textContent = totalSaldo.toLocaleString('id-ID');
+      document.getElementById('totalMovementCount').textContent = filteredMovementRows.length;
+
+      const tbody = document.getElementById('movementTableBody');
+      if (filteredMovementRows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px;">Tidak ada data barang yang cocok.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filteredMovementRows.map((r, idx) => {
+        const saldoClass = r.saldo_akhir > 0
+          ? 'saldo-plus'
+          : (r.saldo_akhir < 0 ? 'saldo-minus' : 'saldo-zero');
+
+        return `
+          <tr>
+            <td class="center-col">${idx + 1}</td>
+            <td><strong>${escHtml(r.part_name)}</strong></td>
+            <td>${escHtml(r.part_no)}</td>
+            <td class="center-col">${escHtml(r.unit)}</td>
+            <td class="num-col">${Number(r.stock_awal || 0).toLocaleString('id-ID')}</td>
+            <td class="num-col">${Number(r.qty_in || 0).toLocaleString('id-ID')}</td>
+            <td class="num-col">${Number(r.qty_out || 0).toLocaleString('id-ID')}</td>
+            <td class="num-col ${saldoClass}">${Number(r.saldo_akhir || 0).toLocaleString('id-ID')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportMovementExcel() {
+      if (filteredMovementRows.length === 0) {
+        return alert('Tidak ada data movement untuk di-export.');
+      }
+
+      const modeSelect = document.getElementById('outCalcMode');
+      const modeLabel = modeSelect ? modeSelect.options[modeSelect.selectedIndex].text : '-';
+      const keywordVal = document.getElementById('searchMovementInput').value.trim();
+      const printedAt = new Date().toLocaleString('id-ID');
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      let sumAwal = 0;
+      let sumIn = 0;
+      let sumOut = 0;
+      let sumSaldo = 0;
+
+      const rowsHtml = filteredMovementRows.map((r, i) => {
+        const awal = Number(r.stock_awal || 0);
+        const qtyIn = Number(r.qty_in || 0);
+        const qtyOut = Number(r.qty_out || 0);
+        const saldo = Number(r.saldo_akhir || 0);
+
+        sumAwal += awal;
+        sumIn += qtyIn;
+        sumOut += qtyOut;
+        sumSaldo += saldo;
+
+        const bg = i % 2 === 1 ? '#f8fafc' : '#ffffff';
+        return `
+          <tr style="background-color:${bg};">
+            <td style="text-align:center;">${i + 1}</td>
+            <td>${escHtml(r.part_name)}</td>
+            <td>${escHtml(r.part_no)}</td>
+            <td style="text-align:center;">${escHtml(r.unit)}</td>
+            <td style="text-align:right;">${awal.toLocaleString('id-ID')}</td>
+            <td style="text-align:right;">${qtyIn.toLocaleString('id-ID')}</td>
+            <td style="text-align:right;">${qtyOut.toLocaleString('id-ID')}</td>
+            <td style="text-align:right; font-weight:bold;">${saldo.toLocaleString('id-ID')}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const excelHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="UTF-8" />
+          <style>
+            body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #0f172a; }
+            .doc-title { font-size: 15pt; font-weight: bold; color: #1e3a8a; }
+            .doc-subtitle { font-size: 11pt; font-weight: bold; color: #334155; }
+            .meta-label { font-weight: bold; color: #1e293b; width: 160px; }
+            table.move-table { border-collapse: collapse; width: 100%; }
+            table.move-table th {
+              background-color: #1e3a8a;
+              color: #ffffff;
+              font-weight: bold;
+              border: 1px solid #0f172a;
+              padding: 8px;
+              text-align: center;
+            }
+            table.move-table td {
+              border: 1px solid #cbd5e1;
+              padding: 6px 8px;
+              vertical-align: middle;
+            }
+            tr.total-row td {
+              background-color: #e2e8f0;
+              font-weight: bold;
+              border: 1px solid #0f172a;
+              padding: 8px;
+            }
+          </style>
+        </head>
+        <body>
+          <table>
+            <tr>
+              <td colspan="8" class="doc-title">DATA MOVEMENT BARANG - FACTORY GOLF BALL 1</td>
+            </tr>
+            <tr>
+              <td colspan="8" class="doc-subtitle">Tanggal Cetak / Posisi Data: ${escHtml(printedAt)}</td>
+            </tr>
+            <tr><td colspan="8"></td></tr>
+            <tr>
+              <td class="meta-label">Perhitungan Qty OUT</td>
+              <td colspan="7">: ${escHtml(modeLabel)}</td>
+            </tr>
+            <tr>
+              <td class="meta-label">Filter Pencarian</td>
+              <td colspan="7">: ${escHtml(keywordVal || 'Semua Item')}</td>
+            </tr>
+            <tr><td colspan="8"></td></tr>
+          </table>
+
+          <table class="move-table" border="1">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Part Name</th>
+                <th>Part Number</th>
+                <th>Unit</th>
+                <th>Stock Awal</th>
+                <th>Qty IN</th>
+                <th>Qty OUT</th>
+                <th>Saldo Akhir</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+              <tr class="total-row">
+                <td colspan="4" style="text-align:right;">TOTAL (${filteredMovementRows.length} Item)</td>
+                <td style="text-align:right;">${sumAwal.toLocaleString('id-ID')}</td>
+                <td style="text-align:right;">${sumIn.toLocaleString('id-ID')}</td>
+                <td style="text-align:right;">${sumOut.toLocaleString('id-ID')}</td>
+                <td style="text-align:right;">${sumSaldo.toLocaleString('id-ID')}</td>
+              </tr>
+            </tbody>
+          </table>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob(['\uFEFF' + excelHtml], {
+        type: 'application/vnd.ms-excel;charset=utf-8;'
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Data_Movement_Factory_GB1_${todayIso}.xls`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    window.addEventListener('pageshow', renderMovementTable);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) renderMovementTable();
+    });
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'requests' || e.key === MASTER_PARTS_STORAGE_KEY) {
+        renderMovementTable();
+      }
+    });
+
+    renderMovementTable();
+  </script>
+</body>
+</html>
