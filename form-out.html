@@ -397,7 +397,7 @@
       }
     }
 
-    // ================= GENERATE DOC NUMBER (FORMAT OUT-I-26-XXX, URUTAN SAMA UNTUK SEMUA JENIS) =================
+    // ================= GENERATE DOC NUMBER (OUT-I-26-XXX UNTUK EXPORT, SCR-I-26-XXX UNTUK SCRAP) =================
     function generateRequestNo() {
       const dateVal = document.getElementById('outDate').value;
       const picVal = document.getElementById('outPic').value;
@@ -426,13 +426,14 @@
         return;
       }
 
-      // Urutan dihitung dari SEMUA dokumen OUT (Export + Scrap)
+      // Prefix & sequence terpisah: OUT-I-26-XXX (Export) vs SCR-I-26-XXX (Scrap)
       const year = dateVal.slice(2, 4);
-      const prefix = `OUT-${FACTORY_DEFAULT}-${year}-`;
+      const docCode = outType === 'scrap' ? 'SCR' : 'OUT';
+      const prefix = `${docCode}-${FACTORY_DEFAULT}-${year}-`;
       let maxSeq = 0;
 
       allRequests.forEach(r => {
-        if (r.type === 'OUT' && r.request_no && r.request_no.startsWith(prefix)) {
+        if (r.type === 'OUT' && outTypeOf(r) === outType && r.request_no && r.request_no.startsWith(prefix)) {
           const seq = parseInt(r.request_no.slice(prefix.length), 10);
           if (!isNaN(seq) && seq > maxSeq) maxSeq = seq;
         }
