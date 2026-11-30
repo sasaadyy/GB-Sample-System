@@ -5,10 +5,12 @@
   <title>Form Input OUT</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    input:disabled, textarea:disabled { background-color: #e2e8f0 !important; color: #64748b !important; cursor: not-allowed !important; }
+    input:disabled, textarea:disabled, input[readonly] { background-color: #e2e8f0 !important; color: #64748b !important; cursor: not-allowed !important; }
     .tabnav button:disabled { background-color: #e2e8f0 !important; color: #94a3b8 !important; cursor: not-allowed !important; border: 1px solid #cbd5e1; }
-    .packing-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 10px; }
-    .packing-row .form-row { flex: 1; min-width: 140px; margin-bottom: 0; }
+    .packing-row { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 14px; }
+    .packing-row .form-row { flex: 1; min-width: 130px; margin-bottom: 0; }
+    .packing-row .btnCancelBox { margin-top: 26px; }
+    .field-hint { display: block; font-size: 11px; color: #64748b; margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -429,38 +431,75 @@
       renderBarang();
     }
 
-    function buatElemenBox(data = {}, allowRemove = false) {
+    // Perbarui otomatis label Box 1, Box 2, Box 3 dst.
+    function refreshBoxLabels() {
+      const rows = document.querySelectorAll('#packingContainer .packing-row');
+      rows.forEach((row, idx) => {
+        const boxNum = idx + 1;
+        const boxInput = row.querySelector('.packBox');
+        if (boxInput) {
+          boxInput.value = `Box ${boxNum}`;
+        }
+        const cancelBtn = row.querySelector('.btnCancelBox');
+        if (cancelBtn) {
+          cancelBtn.style.display = idx === 0 ? 'none' : 'inline-block';
+        }
+      });
+    }
+
+    function buatElemenBox(data = {}, boxNumber = 1) {
       const div = document.createElement('div');
       div.className = 'packing-row';
       div.innerHTML = `
-        <div class="form-row"><label>Jumlah Box</label><input type="number" class="packBox" value="${data.jumlah_box || ''}" /></div>
-        <div class="form-row"><label>Dimensi</label><input type="text" class="packDim" value="${data.dimensi || ''}" /></div>
-        <div class="form-row"><label>Gross (Kg)</label><input type="number" class="packGross" value="${data.gross || ''}" /></div>
-        ${allowRemove ? '<button type="button" class="btn btn-danger btn-small" onclick="batalBox(this)">✕ Batal</button>' : ''}
+        <div class="form-row">
+          <label>Jumlah Box</label>
+          <input type="text" class="packBox" value="${data.jumlah_box || `Box ${boxNumber}`}" readonly />
+        </div>
+        <div class="form-row">
+          <label>Dimensi (cm)</label>
+          <input type="text" class="packDim" value="${data.dimensi || ''}" placeholder="L x W x H cm (cth: 40 x 30 x 25 cm)" />
+          <small class="field-hint">Isi dengan format: L x W x H cm (Panjang x Lebar x Tinggi)</small>
+        </div>
+        <div class="form-row">
+          <label>Gross (Kg)</label>
+          <input type="number" step="0.01" class="packGross" value="${data.gross || ''}" placeholder="0.00" />
+        </div>
+        <div class="form-row">
+          <label>Nett (Kg)</label>
+          <input type="number" step="0.01" class="packNett" value="${data.nett || ''}" placeholder="0.00" />
+        </div>
+        <button type="button" class="btn btn-danger btn-small btnCancelBox" style="${boxNumber === 1 ? 'display:none;' : ''}" onclick="batalBox(this)">✕ Batal</button>
       `;
       return div;
     }
 
     function tambahBox() {
       const container = document.getElementById('packingContainer');
-      container.appendChild(buatElemenBox({}, true));
+      const nextNum = container.querySelectorAll('.packing-row').length + 1;
+      container.appendChild(buatElemenBox({}, nextNum));
+      refreshBoxLabels();
     }
 
     function batalBox(btnEl) {
       const row = btnEl.closest('.packing-row');
-      if (row) row.remove();
+      if (row) {
+        row.remove();
+        refreshBoxLabels();
+      }
     }
 
     function renderPacking() {
       const container = document.getElementById('packingContainer');
       container.innerHTML = '';
       if (!currentDoc.packing || currentDoc.packing.length === 0) {
-        container.appendChild(buatElemenBox({}, false));
+        container.appendChild(buatElemenBox({}, 1));
+        refreshBoxLabels();
         return;
       }
       currentDoc.packing.forEach((p, idx) => {
-        container.appendChild(buatElemenBox(p, idx > 0));
+        container.appendChild(buatElemenBox(p, idx + 1));
       });
+      refreshBoxLabels();
     }
 
     function kirimKeAtasan() {
@@ -475,12 +514,13 @@
       currentDoc.supplier_pic = suppPicVal;
       currentDoc.purpose = purposeVal;
 
-      const rows = document.querySelectorAll('.packing-row');
-      currentDoc.packing = Array.from(rows).map(r => ({
-        jumlah_box: r.querySelector('.packBox').value,
-        dimensi: r.querySelector('.packDim').value,
-        gross: r.querySelector('.packGross').value
-      })).filter(p => p.jumlah_box !== '');
+      const rows = document.querySelectorAll('#packingContainer .packing-row');
+      currentDoc.packing = Array.from(rows).map((r, idx) => ({
+        jumlah_box: r.querySelector('.packBox').value || `Box ${idx + 1}`,
+        dimensi: r.querySelector('.packDim').value.trim(),
+        gross: r.querySelector('.packGross').value,
+        nett: r.querySelector('.packNett').value
+      })).filter(p => p.dimensi !== '' || p.gross !== '' || p.nett !== '');
 
       if (currentDoc.items.length === 0) return alert('Barang belum diisi!');
       if (currentDoc.packing.length === 0) return alert('Packing List belum diisi!');
