@@ -58,11 +58,12 @@
         <table>
           <thead>
             <tr>
-              <th>Req No</th>
+              <th>Doc Number</th>
               <th>Tipe</th>
               <th>Tanggal</th>
               <th>PIC</th>
-              <th>Part / Supplier</th>
+              <th>Part Name</th>
+              <th>Part Number</th>
               <th>Qty</th>
               <th>Purpose</th>
               <th>Status</th>
@@ -145,17 +146,19 @@
 
       matchedDocs.forEach(r => {
         const items = normalizeDocItems(r);
+        const docNumber = r.doc_no || r.doc_number || r.request_no || '-';
         const pic = r.surindo_pic || r.pic || '-';
         const purpose = r.purpose || '-';
         const status = r.type === 'OUT' ? (r.status || 'pending') : '-';
 
         if (items.length === 0) {
           filteredRows.push({
-            request_no: r.request_no || '-',
+            doc_number: docNumber,
             type: r.type || '-',
             tanggal: r.tanggal || '-',
             pic,
-            deskripsi: r.type === 'OUT' ? (r.supplier_name || '-') : '-',
+            part_name: r.type === 'OUT' ? (r.supplier_name || '-') : '-',
+            part_no: '-',
             qty: 0,
             unit: '',
             purpose,
@@ -163,16 +166,17 @@
           });
         } else {
           items.forEach(it => {
-            const deskripsi = r.type === 'OUT'
-              ? `${it.part_name} (${r.supplier_name || '-'})`
-              : `${it.part_name}${it.part_no && it.part_no !== '-' ? ' [' + it.part_no + ']' : ''}`;
+            const partName = r.type === 'OUT'
+              ? `${it.part_name}${r.supplier_name ? ' (' + r.supplier_name + ')' : ''}`
+              : (it.part_name || '-');
 
             filteredRows.push({
-              request_no: r.request_no || '-',
+              doc_number: docNumber,
               type: r.type || '-',
               tanggal: r.tanggal || '-',
               pic,
-              deskripsi,
+              part_name: partName,
+              part_no: it.part_no || '-',
               qty: Number(it.qty || 0),
               unit: it.unit || '',
               purpose,
@@ -184,17 +188,18 @@
 
       const tbody = document.getElementById('reportBody');
       if (filteredRows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center">Tidak ada data transaksi</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center">Tidak ada data transaksi</td></tr>';
         return;
       }
 
       tbody.innerHTML = filteredRows.map(row => `
         <tr>
-          <td>${row.request_no}</td>
+          <td>${row.doc_number}</td>
           <td>${row.type}</td>
           <td>${row.tanggal}</td>
           <td>${row.pic}</td>
-          <td>${row.deskripsi}</td>
+          <td>${row.part_name}</td>
+          <td>${row.part_no}</td>
           <td>${row.qty.toLocaleString('id-ID')} ${row.unit}</td>
           <td>${row.purpose}</td>
           <td>${row.status}</td>
@@ -205,17 +210,18 @@
     function exportCSV() {
       if (filteredRows.length === 0) return alert('Tidak ada data untuk di-export');
 
-      const headers = ['Request No', 'Tipe', 'Tanggal', 'PIC', 'Part / Supplier', 'Qty', 'Unit', 'Purpose', 'Status'];
+      const headers = ['Doc Number', 'Tipe', 'Tanggal', 'PIC', 'Part Name', 'Part Number', 'Qty', 'Unit', 'Purpose', 'Status'];
       const lines = [headers.join(',')];
 
       filteredRows.forEach(row => {
         const escapeCSV = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
         lines.push([
-          escapeCSV(row.request_no),
+          escapeCSV(row.doc_number),
           escapeCSV(row.type),
           escapeCSV(row.tanggal),
           escapeCSV(row.pic),
-          escapeCSV(row.deskripsi),
+          escapeCSV(row.part_name),
+          escapeCSV(row.part_no),
           escapeCSV(row.qty),
           escapeCSV(row.unit),
           escapeCSV(row.purpose),
