@@ -65,6 +65,13 @@
       "'": '&#39;'
     }[ch]));
 
+    function isScrapOutDoc(r) {
+      return r.type === 'OUT' && (
+        r.out_type === 'scrap' ||
+        (typeof r.request_no === 'string' && r.request_no.startsWith('SCR-'))
+      );
+    }
+
     // Ambil data terbaru dari LocalStorage
     let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
 
@@ -126,7 +133,8 @@
         }
 
         const safeId = escAttr(r.id);
-        const previewBtn = r.type === 'OUT'
+        const showPreview = r.type === 'OUT' && !isScrapOutDoc(r);
+        const previewBtn = showPreview
           ? `<a href="/preview.html?id=${encodeURIComponent(String(r.id ?? ''))}" class="btn btn-primary btn-small">Preview</a>`
           : '';
 
