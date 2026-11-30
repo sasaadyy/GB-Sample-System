@@ -73,11 +73,11 @@
             <input type="date" id="endDate" onchange="renderReport()" />
           </div>
           <div class="form-row">
-            <label for="searchPart">Cari Part Name / Part No</label>
+            <label for="searchPart">Cari Semua Kolom</label>
             <input
               type="text"
               id="searchPart"
-              placeholder="Ketik Part Name atau Part Number..."
+              placeholder="Cari Doc No, PIC, Part, Remarks, Status..."
               oninput="renderReport()"
             />
           </div>
@@ -214,6 +214,28 @@
       renderReport();
     }
 
+    function matchesAllColumns(row, keyword) {
+      if (!keyword) return true;
+      const qtyFormatted = `${Number(row.qty || 0).toLocaleString('id-ID')} ${row.unit || ''}`;
+      const searchableText = [
+        row.doc_number,
+        row.type,
+        row.tanggal,
+        row.pic,
+        row.part_name,
+        row.part_no,
+        row.qty,
+        row.unit,
+        qtyFormatted,
+        row.remarks,
+        row.status
+      ]
+        .map(v => String(v ?? '').toLowerCase())
+        .join(' | ');
+
+      return searchableText.includes(keyword);
+    }
+
     function renderReport() {
       const type = document.getElementById('filterType').value;
       const start = document.getElementById('startDate').value;
@@ -279,10 +301,7 @@
       });
 
       filteredRows = keyword
-        ? rawRows.filter(row =>
-            String(row.part_name || '').toLowerCase().includes(keyword) ||
-            String(row.part_no || '').toLowerCase().includes(keyword)
-          )
+        ? rawRows.filter(row => matchesAllColumns(row, keyword))
         : rawRows;
 
       const tbody = document.getElementById('reportBody');
@@ -413,7 +432,7 @@
               <td colspan="10">: ${escHtml(typeLabel)}</td>
             </tr>
             <tr>
-              <td class="meta-label">Pencarian Part</td>
+              <td class="meta-label">Pencarian Semua Kolom</td>
               <td colspan="10">: ${escHtml(keywordVal || 'Semua')}</td>
             </tr>
             <tr>
