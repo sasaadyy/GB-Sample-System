@@ -231,27 +231,32 @@
       }
     }
 
-    function tambahBarangKeTabel() {
+   function tambahBarangKeTabel() {
       if (currentDocIN.request_no === '') {
         return alert('Klik "Generate Request No" terlebih dahulu!');
       }
 
       const partNo = document.getElementById('inPartName').value;
       const partData = MASTER_PARTS.find(p => p.part_no === partNo);
+      const selectedCat = document.getElementById('inCat').value;
       const qty = Number(document.getElementById('inQty').value);
 
       if (!partData || qty <= 0) {
         return alert('Pilih Part Name dan isi Qty IN lebih dari 0!');
       }
 
-      const isDuplicateItem = currentDocIN.items.some(item => item.part_no === partData.part_no);
+      // Validasi duplikat berdasarkan kombinasi Part Name AND Kategori
+      const isDuplicateItem = currentDocIN.items.some(
+        item => item.part_name === partData.part_name && item.category === selectedCat
+      );
+      
       if (isDuplicateItem) {
-        alert(`Barang "${partData.part_name}" (${partData.part_no}) sudah ada di dalam daftar!\nHapus baris yang lama terlebih dahulu jika ingin mengubah jumlahnya.`);
+        alert(`Barang "${partData.part_name}" dengan kategori "${selectedCat}" sudah ada di dalam daftar!\nHapus baris yang lama terlebih dahulu jika ingin mengubah jumlahnya, atau pilih kategori yang berbeda.`);
         return;
       }
 
       currentDocIN.items.push({
-        category: document.getElementById('inCat').value,
+        category: selectedCat,
         part_name: partData.part_name,
         part_no: partData.part_no,
         unit: partData.unit,
