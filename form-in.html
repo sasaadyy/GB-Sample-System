@@ -11,6 +11,60 @@
       cursor: not-allowed !important;
       border: 1px solid #cbd5e1 !important;
     }
+
+    .searchable-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    .searchable-dropdown {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      max-height: 240px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-top: none;
+      border-radius: 0 0 6px 6px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+      z-index: 100;
+    }
+
+    .searchable-dropdown.show {
+      display: block;
+    }
+
+    .searchable-option {
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 14px;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .searchable-option:hover,
+    .searchable-option.active {
+      background-color: #e0e7ff;
+      color: #1e293b;
+    }
+
+    .searchable-option .part-code {
+      font-size: 12px;
+      color: #64748b;
+      white-space: nowrap;
+    }
+
+    .searchable-empty {
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #64748b;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -76,9 +130,20 @@
           </div>
           <div class="form-row">
             <label>Part Name</label>
-            <select id="inPartName" onchange="autoFillIN()" disabled>
-              <option value="">-- Pilih Part Name --</option>
-            </select>
+            <div class="searchable-wrapper">
+              <input
+                type="text"
+                id="inPartSearch"
+                placeholder="Ketik part name lalu pilih..."
+                autocomplete="off"
+                disabled
+                onfocus="openPartDropdown()"
+                oninput="filterPartDropdown()"
+                onkeydown="handlePartKeydown(event)"
+              />
+              <input type="hidden" id="inPartName" value="" />
+              <div id="partDropdownList" class="searchable-dropdown"></div>
+            </div>
           </div>
         </div>
 
@@ -134,25 +199,133 @@
       items: []
     };
 
-    const partSel = document.getElementById('inPartName');
-    MASTER_PARTS.forEach(p => {
-      partSel.innerHTML += `<option value="${p.part_no}">${p.part_name}</option>`;
-    });
+    let selectedPartNo = '';
+    let activeOptionIndex = -1;
+
+    const partSearchInput = document.getElementById('inPartSearch');
+    const partHiddenInput = document.getElementById('inPartName');
+    const partDropdownList = document.getElementById('partDropdownList');
 
     document.getElementById('inDate').value = currentDocIN.tanggal;
 
+    function getFilteredParts(keyword = '') {
+      const q = keyword.trim().toLowerCase();
+      if (!q) return MASTER_PARTS;
+      return MASTER_PARTS.filter(p =>
+        String(p.part_name || '').toLowerCase().includes(q)
+      );
+    }
+
+    function renderPartDropdown(keyword = '') {
+      if (partSearchInput.disabled) {
+        partDropdownList.classList.remove('show');
+        return;
+      }
+
+      const matches = getFilteredParts(keyword);
+      activeOptionIndex = -1;
+
+      if (matches.length === 0) {
+        partDropdownList.innerHTML = `<div class="searchable-empty">Tidak ada part name yang cocok dengan "${keyword}"</div>`;
+        partDropdownList.classList.add('show');
+        return;
+      }
+
+      partDropdownList.innerHTML = matches.map((p, idx) => `
+        <div class="searchable-option" data-index="${idx}" data-part-no="${p.part_no}" onmousedown="selectPartItem('${encodeURIComponent(p.part_no)}')">
+          <span>${p.part_name}</span>
+          <span class="part-code">${p.part_no} (${p.unit})</span>
+        </div>
+      `).join('');
+
+      partDropdownList.classList.add('show');
+    }
+
+    function openPartDropdown() {
+      if (partSearchInput.disabled) return;
+      renderPartDropdown(partSearchInput.value);
+    }
+
+    function filterPartDropdown() {
+      if (partSearchInput.disabled) return;
+      selectedPartNo = '';
+      partHiddenInput.value = '';
+      autoFillIN();
+      renderPartDropdown(partSearchInput.value);
+    }
+
+    function selectPartItem(encodedPartNo) {
+      const partNo = decodeURIComponent(encodedPartNo);
+      const partData = MASTER_PARTS.find(p => p.part_no === partNo);
+      if (!partData) return;
+
+      selectedPartNo = partData.part_no;
+      partHiddenInput.value = partData.part_no;
+      partSearchInput.value = partData.part_name;
+      partDropdownList.classList.remove('show');
+      autoFillIN();
+    }
+
+    function handlePartKeydown(e) {
+      const options = Array.from(partDropdownList.querySelectorAll('.searchable-option'));
+      if (!partDropdownList.classList.contains('show') && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+        renderPartDropdown(partSearchInput.value);
+        return;
+      }
+      if (!options.length) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        activeOptionIndex = (activeOptionIndex + 1) % options.length;
+        updateActiveOption(options);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        activeOptionIndex = (activeOptionIndex - 1 + options.length) % options.length;
+        updateActiveOption(options);
+      } else if (e.key === 'Enter' && activeOptionIndex >= 0) {
+        e.preventDefault();
+        const chosen = options[activeOptionIndex];
+        if (chosen) selectPartItem(encodeURIComponent(chosen.dataset.partNo));
+      } else if (e.key === 'Escape') {
+        partDropdownList.classList.remove('show');
+      }
+    }
+
+    function updateActiveOption(options) {
+      options.forEach((el, idx) => {
+        el.classList.toggle('active', idx === activeOptionIndex);
+        if (idx === activeOptionIndex) {
+          el.scrollIntoView({ block: 'nearest' });
+        }
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.searchable-wrapper')) {
+        partDropdownList.classList.remove('show');
+      }
+    });
+
     function toggleFormBarangIN(enabled) {
       document.getElementById('inCat').disabled = !enabled;
-      document.getElementById('inPartName').disabled = !enabled;
+      partSearchInput.disabled = !enabled;
       document.getElementById('inQty').disabled = !enabled;
       document.getElementById('btnTambahBarangIN').disabled = !enabled;
       document.getElementById('btnSimpanIN').disabled = !enabled;
+      if (!enabled) {
+        partDropdownList.classList.remove('show');
+      }
     }
 
     function resetGenerateIN() {
       if (currentDocIN.request_no !== '') {
         currentDocIN.request_no = '';
         currentDocIN.items = [];
+        selectedPartNo = '';
+        partHiddenInput.value = '';
+        partSearchInput.value = '';
+        document.getElementById('inPartNo').value = '';
+        document.getElementById('inUnit').value = '';
         document.getElementById('reqNo').textContent = '(Belum di-generate)';
         document.getElementById('btnGenerateIN').disabled = false;
         document.getElementById('btnGenerateIN').textContent = '💾 Generate Request No';
@@ -220,8 +393,8 @@
     }
 
     function autoFillIN() {
-      const selectedPartNo = document.getElementById('inPartName').value;
-      const partData = MASTER_PARTS.find(p => p.part_no === selectedPartNo);
+      const selectedVal = selectedPartNo || partHiddenInput.value;
+      const partData = MASTER_PARTS.find(p => p.part_no === selectedVal);
       if (partData) {
         document.getElementById('inPartNo').value = partData.part_no;
         document.getElementById('inUnit').value = partData.unit;
@@ -236,12 +409,12 @@
         return alert('Klik "Generate Request No" terlebih dahulu!');
       }
 
-      const partNo = document.getElementById('inPartName').value;
+      const partNo = selectedPartNo || partHiddenInput.value;
       const partData = MASTER_PARTS.find(p => p.part_no === partNo);
       const qty = Number(document.getElementById('inQty').value);
 
       if (!partData || qty <= 0) {
-        return alert('Pilih Part Name dan isi Qty IN lebih dari 0!');
+        return alert('Pilih Part Name dari daftar dan isi Qty IN lebih dari 0!');
       }
 
       const isDuplicateItem = currentDocIN.items.some(item => item.part_no === partData.part_no);
@@ -259,7 +432,9 @@
       });
 
       renderTabelSementara();
-      document.getElementById('inPartName').value = '';
+      selectedPartNo = '';
+      partHiddenInput.value = '';
+      partSearchInput.value = '';
       document.getElementById('inPartNo').value = '';
       document.getElementById('inUnit').value = '';
       document.getElementById('inQty').value = '';
@@ -296,7 +471,6 @@
         return alert('Minimal tambahkan 1 barang ke daftar!');
       }
 
-      // Ambil nilai Purpose terbaru (tetap opsional)
       currentDocIN.purpose = document.getElementById('inPurpose').value.trim();
 
       let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
