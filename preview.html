@@ -181,6 +181,9 @@
       const pic = doc.surindo_pic || 'Mumuh';
       const items = normalizeItems(doc);
       const packing = Array.isArray(doc.packing) ? doc.packing : [];
+      const remarksVal = (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '')
+        ? doc.remarks
+        : (doc.purpose || '-');
 
       // ===== Info Destination =====
       const suppMaster = SUPPS.find(s => s.name === doc.supplier_name || s.id === doc.supplier_id) || {};
@@ -339,8 +342,8 @@
             <td colspan="3" class="dest-detail">${destParts.join('')}</td>
           </tr>
           <tr>
-            <td class="lbl-cell">Purpose</td>
-            <td colspan="3">${esc(doc.purpose || '-')}</td>
+            <td class="lbl-cell">Remarks</td>
+            <td colspan="3">${esc(remarksVal)}</td>
           </tr>
         </table>
 
