@@ -5,12 +5,108 @@
   <title>Form Input OUT</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    input:disabled, textarea:disabled, input[readonly] { background-color: #e2e8f0 !important; color: #64748b !important; cursor: not-allowed !important; }
-    .tabnav button:disabled { background-color: #e2e8f0 !important; color: #94a3b8 !important; cursor: not-allowed !important; border: 1px solid #cbd5e1; }
+    input:disabled, select:disabled, textarea:disabled, input[readonly] {
+      background-color: #e2e8f0 !important;
+      color: #64748b !important;
+      cursor: not-allowed !important;
+    }
+    .tabnav button:disabled {
+      background-color: #e2e8f0 !important;
+      color: #94a3b8 !important;
+      cursor: not-allowed !important;
+      border: 1px solid #cbd5e1;
+    }
     .packing-row { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 14px; }
     .packing-row .form-row { flex: 1; min-width: 130px; margin-bottom: 0; }
     .packing-row .btnCancelBox { margin-top: 26px; }
     .field-hint { display: block; font-size: 11px; color: #64748b; margin-top: 4px; }
+
+    /* Modal Preview Bukti Scrap Style TR */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-box {
+      background: #ffffff;
+      width: 100%;
+      max-width: 780px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 8px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    }
+    .tr-sheet {
+      border: 1.5px solid #1e293b;
+      padding: 20px;
+      background: #fff;
+      color: #0f172a;
+      font-size: 13px;
+    }
+    .tr-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #1e293b;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .tr-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 24px;
+      margin-bottom: 14px;
+    }
+    .tr-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 14px;
+    }
+    .tr-table th, .tr-table td {
+      border: 1px solid #334155;
+      padding: 7px 10px;
+      text-align: left;
+    }
+    .tr-table th { background: #f1f5f9; }
+    .tr-remarks-box {
+      border: 1px solid #334155;
+      padding: 10px;
+      min-height: 54px;
+      margin-bottom: 18px;
+      background: #f8fafc;
+    }
+    .tr-sign-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      text-align: center;
+      margin-top: 16px;
+    }
+    .tr-sign-line {
+      border-top: 1px solid #334155;
+      margin-top: 48px;
+      padding-top: 4px;
+      font-size: 12px;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #trSheetArea, #trSheetArea * { visibility: visible; }
+      #trSheetArea {
+        position: fixed;
+        inset: 0;
+        border: none;
+        padding: 12px;
+      }
+      .no-print { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -25,105 +121,285 @@
 
   <div class="main-content">
     <div class="topbar">
-      <h3>Input Movement GB Sample EXPORT (OUT)</h3>
+      <h3>Form Tambah Data OUT</h3>
       <a href="/input-out.html" class="btn btn-secondary btn-small">← Kembali ke Tabel</a>
     </div>
-    
+
     <div class="container">
-      <div class="card" style="padding: 15px 24px; display:flex; gap: 30px; background:#e0e7ff;">
-        <div><strong>Request No:</strong> <span id="reqNo">(Belum di-generate)</span></div>
+      <!-- STEP 0: PILIH PURPOSE DI AWAL -->
+      <div class="card" style="border-left: 4px solid #1e3a8a;">
+        <h3 style="margin-bottom: 8px;">Pilih Purpose Movement OUT</h3>
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 12px;">
+          Pilih tujuan keluar barang terlebih dahulu untuk menentukan alur form dan dokumen bukti.
+        </p>
+        <div class="form-row" style="max-width: 420px; margin-bottom: 0;">
+          <label>Purpose</label>
+          <select id="purposeSelector" onchange="handlePurposeChange()">
+            <option value="">-- Pilih Purpose --</option>
+            <option value="EXPORT">EXPORT</option>
+            <option value="SCRAP/DISPOSAL">SCRAP/DISPOSAL</option>
+          </select>
+        </div>
       </div>
 
-      <div class="tabnav">
-        <button class="active" id="btnTab1" onclick="switchTab('dokumen', this)">1. Dokumen</button>
-        <button id="btnTab2" onclick="switchTab('barang', this)" disabled>2. Barang</button>
-        <button id="btnTab3" onclick="switchTab('packing', this)" disabled>3. Packing List</button>
-      </div>
+      <!-- ==================== ALUR 1: FORM OUT EXPORT ==================== -->
+      <div id="sectionExport" style="display: none;">
+        <div class="card" style="padding: 15px 24px; display:flex; gap: 30px; background:#e0e7ff;">
+          <div><strong>Request No:</strong> <span id="reqNo">(Belum di-generate)</span></div>
+        </div>
 
-      <!-- TAB 1: DOKUMEN -->
-      <div class="card tab-content active" id="tab-dokumen">
-        <h3>Data Dokumen</h3>
-        <div class="grid-2">
+        <div class="tabnav">
+          <button class="active" id="btnTab1" onclick="switchTab('dokumen', this)">1. Dokumen</button>
+          <button id="btnTab2" onclick="switchTab('barang', this)" disabled>2. Barang</button>
+          <button id="btnTab3" onclick="switchTab('packing', this)" disabled>3. Packing List</button>
+        </div>
+
+        <!-- TAB 1: DOKUMEN -->
+        <div class="card tab-content active" id="tab-dokumen">
+          <h3>Data Dokumen</h3>
+          <div class="grid-2">
+            <div class="form-row">
+              <label>PIC</label>
+              <select id="outPic" onchange="checkExistingDoc()">
+                <option>Darijok</option><option>Mumuh</option><option>Angga</option>
+                <option>Vera</option><option>Rian</option><option>Ayadi</option><option>Huda</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Tanggal</label>
+              <input type="date" id="outDate" onchange="checkExistingDoc()" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-row">
+              <label>Id Supplier</label>
+              <select id="suppId" onchange="autoFillSupplier()"><option value="">-- Pilih Supplier --</option></select>
+            </div>
+            <div class="form-row">
+              <label>PIC Supplier</label>
+              <input type="text" id="suppPic" placeholder="Masukkan nama PIC Supplier..." />
+            </div>
+          </div>
           <div class="form-row">
-            <label>PIC</label>
-            <select id="outPic" onchange="checkExistingDoc()">
-              <option>Darijok</option><option>Mumuh</option><option>Angga</option>
-              <option>Vera</option><option>Rian</option><option>Ayadi</option><option>Huda</option>
+            <label>Desc Supplier</label>
+            <input type="text" id="suppName" disabled />
+          </div>
+          <div class="form-row">
+            <label>Address</label>
+            <textarea id="suppAddress" rows="3" disabled></textarea>
+          </div>
+          <div class="form-row">
+            <label>Purpose</label>
+            <input type="text" id="outPurpose" value="EXPORT" readonly />
+          </div>
+          <button class="btn btn-primary" onclick="generateRequestNo()" id="btnGenerate">💾 Generate Request No</button>
+          <p id="msgGenerate" style="color: #059669; font-size: 13px; display: none; margin-top:10px;">✅ Request Number berhasil di-generate!</p>
+        </div>
+
+        <!-- TAB 2: BARANG -->
+        <div class="card tab-content" id="tab-barang">
+          <h3>Data Barang</h3>
+          <div class="form-row">
+            <label>Kategori Barang</label>
+            <select id="outCategory">
+              <option value="Final Ball">Final Ball</option>
+              <option value="Finish Ball">Finish Ball</option>
+              <option value="Core Ball">Core Ball</option>
+              <option value="Packaging">Packaging</option>
+              <option value="Mold">Mold</option>
             </select>
           </div>
           <div class="form-row">
-            <label>Tanggal</label>
-            <input type="date" id="outDate" onchange="checkExistingDoc()" />
+            <label>Part Name (Hanya barang dengan stok &gt; 0)</label>
+            <select id="outPartName" onchange="autoFillPart()"><option value="">-- Pilih Part Name --</option></select>
+          </div>
+          <div class="grid-2">
+            <div class="form-row"><label>Part No</label><input type="text" id="outPartNo" disabled /></div>
+            <div class="form-row"><label>Unit</label><input type="text" id="outUnit" disabled /></div>
+            <div class="form-row"><label>Saldo Akhir (Stok)</label><input type="number" id="outSaldo" disabled style="background:#e2e8f0; font-weight:bold;" /></div>
+            <div class="form-row"><label>Qty OUT</label><input type="number" id="outQty" min="1" value="0" /></div>
+          </div>
+          <button class="btn btn-primary" onclick="tambahBarang()">+ Tambah Barang</button>
+          <table>
+            <thead><tr><th>Kategori</th><th>Part Name</th><th>Part No</th><th>Qty OUT</th><th>Aksi</th></tr></thead>
+            <tbody id="listBarang"></tbody>
+          </table>
+
+          <div style="margin-top: 20px; text-align: right;">
+            <button class="btn btn-secondary" onclick="lanjutKePacking()">Lanjut ke Packing List →</button>
           </div>
         </div>
-        <div class="grid-2">
-          <div class="form-row">
-            <label>Id Supplier</label>
-            <select id="suppId" onchange="autoFillSupplier()"><option value="">-- Pilih Supplier --</option></select>
-          </div>
-          <div class="form-row">
-            <label>PIC Supplier</label>
-            <input type="text" id="suppPic" placeholder="Masukkan nama PIC Supplier..." />
-          </div>
+
+        <!-- TAB 3: PACKING -->
+        <div class="card tab-content" id="tab-packing">
+          <h3>Packing List</h3>
+          <div id="packingContainer"></div>
+          <button class="btn btn-primary" onclick="tambahBox()">+ Tambah Box Lain</button>
+
+          <hr style="margin: 20px 0;">
+          <button class="btn btn-success" style="width: 100%; padding: 15px; font-size: 16px;" onclick="kirimKeAtasan()">Simpan Semua & Kirim ke Atasan</button>
         </div>
-        <div class="form-row">
-          <label>Desc Supplier</label>
-          <input type="text" id="suppName" disabled />
-        </div>
-        <div class="form-row">
-          <label>Address</label>
-          <textarea id="suppAddress" rows="3" disabled></textarea>
-        </div>
-        <div class="form-row">
-          <label>Purpose</label>
-          <input type="text" id="outPurpose" placeholder="Masukkan tujuan pengiriman / purpose..." />
-        </div>
-        <button class="btn btn-primary" onclick="generateRequestNo()" id="btnGenerate">💾 Generate Request No</button>
-        <p id="msgGenerate" style="color: #059669; font-size: 13px; display: none; margin-top:10px;">✅ Request Number berhasil di-generate!</p>
       </div>
 
-      <!-- TAB 2: BARANG -->
-      <div class="card tab-content" id="tab-barang">
-        <h3>Data Barang</h3>
-        <div class="form-row">
-          <label>Kategori Barang</label>
-          <select id="outCategory">
-            <option value="Final Ball">Final Ball</option>
-            <option value="Finish Ball">Finish Ball</option>
-            <option value="Core Ball">Core Ball</option>
-            <option value="Packaging">Packaging</option>
-            <option value="Mold">Mold</option>
-          </select>
+      <!-- ==================== ALUR 2: FORM OUT SCRAP / DISPOSAL ==================== -->
+      <div id="sectionScrap" style="display: none;">
+        <div class="card" style="padding: 15px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:15px; background:#fef3c7;">
+          <div><strong>No. Bukti Scrap/Disposal:</strong> <span id="scrapDocNo">(Belum di-generate)</span></div>
+          <div><strong>Purpose:</strong> SCRAP/DISPOSAL</div>
         </div>
-        <div class="form-row">
-          <label>Part Name (Hanya barang dengan stok &gt; 0)</label>
-          <select id="outPartName" onchange="autoFillPart()"><option value="">-- Pilih Part Name --</option></select>
+
+        <div class="card">
+          <h3>1. Informasi Dokumen Scrap / Disposal</h3>
+          <div class="grid-2">
+            <div class="form-row">
+              <label>PIC</label>
+              <select id="scrapPic" onchange="resetScrapGenerate()">
+                <option>Darijok</option><option>Mumuh</option><option>Angga</option>
+                <option>Vera</option><option>Rian</option><option>Ayadi</option><option>Huda</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Tanggal</label>
+              <input type="date" id="scrapDate" onchange="resetScrapGenerate()" />
+            </div>
+          </div>
+
+          <button class="btn btn-primary" id="btnGenerateScrap" onclick="generateScrapNo()">💾 Generate Number</button>
+          <p id="msgGenerateScrap" style="color: #059669; font-size: 13px; display: none; margin-top: 8px;">
+            ✅ Nomor bukti Scrap/Disposal berhasil di-generate!
+          </p>
+
+          <hr style="margin: 22px 0; border: 1px dashed #cbd5e1;">
+
+          <h3>2. Data Barang Keluar (Scrap / Disposal)</h3>
+          <div class="grid-2">
+            <div class="form-row">
+              <label>Kategori Barang</label>
+              <select id="scrapCategory" disabled>
+                <option value="Final Ball">Final Ball</option>
+                <option value="Finish Ball">Finish Ball</option>
+                <option value="Core Ball">Core Ball</option>
+                <option value="Packaging">Packaging</option>
+                <option value="Mold">Mold</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Part Name</label>
+              <select id="scrapPartName" onchange="autoFillScrapPart()" disabled>
+                <option value="">-- Pilih Part Name --</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-row">
+              <label>Part No</label>
+              <input type="text" id="scrapPartNo" disabled placeholder="Otomatis..." />
+            </div>
+            <div class="form-row">
+              <label>Unit</label>
+              <input type="text" id="scrapUnit" disabled placeholder="Otomatis..." />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-row">
+              <label>Saldo Tersedia</label>
+              <input type="number" id="scrapSaldo" disabled placeholder="0" style="font-weight:bold;" />
+            </div>
+            <div class="form-row">
+              <label>Qty Keluar</label>
+              <input type="number" id="scrapQty" min="1" value="0" disabled />
+            </div>
+          </div>
+
+          <button class="btn btn-secondary" id="btnTambahScrapBarang" onclick="tambahBarangScrap()" style="margin-bottom: 16px;" disabled>
+            + Tambah ke Daftar
+          </button>
+
+          <table>
+            <thead>
+              <tr><th>Kategori</th><th>Part Name</th><th>Part No</th><th>Qty</th><th>Unit</th><th>Aksi</th></tr>
+            </thead>
+            <tbody id="listBarangScrap">
+              <tr><td colspan="6" style="text-align:center">Belum ada barang ditambahkan</td></tr>
+            </tbody>
+          </table>
+
+          <div class="form-row" style="margin-top: 20px;">
+            <label>Remarks (Keterangan Tujuan Barang OUT / Alasan Scrap)</label>
+            <textarea id="scrapRemarks" rows="3" placeholder="Contoh: Barang reject / scrap proses molding, diserahkan ke area disposal..."></textarea>
+          </div>
+
+          <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px;">
+            <button class="btn btn-secondary" type="button" onclick="openScrapPreview()">👁️ Preview Bukti (Style TR)</button>
+            <button class="btn btn-success" type="button" style="flex: 1; padding: 14px; font-size: 15px;" onclick="simpanScrapOUT()">
+              💾 Simpan Data Scrap / Disposal
+            </button>
+          </div>
         </div>
-        <div class="grid-2">
-          <div class="form-row"><label>Part No</label><input type="text" id="outPartNo" disabled /></div>
-          <div class="form-row"><label>Unit</label><input type="text" id="outUnit" disabled /></div>
-          <div class="form-row"><label>Saldo Akhir (Stok)</label><input type="number" id="outSaldo" disabled style="background:#e2e8f0; font-weight:bold;" /></div>
-          <div class="form-row"><label>Qty OUT</label><input type="number" id="outQty" min="1" value="0" /></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PREVIEW BUKTI SCRAP (STYLE TR SIMPLE) -->
+  <div class="modal-backdrop" id="scrapPreviewModal">
+    <div class="modal-box">
+      <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="margin:0;">Preview Bukti Barang Keluar (Scrap / Disposal)</h3>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary btn-small" onclick="window.print()">🖨️ Cetak / PDF</button>
+          <button class="btn btn-danger btn-small" onclick="closeScrapPreview()">✕ Tutup</button>
         </div>
-        <button class="btn btn-primary" onclick="tambahBarang()">+ Tambah Barang</button>
-        <table>
-          <thead><tr><th>Kategori</th><th>Part Name</th><th>Part No</th><th>Qty OUT</th><th>Aksi</th></tr></thead>
-          <tbody id="listBarang"></tbody>
+      </div>
+
+      <div class="tr-sheet" id="trSheetArea">
+        <div class="tr-header">
+          <div>
+            <div style="font-size: 16px; font-weight: 700;">BUKTI PENGELUARAN BARANG (SCRAP / DISPOSAL)</div>
+            <div style="font-size: 12px; color: #475569;">Factory Golf Ball 1 — Internal Movement Slip</div>
+          </div>
+          <div style="text-align: right; font-size: 12px;">
+            <div><strong>No. Dokumen:</strong> <span id="trDocNo">-</span></div>
+            <div><strong>Tipe:</strong> OUT (SCRAP/DISPOSAL)</div>
+          </div>
+        </div>
+
+        <div class="tr-meta-grid">
+          <div><strong>Tanggal:</strong> <span id="trTanggal">-</span></div>
+          <div><strong>PIC:</strong> <span id="trPic">-</span></div>
+          <div><strong>Factory:</strong> <span id="trFactory">I (Factory 1)</span></div>
+          <div><strong>Purpose:</strong> SCRAP/DISPOSAL</div>
+        </div>
+
+        <table class="tr-table">
+          <thead>
+            <tr>
+              <th style="width: 40px;">No</th>
+              <th>Kategori</th>
+              <th>Part Name</th>
+              <th>Part No</th>
+              <th style="width: 90px;">Qty</th>
+              <th style="width: 75px;">Unit</th>
+            </tr>
+          </thead>
+          <tbody id="trItemsBody"></tbody>
         </table>
-        
-        <div style="margin-top: 20px; text-align: right;">
-          <button class="btn btn-secondary" onclick="lanjutKePacking()">Lanjut ke Packing List →</button>
-        </div>
-      </div>
 
-      <!-- TAB 3: PACKING -->
-      <div class="card tab-content" id="tab-packing">
-        <h3>Packing List</h3>
-        <div id="packingContainer"></div>
-        <button class="btn btn-primary" onclick="tambahBox()">+ Tambah Box Lain</button>
-        
-        <hr style="margin: 20px 0;">
-        <button class="btn btn-success" style="width: 100%; padding: 15px; font-size: 16px;" onclick="kirimKeAtasan()">Simpan Semua & Kirim ke Atasan</button>
+        <div><strong>Remarks / Keterangan Tujuan Keluar:</strong></div>
+        <div class="tr-remarks-box" id="trRemarksText">-</div>
+
+        <div class="tr-sign-grid">
+          <div>
+            <div class="tr-sign-line">Dibuat Oleh (PIC)</div>
+          </div>
+          <div>
+            <div class="tr-sign-line">Diperiksa Oleh</div>
+          </div>
+          <div>
+            <div class="tr-sign-line">Disetujui Oleh</div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -138,27 +414,64 @@
       id: 'req-' + Date.now(),
       request_no: '',
       type: 'OUT',
+      purpose_type: 'EXPORT',
       tanggal: new Date().toISOString().slice(0, 10),
       surindo_pic: 'Darijok',
       factory_code: FACTORY_DEFAULT,
       supplier_pic: '',
-      purpose: '',
+      purpose: 'EXPORT',
       status: 'pending',
       items: [],
       packing: []
     };
 
+    let currentScrapDoc = {
+      id: 'req-scrap-' + Date.now(),
+      request_no: '',
+      type: 'OUT',
+      purpose_type: 'SCRAP/DISPOSAL',
+      tanggal: new Date().toISOString().slice(0, 10),
+      surindo_pic: 'Darijok',
+      factory_code: FACTORY_DEFAULT,
+      purpose: 'SCRAP/DISPOSAL',
+      remarks: '',
+      status: 'completed',
+      items: []
+    };
+
     document.getElementById('outDate').value = currentDoc.tanggal;
+    document.getElementById('scrapDate').value = currentScrapDoc.tanggal;
 
     const suppSel = document.getElementById('suppId');
     MASTER_SUPPLIERS.forEach(s => suppSel.innerHTML += `<option value="${s.id}">${s.id}</option>`);
 
-    function hitungSaldoPart(partNo) {
+    function handlePurposeChange() {
+      const selectedPurpose = document.getElementById('purposeSelector').value;
+      const exportSec = document.getElementById('sectionExport');
+      const scrapSec = document.getElementById('sectionScrap');
+
+      if (selectedPurpose === 'EXPORT') {
+        exportSec.style.display = 'block';
+        scrapSec.style.display = 'none';
+        document.getElementById('outPurpose').value = 'EXPORT';
+        checkExistingDoc();
+      } else if (selectedPurpose === 'SCRAP/DISPOSAL') {
+        exportSec.style.display = 'none';
+        scrapSec.style.display = 'block';
+        populateScrapParts();
+        renderBarangScrap();
+      } else {
+        exportSec.style.display = 'none';
+        scrapSec.style.display = 'none';
+      }
+    }
+
+    function hitungSaldoPart(partNo, excludeDocId = '') {
       let allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       let saldo = 0;
 
       allReqs.forEach(r => {
-        if (r.id === currentDoc.id) return;
+        if (r.id === currentDoc.id || (excludeDocId && r.id === excludeDocId)) return;
 
         if (r.type === 'IN' && r.items) {
           r.items.forEach(it => {
@@ -167,7 +480,7 @@
         }
         if (r.type === 'OUT' && r.items) {
           r.items.forEach(it => {
-            if (it.part_no === partNo) saldo -= Number(it.qty_out || 0);
+            if (it.part_no === partNo) saldo -= Number(it.qty_out ?? it.qty ?? 0);
           });
         }
       });
@@ -221,7 +534,7 @@
     function autoFillPart() {
       const pNo = document.getElementById('outPartName').value;
       const part = MASTER_PARTS.find(p => p.part_no === pNo);
-      
+
       if (part) {
         document.getElementById('outPartNo').value = part.part_no;
         document.getElementById('outUnit').value = part.unit;
@@ -243,7 +556,7 @@
       document.getElementById('suppName').value = '';
       document.getElementById('suppAddress').value = '';
       document.getElementById('suppPic').value = '';
-      document.getElementById('outPurpose').value = '';
+      document.getElementById('outPurpose').value = 'EXPORT';
     }
 
     function checkExistingDoc() {
@@ -260,9 +573,10 @@
       }
 
       let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-      const existing = allRequests.find(r => 
-        r.type === 'OUT' && 
-        r.surindo_pic === pic && 
+      const existing = allRequests.find(r =>
+        r.type === 'OUT' &&
+        (r.purpose_type || r.purpose) !== 'SCRAP/DISPOSAL' &&
+        r.surindo_pic === pic &&
         r.tanggal === tgl
       );
 
@@ -274,8 +588,8 @@
         document.getElementById('btnGenerate').style.background = '#64748b';
         document.getElementById('msgGenerate').style.display = 'block';
         document.getElementById('suppPic').value = currentDoc.supplier_pic || '';
-        document.getElementById('outPurpose').value = currentDoc.purpose || '';
-        
+        document.getElementById('outPurpose').value = currentDoc.purpose || 'EXPORT';
+
         if (currentDoc.supplier_name) {
           const supp = MASTER_SUPPLIERS.find(s => s.name === currentDoc.supplier_name);
           if (supp) {
@@ -293,17 +607,18 @@
           id: 'req-' + Date.now(),
           request_no: '',
           type: 'OUT',
+          purpose_type: 'EXPORT',
           tanggal: tgl,
           surindo_pic: pic,
           factory_code: FACTORY_DEFAULT,
           supplier_pic: '',
-          purpose: '',
+          purpose: 'EXPORT',
           status: 'pending',
           items: [],
           packing: []
         };
         resetDocFields();
-        
+
         document.getElementById('btnTab2').disabled = true;
         document.getElementById('btnTab3').disabled = true;
         populateAvailableParts();
@@ -312,28 +627,28 @@
       }
     }
 
-    // ================= GENERATE REQUEST NUMBER (FORMAT OUT-I-26-XXX) =================
+    // ================= GENERATE REQUEST NUMBER EXPORT (FORMAT OUT-I-26-XXX) =================
     function generateRequestNo() {
       const dateVal = document.getElementById('outDate').value;
       const suppVal = document.getElementById('suppId').value;
       const picVal = document.getElementById('outPic').value;
       const suppPicVal = document.getElementById('suppPic').value.trim();
-      const purposeVal = document.getElementById('outPurpose').value.trim();
+      const purposeVal = document.getElementById('outPurpose').value.trim() || 'EXPORT';
 
       if (!dateVal || !suppVal) return alert('Tanggal dan Supplier wajib diisi!');
       if (!suppPicVal) return alert('PIC Supplier wajib diisi!');
-      if (!purposeVal) return alert('Purpose wajib diisi!');
       if (currentDoc.request_no !== '') return alert('Request Number sudah di-generate!');
 
       let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-      
-      const isDuplicatePic = allRequests.some(r => 
-        r.type === 'OUT' && 
-        r.surindo_pic === picVal && 
+
+      const isDuplicatePic = allRequests.some(r =>
+        r.type === 'OUT' &&
+        (r.purpose_type || r.purpose) !== 'SCRAP/DISPOSAL' &&
+        r.surindo_pic === picVal &&
         r.tanggal === dateVal
       );
       if (isDuplicatePic) {
-        alert(`Gagal Generate!\nPIC '${picVal}' sudah pernah menginput dokumen OUT pada tanggal ${dateVal}.`);
+        alert(`Gagal Generate!\nPIC '${picVal}' sudah pernah menginput dokumen OUT Export pada tanggal ${dateVal}.`);
         return;
       }
 
@@ -361,6 +676,7 @@
       currentDoc.tanggal = dateVal;
       currentDoc.supplier_pic = suppPicVal;
       currentDoc.purpose = purposeVal;
+      currentDoc.purpose_type = 'EXPORT';
       currentDoc.created_at = new Date().toISOString();
 
       document.getElementById('reqNo').textContent = newReqNo;
@@ -368,18 +684,18 @@
       document.getElementById('btnGenerate').disabled = true;
       document.getElementById('btnGenerate').textContent = '✅ Siap Disimpan';
       document.getElementById('btnGenerate').style.background = '#64748b';
-      
+
       unlockTab2();
     }
 
     function tambahBarang() {
       if (currentDoc.request_no === '') return alert('Klik "Generate Request No" di Tab 1 terlebih dahulu!');
-      
+
       const pNo = document.getElementById('outPartNo').value;
       const partData = MASTER_PARTS.find(p => p.part_no === pNo);
       const qty = Number(document.getElementById('outQty').value);
       const saldo = Number(document.getElementById('outSaldo').value);
-      
+
       if (!partData || qty <= 0) return alert('Pilih barang dan isi Qty OUT lebih dari 0!');
 
       const isDuplicateItem = currentDoc.items.some(it => it.part_no === pNo);
@@ -393,16 +709,16 @@
         return;
       }
 
-      currentDoc.items.push({ 
-        category: document.getElementById('outCategory').value, 
-        part_name: partData.part_name, 
-        part_no: partData.part_no, 
+      currentDoc.items.push({
+        category: document.getElementById('outCategory').value,
+        part_name: partData.part_name,
+        part_no: partData.part_no,
         unit: partData.unit,
-        qty_out: qty 
+        qty_out: qty
       });
-      
+
       renderBarang();
-      
+
       document.getElementById('outQty').value = '0';
       document.getElementById('outSaldo').value = '';
       document.getElementById('outPartName').value = '';
@@ -413,7 +729,8 @@
     function renderBarang() {
       const tbody = document.getElementById('listBarang');
       if (!currentDoc.items || currentDoc.items.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">Belum ada barang</td></tr>'; return;
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">Belum ada barang</td></tr>';
+        return;
       }
       tbody.innerHTML = currentDoc.items.map((it, i) => `
         <tr>
@@ -431,7 +748,6 @@
       renderBarang();
     }
 
-    // Perbarui otomatis label Box 1, Box 2, Box 3 dst.
     function refreshBoxLabels() {
       const rows = document.querySelectorAll('#packingContainer .packing-row');
       rows.forEach((row, idx) => {
@@ -506,13 +822,14 @@
       if (currentDoc.request_no === '') return alert('Klik "Generate Request No" di Tab 1 terlebih dahulu!');
 
       const suppPicVal = document.getElementById('suppPic').value.trim();
-      const purposeVal = document.getElementById('outPurpose').value.trim();
-      if (!suppPicVal || !purposeVal) {
-        return alert('PIC Supplier dan Purpose wajib diisi pada Tab 1 Dokumen!');
+      const purposeVal = document.getElementById('outPurpose').value.trim() || 'EXPORT';
+      if (!suppPicVal) {
+        return alert('PIC Supplier wajib diisi pada Tab 1 Dokumen!');
       }
 
       currentDoc.supplier_pic = suppPicVal;
       currentDoc.purpose = purposeVal;
+      currentDoc.purpose_type = 'EXPORT';
 
       const rows = document.querySelectorAll('#packingContainer .packing-row');
       currentDoc.packing = Array.from(rows).map((r, idx) => ({
@@ -537,10 +854,222 @@
       localStorage.setItem('requests', JSON.stringify(allRequests));
 
       alert('Berhasil dikirim ke atasan!');
-      window.location.href = '/input-out.html'; 
+      window.location.href = '/input-out.html';
     }
 
-    checkExistingDoc();
+    // ================= ALUR SCRAP / DISPOSAL =================
+    function toggleScrapBarangForm(enabled) {
+      document.getElementById('scrapCategory').disabled = !enabled;
+      document.getElementById('scrapPartName').disabled = !enabled;
+      document.getElementById('scrapQty').disabled = !enabled;
+      document.getElementById('btnTambahScrapBarang').disabled = !enabled;
+    }
+
+    function resetScrapGenerate() {
+      if (currentScrapDoc.request_no !== '') {
+        currentScrapDoc.request_no = '';
+        currentScrapDoc.items = [];
+        document.getElementById('scrapDocNo').textContent = '(Belum di-generate)';
+        document.getElementById('btnGenerateScrap').disabled = false;
+        document.getElementById('btnGenerateScrap').textContent = '💾 Generate Number';
+        document.getElementById('btnGenerateScrap').style.background = '';
+        document.getElementById('msgGenerateScrap').style.display = 'none';
+        toggleScrapBarangForm(false);
+        renderBarangScrap();
+      }
+    }
+
+    function generateScrapNo() {
+      const picVal = document.getElementById('scrapPic').value;
+      const dateVal = document.getElementById('scrapDate').value;
+
+      if (!dateVal) return alert('Tanggal wajib diisi!');
+      if (currentScrapDoc.request_no !== '') return alert('Nomor bukti sudah di-generate!');
+
+      const year = new Date(dateVal).getFullYear().toString().slice(-2);
+      const prefix = `SCR-${FACTORY_DEFAULT}-${year}-`;
+      let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+      let maxSeq = 0;
+
+      allRequests.forEach(r => {
+        if (r.request_no && r.request_no.startsWith(prefix)) {
+          const parts = r.request_no.split('-');
+          if (parts.length === 4) {
+            const seq = parseInt(parts[3], 10);
+            if (!isNaN(seq) && seq > maxSeq) maxSeq = seq;
+          }
+        }
+      });
+
+      const nextSeq = String(maxSeq + 1).padStart(3, '0');
+      const newDocNo = `${prefix}${nextSeq}`;
+
+      currentScrapDoc.id = 'req-scrap-' + Date.now();
+      currentScrapDoc.request_no = newDocNo;
+      currentScrapDoc.surindo_pic = picVal;
+      currentScrapDoc.tanggal = dateVal;
+      currentScrapDoc.purpose = 'SCRAP/DISPOSAL';
+      currentScrapDoc.purpose_type = 'SCRAP/DISPOSAL';
+
+      document.getElementById('scrapDocNo').textContent = newDocNo;
+      document.getElementById('msgGenerateScrap').style.display = 'block';
+      document.getElementById('btnGenerateScrap').disabled = true;
+      document.getElementById('btnGenerateScrap').textContent = '✅ Number Aktif';
+      document.getElementById('btnGenerateScrap').style.background = '#64748b';
+
+      toggleScrapBarangForm(true);
+      populateScrapParts();
+    }
+
+    function populateScrapParts() {
+      const sel = document.getElementById('scrapPartName');
+      sel.innerHTML = '<option value="">-- Pilih Part Name --</option>';
+
+      MASTER_PARTS.forEach(p => {
+        const saldo = hitungSaldoPart(p.part_no, currentScrapDoc.id);
+        if (saldo > 0) {
+          sel.innerHTML += `<option value="${p.part_no}">${p.part_name}</option>`;
+        }
+      });
+    }
+
+    function autoFillScrapPart() {
+      const pNo = document.getElementById('scrapPartName').value;
+      const part = MASTER_PARTS.find(p => p.part_no === pNo);
+      if (part) {
+        document.getElementById('scrapPartNo').value = part.part_no;
+        document.getElementById('scrapUnit').value = part.unit;
+        document.getElementById('scrapSaldo').value = hitungSaldoPart(part.part_no, currentScrapDoc.id);
+      } else {
+        document.getElementById('scrapPartNo').value = '';
+        document.getElementById('scrapUnit').value = '';
+        document.getElementById('scrapSaldo').value = '';
+      }
+    }
+
+    function tambahBarangScrap() {
+      if (currentScrapDoc.request_no === '') {
+        return alert('Klik "Generate Number" terlebih dahulu!');
+      }
+
+      const pNo = document.getElementById('scrapPartNo').value;
+      const partData = MASTER_PARTS.find(p => p.part_no === pNo);
+      const qty = Number(document.getElementById('scrapQty').value);
+      const saldo = Number(document.getElementById('scrapSaldo').value);
+
+      if (!partData || qty <= 0) {
+        return alert('Pilih Part Name dan isi Qty Keluar lebih dari 0!');
+      }
+
+      if (saldo <= 0 || qty > saldo) {
+        return alert(`Qty Keluar (${qty}) melebihi saldo tersedia (${saldo})!`);
+      }
+
+      const exists = currentScrapDoc.items.some(it => it.part_no === pNo);
+      if (exists) {
+        return alert(`Barang "${partData.part_name}" (${pNo}) sudah ada di daftar!`);
+      }
+
+      currentScrapDoc.items.push({
+        category: document.getElementById('scrapCategory').value,
+        part_name: partData.part_name,
+        part_no: partData.part_no,
+        unit: partData.unit,
+        qty_out: qty
+      });
+
+      renderBarangScrap();
+      document.getElementById('scrapPartName').value = '';
+      document.getElementById('scrapPartNo').value = '';
+      document.getElementById('scrapUnit').value = '';
+      document.getElementById('scrapSaldo').value = '';
+      document.getElementById('scrapQty').value = '0';
+    }
+
+    function renderBarangScrap() {
+      const tbody = document.getElementById('listBarangScrap');
+      if (!currentScrapDoc.items || currentScrapDoc.items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center">Belum ada barang ditambahkan</td></tr>';
+        return;
+      }
+      tbody.innerHTML = currentScrapDoc.items.map((it, idx) => `
+        <tr>
+          <td>${it.category}</td>
+          <td>${it.part_name}</td>
+          <td>${it.part_no}</td>
+          <td>${it.qty_out}</td>
+          <td>${it.unit}</td>
+          <td><button class="btn btn-danger btn-small" onclick="hapusBarangScrap(${idx})">Hapus</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function hapusBarangScrap(idx) {
+      currentScrapDoc.items.splice(idx, 1);
+      renderBarangScrap();
+    }
+
+    function openScrapPreview() {
+      const docNo = currentScrapDoc.request_no || '(Belum di-generate)';
+      const tgl = document.getElementById('scrapDate').value || '-';
+      const pic = document.getElementById('scrapPic').value || '-';
+      const remarks = document.getElementById('scrapRemarks').value.trim() || '-';
+
+      document.getElementById('trDocNo').textContent = docNo;
+      document.getElementById('trTanggal').textContent = tgl;
+      document.getElementById('trPic').textContent = pic;
+      document.getElementById('trRemarksText').textContent = remarks;
+
+      const tbody = document.getElementById('trItemsBody');
+      if (currentScrapDoc.items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Belum ada data barang</td></tr>';
+      } else {
+        tbody.innerHTML = currentScrapDoc.items.map((it, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${it.category}</td>
+            <td>${it.part_name}</td>
+            <td>${it.part_no}</td>
+            <td>${Number(it.qty_out).toLocaleString('id-ID')}</td>
+            <td>${it.unit}</td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('scrapPreviewModal').classList.add('show');
+    }
+
+    function closeScrapPreview() {
+      document.getElementById('scrapPreviewModal').classList.remove('show');
+    }
+
+    function simpanScrapOUT() {
+      if (currentScrapDoc.request_no === '') {
+        return alert('Generate Number terlebih dahulu!');
+      }
+      if (currentScrapDoc.items.length === 0) {
+        return alert('Minimal tambahkan 1 barang ke daftar!');
+      }
+
+      const remarksVal = document.getElementById('scrapRemarks').value.trim();
+      if (!remarksVal) {
+        return alert('Remarks (keterangan tujuan barang keluar) wajib diisi!');
+      }
+
+      currentScrapDoc.surindo_pic = document.getElementById('scrapPic').value;
+      currentScrapDoc.tanggal = document.getElementById('scrapDate').value;
+      currentScrapDoc.purpose = 'SCRAP/DISPOSAL';
+      currentScrapDoc.purpose_type = 'SCRAP/DISPOSAL';
+      currentScrapDoc.remarks = remarksVal;
+      currentScrapDoc.created_at = new Date().toISOString();
+
+      let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+      allRequests.push(currentScrapDoc);
+      localStorage.setItem('requests', JSON.stringify(allRequests));
+
+      alert(`Data Scrap/Disposal berhasil disimpan dengan No: ${currentScrapDoc.request_no}`);
+      window.location.href = '/input-out.html';
+    }
   </script>
 </body>
 </html>
