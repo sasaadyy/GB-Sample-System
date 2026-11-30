@@ -1,156 +1,23 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <title>Form Input OUT</title>
-  <link rel="stylesheet" href="/css/style.css" />
-  <style>
-    input:disabled, textarea:disabled, select:disabled { background-color: #e2e8f0 !important; color: #64748b !important; cursor: not-allowed !important; }
-    .tabnav button.locked { opacity: .45; cursor: not-allowed; }
-    .packing-row { display: grid; grid-template-columns: 1fr 2fr 1fr 1fr; gap: 15px; margin-bottom: 10px; }
-  </style>
-</head>
-<body>
-  <div class="sidebar">
-    <h2>Factory 1</h2>
-    <a href="/dashboard.html">📊 Dashboard</a>
-    <a href="/input-in.html">📥 Input IN</a>
-    <a href="/input-out.html" class="active">📤 Input OUT</a>
-    <a href="/report.html">📑 Report</a>
-    <a href="/index.html" style="margin-top: auto;">🚪 Logout</a>
-  </div>
-
-  <div class="main-content">
-    <div class="topbar">
-      <h3>Input Movement GB Sample EXPORT (OUT)</h3>
-      <a href="/input-out.html" class="btn btn-secondary btn-small" onclick="return konfirmKeluar()">← Kembali ke Tabel</a>
-    </div>
-
-    <div class="container">
-      <div class="card" style="padding: 15px 24px; display:flex; gap: 30px; align-items:center; background:#e0e7ff;">
-        <div><strong>Doc Number:</strong> <span id="reqNo">(Belum di-generate)</span></div>
-        <button class="btn btn-danger btn-small" id="btnBatal" style="display:none; margin-left:auto;" onclick="batalDokumen()">✖ Batal & Mulai Ulang</button>
-      </div>
-
-      <div class="tabnav">
-        <button class="active" data-tab="dokumen" onclick="switchTab('dokumen')">1. Dokumen</button>
-        <button class="locked" data-tab="barang" onclick="switchTab('barang')">2. Barang</button>
-        <button class="locked" data-tab="packing" onclick="switchTab('packing')">3. Packing List</button>
-      </div>
-
-      <!-- TAB 1: DOKUMEN -->
-      <div class="card tab-content active" id="tab-dokumen">
-        <h3>Data Dokumen</h3>
-        <div class="grid-2">
-          <div class="form-row">
-            <label>PIC</label>
-            <select id="outPic" onchange="cekPicHariIni()">
-              <option>Darijok</option><option>Mumuh</option><option>Angga</option>
-              <option>Vera</option><option>Rian</option><option>Ayadi</option><option>Huda</option>
-            </select>
-          </div>
-          <div class="form-row">
-            <label>Tanggal</label>
-            <input type="date" id="outDate" onchange="cekPicHariIni()" />
-          </div>
-          <div class="form-row">
-            <label>Id Supplier</label>
-            <select id="suppId" onchange="autoFillSupplier()"><option value="">-- Pilih Supplier --</option></select>
-          </div>
-          <div class="form-row">
-            <label>Desc Supplier</label>
-            <input type="text" id="suppName" disabled />
-          </div>
-        </div>
-        <div class="form-row">
-          <label>Address</label>
-          <textarea id="suppAddress" rows="3" disabled></textarea>
-        </div>
-        <div class="grid-2">
-          <div class="form-row"><label>PIC Supplier</label><input type="text" id="destPic" placeholder="mis. Sample to KOBE" /></div>
-          <div class="form-row"><label>Purpose</label><input type="text" id="purpose" placeholder="mis. Sample Test Endurance" /></div>
-        </div>
-
-        <p id="msgDuplicate" style="color: #dc2626; font-size: 13px; display: none; margin-bottom:10px;"></p>
-        <button class="btn btn-primary" onclick="generateRequestNo()" id="btnGenerate">💾 Generate Doc Number</button>
-        <p id="msgGenerate" style="color: #059669; font-size: 13px; display: none; margin-top:10px;">✅ Doc Number berhasil di-generate!</p>
-      </div>
-
-      <!-- TAB 2: BARANG -->
-      <div class="card tab-content" id="tab-barang">
-        <h3>Data Barang</h3>
-        <div class="form-row">
-          <label>Kategori Barang</label>
-          <select id="outCategory">
-            <option value="Final Ball">Final Ball</option>
-            <option value="Finish Ball">Finish Ball</option>
-            <option value="Core Ball">Core Ball</option>
-            <option value="Packaging">Packaging</option>
-            <option value="Mold">Mold</option>
-          </select>
-        </div>
-        <div class="form-row">
-          <label>Part Name</label>
-          <select id="outPartName" onchange="autoFillPart()"><option value="">-- Pilih Part Name --</option></select>
-        </div>
-        <div class="grid-2">
-          <div class="form-row"><label>Part No</label><input type="text" id="outPartNo" disabled /></div>
-          <div class="form-row"><label>Unit</label><input type="text" id="outUnit" disabled /></div>
-          <div class="form-row"><label>Saldo Akhir (Stok)</label><input type="number" id="outSaldo" disabled style="background:#e2e8f0; font-weight:bold;" /></div>
-          <div class="form-row"><label>Qty OUT</label><input type="number" id="outQty" value="0" /></div>
-        </div>
-        <button class="btn btn-primary" onclick="tambahBarang()">Tambah Barang</button>
-        <table>
-          <thead><tr><th>Part Name</th><th>Part No</th><th>Qty OUT</th><th>Aksi</th></tr></thead>
-          <tbody id="listBarang"></tbody>
-        </table>
-
-        <hr style="margin: 20px 0;">
-        <button class="btn btn-success" style="width: 100%; padding: 15px; font-size: 16px;" onclick="barangSelesai()">✅ Barang Selesai, Lanjut ke Packing List</button>
-      </div>
-
-      <!-- TAB 3: PACKING -->
-      <div class="card tab-content" id="tab-packing">
-        <h3>Packing List</h3>
-        <p style="font-size:13px; color:#64748b; margin-bottom:10px;">Satu baris = satu box. Dimensi dalam <strong>CM</strong>, format: L: 40 x W: 30 x H: 25. Net weight tidak boleh lebih besar dari gross weight.</p>
-        <div id="packingContainer"></div>
-        <button class="btn btn-primary" onclick="tambahBox()">+ Tambah Box Lain</button>
-
-        <hr style="margin: 20px 0;">
-        <button class="btn btn-success" style="width: 100%; padding: 15px; font-size: 16px;" onclick="kirimKeAtasan()">Simpan Semua & Kirim ke Atasan</button>
-      </div>
-    </div>
-  </div>
+<!-- (Bagian atas HTML form-out.html tetap sama, hanya ganti bagian script-nya) -->
 
   <script src="/js/masterData.js"></script>
   <script>
-    const MAX_ITEMS = 20;
+    const urlParams = new URLSearchParams(window.location.search);
+    const isNew = urlParams.get('new') === 'true';
 
-    // Tanggal lokal (bukan UTC) format YYYY-MM-DD
-    function todayStr() {
-      const d = new Date();
-      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    }
+    let currentDoc = {
+      id: 'req-' + Date.now(),
+      request_no: '',
+      type: 'OUT',
+      tanggal: new Date().toISOString().slice(0,10),
+      surindo_pic: 'Darijok',
+      factory_code: 'I', // Tambahkan ini
+      status: 'pending',
+      items: [],
+      packing: []
+    };
 
-    function newDoc(tgl, pic) {
-      return {
-        id: 'req-' + Date.now(),
-        request_no: '',
-        type: 'OUT',
-        tanggal: tgl,
-        surindo_pic: pic,
-        status: 'pending',
-        items: [],
-        packing: [],
-        barang_done: false
-      };
-    }
-
-    // State sementara: TIDAK masuk riwayat sampai klik "Simpan Semua & Kirim ke Atasan"
-    let currentDoc = newDoc(todayStr(), 'Darijok');
-
-    // Matikan isian otomatis/restore dari browser
-    document.querySelectorAll('input, select, textarea').forEach(el => el.setAttribute('autocomplete', 'off'));
+    document.getElementById('outDate').value = currentDoc.tanggal;
 
     const suppSel = document.getElementById('suppId');
     MASTER_SUPPLIERS.forEach(s => suppSel.innerHTML += `<option value="${s.id}">${s.id}</option>`);
@@ -158,373 +25,70 @@
     const partSel = document.getElementById('outPartName');
     MASTER_PARTS.forEach(p => partSel.innerHTML += `<option value="${p.part_no}">${p.part_name}</option>`);
 
-    // ================= TAB (BERURUTAN) =================
-    function setLock(tab, locked) {
-      document.querySelector(`.tabnav button[data-tab="${tab}"]`).classList.toggle('locked', locked);
-    }
+    // ... (fungsi switchTab, autoFillSupplier, autoFillPart, checkExistingDoc tetap sama) ...
 
-    function updateTabLock() {
-      const barangOk = currentDoc.request_no !== '';
-      const packingOk = barangOk && currentDoc.items.length > 0 && currentDoc.barang_done === true;
-      setLock('barang', !barangOk);
-      setLock('packing', !packingOk);
-
-      const active = document.querySelector('.tab-content.active').id.replace('tab-', '');
-      if (active === 'packing' && !packingOk) switchTab(barangOk ? 'barang' : 'dokumen');
-      else if (active === 'barang' && !barangOk) switchTab('dokumen');
-    }
-
-    function switchTab(tab) {
-      if (tab === 'barang' && currentDoc.request_no === '') {
-        return alert('Lengkapi data Dokumen dan klik "Generate Doc Number" terlebih dahulu!');
-      }
-      if (tab === 'packing') {
-        if (currentDoc.request_no === '') return alert('Lengkapi data Dokumen dan klik "Generate Doc Number" terlebih dahulu!');
-        if (currentDoc.items.length === 0) return alert('Isi minimal 1 barang di tab Barang terlebih dahulu!');
-        if (!currentDoc.barang_done) return alert('Klik "Barang Selesai" di tab Barang setelah semua barang terisi!');
-      }
-      document.querySelectorAll('.tabnav button').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-      document.querySelector(`.tabnav button[data-tab="${tab}"]`).classList.add('active');
-      document.getElementById('tab-' + tab).classList.add('active');
-    }
-
-    function autoFillSupplier() {
-      const id = document.getElementById('suppId').value;
-      const supp = MASTER_SUPPLIERS.find(s => s.id === id);
-      document.getElementById('suppName').value = supp ? supp.name : '';
-      document.getElementById('suppAddress').value = supp ? supp.address : '';
-    }
-
-    // ================= SALDO (SINKRON DENGAN DATA IN) =================
-    function hitungSaldo(partNo) {
-      const all = JSON.parse(localStorage.getItem('requests') || '[]');
-      let saldo = 0;
-      all.forEach(r => {
-        if (r.type === 'IN') {
-          const inItems = r.items || (r.item ? [r.item] : []);
-          inItems.forEach(it => { if (it.part_no === partNo) saldo += Number(it.qty) || 0; });
-        } else if (r.type === 'OUT' && r.status === 'approved' && r.items && r.id !== currentDoc.id) {
-          r.items.forEach(it => { if (it.part_no === partNo) saldo -= Number(it.qty_out) || 0; });
-        }
-      });
-      currentDoc.items.forEach(it => { if (it.part_no === partNo) saldo -= Number(it.qty_out) || 0; });
-      return saldo;
-    }
-
-    function autoFillPart() {
-      const pNo = document.getElementById('outPartName').value;
-      const part = MASTER_PARTS.find(p => p.part_no === pNo);
-
-      if (part) {
-        document.getElementById('outPartNo').value = part.part_no;
-        document.getElementById('outUnit').value = part.unit;
-        document.getElementById('outSaldo').value = hitungSaldo(part.part_no);
-      } else {
-        document.getElementById('outPartNo').value = '';
-        document.getElementById('outUnit').value = '';
-        document.getElementById('outSaldo').value = '';
-      }
-    }
-
-    // ================= META DOKUMEN (PIC Supplier & Purpose) =================
-    function resetMeta() {
-      document.getElementById('destPic').value = '';
-      document.getElementById('purpose').value = '';
-    }
-
-    function collectMeta() {
-      currentDoc.supplier_name = document.getElementById('suppName').value;
-      currentDoc.supplier_address = document.getElementById('suppAddress').value;
-      currentDoc.dest_pic = document.getElementById('destPic').value.trim();
-      currentDoc.purpose = document.getElementById('purpose').value.trim();
-    }
-
-    // ================= MULAI DARI AWAL (FORM BERSIH) =================
-    function resetFormUI() {
-      document.getElementById('reqNo').textContent = '(Belum di-generate)';
-      document.getElementById('btnGenerate').disabled = false;
-      document.getElementById('btnGenerate').textContent = '💾 Generate Doc Number';
-      document.getElementById('btnGenerate').style.background = '#1e3a8a';
-      document.getElementById('msgGenerate').style.display = 'none';
-      document.getElementById('btnBatal').style.display = 'none';
-      document.getElementById('outPic').disabled = false;
-      document.getElementById('outDate').disabled = false;
-      document.getElementById('suppId').value = '';
-      document.getElementById('suppName').value = '';
-      document.getElementById('suppAddress').value = '';
-      resetMeta();
-      renderBarang();
-      renderPacking();
-      updateTabLock();
-    }
-
-    function mulaiBaru() {
-      const today = todayStr();
-      const picSel = document.getElementById('outPic');
-      picSel.selectedIndex = 0;
-
-      currentDoc = newDoc(today, picSel.value);
-      document.getElementById('outDate').value = today;
-
-      // Tab Barang
-      document.getElementById('outCategory').selectedIndex = 0;
-      document.getElementById('outPartName').value = '';
-      document.getElementById('outPartNo').value = '';
-      document.getElementById('outUnit').value = '';
-      document.getElementById('outSaldo').value = '';
-      document.getElementById('outQty').value = '0';
-
-      resetFormUI();
-      switchTab('dokumen');
-      cekPicHariIni();
-    }
-
-    function batalDokumen() {
-      if (!confirm('Batalkan dokumen ini? Semua isian dihapus dan tidak disimpan ke riwayat.')) return;
-      mulaiBaru();
-    }
-
-    function konfirmKeluar() {
-      if (currentDoc.request_no === '') return true;
-      return confirm('Dokumen belum disimpan. Keluar dan buang semua isian?');
-    }
-
-    // ================= NOMOR DOKUMEN =================
-    // Nomor berikutnya = nomor tertinggi di tahun itu + 1 (semua PIC).
-    // Dihitung hanya dari dokumen yang TERSIMPAN, jadi dokumen yang dibatalkan tidak memakai nomor.
-    function nextDocNumber(type, dateVal) {
-      const year = dateVal.slice(2, 4);
-      const head = `${type}-I-${year}-`;
-      const all = JSON.parse(localStorage.getItem('requests') || '[]');
-      let maxSeq = 0;
-      all.forEach(r => {
-        if (r.type === type && r.request_no && r.request_no.startsWith(head)) {
-          const seq = parseInt(r.request_no.slice(head.length), 10);
-          if (seq > maxSeq) maxSeq = seq;
-        }
-      });
-      return head + String(maxSeq + 1).padStart(3, '0');
-    }
-
-    // Dokumen OUT milik PIC ini di tanggal itu (kalau ada)
-    function docPicHariIni(pic, dateVal) {
-      const all = JSON.parse(localStorage.getItem('requests') || '[]');
-      return all.find(r => r.type === 'OUT' && r.surindo_pic === pic && r.tanggal === dateVal);
-    }
-
-    // Satu PIC hanya boleh sekali per hari: tampilkan peringatan & kunci tombol Generate
-    function cekPicHariIni() {
-      const pic = document.getElementById('outPic').value;
-      const tgl = document.getElementById('outDate').value;
-      const msg = document.getElementById('msgDuplicate');
-      const sudah = pic && tgl ? docPicHariIni(pic, tgl) : null;
-
-      if (sudah && currentDoc.request_no === '') {
-        msg.textContent = '⚠️ ' + pic + ' sudah input dokumen OUT di tanggal ini (' + sudah.request_no + '). Satu PIC hanya bisa sekali per hari.';
-        msg.style.display = 'block';
-        document.getElementById('btnGenerate').disabled = true;
-      } else {
-        msg.style.display = 'none';
-        document.getElementById('btnGenerate').disabled = currentDoc.request_no !== '';
-      }
-    }
-
-    // ================= GENERATE DOC NUMBER =================
+    // ================= GENERATE REQUEST NUMBER (SESUAI VBA) =================
     function generateRequestNo() {
       const dateVal = document.getElementById('outDate').value;
       const suppVal = document.getElementById('suppId').value;
-      const pic = document.getElementById('outPic').value;
-      const destPic = document.getElementById('destPic').value.trim();
-      const purpose = document.getElementById('purpose').value.trim();
 
-      const kurang = [];
-      if (!dateVal) kurang.push('Tanggal');
-      if (!suppVal) kurang.push('Supplier');
-      if (!destPic) kurang.push('PIC Supplier');
-      if (!purpose) kurang.push('Purpose');
-      if (kurang.length) return alert('Lengkapi dulu: ' + kurang.join(', '));
+      if (!dateVal || !suppVal) return alert('Tanggal dan Supplier wajib diisi!');
+      if (currentDoc.request_no !== '') return alert('Request Number sudah di-generate!');
 
-      if (currentDoc.request_no !== '') return alert('Doc Number sudah di-generate!');
-      if (docPicHariIni(pic, dateVal)) {
-        return alert(pic + ' sudah input dokumen OUT di tanggal ini. Satu PIC hanya bisa sekali per hari.');
+      let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+      
+      // --- 1. VALIDASI DUPLIKAT (1 PIC, 1 Tanggal, Part Name SAMA) ---
+      // Cek apakah item di currentDoc sudah ada yang diinput oleh PIC ini di tanggal ini
+      for (let newItem of currentDoc.items) {
+        const isDuplicate = allRequests.some(r => 
+          r.type === 'OUT' && 
+          r.surindo_pic === currentDoc.surindo_pic && 
+          r.tanggal === dateVal &&
+          r.items && r.items.some(oldItem => oldItem.part_name === newItem.part_name)
+        );
+
+        if (isDuplicate) {
+          alert(`Gagal Generate!\nPIC '${currentDoc.surindo_pic}' sudah pernah menginput Part Name '${newItem.part_name}' pada tanggal ${dateVal}.`);
+          return;
+        }
       }
 
-      const newReqNo = nextDocNumber('OUT', dateVal);
+      // --- 2. HITUNG SEQUENCE (Format: Factory-YY-XXX) ---
+      const factoryVal = 'I'; // Anggap default I untuk OUT
+      const year = new Date(dateVal).getFullYear().toString().slice(-2);
+      const prefix = `${factoryVal}-${year}-`;
+      let maxSeq = 0;
 
+      allRequests.forEach(r => {
+        // Cari yang formatnya sama, lalu ambil angka paling besar
+        if (r.request_no && r.request_no.startsWith(prefix) && r.type === 'OUT') {
+          const parts = r.request_no.split('-');
+          if (parts.length === 3) {
+            const seq = parseInt(parts[2], 10);
+            if (seq > maxSeq) maxSeq = seq;
+          }
+        }
+      });
+
+      const nextSeq = String(maxSeq + 1).padStart(3, '0');
+      const newReqNo = `${prefix}${nextSeq}`;
+
+      // Update state
       currentDoc.request_no = newReqNo;
-      currentDoc.surindo_pic = pic;
+      currentDoc.supplier_name = document.getElementById('suppName').value;
+      currentDoc.surindo_pic = document.getElementById('outPic').value;
+      currentDoc.factory_code = factoryVal;
       currentDoc.tanggal = dateVal;
       currentDoc.created_at = new Date().toISOString();
-      collectMeta();
 
       document.getElementById('reqNo').textContent = newReqNo;
       document.getElementById('msgGenerate').style.display = 'block';
-      document.getElementById('msgDuplicate').style.display = 'none';
       document.getElementById('btnGenerate').disabled = true;
       document.getElementById('btnGenerate').textContent = '✅ Siap Disimpan';
       document.getElementById('btnGenerate').style.background = '#64748b';
-      document.getElementById('btnBatal').style.display = 'inline-block';
-      // Kunci PIC & tanggal supaya tidak berubah di tengah pengisian (mau ganti: Batal & Mulai Ulang)
-      document.getElementById('outPic').disabled = true;
-      document.getElementById('outDate').disabled = true;
-
-      updateTabLock();
-      switchTab('barang');
     }
 
-    // ================= TAB 2 (BARANG) =================
-    function tambahBarang() {
-      if (currentDoc.request_no === '') return alert('Klik "Generate Doc Number" di Tab 1 terlebih dahulu!');
-      if (currentDoc.items.length >= MAX_ITEMS) return alert('Maksimal ' + MAX_ITEMS + ' item per dokumen!');
-
-      const pName = document.getElementById('outPartName').options[document.getElementById('outPartName').selectedIndex].text;
-      const pNo = document.getElementById('outPartNo').value;
-      const unit = document.getElementById('outUnit').value;
-      const qty = Number(document.getElementById('outQty').value);
-
-      if (!pNo || qty <= 0) return alert('Isi barang dengan benar');
-
-      const saldo = hitungSaldo(pNo);
-      if (qty > saldo) return alert('Qty OUT melebihi Saldo Akhir! (Saldo: ' + saldo + ')');
-
-      currentDoc.items.push({
-        category: document.getElementById('outCategory').value,
-        part_name: pName,
-        part_no: pNo,
-        unit: unit,
-        qty_out: qty
-      });
-      currentDoc.barang_done = false;
-
-      renderBarang();
-
-      document.getElementById('outQty').value = '0';
-      document.getElementById('outSaldo').value = '';
-      document.getElementById('outPartName').value = '';
-      document.getElementById('outPartNo').value = '';
-      document.getElementById('outUnit').value = '';
-    }
-
-    function renderBarang() {
-      const tbody = document.getElementById('listBarang');
-      if (!currentDoc.items || currentDoc.items.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">Belum ada barang</td></tr>';
-      } else {
-        tbody.innerHTML = currentDoc.items.map((it, i) => `
-          <tr><td>${it.part_name}</td><td>${it.part_no}</td><td>${it.qty_out}</td>
-          <td><button class="btn btn-danger btn-small" onclick="hapusBarang(${i})">Hapus</button></td></tr>
-        `).join('');
-      }
-      updateTabLock();
-    }
-
-    function hapusBarang(idx) {
-      currentDoc.items.splice(idx, 1);
-      currentDoc.barang_done = false;
-      renderBarang();
-    }
-
-    function barangSelesai() {
-      if (currentDoc.items.length === 0) return alert('Tambahkan minimal 1 barang terlebih dahulu!');
-
-      const belumDitambah = document.getElementById('outPartName').value !== '' || Number(document.getElementById('outQty').value) > 0;
-      if (belumDitambah) {
-        return alert('Masih ada barang yang dipilih tapi belum ditambahkan. Klik "Tambah Barang" dulu, atau kosongkan pilihannya.');
-      }
-
-      currentDoc.barang_done = true;
-      updateTabLock();
-      switchTab('packing');
-    }
-
-    // ================= TAB 3 (PACKING) — 1 baris = 1 box =================
-    function boxRowHtml(n, p) {
-      p = p || {};
-      return `
-        <div class="form-row"><label>Box</label><input type="text" class="packLabel" value="Box ${n}" disabled /></div>
-        <div class="form-row"><label>Dimensi (L x W x H) — CM</label><input type="text" class="packDim" autocomplete="off" placeholder="L: 40 x W: 30 x H: 25" value="${p.dimensi || ''}" /></div>
-        <div class="form-row"><label>Gross (Kg)</label><input type="number" step="0.01" min="0" class="packGross" autocomplete="off" value="${p.gross || ''}" /></div>
-        <div class="form-row"><label>Net (Kg)</label><input type="number" step="0.01" min="0" class="packNett" autocomplete="off" value="${p.nett || ''}" /></div>
-      `;
-    }
-
-    function tambahBox() {
-      const container = document.getElementById('packingContainer');
-      const div = document.createElement('div');
-      div.className = 'packing-row';
-      div.innerHTML = boxRowHtml(container.children.length + 1);
-      container.appendChild(div);
-    }
-
-    function renderPacking() {
-      const container = document.getElementById('packingContainer');
-      container.innerHTML = '';
-      const list = (currentDoc.packing && currentDoc.packing.length) ? currentDoc.packing : [{}];
-      list.forEach((p, i) => {
-        const div = document.createElement('div');
-        div.className = 'packing-row';
-        div.innerHTML = boxRowHtml(i + 1, p);
-        container.appendChild(div);
-      });
-    }
-
-    // ================= FINAL SUBMIT (SATU-SATUNYA YANG MENYIMPAN KE RIWAYAT) =================
-    function kirimKeAtasan() {
-      if (currentDoc.request_no === '') return alert('Klik "Generate Doc Number" di Tab 1 terlebih dahulu!');
-      if (currentDoc.items.length === 0) return alert('Barang belum diisi!');
-      if (!currentDoc.barang_done) return alert('Klik "Barang Selesai" di tab Barang terlebih dahulu!');
-
-      let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-
-      if (allRequests.some(r => r.id === currentDoc.id)) {
-        return alert('Dokumen ini sudah tersimpan.');
-      }
-      // Cek ulang saat simpan (jaga-jaga PIC yang sama sudah menyimpan dari tab lain)
-      if (docPicHariIni(currentDoc.surindo_pic, currentDoc.tanggal)) {
-        return alert(currentDoc.surindo_pic + ' sudah input dokumen OUT di tanggal ini.');
-      }
-
-      collectMeta();
-
-      const rows = Array.from(document.querySelectorAll('.packing-row'));
-      const packing = [];
-
-      for (let i = 0; i < rows.length; i++) {
-        const dim = rows[i].querySelector('.packDim').value.trim();
-        const gross = rows[i].querySelector('.packGross').value;
-        const nett = rows[i].querySelector('.packNett').value;
-
-        if (!dim && gross === '' && nett === '') continue;
-
-        if (!dim || gross === '' || nett === '') {
-          return alert('Box ' + (i + 1) + ': dimensi, gross, dan net weight wajib diisi semua!');
-        }
-        if (Number(nett) > Number(gross)) {
-          return alert('Box ' + (i + 1) + ': Net weight tidak boleh lebih besar dari Gross weight!');
-        }
-        packing.push({ jumlah_box: 1, dimensi: dim, gross: gross, nett: nett });
-      }
-
-      if (packing.length === 0) return alert('Packing List belum diisi!');
-      currentDoc.packing = packing;
-
-      // Kalau nomor sudah dipakai PIC lain sejak Generate, ambil nomor berikutnya
-      if (allRequests.some(r => r.request_no === currentDoc.request_no)) {
-        currentDoc.request_no = nextDocNumber('OUT', currentDoc.tanggal);
-        alert('Doc Number sebelumnya sudah dipakai PIC lain, otomatis diganti ke ' + currentDoc.request_no);
-      }
-
-      allRequests.push(currentDoc);
-      localStorage.setItem('requests', JSON.stringify(allRequests));
-
-      alert('Berhasil dikirim ke atasan! No: ' + currentDoc.request_no);
-      window.location.href = '/input-out.html';
-    }
-
-    // Selalu mulai bersih: saat dibuka, di-refresh, atau kembali lewat tombol Back
-    mulaiBaru();
-    window.addEventListener('pageshow', mulaiBaru);
+    // ... (fungsi tambahBarang, renderBarang, packing, kirimKeAtasan tetap sama) ...
   </script>
 </body>
 </html>
