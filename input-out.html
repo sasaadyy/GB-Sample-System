@@ -4,6 +4,71 @@
   <meta charset="UTF-8" />
   <title>Database OUT</title>
   <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .detail-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    .detail-modal-overlay.open {
+      display: flex;
+    }
+    .detail-modal-box {
+      background: #ffffff;
+      border-radius: 12px;
+      width: min(720px, 95vw);
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 24px 28px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+    }
+    .detail-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .detail-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 18px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      font-size: 13px;
+    }
+    @media (max-width: 600px) {
+      .detail-meta-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .detail-meta-item strong {
+      color: #334155;
+    }
+    .detail-remarks-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+    .detail-modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+  </style>
 </head>
 <body>
   <div class="sidebar">
@@ -46,8 +111,47 @@
     </div>
   </div>
 
+  <!-- MODAL DETAIL DATA SCRAP -->
+  <div class="detail-modal-overlay" id="scrapDetailModal" onclick="handleBackdropClick(event)">
+    <div class="detail-modal-box">
+      <div class="detail-modal-header">
+        <h3 style="margin: 0;">🗑️ Detail Data Scrap / Disposal</h3>
+        <button type="button" class="btn btn-secondary btn-small" onclick="tutupDetailScrap()">✕ Tutup</button>
+      </div>
+
+      <div class="detail-meta-grid" id="scrapMetaGrid"></div>
+
+      <div class="detail-remarks-box">
+        <strong>Remarks:</strong> <span id="scrapRemarksText">-</span>
+      </div>
+
+      <h4 style="margin: 0 0 10px;">Daftar Barang Scrap</h4>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 45px;">No</th>
+            <th>Kategori</th>
+            <th>Part Name</th>
+            <th>Part No</th>
+            <th>Qty OUT</th>
+            <th>Unit</th>
+          </tr>
+        </thead>
+        <tbody id="scrapItemsBody"></tbody>
+      </table>
+
+      <div class="detail-modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="tutupDetailScrap()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
+    }[c]));
 
     function isScrapDoc(r) {
       return r.out_type === 'scrap' || (r.request_no && r.request_no.startsWith('SCR-I-'));
@@ -75,7 +179,7 @@
         return;
       }
 
-      dataOUT.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      dataOUT.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
       tbody.innerHTML = dataOUT.map(r => {
         const scrap = isScrapDoc(r);
@@ -86,29 +190,93 @@
         else if (r.status === 'approved') badge = '<span class="badge" style="background:#d1fae5;color:#065f46;">Approved</span>';
         else if (r.status === 'completed') badge = '<span class="badge" style="background:#dbeafe;color:#1e40af;">Completed</span>';
 
-        const previewBtn = scrap
-          ? ''
-          : `<a href="/preview.html?id=${r.id}" class="btn btn-primary btn-small">Preview TR</a>`;
+        const aksiDetail = scrap
+          ? `<button type="button" class="btn btn-primary btn-small" onclick="lihatDetailScrap('${esc(r.id)}')">Detail Scrap</button>`
+          : `<a href="/preview.html?id=${encodeURIComponent(String(r.id ?? ''))}&from=input-out" class="btn btn-primary btn-small">Preview TR</a>`;
 
         return `
           <tr>
-            <td><strong>${r.request_no}</strong></td>
-            <td>${r.tanggal}</td>
-            <td>${r.surindo_pic}</td>
+            <td><strong>${esc(r.request_no)}</strong></td>
+            <td>${esc(r.tanggal)}</td>
+            <td>${esc(r.surindo_pic)}</td>
             <td>${purposeLabel}</td>
             <td>${badge}</td>
             <td>
-              ${previewBtn}
-              <button class="btn btn-danger btn-small" onclick="hapusOUT('${r.id}')">Hapus</button>
+              ${aksiDetail}
+              <button type="button" class="btn btn-danger btn-small" onclick="hapusOUT('${esc(r.id)}')">Hapus</button>
             </td>
           </tr>
         `;
       }).join('');
     }
 
+    function lihatDetailScrap(id) {
+      const doc = allRequests.find(r => String(r.id) === String(id));
+      if (!doc) return alert('Data Scrap tidak ditemukan.');
+
+      const statusText = String(doc.status || 'pending').toUpperCase();
+      const remarksVal = (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '')
+        ? doc.remarks
+        : (doc.purpose || '-');
+
+      document.getElementById('scrapMetaGrid').innerHTML = `
+        <div class="detail-meta-item"><strong>Doc Number:</strong> ${esc(doc.request_no || '-')}</div>
+        <div class="detail-meta-item"><strong>Tanggal:</strong> ${esc(doc.tanggal || '-')}</div>
+        <div class="detail-meta-item"><strong>PIC:</strong> ${esc(doc.surindo_pic || '-')}</div>
+        <div class="detail-meta-item"><strong>Jenis OUT:</strong> Scrap / Disposal</div>
+        <div class="detail-meta-item"><strong>Factory Code:</strong> ${esc(doc.factory_code || 'I')}</div>
+        <div class="detail-meta-item"><strong>Status:</strong> ${esc(statusText)}</div>
+      `;
+
+      document.getElementById('scrapRemarksText').textContent = remarksVal;
+
+      const items = Array.isArray(doc.items) ? doc.items : (doc.item ? [doc.item] : []);
+      const itemsBody = document.getElementById('scrapItemsBody');
+
+      if (items.length === 0) {
+        itemsBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Tidak ada rincian barang</td></tr>';
+      } else {
+        let totalQty = 0;
+        const rowsHtml = items.map((it, idx) => {
+          const qtyNum = Number(it.qty_out ?? it.qty ?? 0);
+          totalQty += qtyNum;
+          return `
+            <tr>
+              <td style="text-align:center;">${idx + 1}</td>
+              <td>${esc(it.category || '-')}</td>
+              <td><strong>${esc(it.part_name || '-')}</strong></td>
+              <td>${esc(it.part_no || '-')}</td>
+              <td style="text-align:right;">${qtyNum.toLocaleString('id-ID')}</td>
+              <td>${esc(it.unit || '-')}</td>
+            </tr>
+          `;
+        }).join('');
+
+        itemsBody.innerHTML = rowsHtml + `
+          <tr style="background:#f1f5f9; font-weight:700;">
+            <td colspan="4" style="text-align:right;">TOTAL QTY SCRAP (${items.length} Item)</td>
+            <td style="text-align:right;">${totalQty.toLocaleString('id-ID')}</td>
+            <td></td>
+          </tr>
+        `;
+      }
+
+      document.getElementById('scrapDetailModal').classList.add('open');
+    }
+
+    function tutupDetailScrap() {
+      document.getElementById('scrapDetailModal').classList.remove('open');
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target.id === 'scrapDetailModal') {
+        tutupDetailScrap();
+      }
+    }
+
     function hapusOUT(id) {
       if (!confirm('Yakin ingin menghapus data OUT ini?')) return;
-      allRequests = allRequests.filter(r => r.id !== id);
+      allRequests = allRequests.filter(r => String(r.id) !== String(id));
       localStorage.setItem('requests', JSON.stringify(allRequests));
       dataOUT = getFilteredOUT(allRequests);
       renderTable();
