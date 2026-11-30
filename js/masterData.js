@@ -1,7 +1,6 @@
 // Simulasi Database Master dari Excel (Factory 1)
 const MASTER_PARTS = [
   // FINAL BALL / FINISH BALL (GOLF BALL)
- [
   {"part_name": "2P420 WH2[DL_S] (1)", "part_no": "FG15SR244B", "unit": "DOZEN", "category": "Final Ball"},
   {"part_name": "DDH TS RB3 (15)", "part_no": "FG15TS039B", "unit": "DOZEN", "category": "Final Ball"},
   {"part_name": "MZ 20D201 WH (12)", "part_no": "FGB15MZ019", "unit": "DOZEN", "category": "Final Ball"},
