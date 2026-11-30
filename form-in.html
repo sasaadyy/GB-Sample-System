@@ -47,16 +47,14 @@
             </select>
           </div>
           <div class="form-row">
-            <label>Factory Code</label>
-            <select id="inFactory" onchange="resetGenerateIN()">
-              <option value="I">I</option>
-              <option value="II">II</option>
-            </select>
-          </div>
-          <div class="form-row">
             <label>Tanggal</label>
             <input type="date" id="inDate" onchange="resetGenerateIN()" />
           </div>
+        </div>
+
+        <div class="form-row">
+          <label>Purpose (Opsional)</label>
+          <input type="text" id="inPurpose" placeholder="Opsional - keterangan tujuan masuk barang..." />
         </div>
 
         <button class="btn btn-primary" onclick="generateRequestNoIN()" id="btnGenerateIN">💾 Generate Request No</button>
@@ -123,13 +121,16 @@
 
   <script src="/js/masterData.js"></script>
   <script>
+    const FACTORY_DEFAULT = 'I';
+
     let currentDocIN = {
       id: 'req-' + Date.now(),
       request_no: '',
       type: 'IN',
       tanggal: new Date().toISOString().slice(0, 10),
       surindo_pic: 'Darijok',
-      factory_code: 'I',
+      factory_code: FACTORY_DEFAULT,
+      purpose: '',
       items: []
     };
 
@@ -166,14 +167,13 @@
     function generateRequestNoIN() {
       const dateVal = document.getElementById('inDate').value;
       const picVal = document.getElementById('inPic').value;
-      const factoryVal = document.getElementById('inFactory').value;
+      const purposeVal = document.getElementById('inPurpose').value.trim();
 
       if (!dateVal) return alert('Tanggal wajib diisi!');
       if (currentDocIN.request_no !== '') return alert('Request Number sudah di-generate!');
 
       let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
 
-      // Validasi 1 PIC maksimal 1 kali input dokumen IN dalam 1 hari
       const existingDoc = allRequests.find(r =>
         r.type === 'IN' &&
         r.surindo_pic === picVal &&
@@ -185,9 +185,8 @@
         return;
       }
 
-      // Hitung Sequence terpisah khusus IN (Format: IN-Factory-YY-XXX)
       const year = new Date(dateVal).getFullYear().toString().slice(-2);
-      const prefix = `IN-${factoryVal}-${year}-`;
+      const prefix = `IN-${FACTORY_DEFAULT}-${year}-`;
       let maxSeq = 0;
 
       allRequests.forEach(r => {
@@ -207,7 +206,8 @@
       currentDocIN.request_no = newReqNo;
       currentDocIN.tanggal = dateVal;
       currentDocIN.surindo_pic = picVal;
-      currentDocIN.factory_code = factoryVal;
+      currentDocIN.factory_code = FACTORY_DEFAULT;
+      currentDocIN.purpose = purposeVal;
       currentDocIN.created_at = new Date().toISOString();
 
       document.getElementById('reqNo').textContent = newReqNo;
@@ -244,7 +244,6 @@
         return alert('Pilih Part Name dan isi Qty IN lebih dari 0!');
       }
 
-      // Validasi Anti-Duplikat Barang dalam satu dokumen
       const isDuplicateItem = currentDocIN.items.some(item => item.part_no === partData.part_no);
       if (isDuplicateItem) {
         alert(`Barang "${partData.part_name}" (${partData.part_no}) sudah ada di dalam daftar!\nHapus baris yang lama terlebih dahulu jika ingin mengubah jumlahnya.`);
@@ -297,9 +296,11 @@
         return alert('Minimal tambahkan 1 barang ke daftar!');
       }
 
+      // Ambil nilai Purpose terbaru (tetap opsional)
+      currentDocIN.purpose = document.getElementById('inPurpose').value.trim();
+
       let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
 
-      // Cek ulang validasi 1 PIC 1 hari sebelum simpan
       const duplicateCheck = allRequests.find(r =>
         r.type === 'IN' &&
         r.surindo_pic === currentDocIN.surindo_pic &&
