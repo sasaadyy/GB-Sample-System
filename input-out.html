@@ -2,240 +2,118 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Form Input IN</title>
+  <title>Database OUT</title>
   <link rel="stylesheet" href="/css/style.css" />
-  <style>
-    input:disabled, select:disabled {
-      background-color: #e2e8f0 !important;
-      color: #64748b !important;
-      cursor: not-allowed !important;
-      border: 1px solid #cbd5e1 !important;
-    }
-  </style>
 </head>
 <body>
   <div class="sidebar">
-    <h2>Factory 1</h2>
+    <h2>Factory Golf Ball 1</h2>
     <a href="/dashboard.html">📊 Dashboard</a>
-    <a href="/input-in.html" class="active">📥 Input IN</a>
-    <a href="/input-out.html">📤 Input OUT</a>
+    <a href="/input-in.html">📥 Input IN</a>
+    <a href="/input-out.html" class="active">📤 Input OUT</a>
     <a href="/report.html">📑 Report</a>
     <a href="/index.html" style="margin-top: auto;">🚪 Logout</a>
   </div>
-  
+
   <div class="main-content">
     <div class="topbar">
-      <h3>Form Tambah Data IN</h3>
-      <a href="/input-in.html" class="btn btn-secondary btn-small">← Kembali ke Tabel</a>
+      <h3>Database Barang Keluar (OUT)</h3>
     </div>
     
     <div class="container">
       <div class="card">
-        <h3>Data IN</h3>
-        
-        <div class="grid-2">
-          <div class="form-row">
-            <label>PIC</label>
-            <select id="inPic">
-              <option>Darijok</option><option>Mumuh</option><option>Angga</option>
-              <option>Vera</option><option>Rian</option><option>Ayadi</option><option>Huda</option>
-            </select>
-          </div>
-          <div class="form-row">
-            <label>Factory Code</label>
-            <select id="inFactory">
-              <option value="I">I</option>
-              <option value="II">II</option>
-            </select>
-          </div>
-          <div class="form-row">
-            <label>Tanggal</label>
-            <input type="date" id="inDate" />
-          </div>
-          <div class="form-row">
-            <label>Kategori</label>
-            <select id="inCat">
-              <option value="Final Ball">Final Ball</option>
-              <option value="Finish Ball">Finish Ball</option>
-              <option value="Core Ball">Core Ball</option>
-              <option value="Packaging">Packaging</option>
-              <option value="Mold">Mold</option>
-            </select>
-          </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+          <h3 style="margin: 0;">Riwayat Data OUT</h3>
+          <!-- Tombol Tambah: mengirim parameter ?new=true untuk memastikan form kosong -->
+          <a href="/form-out.html?new=true" class="btn btn-primary">+ Tambah Input OUT</a>
         </div>
 
-        <hr style="margin: 20px 0; border: 1px dashed #cbd5e1;">
-
-        <div class="grid-2">
-          <div class="form-row">
-            <label>Part Name</label>
-            <select id="inPartName" onchange="autoFillIN()">
-              <option value="">-- Pilih Part Name --</option>
-            </select>
-          </div>
-          <div class="form-row">
-            <label>Part Number</label>
-            <input type="text" id="inPartNo" disabled placeholder="Otomatis..." />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="form-row">
-            <label>Qty IN</label>
-            <input type="number" id="inQty" min="1" />
-          </div>
-          <div class="form-row">
-            <label>Unit</label>
-            <input type="text" id="inUnit" disabled placeholder="Otomatis..." />
-          </div>
-        </div>
-
-        <button class="btn btn-secondary" onclick="tambahBarangKeTabel()" style="margin-bottom: 20px;">+ Tambah ke Daftar</button>
-
-        <table id="tabelBarangSementara">
+        <table>
           <thead>
-            <tr><th>Part Name</th><th>Part Number</th><th>Qty IN</th><th>Unit</th><th>Aksi</th></tr>
+            <tr>
+              <th>Doc No</th>
+              <th>Tanggal</th>
+              <th>PIC</th>
+              <th>Purpose</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
           </thead>
-          <tbody id="listBarangBody">
-            <tr><td colspan="5" style="text-align:center">Belum ada barang ditambahkan</td></tr>
-          </tbody>
+          <tbody id="tableOUTBody"></tbody>
         </table>
-
-        <hr style="margin: 20px 0; border: 1px solid #e2e8f0;">
-        <button class="btn btn-success" style="width: 100%; padding: 15px; font-size: 16px;" onclick="simpanSemuaIN()">
-          💾 Simpan Semua Data IN
-        </button>
       </div>
     </div>
   </div>
 
-  <script src="/js/masterData.js"></script>
   <script>
-    let daftarBarang = [];
+    let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
 
-    const partSel = document.getElementById('inPartName');
-    MASTER_PARTS.forEach(p => {
-      partSel.innerHTML += `<option value="${p.part_no}">${p.part_name}</option>`;
-    });
-
-    document.getElementById('inDate').value = new Date().toISOString().slice(0,10);
-
-    function autoFillIN() {
-      const selectedPartNo = document.getElementById('inPartName').value;
-      const partData = MASTER_PARTS.find(p => p.part_no === selectedPartNo);
-      if (partData) {
-        document.getElementById('inPartNo').value = partData.part_no;
-        document.getElementById('inUnit').value = partData.unit; 
-      }
+    function isScrapDoc(r) {
+      return r.out_type === 'scrap' || (r.request_no && r.request_no.startsWith('SCR-I-'));
     }
 
-    // [REVISI] Validasi Anti-Duplikat Barang di Daftar Sementara
-    function tambahBarangKeTabel() {
-      const partNo = document.getElementById('inPartName').value;
-      const partData = MASTER_PARTS.find(p => p.part_no === partNo);
-      const qty = Number(document.getElementById('inQty').value);
-
-      if (!partData || qty <= 0) return alert('Pilih Part Name dan isi Qty dengan benar!');
-
-      // Cek apakah part_no sudah ada di dalam array daftarBarang
-      const isDuplicate = daftarBarang.some(item => item.part_no === partData.part_no);
-      if (isDuplicate) {
-        return alert('Barang ini sudah ada di dalam daftar! Hapus terlebih dahulu jika ingin mengubah jumlahnya.');
-      }
-
-      daftarBarang.push({
-        category: document.getElementById('inCat').value,
-        part_name: partData.part_name,
-        part_no: partData.part_no,
-        unit: partData.unit,
-        qty: qty
-      });
-
-      renderTabelSementara();
-      document.getElementById('inPartName').value = '';
-      document.getElementById('inPartNo').value = '';
-      document.getElementById('inUnit').value = '';
-      document.getElementById('inQty').value = '';
+    function isExportDoc(r) {
+      return !isScrapDoc(r) && r.request_no && r.request_no.startsWith('OUT-I-');
     }
 
-    function renderTabelSementara() {
-      const tbody = document.getElementById('listBarangBody');
-      if (daftarBarang.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">Belum ada barang ditambahkan</td></tr>';
-        return;
-      }
-      tbody.innerHTML = daftarBarang.map((it, index) => `
-        <tr>
-          <td>${it.part_name}</td><td>${it.part_no}</td><td>${it.qty}</td><td>${it.unit}</td>
-          <td><button class="btn btn-danger btn-small" onclick="hapusBarangSementara(${index})">Hapus</button></td>
-        </tr>
-      `).join('');
-    }
-
-    function hapusBarangSementara(index) {
-      daftarBarang.splice(index, 1);
-      renderTabelSementara();
-    }
-
-    // ================= LOGIKA SIMPAN (FORMAT IN-I-26-XXX) =================
-    function simpanSemuaIN() {
-      const dateVal = document.getElementById('inDate').value;
-      const picVal = document.getElementById('inPic').value;
-      const factoryVal = document.getElementById('inFactory').value;
-
-      if (!dateVal) return alert('Tanggal wajib diisi!');
-      if (daftarBarang.length === 0) return alert('Minimal tambahkan 1 barang ke daftar!');
-
-      let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-      
-      // --- 1. VALIDASI 1 PIC 1 HARI ---
-      const existingDoc = allRequests.find(r => 
-        r.type === 'IN' && 
-        r.surindo_pic === picVal && 
-        r.tanggal === dateVal
+    function getFilteredOUT(list) {
+      return list.filter(r =>
+        r.type === 'OUT' &&
+        (r.status === 'pending' || r.status === 'approved' || r.status === 'completed') &&
+        r.request_no &&
+        (isExportDoc(r) || isScrapDoc(r))
       );
+    }
 
-      if (existingDoc) {
-        alert(`Gagal Generate!\nPIC '${picVal}' sudah pernah menginput dokumen IN pada tanggal ${dateVal}.\nRequest No: ${existingDoc.request_no}`);
+    let dataOUT = getFilteredOUT(allRequests);
+    const tbody = document.getElementById('tableOUTBody');
+
+    function renderTable() {
+      if (dataOUT.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">Belum ada data OUT.</td></tr>';
         return;
       }
 
-      // --- 2. HITUNG SEQUENCE (Format: IN-Factory-YY-XXX) ---
-      const year = new Date(dateVal).getFullYear().toString().slice(-2);
-      const prefix = `IN-${factoryVal}-${year}-`;
-      let maxSeq = 0;
+      dataOUT.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
-      allRequests.forEach(r => {
-        if (r.type === 'IN' && r.request_no && r.request_no.startsWith(prefix)) {
-          const parts = r.request_no.split('-');
-          if (parts.length === 4) { // IN - I - 26 - 001
-            const seq = parseInt(parts[3], 10);
-            if (seq > maxSeq) maxSeq = seq;
-          }
-        }
-      });
+      tbody.innerHTML = dataOUT.map(r => {
+        const scrap = isScrapDoc(r);
+        const purposeLabel = scrap ? 'Scrap / Disposal' : 'Export';
 
-      const nextSeq = String(maxSeq + 1).padStart(3, '0');
-      const newReqNo = `${prefix}${nextSeq}`;
+        let badge = '';
+        if (r.status === 'pending') badge = '<span class="badge" style="background:#fef3c7;color:#92400e;">Pending</span>';
+        else if (r.status === 'approved') badge = '<span class="badge" style="background:#d1fae5;color:#065f46;">Approved</span>';
+        else if (r.status === 'completed') badge = '<span class="badge" style="background:#dbeafe;color:#1e40af;">Completed</span>';
 
-      // --- 3. SIMPAN DATA ---
-      const newDoc = {
-        id: 'req-' + Date.now(),
-        request_no: newReqNo, 
-        type: 'IN',
-        tanggal: dateVal,
-        surindo_pic: picVal,
-        factory_code: factoryVal,
-        items: daftarBarang, 
-        created_at: new Date().toISOString()
-      };
+        const previewBtn = scrap
+          ? ''
+          : `<a href="/preview.html?id=${r.id}" class="btn btn-primary btn-small">Preview TR</a>`;
 
-      allRequests.push(newDoc);
-      localStorage.setItem('requests', JSON.stringify(allRequests));
-      
-      alert(`Data IN berhasil disimpan dengan No: ${newReqNo}`);
-      window.location.href = '/input-in.html'; 
+        return `
+          <tr>
+            <td><strong>${r.request_no}</strong></td>
+            <td>${r.tanggal}</td>
+            <td>${r.surindo_pic}</td>
+            <td>${purposeLabel}</td>
+            <td>${badge}</td>
+            <td>
+              ${previewBtn}
+              <button class="btn btn-danger btn-small" onclick="hapusOUT('${r.id}')">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
+
+    function hapusOUT(id) {
+      if (!confirm('Yakin ingin menghapus data OUT ini?')) return;
+      allRequests = allRequests.filter(r => r.id !== id);
+      localStorage.setItem('requests', JSON.stringify(allRequests));
+      dataOUT = getFilteredOUT(allRequests);
+      renderTable();
+    }
+
+    renderTable();
   </script>
 </body>
 </html>
