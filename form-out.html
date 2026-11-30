@@ -7,6 +7,8 @@
   <style>
     input:disabled, textarea:disabled { background-color: #e2e8f0 !important; color: #64748b !important; cursor: not-allowed !important; }
     .tabnav button:disabled { background-color: #e2e8f0 !important; color: #94a3b8 !important; cursor: not-allowed !important; border: 1px solid #cbd5e1; }
+    .packing-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 10px; }
+    .packing-row .form-row { flex: 1; min-width: 140px; margin-bottom: 0; }
   </style>
 </head>
 <body>
@@ -48,19 +50,18 @@
             </select>
           </div>
           <div class="form-row">
-            <label>Factory Code</label>
-            <select id="outFactory" onchange="checkExistingDoc()">
-              <option value="I">I</option>
-              <option value="II">II</option>
-            </select>
-          </div>
-          <div class="form-row">
             <label>Tanggal</label>
             <input type="date" id="outDate" onchange="checkExistingDoc()" />
           </div>
+        </div>
+        <div class="grid-2">
           <div class="form-row">
             <label>Id Supplier</label>
             <select id="suppId" onchange="autoFillSupplier()"><option value="">-- Pilih Supplier --</option></select>
+          </div>
+          <div class="form-row">
+            <label>PIC Supplier</label>
+            <input type="text" id="suppPic" placeholder="Masukkan nama PIC Supplier..." />
           </div>
         </div>
         <div class="form-row">
@@ -71,15 +72,9 @@
           <label>Address</label>
           <textarea id="suppAddress" rows="3" disabled></textarea>
         </div>
-        <div class="grid-2">
-          <div class="form-row">
-            <label>PIC Supplier</label>
-            <input type="text" id="suppPic" placeholder="Masukkan nama PIC Supplier..." />
-          </div>
-          <div class="form-row">
-            <label>Purpose</label>
-            <input type="text" id="outPurpose" placeholder="Masukkan tujuan pengiriman / purpose..." />
-          </div>
+        <div class="form-row">
+          <label>Purpose</label>
+          <input type="text" id="outPurpose" placeholder="Masukkan tujuan pengiriman / purpose..." />
         </div>
         <button class="btn btn-primary" onclick="generateRequestNo()" id="btnGenerate">💾 Generate Request No</button>
         <p id="msgGenerate" style="color: #059669; font-size: 13px; display: none; margin-top:10px;">✅ Request Number berhasil di-generate!</p>
@@ -122,13 +117,7 @@
       <!-- TAB 3: PACKING -->
       <div class="card tab-content" id="tab-packing">
         <h3>Packing List</h3>
-        <div id="packingContainer">
-          <div class="packing-row grid-3" style="margin-bottom:10px;">
-            <div class="form-row"><label>Jumlah Box</label><input type="number" class="packBox" /></div>
-            <div class="form-row"><label>Dimensi</label><input type="text" class="packDim" /></div>
-            <div class="form-row"><label>Gross (Kg)</label><input type="number" class="packGross" /></div>
-          </div>
-        </div>
+        <div id="packingContainer"></div>
         <button class="btn btn-primary" onclick="tambahBox()">+ Tambah Box Lain</button>
         
         <hr style="margin: 20px 0;">
@@ -139,6 +128,7 @@
 
   <script src="/js/masterData.js"></script>
   <script>
+    const FACTORY_DEFAULT = 'I';
     const urlParams = new URLSearchParams(window.location.search);
     let isNew = urlParams.get('new') === 'true';
 
@@ -148,7 +138,7 @@
       type: 'OUT',
       tanggal: new Date().toISOString().slice(0, 10),
       surindo_pic: 'Darijok',
-      factory_code: 'I',
+      factory_code: FACTORY_DEFAULT,
       supplier_pic: '',
       purpose: '',
       status: 'pending',
@@ -306,7 +296,7 @@
           type: 'OUT',
           tanggal: tgl,
           surindo_pic: pic,
-          factory_code: document.getElementById('outFactory').value,
+          factory_code: FACTORY_DEFAULT,
           supplier_pic: '',
           purpose: '',
           status: 'pending',
@@ -327,7 +317,6 @@
     function generateRequestNo() {
       const dateVal = document.getElementById('outDate').value;
       const suppVal = document.getElementById('suppId').value;
-      const factoryVal = document.getElementById('outFactory').value;
       const picVal = document.getElementById('outPic').value;
       const suppPicVal = document.getElementById('suppPic').value.trim();
       const purposeVal = document.getElementById('outPurpose').value.trim();
@@ -350,7 +339,7 @@
       }
 
       const year = new Date(dateVal).getFullYear().toString().slice(-2);
-      const prefix = `OUT-${factoryVal}-${year}-`;
+      const prefix = `OUT-${FACTORY_DEFAULT}-${year}-`;
       let maxSeq = 0;
 
       allRequests.forEach(r => {
@@ -369,7 +358,7 @@
       currentDoc.request_no = newReqNo;
       currentDoc.supplier_name = document.getElementById('suppName').value;
       currentDoc.surindo_pic = picVal;
-      currentDoc.factory_code = factoryVal;
+      currentDoc.factory_code = FACTORY_DEFAULT;
       currentDoc.tanggal = dateVal;
       currentDoc.supplier_pic = suppPicVal;
       currentDoc.purpose = purposeVal;
@@ -443,42 +432,37 @@
       renderBarang();
     }
 
+    function buatElemenBox(data = {}, allowRemove = false) {
+      const div = document.createElement('div');
+      div.className = 'packing-row';
+      div.innerHTML = `
+        <div class="form-row"><label>Jumlah Box</label><input type="number" class="packBox" value="${data.jumlah_box || ''}" /></div>
+        <div class="form-row"><label>Dimensi</label><input type="text" class="packDim" value="${data.dimensi || ''}" /></div>
+        <div class="form-row"><label>Gross (Kg)</label><input type="number" class="packGross" value="${data.gross || ''}" /></div>
+        ${allowRemove ? '<button type="button" class="btn btn-danger btn-small" onclick="batalBox(this)">✕ Batal</button>' : ''}
+      `;
+      return div;
+    }
+
     function tambahBox() {
       const container = document.getElementById('packingContainer');
-      const div = document.createElement('div');
-      div.className = 'packing-row grid-3';
-      div.style.marginBottom = '10px';
-      div.innerHTML = `
-        <div class="form-row"><label>Jumlah Box</label><input type="number" class="packBox" /></div>
-        <div class="form-row"><label>Dimensi</label><input type="text" class="packDim" /></div>
-        <div class="form-row"><label>Gross (Kg)</label><input type="number" class="packGross" /></div>
-      `;
-      container.appendChild(div);
+      container.appendChild(buatElemenBox({}, true));
+    }
+
+    function batalBox(btnEl) {
+      const row = btnEl.closest('.packing-row');
+      if (row) row.remove();
     }
 
     function renderPacking() {
       const container = document.getElementById('packingContainer');
       container.innerHTML = '';
       if (!currentDoc.packing || currentDoc.packing.length === 0) {
-        container.innerHTML = `
-          <div class="packing-row grid-3" style="margin-bottom:10px;">
-            <div class="form-row"><label>Jumlah Box</label><input type="number" class="packBox" /></div>
-            <div class="form-row"><label>Dimensi</label><input type="text" class="packDim" /></div>
-            <div class="form-row"><label>Gross (Kg)</label><input type="number" class="packGross" /></div>
-          </div>
-        `;
+        container.appendChild(buatElemenBox({}, false));
         return;
       }
-      currentDoc.packing.forEach(p => {
-        const div = document.createElement('div');
-        div.className = 'packing-row grid-3';
-        div.style.marginBottom = '10px';
-        div.innerHTML = `
-          <div class="form-row"><label>Jumlah Box</label><input type="number" class="packBox" value="${p.jumlah_box || ''}" /></div>
-          <div class="form-row"><label>Dimensi</label><input type="text" class="packDim" value="${p.dimensi || ''}" /></div>
-          <div class="form-row"><label>Gross (Kg)</label><input type="number" class="packGross" value="${p.gross || ''}" /></div>
-        `;
-        container.appendChild(div);
+      currentDoc.packing.forEach((p, idx) => {
+        container.appendChild(buatElemenBox(p, idx > 0));
       });
     }
 
