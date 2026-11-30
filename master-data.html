@@ -132,19 +132,29 @@
     }[ch]));
 
     function getDefaultParts() {
-      return Array.isArray(window.MASTER_PARTS) ? window.MASTER_PARTS : [];
+      if (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS)) {
+        return MASTER_PARTS;
+      }
+      if (Array.isArray(window.MASTER_PARTS)) {
+        return window.MASTER_PARTS;
+      }
+      return [];
     }
 
     function getCustomParts() {
+      const defaults = getDefaultParts();
       try {
         const raw = localStorage.getItem(MASTER_PARTS_STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : null;
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
       } catch (_) {}
 
-      // Inisialisasi pertama kali dari MASTER_PARTS bawaan jika belum ada di localStorage
-      const initial = getDefaultParts().map(p => ({ ...p, isDefault: true }));
-      localStorage.setItem(MASTER_PARTS_STORAGE_KEY, JSON.stringify(initial));
+      const initial = defaults.map(p => ({ ...p, isDefault: true }));
+      if (initial.length > 0) {
+        localStorage.setItem(MASTER_PARTS_STORAGE_KEY, JSON.stringify(initial));
+      }
       return initial;
     }
 
