@@ -69,14 +69,14 @@
         <div class="grid-2">
           <div class="form-row">
             <label>PIC</label>
-            <select id="outPic" onchange="checkExistingDoc()">
+            <select id="outPic" onchange="onPicOrDateChange()">
               <option>Darijok</option><option>Mumuh</option><option>Angga</option>
               <option>Vera</option><option>Rian</option><option>Ayadi</option><option>Huda</option>
             </select>
           </div>
           <div class="form-row">
             <label>Tanggal</label>
-            <input type="date" id="outDate" onchange="checkExistingDoc()" />
+            <input type="date" id="outDate" onchange="onPicOrDateChange()" />
           </div>
         </div>
 
@@ -270,11 +270,11 @@
 
     function populateAvailableParts() {
       const partSel = document.getElementById('outPartName');
-      partSel.length = 1;   // sisakan opsi "-- Pilih Part Name --"
+      partSel.length = 1;
 
       MASTER_PARTS.forEach(p => {
         if (hitungSaldoPart(p.part_no) > 0) {
-          partSel.add(new Option(p.part_name, p.part_no));   // new Option aman untuk nama yang memuat & < >
+          partSel.add(new Option(p.part_name, p.part_no));
         }
       });
     }
@@ -346,54 +346,26 @@
       renderPacking();
     }
 
-    // ================= CEK DOKUMEN YANG SUDAH ADA (PER JENIS OUT) =================
-    function checkExistingDoc() {
-      const pic = document.getElementById('outPic').value;
-      const tgl = document.getElementById('outDate').value;
-      if (!pic || !tgl) return;
+    // ================= SAAT GANTI PIC / TANGGAL (TIDAK MEMANGGIL DATA LAMA) =================
+    function onPicOrDateChange() {
+      currentDoc.surindo_pic = document.getElementById('outPic').value;
+      currentDoc.tanggal = document.getElementById('outDate').value;
 
-      if (isNew) {
-        isNew = false;
-        resetDocFields();
-        return;
-      }
-
-      let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-      const existing = allRequests.find(r =>
-        r.type === 'OUT' &&
-        outTypeOf(r) === outType &&
-        r.surindo_pic === pic &&
-        r.tanggal === tgl
-      );
-
-      if (existing) {
-        currentDoc = JSON.parse(JSON.stringify(existing));
-        currentDoc.out_type = outType;
-        document.getElementById('reqNo').textContent = currentDoc.request_no;
-        document.getElementById('btnGenerate').disabled = true;
-        document.getElementById('btnGenerate').textContent = '✅ Dokumen Sudah Ada';
-        document.getElementById('btnGenerate').style.background = '#64748b';
-        document.getElementById('msgGenerate').style.display = 'block';
-        document.getElementById('linkGantiJenis').style.display = 'none';
-        document.getElementById('outRemarks').value = currentDoc.remarks ?? currentDoc.purpose ?? '';
-
-        if (outType === 'export') {
-          document.getElementById('suppPic').value = currentDoc.supplier_pic || '';
-          if (currentDoc.supplier_name) {
-            const supp = MASTER_SUPPLIERS.find(s => s.name === currentDoc.supplier_name);
-            if (supp) {
-              document.getElementById('suppId').value = supp.id;
-              autoFillSupplier();
-            }
-          }
-        }
-        populateAvailableParts();
-        unlockTab2();
-        if (outType === 'export' && currentDoc.items.length > 0) unlockTab3();
+      // Jika nomor sudah sempat di-generate lalu PIC/Tanggal diubah, reset agar wajib generate & validasi ulang
+      if (currentDoc.request_no !== '') {
+        document.getElementById('reqNo').textContent = '(Belum di-generate)';
+        document.getElementById('btnGenerate').disabled = false;
+        document.getElementById('btnGenerate').textContent = '💾 Generate Doc Number';
+        document.getElementById('btnGenerate').style.background = '#1e3a8a';
+        document.getElementById('msgGenerate').style.display = 'none';
+        document.getElementById('btnTab2').disabled = true;
+        document.getElementById('btnTab3').disabled = true;
+        document.getElementById('linkGantiJenis').style.display = 'inline';
+        currentDoc.request_no = '';
+        currentDoc.items = [];
+        currentDoc.packing = [];
         renderBarang();
         renderPacking();
-      } else {
-        resetDocFields();
       }
     }
 
@@ -414,15 +386,15 @@
 
       let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
 
-      // Satu PIC sekali per hari, berlaku per jenis OUT
-      const isDuplicatePic = allRequests.some(r =>
+      // Validasi 1 PIC hanya bisa mengisi 1x per hari (per jenis OUT) saat klik Generate
+      const existingDoc = allRequests.find(r =>
         r.type === 'OUT' &&
         outTypeOf(r) === outType &&
         r.surindo_pic === picVal &&
         r.tanggal === dateVal
       );
-      if (isDuplicatePic) {
-        alert(`Gagal Generate!\nPIC '${picVal}' sudah pernah menginput dokumen OUT ${JENIS_LABEL[outType]} pada tanggal ${dateVal}.`);
+      if (existingDoc) {
+        alert(`Gagal Generate!\nPIC '${picVal}' sudah pernah menginput dokumen OUT ${JENIS_LABEL[outType]} pada tanggal ${dateVal} (${existingDoc.request_no}).`);
         return;
       }
 
@@ -604,7 +576,7 @@
 
       currentDoc.out_type = outType;
       currentDoc.remarks = document.getElementById('outRemarks').value.trim();
-      delete currentDoc.purpose;   // field lama, sudah diganti remarks
+      delete currentDoc.purpose;
 
       if (outType === 'export') {
         const suppPicVal = document.getElementById('suppPic').value.trim();
@@ -622,7 +594,6 @@
         if (currentDoc.items.length === 0) return alert('Barang belum diisi!');
         if (currentDoc.packing.length === 0) return alert('Packing List belum diisi!');
       } else {
-        // Scrap: tanpa supplier dan packing list
         if (currentDoc.items.length === 0) return alert('Barang belum diisi!');
         delete currentDoc.supplier_name;
         delete currentDoc.supplier_pic;
@@ -648,7 +619,7 @@
     // ================= INISIALISASI =================
     applyOutTypeUI();
     if (!jenisSudahDipilih) document.getElementById('typeOverlay').style.display = 'flex';
-    checkExistingDoc();
+    resetDocFields();
   </script>
 </body>
 </html>
