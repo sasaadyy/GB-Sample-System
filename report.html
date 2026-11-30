@@ -18,6 +18,22 @@
   <div class="main-content">
     <div class="topbar"><h3>Report Data</h3></div>
     <div class="container">
+      <!-- RINGKASAN SINKRON DENGAN DASHBOARD & STOK -->
+      <div class="grid-3" style="margin-bottom: 16px;">
+        <div class="card" style="padding: 16px;">
+          <div style="font-size: 13px; color: #64748b;">Total Qty IN</div>
+          <div id="sumQtyIn" style="font-size: 22px; font-weight: bold; color: #059669;">0</div>
+        </div>
+        <div class="card" style="padding: 16px;">
+          <div style="font-size: 13px; color: #64748b;">Total Qty OUT</div>
+          <div id="sumQtyOut" style="font-size: 22px; font-weight: bold; color: #dc2626;">0</div>
+        </div>
+        <div class="card" style="padding: 16px;">
+          <div style="font-size: 13px; color: #64748b;">Saldo Akhir Stok</div>
+          <div id="sumSaldo" style="font-size: 22px; font-weight: bold; color: #1e3a8a;">0</div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="grid-3">
           <div class="form-row">
@@ -31,8 +47,9 @@
           <div class="form-row"><label>Dari Tanggal</label><input type="date" id="startDate" /></div>
           <div class="form-row"><label>Sampai Tanggal</label><input type="date" id="endDate" /></div>
         </div>
-        <div style="display:flex; gap:10px; margin-top:10px;">
+        <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;">
           <button class="btn btn-primary" onclick="renderReport()">Terapkan Filter</button>
+          <button class="btn btn-secondary" onclick="resetFilter()">Reset</button>
           <button class="btn btn-success" onclick="exportCSV()">Export ke CSV / Excel</button>
         </div>
       </div>
@@ -40,7 +57,16 @@
       <div class="card">
         <table>
           <thead>
-            <tr><th>Req No</th><th>Tipe</th><th>Tanggal</th><th>Part / Supplier</th><th>Qty</th><th>Status</th></tr>
+            <tr>
+              <th>Req No</th>
+              <th>Tipe</th>
+              <th>Tanggal</th>
+              <th>PIC</th>
+              <th>Part / Supplier</th>
+              <th>Qty</th>
+              <th>Purpose</th>
+              <th>Status</th>
+            </tr>
           </thead>
           <tbody id="reportBody"></tbody>
         </table>
@@ -49,58 +75,166 @@
   </div>
 
   <script>
-    let filteredData = [];
+    let filteredRows = [];
+
+    function normalizeDocItems(doc) {
+      // Mendukung struktur baru (doc.items array) maupun struktur lama (doc.item object)
+      if (Array.isArray(doc.items) && doc.items.length > 0) {
+        return doc.items.map(it => ({
+          category: it.category || '-',
+          part_name: it.part_name || '-',
+          part_no: it.part_no || '-',
+          unit: it.unit || '',
+          qty: doc.type === 'IN' ? Number(it.qty || 0) : Number(it.qty_out ?? it.qty ?? 0)
+        }));
+      }
+      if (doc.item) {
+        return [{
+          category: doc.item.category || '-',
+          part_name: doc.item.part_name || '-',
+          part_no: doc.item.part_no || '-',
+          unit: doc.item.unit || '',
+          qty: Number(doc.item.qty || 0)
+        }];
+      }
+      return [];
+    }
+
+    function hitungRingkasanGlobal(allReqs) {
+      let totalIn = 0;
+      let totalOut = 0;
+
+      allReqs.forEach(r => {
+        const items = normalizeDocItems(r);
+        if (r.type === 'IN') {
+          items.forEach(it => { totalIn += Number(it.qty || 0); });
+        } else if (r.type === 'OUT') {
+          items.forEach(it => { totalOut += Number(it.qty || 0); });
+        }
+      });
+
+      document.getElementById('sumQtyIn').textContent = totalIn.toLocaleString('id-ID');
+      document.getElementById('sumQtyOut').textContent = totalOut.toLocaleString('id-ID');
+      document.getElementById('sumSaldo').textContent = (totalIn - totalOut).toLocaleString('id-ID');
+    }
+
+    function resetFilter() {
+      document.getElementById('filterType').value = 'all';
+      document.getElementById('startDate').value = '';
+      document.getElementById('endDate').value = '';
+      renderReport();
+    }
 
     function renderReport() {
       const type = document.getElementById('filterType').value;
       const start = document.getElementById('startDate').value;
       const end = document.getElementById('endDate').value;
-      
-      let reqs = JSON.parse(localStorage.getItem('requests') || '[]');
 
-      filteredData = reqs.filter(r => {
-        let matchType = type === 'all' || r.type === type;
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      hitungRingkasanGlobal(allReqs);
+
+      const matchedDocs = allReqs.filter(r => {
+        const matchType = type === 'all' || r.type === type;
         let matchDate = true;
         if (start) matchDate = matchDate && (r.tanggal >= start);
         if (end) matchDate = matchDate && (r.tanggal <= end);
         return matchType && matchDate;
       });
 
-      document.getElementById('reportBody').innerHTML = filteredData.map(r => `
+      filteredRows = [];
+
+      matchedDocs.forEach(r => {
+        const items = normalizeDocItems(r);
+        const pic = r.surindo_pic || r.pic || '-';
+        const purpose = r.purpose || '-';
+        const status = r.type === 'OUT' ? (r.status || 'pending') : '-';
+
+        if (items.length === 0) {
+          filteredRows.push({
+            request_no: r.request_no || '-',
+            type: r.type || '-',
+            tanggal: r.tanggal || '-',
+            pic,
+            deskripsi: r.type === 'OUT' ? (r.supplier_name || '-') : '-',
+            qty: 0,
+            unit: '',
+            purpose,
+            status
+          });
+        } else {
+          items.forEach(it => {
+            const deskripsi = r.type === 'OUT'
+              ? `${it.part_name} (${r.supplier_name || '-'})`
+              : `${it.part_name}${it.part_no && it.part_no !== '-' ? ' [' + it.part_no + ']' : ''}`;
+
+            filteredRows.push({
+              request_no: r.request_no || '-',
+              type: r.type || '-',
+              tanggal: r.tanggal || '-',
+              pic,
+              deskripsi,
+              qty: Number(it.qty || 0),
+              unit: it.unit || '',
+              purpose,
+              status
+            });
+          });
+        }
+      });
+
+      const tbody = document.getElementById('reportBody');
+      if (filteredRows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center">Tidak ada data transaksi</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filteredRows.map(row => `
         <tr>
-          <td>${r.request_no}</td>
-          <td>${r.type}</td>
-          <td>${r.tanggal}</td>
-          <td>${r.type === 'IN' ? r.item.part_name : r.supplier_name}</td>
-          <td>${r.type === 'IN' ? r.item.qty : r.items.length + ' items'}</td>
-          <td>${r.type === 'OUT' ? r.status : '-'}</td>
+          <td>${row.request_no}</td>
+          <td>${row.type}</td>
+          <td>${row.tanggal}</td>
+          <td>${row.pic}</td>
+          <td>${row.deskripsi}</td>
+          <td>${row.qty.toLocaleString('id-ID')} ${row.unit}</td>
+          <td>${row.purpose}</td>
+          <td>${row.status}</td>
         </tr>
       `).join('');
     }
 
     function exportCSV() {
-      if (filteredData.length === 0) return alert('Tidak ada data untuk di-export');
+      if (filteredRows.length === 0) return alert('Tidak ada data untuk di-export');
 
-      let csvContent = "data:text/csv;charset=utf-8,";
-      csvContent += "Request No,Tipe,Tanggal,Deskripsi,Qty,Status\n";
+      const headers = ['Request No', 'Tipe', 'Tanggal', 'PIC', 'Part / Supplier', 'Qty', 'Unit', 'Purpose', 'Status'];
+      const lines = [headers.join(',')];
 
-      filteredData.forEach(r => {
-        const desc = r.type === 'IN' ? r.item.part_name : r.supplier_name;
-        const qty = r.type === 'IN' ? r.item.qty : (r.items ? r.items.length + ' items' : 0);
-        const status = r.type === 'OUT' ? r.status : '-';
-        csvContent += `${r.request_no},${r.type},${r.tanggal},"${desc}",${qty},${status}\n`;
+      filteredRows.forEach(row => {
+        const escapeCSV = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+        lines.push([
+          escapeCSV(row.request_no),
+          escapeCSV(row.type),
+          escapeCSV(row.tanggal),
+          escapeCSV(row.pic),
+          escapeCSV(row.deskripsi),
+          escapeCSV(row.qty),
+          escapeCSV(row.unit),
+          escapeCSV(row.purpose),
+          escapeCSV(row.status)
+        ].join(','));
       });
 
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement("a");
-      link.setAttribute("href", encodedUri);
-      link.setAttribute("download", "report_tr.csv");
+      const csvString = '\uFEFF' + lines.join('\n');
+      const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `report_gb_sample_${new Date().toISOString().slice(0, 10)}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      URL.revokeObjectURL(url);
     }
 
-    // Render awal
     renderReport();
   </script>
 </body>
