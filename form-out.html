@@ -100,6 +100,19 @@
       font-size: 13px;
       color: #64748b;
     }
+
+    /* Info Box Status Pending */
+    .pending-info-box {
+      display: none;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
   </style>
 </head>
 <body>
@@ -231,6 +244,10 @@
           <div class="form-row"><label>Saldo Akhir (Stok)</label><input type="number" id="outSaldo" disabled style="background:#e2e8f0; font-weight:bold;" /></div>
           <div class="form-row"><label>Qty OUT</label><input type="number" id="outQty" min="1" value="0" /></div>
         </div>
+
+        <!-- Info otomatis jika item terpilih sedang memiliki antrean Pending -->
+        <div id="pendingStockNotice" class="pending-info-box"></div>
+
         <button class="btn btn-primary" onclick="tambahBarang()">+ Tambah Barang</button>
         <table>
           <thead><tr><th>Kategori</th><th>Part Name</th><th>Part No</th><th>Qty OUT</th><th>Aksi</th></tr></thead>
@@ -359,7 +376,6 @@
       document.getElementById('boxLanjutPacking').style.display = isExport ? 'block' : 'none';
       document.getElementById('boxSimpanScrap').style.display = isExport ? 'none' : 'block';
 
-      // "Ganti jenis" hanya bisa sebelum Doc Number di-generate
       document.getElementById('linkGantiJenis').style.display = currentDoc.request_no === '' ? 'inline' : 'none';
     }
 
@@ -385,32 +401,103 @@
       }
     }
 
-    // ================= SALDO & SEARCHABLE DROPDOWN PART NAME =================
-    function hitungSaldoPart(partNo) {
-      let allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
-      let saldo = 0;
+    // ================= DETAIL STOK (APPROVED VS PENDING) =================
+    // - saldoApproved: total IN dikurangi OUT yang sudah 'approved' (sinkron dengan Dashboard & Report)
+    // - pendingOut: total OUT yang masih berstatus 'pending' (approval required)
+    // - sisaSetelahPending: saldoApproved - pendingOut
+    function getPartStockDetail(partNo) {
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      let totalIn = 0;
+      let totalOutApproved = 0;
+      let totalOutPending = 0;
+      const pendingDocs = [];
 
       allReqs.forEach(r => {
         if (r.id === currentDoc.id) return;
 
-        if (r.type === 'IN' && r.items) {
+        if (r.type === 'IN' && Array.isArray(r.items)) {
           r.items.forEach(it => {
-            if (it.part_no === partNo) saldo += Number(it.qty || 0);
+            if (it.part_no === partNo) totalIn += Number(it.qty || 0);
           });
         }
-        if (r.type === 'OUT' && r.items) {
+
+        if (r.type === 'OUT' && Array.isArray(r.items)) {
+          let docPendingQty = 0;
           r.items.forEach(it => {
-            if (it.part_no === partNo) saldo -= Number(it.qty_out || 0);
+            if (it.part_no !== partNo) return;
+            const q = Number(it.qty_out ?? it.qty ?? 0);
+            if (r.status === 'approved') {
+              totalOutApproved += q;
+            } else if (r.status === 'pending') {
+              totalOutPending += q;
+              docPendingQty += q;
+            }
           });
+          if (docPendingQty > 0) {
+            pendingDocs.push({
+              request_no: r.request_no || '-',
+              pic: r.surindo_pic || '-',
+              qty: docPendingQty
+            });
+          }
         }
       });
 
-      return saldo;
+      const saldoApproved = totalIn - totalOutApproved;
+      const sisaSetelahPending = saldoApproved - totalOutPending;
+
+      return {
+        saldoApproved,
+        totalOutPending,
+        sisaSetelahPending,
+        pendingDocs
+      };
     }
 
+    function hitungSaldoPart(partNo) {
+      return getPartStockDetail(partNo).saldoApproved;
+    }
+
+    function updatePendingNotice(partObj) {
+      const box = document.getElementById('pendingStockNotice');
+      if (!partObj) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+
+      const info = getPartStockDetail(partObj.part_no);
+      if (info.totalOutPending > 0) {
+        const sisaAman = Math.max(0, info.sisaSetelahPending);
+        const listDocText = info.pendingDocs
+          .map(d => `${escHtml(d.request_no)} (${escHtml(d.pic)}: ${d.qty} ${escHtml(partObj.unit)})`)
+          .join(', ');
+
+        box.innerHTML = `
+          ⚠️ <strong>Info Status Pending / Approval Required:</strong><br>
+          Stok Akhir saat ini: <strong>${info.saldoApproved} ${escHtml(partObj.unit)}</strong> |
+          Sedang Pending OUT: <strong>${info.totalOutPending} ${escHtml(partObj.unit)}</strong> (${listDocText}) |
+          Sisa stok tersedia di luar pending: <strong>${sisaAman} ${escHtml(partObj.unit)}</strong>.
+        `;
+        box.style.display = 'block';
+      } else {
+        box.style.display = 'none';
+        box.innerHTML = '';
+      }
+    }
+
+    // ================= SEARCHABLE DROPDOWN PART NAME =================
     function populateAvailableParts() {
       availableOutPartsCache = getAllMasterParts()
-        .map(p => ({ ...p, saldo: hitungSaldoPart(p.part_no) }))
+        .map(p => {
+          const info = getPartStockDetail(p.part_no);
+          return {
+            ...p,
+            saldo: info.saldoApproved,
+            pendingQty: info.totalOutPending,
+            sisaSetelahPending: info.sisaSetelahPending
+          };
+        })
         .filter(p => p.saldo > 0);
     }
 
@@ -429,9 +516,10 @@
         if (selectedOutPartObj && selectedOutPartObj.part_no === p.part_no) {
           div.classList.add('active');
         }
+        const pendingTag = p.pendingQty > 0 ? ` • Pending: ${p.pendingQty}` : '';
         div.innerHTML = `
           <span class="searchable-option-name">${escHtml(p.part_name)}</span>
-          <span class="searchable-option-meta">${escHtml(p.part_no)} • Stok: ${p.saldo} ${escHtml(p.unit)}</span>
+          <span class="searchable-option-meta">${escHtml(p.part_no)} • Stok: ${p.saldo} ${escHtml(p.unit)}${pendingTag}</span>
         `;
         div.addEventListener('mousedown', (e) => {
           e.preventDefault();
@@ -471,13 +559,14 @@
 
     function pilihOutPart(partObj) {
       selectedOutPartObj = partObj;
-      const latestSaldo = hitungSaldoPart(partObj.part_no);
+      const info = getPartStockDetail(partObj.part_no);
       outPartSearchInput.value = partObj.part_name;
       document.getElementById('outPartNo').value = partObj.part_no;
       document.getElementById('outUnit').value = partObj.unit;
-      document.getElementById('outSaldo').value = latestSaldo;
+      document.getElementById('outSaldo').value = info.saldoApproved;
       btnClearOutPart.style.display = 'block';
       outPartDropdownList.classList.remove('open');
+      updatePendingNotice(partObj);
     }
 
     function clearSelectedOutPart(reopen = true) {
@@ -487,6 +576,7 @@
       document.getElementById('outUnit').value = '';
       document.getElementById('outSaldo').value = '';
       btnClearOutPart.style.display = 'none';
+      updatePendingNotice(null);
       if (reopen) {
         renderOutPartDropdown('');
         outPartSearchInput.focus();
@@ -514,6 +604,7 @@
         document.getElementById('outPartNo').value = '';
         document.getElementById('outUnit').value = '';
         document.getElementById('outSaldo').value = '';
+        updatePendingNotice(null);
       }
 
       renderOutPartDropdown(val);
@@ -690,7 +781,6 @@
 
       const partData = selectedOutPartObj;
       const qty = Number(document.getElementById('outQty').value);
-      const saldo = partData ? hitungSaldoPart(partData.part_no) : 0;
 
       if (!partData || qty <= 0) return alert('Pilih barang dari daftar dan isi Qty OUT lebih dari 0!');
 
@@ -700,9 +790,37 @@
         return;
       }
 
+      const stockInfo = getPartStockDetail(partData.part_no);
+      const saldo = stockInfo.saldoApproved;
+      const sisaSetelahPending = stockInfo.sisaSetelahPending;
+
+      // 1. Tetap blokir jika melebihi Saldo Akhir (Stok Approved)
       if (saldo <= 0 || qty > saldo) {
         alert(`Qty OUT (${qty}) melebihi Saldo Akhir yang tersedia (${saldo})!`);
         return;
+      }
+
+      // 2. Jika ada transaksi OUT pending untuk item ini:
+      //    - Jika qty <= sisaSetelahPending (misal stok 30, pending 20 -> sisa 10, input baru 5): lolos tanpa warning.
+      //    - Jika qty > sisaSetelahPending (misal stok 30, pending 20 -> sisa 10, input baru 15): munculkan warning/konfirmasi.
+      if (stockInfo.totalOutPending > 0 && qty > sisaSetelahPending) {
+        const docList = stockInfo.pendingDocs
+          .map(d => `- ${d.request_no} (PIC: ${d.pic}, Qty: ${d.qty} ${partData.unit})`)
+          .join('\n');
+
+        const lanjut = confirm(
+          `⚠️ PERINGATAN: ITEM SEDANG DALAM STATUS PENDING (APPROVAL REQUIRED)\n\n` +
+          `Barang: ${partData.part_name} (${partData.part_no})\n` +
+          `• Saldo Akhir (Approved): ${saldo} ${partData.unit}\n` +
+          `• Qty Sedang Pending OUT: ${stockInfo.totalOutPending} ${partData.unit}\n` +
+          `• Sisa Stok di Luar Pending: ${Math.max(0, sisaSetelahPending)} ${partData.unit}\n` +
+          `• Qty OUT yang Anda Input: ${qty} ${partData.unit}\n\n` +
+          `Dokumen Pending Terkait:\n${docList}\n\n` +
+          `Jika dokumen pending sebelumnya di-approve, stok mungkin tidak mencukupi.\n` +
+          `Tetap lanjutkan menambahkan barang ini?`
+        );
+
+        if (!lanjut) return;
       }
 
       currentDoc.items.push({
