@@ -4,6 +4,23 @@
   <meta charset="UTF-8" />
   <title>Report</title>
   <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .filter-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 900px) {
+      .filter-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 560px) {
+      .filter-grid-4 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
 <body>
   <div class="sidebar">
@@ -36,17 +53,32 @@
       </div>
 
       <div class="card">
-        <div class="grid-3">
+        <div class="filter-grid-4">
           <div class="form-row">
             <label>Filter Tipe</label>
-            <select id="filterType">
+            <select id="filterType" onchange="renderReport()">
               <option value="all">Semua (IN & OUT)</option>
               <option value="IN">Hanya IN</option>
               <option value="OUT">Hanya OUT</option>
             </select>
           </div>
-          <div class="form-row"><label>Dari Tanggal</label><input type="date" id="startDate" /></div>
-          <div class="form-row"><label>Sampai Tanggal</label><input type="date" id="endDate" /></div>
+          <div class="form-row">
+            <label>Dari Tanggal</label>
+            <input type="date" id="startDate" onchange="renderReport()" />
+          </div>
+          <div class="form-row">
+            <label>Sampai Tanggal</label>
+            <input type="date" id="endDate" onchange="renderReport()" />
+          </div>
+          <div class="form-row">
+            <label for="searchPart">Cari Part Name / Part No</label>
+            <input
+              type="text"
+              id="searchPart"
+              placeholder="Ketik Part Name atau Part Number..."
+              oninput="renderReport()"
+            />
+          </div>
         </div>
         <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;">
           <button class="btn btn-primary" onclick="renderReport()">Terapkan Filter</button>
@@ -78,6 +110,14 @@
 
   <script>
     let filteredRows = [];
+
+    const escHtml = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[ch]));
 
     function normalizeDocItems(doc) {
       // Mendukung struktur baru (doc.items array) maupun struktur lama (doc.item object)
@@ -124,6 +164,7 @@
       document.getElementById('filterType').value = 'all';
       document.getElementById('startDate').value = '';
       document.getElementById('endDate').value = '';
+      document.getElementById('searchPart').value = '';
       renderReport();
     }
 
@@ -131,6 +172,7 @@
       const type = document.getElementById('filterType').value;
       const start = document.getElementById('startDate').value;
       const end = document.getElementById('endDate').value;
+      const keyword = document.getElementById('searchPart').value.trim().toLowerCase();
 
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       hitungRingkasanGlobal(allReqs);
@@ -143,7 +185,7 @@
         return matchType && matchDate;
       });
 
-      filteredRows = [];
+      const rawRows = [];
 
       matchedDocs.forEach(r => {
         const items = normalizeDocItems(r);
@@ -153,7 +195,7 @@
         const status = r.type === 'OUT' ? (r.status || 'pending') : '-';
 
         if (items.length === 0) {
-          filteredRows.push({
+          rawRows.push({
             doc_number: docNumber,
             type: r.type || '-',
             tanggal: r.tanggal || '-',
@@ -171,7 +213,7 @@
               ? `${it.part_name}${r.supplier_name ? ' (' + r.supplier_name + ')' : ''}`
               : (it.part_name || '-');
 
-            filteredRows.push({
+            rawRows.push({
               doc_number: docNumber,
               type: r.type || '-',
               tanggal: r.tanggal || '-',
@@ -187,23 +229,30 @@
         }
       });
 
+      filteredRows = keyword
+        ? rawRows.filter(row =>
+            String(row.part_name || '').toLowerCase().includes(keyword) ||
+            String(row.part_no || '').toLowerCase().includes(keyword)
+          )
+        : rawRows;
+
       const tbody = document.getElementById('reportBody');
       if (filteredRows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center">Tidak ada data transaksi</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center">Tidak ada data transaksi yang cocok</td></tr>';
         return;
       }
 
       tbody.innerHTML = filteredRows.map(row => `
         <tr>
-          <td>${row.doc_number}</td>
-          <td>${row.type}</td>
-          <td>${row.tanggal}</td>
-          <td>${row.pic}</td>
-          <td>${row.part_name}</td>
-          <td>${row.part_no}</td>
-          <td>${row.qty.toLocaleString('id-ID')} ${row.unit}</td>
-          <td>${row.purpose}</td>
-          <td>${row.status}</td>
+          <td>${escHtml(row.doc_number)}</td>
+          <td>${escHtml(row.type)}</td>
+          <td>${escHtml(row.tanggal)}</td>
+          <td>${escHtml(row.pic)}</td>
+          <td>${escHtml(row.part_name)}</td>
+          <td>${escHtml(row.part_no)}</td>
+          <td>${row.qty.toLocaleString('id-ID')} ${escHtml(row.unit)}</td>
+          <td>${escHtml(row.purpose)}</td>
+          <td>${escHtml(row.status)}</td>
         </tr>
       `).join('');
     }
