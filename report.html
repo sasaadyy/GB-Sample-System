@@ -83,7 +83,7 @@
         <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;">
           <button class="btn btn-primary" onclick="renderReport()">Terapkan Filter</button>
           <button class="btn btn-secondary" onclick="resetFilter()">Reset</button>
-          <button class="btn btn-success" onclick="exportCSV()">Export ke CSV / Excel</button>
+          <button class="btn btn-success" onclick="exportExcel()">Export ke Excel</button>
         </div>
       </div>
 
@@ -282,39 +282,186 @@
       `).join('');
     }
 
-    function exportCSV() {
+    function formatPeriodeLabel(startVal, endVal, rows) {
+      if (startVal && endVal) {
+        return `${startVal} s/d ${endVal}`;
+      }
+      if (startVal && !endVal) {
+        return `Mulai ${startVal} s/d Terbaru`;
+      }
+      if (!startVal && endVal) {
+        return `Awal s/d ${endVal}`;
+      }
+
+      const validDates = rows
+        .map(r => String(r.tanggal || '').trim())
+        .filter(d => d && d !== '-')
+        .sort();
+
+      if (validDates.length === 0) return 'Semua Tanggal';
+      const minDate = validDates[0];
+      const maxDate = validDates[validDates.length - 1];
+      return minDate === maxDate ? minDate : `${minDate} s/d ${maxDate}`;
+    }
+
+    function exportExcel() {
       if (filteredRows.length === 0) return alert('Tidak ada data untuk di-export');
 
-      const headers = ['Doc Number', 'Tipe', 'Tanggal', 'PIC', 'Part Name', 'Part Number', 'Qty', 'Unit', 'Remarks', 'Status'];
-      const lines = [headers.join(',')];
+      const typeSelect = document.getElementById('filterType');
+      const typeLabel = typeSelect ? typeSelect.options[typeSelect.selectedIndex].text : 'Semua (IN & OUT)';
+      const startVal = document.getElementById('startDate')?.value || '';
+      const endVal = document.getElementById('endDate')?.value || '';
+      const keywordVal = document.getElementById('searchPart')?.value.trim() || '';
+      const periodeText = formatPeriodeLabel(startVal, endVal, filteredRows);
+      const printedAt = new Date().toLocaleString('id-ID');
 
-      filteredRows.forEach(row => {
-        const escapeCSV = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
-        lines.push([
-          escapeCSV(row.doc_number),
-          escapeCSV(row.type),
-          escapeCSV(row.tanggal),
-          escapeCSV(row.pic),
-          escapeCSV(row.part_name),
-          escapeCSV(row.part_no),
-          escapeCSV(row.qty),
-          escapeCSV(row.unit),
-          escapeCSV(row.remarks),
-          escapeCSV(row.status)
-        ].join(','));
+      let totalQtyExport = 0;
+      const bodyRowsHtml = filteredRows.map((row, index) => {
+        const qtyNum = Number(row.qty || 0);
+        totalQtyExport += qtyNum;
+        const bgRow = index % 2 === 1 ? '#f8fafc' : '#ffffff';
+
+        return `
+          <tr style="background-color:${bgRow};">
+            <td style="text-align:center;">${index + 1}</td>
+            <td>${escHtml(row.doc_number)}</td>
+            <td style="text-align:center;">${escHtml(row.type)}</td>
+            <td style="text-align:center;">${escHtml(row.tanggal)}</td>
+            <td>${escHtml(row.pic)}</td>
+            <td>${escHtml(row.part_name)}</td>
+            <td>${escHtml(row.part_no)}</td>
+            <td style="text-align:right;">${qtyNum.toLocaleString('id-ID')}</td>
+            <td style="text-align:center;">${escHtml(row.unit || '-')}</td>
+            <td>${escHtml(row.remarks)}</td>
+            <td style="text-align:center;">${escHtml(row.status)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const excelHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="UTF-8" />
+          <style>
+            body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #0f172a; }
+            .report-title { font-size: 15pt; font-weight: bold; color: #1e3a8a; }
+            .report-subtitle { font-size: 11pt; font-weight: bold; color: #334155; }
+            .meta-label { font-weight: bold; color: #1e293b; width: 150px; }
+            table.data-table { border-collapse: collapse; width: 100%; }
+            table.data-table th {
+              background-color: #1e3a8a;
+              color: #ffffff;
+              font-weight: bold;
+              border: 1px solid #0f172a;
+              padding: 8px;
+              text-align: center;
+            }
+            table.data-table td {
+              border: 1px solid #cbd5e1;
+              padding: 6px 8px;
+              vertical-align: middle;
+            }
+            tr.total-row td {
+              background-color: #e2e8f0;
+              font-weight: bold;
+              border: 1px solid #0f172a;
+              padding: 8px;
+            }
+          </style>
+        </head>
+        <body>
+          <table>
+            <tr>
+              <td colspan="11" class="report-title">LAPORAN MUTASI BARANG (IN / OUT) - FACTORY GOLF BALL 1</td>
+            </tr>
+            <tr>
+              <td colspan="11" class="report-subtitle">Periode / Rentang Tanggal: ${escHtml(periodeText)}</td>
+            </tr>
+            <tr><td colspan="11"></td></tr>
+            <tr>
+              <td class="meta-label">Rentang Tanggal</td>
+              <td colspan="10">: ${escHtml(periodeText)}</td>
+            </tr>
+            <tr>
+              <td class="meta-label">Filter Tipe</td>
+              <td colspan="10">: ${escHtml(typeLabel)}</td>
+            </tr>
+            <tr>
+              <td class="meta-label">Pencarian Part</td>
+              <td colspan="10">: ${escHtml(keywordVal || 'Semua')}</td>
+            </tr>
+            <tr>
+              <td class="meta-label">Tanggal Cetak</td>
+              <td colspan="10">: ${escHtml(printedAt)}</td>
+            </tr>
+            <tr><td colspan="11"></td></tr>
+          </table>
+
+          <table class="data-table" border="1">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Doc Number</th>
+                <th>Tipe</th>
+                <th>Tanggal</th>
+                <th>PIC</th>
+                <th>Part Name</th>
+                <th>Part Number</th>
+                <th>Qty</th>
+                <th>Unit</th>
+                <th>Remarks</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${bodyRowsHtml}
+              <tr class="total-row">
+                <td colspan="7" style="text-align:right;">TOTAL QTY (${filteredRows.length} Baris)</td>
+                <td style="text-align:right;">${totalQtyExport.toLocaleString('id-ID')}</td>
+                <td colspan="3"></td>
+              </tr>
+            </tbody>
+          </table>
+        </body>
+        </html>
+      `;
+
+      const safePeriodeFile = periodeText
+        .replace(/[^a-zA-Z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+      const fileName = `Report_Factory_GB1_${safePeriodeFile || 'Data'}.xls`;
+
+      const blob = new Blob(['\uFEFF' + excelHtml], {
+        type: 'application/vnd.ms-excel;charset=utf-8;'
       });
-
-      const csvString = '\uFEFF' + lines.join('\n');
-      const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.setAttribute('href', url);
-      link.setAttribute('download', `report_gb_sample_${new Date().toISOString().slice(0, 10)}.csv`);
+      link.href = url;
+      link.download = fileName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     }
+
+    // Sinkron otomatis saat halaman tampil kembali atau ada perubahan dari tab/halaman lain
+    window.addEventListener('pageshow', () => {
+      renderReport();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        renderReport();
+      }
+    });
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'requests') {
+        renderReport();
+      }
+    });
 
     renderReport();
   </script>
