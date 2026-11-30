@@ -110,11 +110,11 @@
 <body>
   <div class="main-content" style="width:100%;">
     <div class="container">
-     <div class="no-print" style="text-align:center; margin-bottom:20px;">
-      <button class="btn btn-primary" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
-      <a href="/dashboard.html" id="btnKembaliAsal" class="btn btn-secondary" onclick="kembaliKeAsal(event)">← Kembali</a>
-      <span id="statusBadge" style="margin-left:15px; font-weight:bold;"></span>
-  </div>
+      <div class="no-print" style="text-align:center; margin-bottom:20px;">
+        <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+        <a href="/dashboard.html" id="btnKembaliAsal" class="btn btn-secondary" onclick="kembaliKeAsal(event)">← Kembali</a>
+        <span id="statusBadge" style="margin-left:15px; font-weight:bold;"></span>
+      </div>
 
       <div class="doc-box" id="docContent"></div>
     </div>
@@ -124,8 +124,46 @@
   <script>
     const urlParams = new URLSearchParams(location.search);
     const reqId = urlParams.get('id');
+    const fromParam = (urlParams.get('from') || '').toLowerCase();
+    const refUrl = document.referrer || '';
+
+    // ================= TOMBOL KEMBALI SESUAI HALAMAN ASAL =================
+    function resolveBackTarget() {
+      if (fromParam === 'dashboard' || fromParam === 'dashboard.html') {
+        return { href: '/dashboard.html', label: '← Kembali ke Dashboard' };
+      }
+      if (fromParam === 'input-out' || fromParam === 'input-out.html' || fromParam === 'out') {
+        return { href: '/input-out.html', label: '← Kembali ke Input OUT' };
+      }
+      if (refUrl.includes('/input-out')) {
+        return { href: '/input-out.html', label: '← Kembali ke Input OUT' };
+      }
+      if (refUrl.includes('/dashboard')) {
+        return { href: '/dashboard.html', label: '← Kembali ke Dashboard' };
+      }
+      return { href: '/dashboard.html', label: '← Kembali ke Dashboard' };
+    }
+
+    const backTarget = resolveBackTarget();
+    const btnKembaliAsal = document.getElementById('btnKembaliAsal');
+    if (btnKembaliAsal) {
+      btnKembaliAsal.href = backTarget.href;
+      btnKembaliAsal.textContent = backTarget.label;
+    }
+
+    function kembaliKeAsal(e) {
+      if (fromParam) return; // Biarkan navigasi langsung ke href target jika ?from= sudah jelas
+      try {
+        if (window.history.length > 1 && refUrl && new URL(refUrl).origin === window.location.origin) {
+          e.preventDefault();
+          window.history.back();
+        }
+      } catch (_) {}
+    }
+
+    // ================= DATA DOKUMEN =================
     const allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-    const doc = allRequests.find(r => r.id === reqId);
+    const doc = allRequests.find(r => String(r.id) === String(reqId));
 
     const PARTS = (typeof MASTER_PARTS !== 'undefined') ? MASTER_PARTS : [];
     const SUPPS = (typeof MASTER_SUPPLIERS !== 'undefined') ? MASTER_SUPPLIERS : [];
@@ -197,7 +235,7 @@
       }
       destParts.push(`<div style="margin-top:6px;"><strong>PIC:</strong> ${esc(suppPic)}</div>`);
 
-      // ===== Baris Contents (Tanpa Kolom Section) =====
+      // ===== Baris Contents =====
       let totalQty = 0;
       const builtContentRows = items.length > 0
         ? items.map((it, idx) => {
@@ -228,7 +266,7 @@
             <td colspan="2" class="c">0 Item(s)</td>
           </tr>`;
 
-      // ===== Baris Packing List (Tanpa Kolom Section, Mendukung >= 1 Box) =====
+      // ===== Baris Packing List =====
       let totalGross = 0;
       let totalNett = 0;
       let hasGross = false;
@@ -334,7 +372,7 @@
           </tr>
           <tr>
             <td class="lbl-cell">Sender</td>
-            <td colspan="3">WORKS TECHNICAL SURINDO</td>
+            <td colspan="3">WORKS TECHNICAL SURINDO ( ${esc(String(pic).toUpperCase())} )</td>
           </tr>
           <tr>
             <td class="lbl-cell">The Destination</td>
