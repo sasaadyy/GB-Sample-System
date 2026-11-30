@@ -33,7 +33,6 @@
       <div class="card">
         <h3>Data IN</h3>
         
-        <!-- KITA TAMBAHKAN INPUT PIC & FACTORY UNTUK LOGIKA NOMOR -->
         <div class="grid-2">
           <div class="form-row">
             <label>PIC</label>
@@ -171,7 +170,7 @@
       renderTabelSementara();
     }
 
-    // ================= LOGIKA SIMPAN (SESUAI VBA) =================
+    // ================= LOGIKA SIMPAN (FORMAT IN-I-26-XXX) =================
     function simpanSemuaIN() {
       const dateVal = document.getElementById('inDate').value;
       const picVal = document.getElementById('inPic').value;
@@ -182,31 +181,28 @@
 
       let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
       
-      // --- 1. VALIDASI DUPLIKAT (1 PIC, 1 Tanggal, Part Name SAMA) ---
-      for (let newItem of daftarBarang) {
-        const isDuplicate = allRequests.some(r => 
-          r.type === 'IN' && 
-          r.surindo_pic === picVal && 
-          r.tanggal === dateVal &&
-          r.items && r.items.some(oldItem => oldItem.part_name === newItem.part_name)
-        );
+      // --- 1. VALIDASI 1 PIC 1 HARI ---
+      const existingDoc = allRequests.find(r => 
+        r.type === 'IN' && 
+        r.surindo_pic === picVal && 
+        r.tanggal === dateVal
+      );
 
-        if (isDuplicate) {
-          alert(`Gagal Generate!\nPIC '${picVal}' sudah pernah menginput Part Name '${newItem.part_name}' pada tanggal ${dateVal}.\n\nCatatan: 1 PIC hanya boleh menginput jenis barang yang sama maksimal 1 kali dalam sehari.`);
-          return; // Hentikan proses
-        }
+      if (existingDoc) {
+        alert(`Gagal Generate!\nPIC '${picVal}' sudah pernah menginput dokumen IN pada tanggal ${dateVal}.\nRequest No: ${existingDoc.request_no}`);
+        return;
       }
 
-      // --- 2. HITUNG SEQUENCE (Format: Factory-YY-XXX) ---
+      // --- 2. HITUNG SEQUENCE (Format: IN-Factory-YY-XXX) ---
       const year = new Date(dateVal).getFullYear().toString().slice(-2);
-      const prefix = `${factoryVal}-${year}-`;
+      const prefix = `IN-${factoryVal}-${year}-`;
       let maxSeq = 0;
 
       allRequests.forEach(r => {
-        if (r.request_no && r.request_no.startsWith(prefix)) {
+        if (r.type === 'IN' && r.request_no && r.request_no.startsWith(prefix)) {
           const parts = r.request_no.split('-');
-          if (parts.length === 3) {
-            const seq = parseInt(parts[2], 10);
+          if (parts.length === 4) { // IN - I - 26 - 001
+            const seq = parseInt(parts[3], 10);
             if (seq > maxSeq) maxSeq = seq;
           }
         }
