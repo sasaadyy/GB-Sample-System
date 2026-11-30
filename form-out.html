@@ -19,6 +19,87 @@
     .type-badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
     .type-badge.export { background: #dbeafe; color: #1e40af; }
     .type-badge.scrap { background: #fef3c7; color: #92400e; }
+
+    /* Searchable Dropdown Part Name */
+    .searchable-select {
+      position: relative;
+      width: 100%;
+    }
+    .searchable-select-input {
+      width: 100%;
+      padding-right: 34px;
+      box-sizing: border-box;
+    }
+    .searchable-clear-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #64748b;
+      font-size: 16px;
+      cursor: pointer;
+      display: none;
+      padding: 0 4px;
+      line-height: 1;
+    }
+    .searchable-clear-btn:hover {
+      color: #0f172a;
+    }
+    .searchable-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      max-height: 240px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+      z-index: 999;
+      display: none;
+    }
+    .searchable-dropdown.open {
+      display: block;
+    }
+    .searchable-option {
+      padding: 9px 12px;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .searchable-option:last-child {
+      border-bottom: none;
+    }
+    .searchable-option:hover,
+    .searchable-option.active {
+      background-color: #eff6ff;
+      color: #1e3a8a;
+    }
+    .searchable-option-name {
+      font-weight: 600;
+      color: #0f172a;
+    }
+    .searchable-option-meta {
+      font-size: 11px;
+      color: #64748b;
+      white-space: nowrap;
+      background: #f1f5f9;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .searchable-empty {
+      padding: 12px;
+      text-align: center;
+      font-size: 13px;
+      color: #64748b;
+    }
   </style>
 </head>
 <body>
@@ -111,7 +192,7 @@
         <p id="msgGenerate" style="color: #059669; font-size: 13px; display: none; margin-top:10px;">✅ Doc Number berhasil di-generate!</p>
       </div>
 
-      <!-- TAB 2: BARANG -->
+      <!-- TAB 2: BARANG (EXPORT & SCRAP) -->
       <div class="card tab-content" id="tab-barang">
         <h3>Data Barang</h3>
         <div class="form-row">
@@ -126,7 +207,23 @@
         </div>
         <div class="form-row">
           <label>Part Name (Hanya barang dengan stok &gt; 0)</label>
-          <select id="outPartName" onchange="autoFillPart()"><option value="">-- Pilih Part Name --</option></select>
+          <div class="searchable-select" id="outPartSearchWrapper">
+            <input
+              type="text"
+              id="outPartSearch"
+              class="searchable-select-input"
+              placeholder="-- Ketik atau pilih Part Name / Part No --"
+              autocomplete="off"
+            />
+            <button
+              type="button"
+              id="btnClearOutPart"
+              class="searchable-clear-btn"
+              title="Hapus pilihan"
+              onclick="clearSelectedOutPart()"
+            >×</button>
+            <div id="outPartDropdownList" class="searchable-dropdown"></div>
+          </div>
         </div>
         <div class="grid-2">
           <div class="form-row"><label>Part No</label><input type="text" id="outPartNo" disabled /></div>
@@ -167,6 +264,7 @@
   <script src="/js/masterData.js"></script>
   <script>
     const FACTORY_DEFAULT = 'I';
+    const MASTER_PARTS_STORAGE_KEY = 'master_parts';
     const JENIS_LABEL = { export: 'Export', scrap: 'Scrap / Disposal' };
     const urlParams = new URLSearchParams(window.location.search);
     let isNew = urlParams.get('new') === 'true';
@@ -176,8 +274,21 @@
     let outType = (typeParam === 'scrap') ? 'scrap' : 'export';
     let jenisSudahDipilih = !(isNew && typeParam !== 'export' && typeParam !== 'scrap');
 
+    // State searchable dropdown Part Name
+    let selectedOutPartObj = null;
+    let availableOutPartsCache = [];
+    let filteredOutPartsCache = [];
+    let renderedOutCount = 0;
+    const RENDER_BATCH_SIZE = 100;
+
     // Dokumen lama (tanpa out_type) dianggap Export
     function outTypeOf(r) { return r.out_type === 'scrap' ? 'scrap' : 'export'; }
+
+    function escHtml(val) {
+      return String(val ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
 
     function newDoc(tgl, pic) {
       return {
@@ -201,6 +312,34 @@
 
     const suppSel = document.getElementById('suppId');
     MASTER_SUPPLIERS.forEach(s => suppSel.add(new Option(s.id, s.id)));
+
+    // ================= AMBIL MASTER PARTS (GABUNGAN MASTER AWAL + LOCALSTORAGE) =================
+    function getAllMasterParts() {
+      const defaults = (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS))
+        ? MASTER_PARTS
+        : (Array.isArray(window.MASTER_PARTS) ? window.MASTER_PARTS : []);
+
+      let stored = [];
+      try {
+        const raw = localStorage.getItem(MASTER_PARTS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (Array.isArray(parsed)) stored = parsed;
+      } catch (_) {}
+
+      const mapByPartNo = new Map();
+      defaults.forEach(p => {
+        if (p && p.part_no) {
+          mapByPartNo.set(String(p.part_no).trim().toUpperCase(), p);
+        }
+      });
+      stored.forEach(p => {
+        if (p && p.part_no) {
+          mapByPartNo.set(String(p.part_no).trim().toUpperCase(), p);
+        }
+      });
+
+      return Array.from(mapByPartNo.values());
+    }
 
     // ================= JENIS OUT (EXPORT / SCRAP) =================
     function applyOutTypeUI() {
@@ -246,7 +385,7 @@
       }
     }
 
-    // ================= SALDO =================
+    // ================= SALDO & SEARCHABLE DROPDOWN PART NAME =================
     function hitungSaldoPart(partNo) {
       let allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       let saldo = 0;
@@ -270,15 +409,127 @@
     }
 
     function populateAvailableParts() {
-      const partSel = document.getElementById('outPartName');
-      partSel.length = 1;
-
-      MASTER_PARTS.forEach(p => {
-        if (hitungSaldoPart(p.part_no) > 0) {
-          partSel.add(new Option(p.part_name, p.part_no));
-        }
-      });
+      availableOutPartsCache = getAllMasterParts()
+        .map(p => ({ ...p, saldo: hitungSaldoPart(p.part_no) }))
+        .filter(p => p.saldo > 0);
     }
+
+    const outPartSearchInput = document.getElementById('outPartSearch');
+    const outPartDropdownList = document.getElementById('outPartDropdownList');
+    const btnClearOutPart = document.getElementById('btnClearOutPart');
+
+    function appendOutDropdownBatch() {
+      if (renderedOutCount >= filteredOutPartsCache.length) return;
+      const slice = filteredOutPartsCache.slice(renderedOutCount, renderedOutCount + RENDER_BATCH_SIZE);
+      const frag = document.createDocumentFragment();
+
+      slice.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'searchable-option';
+        if (selectedOutPartObj && selectedOutPartObj.part_no === p.part_no) {
+          div.classList.add('active');
+        }
+        div.innerHTML = `
+          <span class="searchable-option-name">${escHtml(p.part_name)}</span>
+          <span class="searchable-option-meta">${escHtml(p.part_no)} • Stok: ${p.saldo} ${escHtml(p.unit)}</span>
+        `;
+        div.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          pilihOutPart(p);
+        });
+        frag.appendChild(div);
+      });
+
+      outPartDropdownList.appendChild(frag);
+      renderedOutCount += slice.length;
+    }
+
+    function renderOutPartDropdown(keyword = '') {
+      populateAvailableParts();
+      const q = keyword.trim().toLowerCase();
+
+      filteredOutPartsCache = q === ''
+        ? availableOutPartsCache
+        : availableOutPartsCache.filter(p =>
+            String(p.part_name || '').toLowerCase().includes(q) ||
+            String(p.part_no || '').toLowerCase().includes(q)
+          );
+
+      outPartDropdownList.innerHTML = '';
+      renderedOutCount = 0;
+
+      if (filteredOutPartsCache.length === 0) {
+        outPartDropdownList.innerHTML = availableOutPartsCache.length === 0
+          ? '<div class="searchable-empty">Tidak ada barang dengan stok &gt; 0</div>'
+          : '<div class="searchable-empty">Barang tidak ditemukan</div>';
+      } else {
+        appendOutDropdownBatch();
+      }
+
+      outPartDropdownList.classList.add('open');
+    }
+
+    function pilihOutPart(partObj) {
+      selectedOutPartObj = partObj;
+      const latestSaldo = hitungSaldoPart(partObj.part_no);
+      outPartSearchInput.value = partObj.part_name;
+      document.getElementById('outPartNo').value = partObj.part_no;
+      document.getElementById('outUnit').value = partObj.unit;
+      document.getElementById('outSaldo').value = latestSaldo;
+      btnClearOutPart.style.display = 'block';
+      outPartDropdownList.classList.remove('open');
+    }
+
+    function clearSelectedOutPart(reopen = true) {
+      selectedOutPartObj = null;
+      outPartSearchInput.value = '';
+      document.getElementById('outPartNo').value = '';
+      document.getElementById('outUnit').value = '';
+      document.getElementById('outSaldo').value = '';
+      btnClearOutPart.style.display = 'none';
+      if (reopen) {
+        renderOutPartDropdown('');
+        outPartSearchInput.focus();
+      } else {
+        outPartDropdownList.classList.remove('open');
+      }
+    }
+
+    outPartSearchInput.addEventListener('focus', () => {
+      renderOutPartDropdown(selectedOutPartObj ? '' : outPartSearchInput.value);
+    });
+
+    outPartSearchInput.addEventListener('click', () => {
+      if (!outPartDropdownList.classList.contains('open')) {
+        renderOutPartDropdown(selectedOutPartObj ? '' : outPartSearchInput.value);
+      }
+    });
+
+    outPartSearchInput.addEventListener('input', () => {
+      const val = outPartSearchInput.value;
+      btnClearOutPart.style.display = val.length > 0 ? 'block' : 'none';
+
+      if (!selectedOutPartObj || selectedOutPartObj.part_name !== val) {
+        selectedOutPartObj = null;
+        document.getElementById('outPartNo').value = '';
+        document.getElementById('outUnit').value = '';
+        document.getElementById('outSaldo').value = '';
+      }
+
+      renderOutPartDropdown(val);
+    });
+
+    outPartDropdownList.addEventListener('scroll', () => {
+      if (outPartDropdownList.scrollTop + outPartDropdownList.clientHeight >= outPartDropdownList.scrollHeight - 40) {
+        appendOutDropdownBatch();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!document.getElementById('outPartSearchWrapper').contains(e.target)) {
+        outPartDropdownList.classList.remove('open');
+      }
+    });
 
     populateAvailableParts();
 
@@ -312,21 +563,6 @@
       }
     }
 
-    function autoFillPart() {
-      const pNo = document.getElementById('outPartName').value;
-      const part = MASTER_PARTS.find(p => p.part_no === pNo);
-
-      if (part) {
-        document.getElementById('outPartNo').value = part.part_no;
-        document.getElementById('outUnit').value = part.unit;
-        document.getElementById('outSaldo').value = hitungSaldoPart(part.part_no);
-      } else {
-        document.getElementById('outPartNo').value = '';
-        document.getElementById('outUnit').value = '';
-        document.getElementById('outSaldo').value = '';
-      }
-    }
-
     function resetDocFields() {
       document.getElementById('reqNo').textContent = '(Belum di-generate)';
       document.getElementById('btnGenerate').disabled = false;
@@ -342,6 +578,7 @@
       document.getElementById('btnTab3').disabled = true;
       document.getElementById('linkGantiJenis').style.display = 'inline';
       currentDoc = newDoc(document.getElementById('outDate').value, document.getElementById('outPic').value);
+      clearSelectedOutPart(false);
       populateAvailableParts();
       renderBarang();
       renderPacking();
@@ -352,7 +589,6 @@
       currentDoc.surindo_pic = document.getElementById('outPic').value;
       currentDoc.tanggal = document.getElementById('outDate').value;
 
-      // Jika nomor sudah sempat di-generate lalu PIC/Tanggal diubah, reset agar wajib generate & validasi ulang
       if (currentDoc.request_no !== '') {
         document.getElementById('reqNo').textContent = '(Belum di-generate)';
         document.getElementById('btnGenerate').disabled = false;
@@ -365,6 +601,7 @@
         currentDoc.request_no = '';
         currentDoc.items = [];
         currentDoc.packing = [];
+        clearSelectedOutPart(false);
         renderBarang();
         renderPacking();
       }
@@ -387,7 +624,6 @@
 
       let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
 
-      // Validasi 1 PIC hanya bisa mengisi 1x per hari (per jenis OUT) saat klik Generate
       const existingDoc = allRequests.find(r =>
         r.type === 'OUT' &&
         outTypeOf(r) === outType &&
@@ -399,7 +635,6 @@
         return;
       }
 
-      // Prefix & sequence terpisah: OUT-I-26-XXX (Export) vs SCR-I-26-XXX (Scrap)
       const year = dateVal.slice(2, 4);
       const docCode = outType === 'scrap' ? 'SCR' : 'OUT';
       const prefix = `${docCode}-${FACTORY_DEFAULT}-${year}-`;
@@ -433,6 +668,7 @@
       document.getElementById('btnGenerate').style.background = '#64748b';
       document.getElementById('linkGantiJenis').style.display = 'none';
 
+      populateAvailableParts();
       unlockTab2();
     }
 
@@ -440,16 +676,27 @@
     function tambahBarang() {
       if (currentDoc.request_no === '') return alert('Klik "Generate Doc Number" di Tab 1 terlebih dahulu!');
 
-      const pNo = document.getElementById('outPartNo').value;
-      const partData = MASTER_PARTS.find(p => p.part_no === pNo);
+      // Cek jika user mengetik nama/part no persis tanpa sempat klik dropdown
+      if (!selectedOutPartObj) {
+        const typed = outPartSearchInput.value.trim().toLowerCase();
+        if (typed) {
+          populateAvailableParts();
+          const exactMatch = availableOutPartsCache.find(
+            p => String(p.part_name || '').toLowerCase() === typed || String(p.part_no || '').toLowerCase() === typed
+          );
+          if (exactMatch) pilihOutPart(exactMatch);
+        }
+      }
+
+      const partData = selectedOutPartObj;
       const qty = Number(document.getElementById('outQty').value);
-      const saldo = Number(document.getElementById('outSaldo').value);
+      const saldo = partData ? hitungSaldoPart(partData.part_no) : 0;
 
-      if (!partData || qty <= 0) return alert('Pilih barang dan isi Qty OUT lebih dari 0!');
+      if (!partData || qty <= 0) return alert('Pilih barang dari daftar dan isi Qty OUT lebih dari 0!');
 
-      const isDuplicateItem = currentDoc.items.some(it => it.part_no === pNo);
+      const isDuplicateItem = currentDoc.items.some(it => it.part_no === partData.part_no);
       if (isDuplicateItem) {
-        alert(`Barang "${partData.part_name}" (${pNo}) sudah ada di daftar!\nHapus terlebih dahulu jika ingin mengubah Qty OUT.`);
+        alert(`Barang "${partData.part_name}" (${partData.part_no}) sudah ada di daftar!\nHapus terlebih dahulu jika ingin mengubah Qty OUT.`);
         return;
       }
 
@@ -469,10 +716,7 @@
       renderBarang();
 
       document.getElementById('outQty').value = '0';
-      document.getElementById('outSaldo').value = '';
-      document.getElementById('outPartName').value = '';
-      document.getElementById('outPartNo').value = '';
-      document.getElementById('outUnit').value = '';
+      clearSelectedOutPart(false);
     }
 
     function renderBarang() {
