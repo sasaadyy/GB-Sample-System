@@ -130,7 +130,7 @@
   <script src="/js/masterData.js"></script>
   <script>
     const urlParams = new URLSearchParams(window.location.search);
-    const isNew = urlParams.get('new') === 'true';
+    let isNew = urlParams.get('new') === 'true'; // [REVISI] Ubah const menjadi let
 
     let currentDoc = {
       id: 'req-' + Date.now(),
@@ -149,8 +149,38 @@
     const suppSel = document.getElementById('suppId');
     MASTER_SUPPLIERS.forEach(s => suppSel.innerHTML += `<option value="${s.id}">${s.id}</option>`);
 
-    const partSel = document.getElementById('outPartName');
-    MASTER_PARTS.forEach(p => partSel.innerHTML += `<option value="${p.part_no}">${p.part_name}</option>`);
+    // ================= [REVISI] FILTER DROPDOWN PART (HANYA STOK > 0) =================
+    function populatePartDropdown() {
+      let allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const partSel = document.getElementById('outPartName');
+      
+      // Kosongkan dropdown dulu
+      partSel.innerHTML = '<option value="">-- Pilih Part Name --</option>';
+
+      MASTER_PARTS.forEach(part => {
+        let saldo = 0;
+        // Hitung IN
+        allReqs.forEach(r => {
+          if (r.type === 'IN' && r.items) {
+            r.items.forEach(it => { if (it.part_no === part.part_no) saldo += Number(it.qty); });
+          }
+          if (r.type === 'OUT' && r.status === 'approved' && r.items) {
+            r.items.forEach(it => { if (it.part_no === part.part_no) saldo -= Number(it.qty_out); });
+          }
+        });
+
+        // Kurangi dengan qty yang sudah masuk keranjang currentDoc (agar sisa stok akurat saat menambah barang baru)
+        const qtyInCart = currentDoc.items.filter(it => it.part_no === part.part_no).reduce((sum, it) => sum + Number(it.qty_out), 0);
+        const sisaSaldo = saldo - qtyInCart;
+
+        // Tampilkan ke dropdown HANYA jika sisaSaldo > 0
+        if (sisaSaldo > 0) {
+          partSel.innerHTML += `<option value="${part.part_no}">${part.part_name} (Stok: ${sisaSaldo})</option>`;
+        }
+      });
+    }
+
+    populatePartDropdown(); // Panggil saat halaman dimuat
 
     function unlockTab2() { document.getElementById('btnTab2').disabled = false; }
     function unlockTab3() { document.getElementById('btnTab3').disabled = false; }
@@ -199,7 +229,11 @@
             r.items.forEach(it => { if (it.part_no === part.part_no) saldo -= Number(it.qty_out); });
           }
         });
-        document.getElementById('outSaldo').value = saldo;
+        // Kurangi juga dengan qty yang sudah ada di keranjang saat ini
+        const qtyInCart = currentDoc.items.filter(it => it.part_no === part.part_no).reduce((sum, it) => sum + Number(it.qty_out), 0);
+        const sisaSaldo = saldo - qtyInCart;
+
+        document.getElementById('outSaldo').value = sisaSaldo;
       }
     }
 
@@ -220,6 +254,7 @@
         document.getElementById('suppAddress').value = '';
         renderBarang();
         renderPacking();
+        populatePartDropdown(); // Refresh dropdown
         return;
       }
 
@@ -249,6 +284,7 @@
         if (currentDoc.items.length > 0) unlockTab3();
         renderBarang();
         renderPacking();
+        populatePartDropdown(); // Refresh dropdown
       } else {
         currentDoc = {
           id: 'req-' + Date.now(),
@@ -274,6 +310,7 @@
         document.getElementById('btnTab3').disabled = true;
         renderBarang();
         renderPacking();
+        populatePartDropdown();
       }
     }
 
@@ -331,17 +368,27 @@
       unlockTab2();
     }
 
+    // ================= [REVISI] TAMBAH BARANG DENGAN VALIDASI KETAT =================
     function tambahBarang() {
       if (currentDoc.request_no === '') return alert('Klik "Generate Request No" di Tab 1 terlebih dahulu!');
       
-      const pName = document.getElementById('outPartName').options[document.getElementById('outPartName').selectedIndex].text;
       const pNo = document.getElementById('outPartNo').value;
+      const pName = document.getElementById('outPartName').options[document.getElementById('outPartName').selectedIndex].text.split(' (Stok')[0]; // Ambil nama asli tanpa info stok
       const qty = Number(document.getElementById('outQty').value);
       const saldo = Number(document.getElementById('outSaldo').value);
-      
-      if (!pNo || qty <= 0) return alert('Isi barang dengan benar');
-      if (qty > saldo) return alert('Qty OUT melebihi Saldo Akhir!');
 
+      // 1. Validasi Qty
+      if (!pNo || qty <= 0) return alert('Isi barang dengan benar');
+      if (saldo <= 0) return alert('Stok barang ini habis!');
+      if (qty > saldo) return alert(`Qty OUT (${qty}) melebihi Saldo Akhir (${saldo})!`);
+
+      // 2. Validasi Anti-Duplikat di Keranjang
+      const isDuplicate = currentDoc.items.some(item => item.part_no === pNo);
+      if (isDuplicate) {
+        return alert('Barang ini sudah ada di dalam daftar! Hapus terlebih dahulu jika ingin mengubah jumlahnya.');
+      }
+
+      // 3. Tambah ke Keranjang
       currentDoc.items.push({ 
         category: document.getElementById('outCategory').value, 
         part_name: pName, 
@@ -350,7 +397,9 @@
       });
       
       renderBarang();
+      populatePartDropdown(); // Update dropdown agar stok berkurang sesuai keranjang
       
+      // Reset form input barang
       document.getElementById('outQty').value = '0';
       document.getElementById('outSaldo').value = '';
       document.getElementById('outPartName').value = '';
@@ -372,6 +421,7 @@
     function hapusBarang(idx) {
       currentDoc.items.splice(idx, 1);
       renderBarang();
+      populatePartDropdown(); // Kembalikan stok ke dropdown
     }
 
     function tambahBox() {
@@ -413,6 +463,7 @@
       });
     }
 
+    // ================= [REVISI] KIRIM KE ATASAN (ANTI DUPLIKASI PUSH) =================
     function kirimKeAtasan() {
       if (currentDoc.request_no === '') return alert('Klik "Generate Request No" di Tab 1 terlebih dahulu!');
 
@@ -427,7 +478,17 @@
       if (currentDoc.packing.length === 0) return alert('Packing List belum diisi!');
 
       let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-      allRequests.push(currentDoc);
+      
+      // Cek apakah ID sudah ada di database (mode edit)
+      const idx = allRequests.findIndex(r => r.id === currentDoc.id);
+      if (idx !== -1) {
+        // Jika ada, update (tidak push)
+        allRequests[idx] = currentDoc;
+      } else {
+        // Jika baru, push
+        allRequests.push(currentDoc);
+      }
+      
       localStorage.setItem('requests', JSON.stringify(allRequests));
 
       alert('Berhasil dikirim ke atasan!');
