@@ -71,6 +71,16 @@
           <label>Address</label>
           <textarea id="suppAddress" rows="3" disabled></textarea>
         </div>
+        <div class="grid-2">
+          <div class="form-row">
+            <label>PIC Supplier</label>
+            <input type="text" id="suppPic" placeholder="Masukkan nama PIC Supplier..." />
+          </div>
+          <div class="form-row">
+            <label>Purpose</label>
+            <input type="text" id="outPurpose" placeholder="Masukkan tujuan pengiriman / purpose..." />
+          </div>
+        </div>
         <button class="btn btn-primary" onclick="generateRequestNo()" id="btnGenerate">💾 Generate Request No</button>
         <p id="msgGenerate" style="color: #059669; font-size: 13px; display: none; margin-top:10px;">✅ Request Number berhasil di-generate!</p>
       </div>
@@ -89,18 +99,18 @@
           </select>
         </div>
         <div class="form-row">
-          <label>Part Name</label>
+          <label>Part Name (Hanya barang dengan stok &gt; 0)</label>
           <select id="outPartName" onchange="autoFillPart()"><option value="">-- Pilih Part Name --</option></select>
         </div>
         <div class="grid-2">
           <div class="form-row"><label>Part No</label><input type="text" id="outPartNo" disabled /></div>
           <div class="form-row"><label>Unit</label><input type="text" id="outUnit" disabled /></div>
           <div class="form-row"><label>Saldo Akhir (Stok)</label><input type="number" id="outSaldo" disabled style="background:#e2e8f0; font-weight:bold;" /></div>
-          <div class="form-row"><label>Qty OUT</label><input type="number" id="outQty" value="0" /></div>
+          <div class="form-row"><label>Qty OUT</label><input type="number" id="outQty" min="1" value="0" /></div>
         </div>
-        <button class="btn btn-primary" onclick="tambahBarang()">Tambah Barang</button>
+        <button class="btn btn-primary" onclick="tambahBarang()">+ Tambah Barang</button>
         <table>
-          <thead><tr><th>Part Name</th><th>Part No</th><th>Qty OUT</th><th>Aksi</th></tr></thead>
+          <thead><tr><th>Kategori</th><th>Part Name</th><th>Part No</th><th>Qty OUT</th><th>Aksi</th></tr></thead>
           <tbody id="listBarang"></tbody>
         </table>
         
@@ -130,15 +140,17 @@
   <script src="/js/masterData.js"></script>
   <script>
     const urlParams = new URLSearchParams(window.location.search);
-    let isNew = urlParams.get('new') === 'true'; // [REVISI] Ubah const menjadi let
+    let isNew = urlParams.get('new') === 'true';
 
     let currentDoc = {
       id: 'req-' + Date.now(),
       request_no: '',
       type: 'OUT',
-      tanggal: new Date().toISOString().slice(0,10),
+      tanggal: new Date().toISOString().slice(0, 10),
       surindo_pic: 'Darijok',
       factory_code: 'I',
+      supplier_pic: '',
+      purpose: '',
       status: 'pending',
       items: [],
       packing: []
@@ -149,38 +161,41 @@
     const suppSel = document.getElementById('suppId');
     MASTER_SUPPLIERS.forEach(s => suppSel.innerHTML += `<option value="${s.id}">${s.id}</option>`);
 
-    // ================= [REVISI] FILTER DROPDOWN PART (HANYA STOK > 0) =================
-    function populatePartDropdown() {
+    function hitungSaldoPart(partNo) {
       let allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      let saldo = 0;
+
+      allReqs.forEach(r => {
+        if (r.id === currentDoc.id) return;
+
+        if (r.type === 'IN' && r.items) {
+          r.items.forEach(it => {
+            if (it.part_no === partNo) saldo += Number(it.qty || 0);
+          });
+        }
+        if (r.type === 'OUT' && r.items) {
+          r.items.forEach(it => {
+            if (it.part_no === partNo) saldo -= Number(it.qty_out || 0);
+          });
+        }
+      });
+
+      return saldo;
+    }
+
+    function populateAvailableParts() {
       const partSel = document.getElementById('outPartName');
-      
-      // Kosongkan dropdown dulu
       partSel.innerHTML = '<option value="">-- Pilih Part Name --</option>';
 
-      MASTER_PARTS.forEach(part => {
-        let saldo = 0;
-        // Hitung IN
-        allReqs.forEach(r => {
-          if (r.type === 'IN' && r.items) {
-            r.items.forEach(it => { if (it.part_no === part.part_no) saldo += Number(it.qty); });
-          }
-          if (r.type === 'OUT' && r.status === 'approved' && r.items) {
-            r.items.forEach(it => { if (it.part_no === part.part_no) saldo -= Number(it.qty_out); });
-          }
-        });
-
-        // Kurangi dengan qty yang sudah masuk keranjang currentDoc (agar sisa stok akurat saat menambah barang baru)
-        const qtyInCart = currentDoc.items.filter(it => it.part_no === part.part_no).reduce((sum, it) => sum + Number(it.qty_out), 0);
-        const sisaSaldo = saldo - qtyInCart;
-
-        // Tampilkan ke dropdown HANYA jika sisaSaldo > 0
-        if (sisaSaldo > 0) {
-          partSel.innerHTML += `<option value="${part.part_no}">${part.part_name} (Stok: ${sisaSaldo})</option>`;
+      MASTER_PARTS.forEach(p => {
+        const saldoTersedia = hitungSaldoPart(p.part_no);
+        if (saldoTersedia > 0) {
+          partSel.innerHTML += `<option value="${p.part_no}">${p.part_name} (Stok: ${saldoTersedia} ${p.unit})</option>`;
         }
       });
     }
 
-    populatePartDropdown(); // Panggil saat halaman dimuat
+    populateAvailableParts();
 
     function unlockTab2() { document.getElementById('btnTab2').disabled = false; }
     function unlockTab3() { document.getElementById('btnTab3').disabled = false; }
@@ -205,6 +220,9 @@
       if (supp) {
         document.getElementById('suppName').value = supp.name;
         document.getElementById('suppAddress').value = supp.address;
+        if (supp.pic && !document.getElementById('suppPic').value) {
+          document.getElementById('suppPic').value = supp.pic;
+        }
       } else {
         document.getElementById('suppName').value = '';
         document.getElementById('suppAddress').value = '';
@@ -218,23 +236,25 @@
       if (part) {
         document.getElementById('outPartNo').value = part.part_no;
         document.getElementById('outUnit').value = part.unit;
-
-        let allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
-        let saldo = 0;
-        allReqs.forEach(r => {
-          if (r.type === 'IN' && r.items) {
-            r.items.forEach(it => { if (it.part_no === part.part_no) saldo += Number(it.qty); });
-          }
-          if (r.type === 'OUT' && r.status === 'approved' && r.items) {
-            r.items.forEach(it => { if (it.part_no === part.part_no) saldo -= Number(it.qty_out); });
-          }
-        });
-        // Kurangi juga dengan qty yang sudah ada di keranjang saat ini
-        const qtyInCart = currentDoc.items.filter(it => it.part_no === part.part_no).reduce((sum, it) => sum + Number(it.qty_out), 0);
-        const sisaSaldo = saldo - qtyInCart;
-
-        document.getElementById('outSaldo').value = sisaSaldo;
+        document.getElementById('outSaldo').value = hitungSaldoPart(part.part_no);
+      } else {
+        document.getElementById('outPartNo').value = '';
+        document.getElementById('outUnit').value = '';
+        document.getElementById('outSaldo').value = '';
       }
+    }
+
+    function resetDocFields() {
+      document.getElementById('reqNo').textContent = '(Belum di-generate)';
+      document.getElementById('btnGenerate').disabled = false;
+      document.getElementById('btnGenerate').textContent = '💾 Generate Request No';
+      document.getElementById('btnGenerate').style.background = '#1e3a8a';
+      document.getElementById('msgGenerate').style.display = 'none';
+      document.getElementById('suppId').value = '';
+      document.getElementById('suppName').value = '';
+      document.getElementById('suppAddress').value = '';
+      document.getElementById('suppPic').value = '';
+      document.getElementById('outPurpose').value = '';
     }
 
     function checkExistingDoc() {
@@ -244,17 +264,9 @@
 
       if (isNew) {
         isNew = false;
-        document.getElementById('reqNo').textContent = '(Belum di-generate)';
-        document.getElementById('btnGenerate').disabled = false;
-        document.getElementById('btnGenerate').textContent = '💾 Generate Request No';
-        document.getElementById('btnGenerate').style.background = '#1e3a8a';
-        document.getElementById('msgGenerate').style.display = 'none';
-        document.getElementById('suppId').value = '';
-        document.getElementById('suppName').value = '';
-        document.getElementById('suppAddress').value = '';
+        resetDocFields();
         renderBarang();
         renderPacking();
-        populatePartDropdown(); // Refresh dropdown
         return;
       }
 
@@ -266,25 +278,27 @@
       );
 
       if (existing) {
-        currentDoc = existing;
+        currentDoc = JSON.parse(JSON.stringify(existing));
         document.getElementById('reqNo').textContent = currentDoc.request_no;
         document.getElementById('btnGenerate').disabled = true;
         document.getElementById('btnGenerate').textContent = '✅ Dokumen Sudah Ada';
         document.getElementById('btnGenerate').style.background = '#64748b';
         document.getElementById('msgGenerate').style.display = 'block';
+        document.getElementById('suppPic').value = currentDoc.supplier_pic || '';
+        document.getElementById('outPurpose').value = currentDoc.purpose || '';
         
-        if(currentDoc.supplier_name) {
+        if (currentDoc.supplier_name) {
           const supp = MASTER_SUPPLIERS.find(s => s.name === currentDoc.supplier_name);
           if (supp) {
             document.getElementById('suppId').value = supp.id;
             autoFillSupplier();
           }
         }
+        populateAvailableParts();
         unlockTab2();
         if (currentDoc.items.length > 0) unlockTab3();
         renderBarang();
         renderPacking();
-        populatePartDropdown(); // Refresh dropdown
       } else {
         currentDoc = {
           id: 'req-' + Date.now(),
@@ -293,24 +307,19 @@
           tanggal: tgl,
           surindo_pic: pic,
           factory_code: document.getElementById('outFactory').value,
+          supplier_pic: '',
+          purpose: '',
           status: 'pending',
           items: [],
           packing: []
         };
-        document.getElementById('reqNo').textContent = '(Belum di-generate)';
-        document.getElementById('btnGenerate').disabled = false;
-        document.getElementById('btnGenerate').textContent = '💾 Generate Request No';
-        document.getElementById('btnGenerate').style.background = '#1e3a8a';
-        document.getElementById('msgGenerate').style.display = 'none';
-        document.getElementById('suppId').value = '';
-        document.getElementById('suppName').value = '';
-        document.getElementById('suppAddress').value = '';
+        resetDocFields();
         
         document.getElementById('btnTab2').disabled = true;
         document.getElementById('btnTab3').disabled = true;
+        populateAvailableParts();
         renderBarang();
         renderPacking();
-        populatePartDropdown();
       }
     }
 
@@ -319,19 +328,24 @@
       const dateVal = document.getElementById('outDate').value;
       const suppVal = document.getElementById('suppId').value;
       const factoryVal = document.getElementById('outFactory').value;
+      const picVal = document.getElementById('outPic').value;
+      const suppPicVal = document.getElementById('suppPic').value.trim();
+      const purposeVal = document.getElementById('outPurpose').value.trim();
 
       if (!dateVal || !suppVal) return alert('Tanggal dan Supplier wajib diisi!');
+      if (!suppPicVal) return alert('PIC Supplier wajib diisi!');
+      if (!purposeVal) return alert('Purpose wajib diisi!');
       if (currentDoc.request_no !== '') return alert('Request Number sudah di-generate!');
 
       let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
       
       const isDuplicatePic = allRequests.some(r => 
         r.type === 'OUT' && 
-        r.surindo_pic === currentDoc.surindo_pic && 
+        r.surindo_pic === picVal && 
         r.tanggal === dateVal
       );
       if (isDuplicatePic) {
-        alert(`Gagal Generate!\nPIC '${currentDoc.surindo_pic}' sudah pernah menginput dokumen OUT pada tanggal ${dateVal}.`);
+        alert(`Gagal Generate!\nPIC '${picVal}' sudah pernah menginput dokumen OUT pada tanggal ${dateVal}.`);
         return;
       }
 
@@ -342,9 +356,9 @@
       allRequests.forEach(r => {
         if (r.type === 'OUT' && r.request_no && r.request_no.startsWith(prefix)) {
           const parts = r.request_no.split('-');
-          if (parts.length === 4) { // OUT - I - 26 - 001
+          if (parts.length === 4) {
             const seq = parseInt(parts[3], 10);
-            if (seq > maxSeq) maxSeq = seq;
+            if (!isNaN(seq) && seq > maxSeq) maxSeq = seq;
           }
         }
       });
@@ -354,9 +368,11 @@
 
       currentDoc.request_no = newReqNo;
       currentDoc.supplier_name = document.getElementById('suppName').value;
-      currentDoc.surindo_pic = document.getElementById('outPic').value;
+      currentDoc.surindo_pic = picVal;
       currentDoc.factory_code = factoryVal;
       currentDoc.tanggal = dateVal;
+      currentDoc.supplier_pic = suppPicVal;
+      currentDoc.purpose = purposeVal;
       currentDoc.created_at = new Date().toISOString();
 
       document.getElementById('reqNo').textContent = newReqNo;
@@ -368,38 +384,37 @@
       unlockTab2();
     }
 
-    // ================= [REVISI] TAMBAH BARANG DENGAN VALIDASI KETAT =================
     function tambahBarang() {
       if (currentDoc.request_no === '') return alert('Klik "Generate Request No" di Tab 1 terlebih dahulu!');
       
       const pNo = document.getElementById('outPartNo').value;
-      const pName = document.getElementById('outPartName').options[document.getElementById('outPartName').selectedIndex].text.split(' (Stok')[0]; // Ambil nama asli tanpa info stok
+      const partData = MASTER_PARTS.find(p => p.part_no === pNo);
       const qty = Number(document.getElementById('outQty').value);
       const saldo = Number(document.getElementById('outSaldo').value);
+      
+      if (!partData || qty <= 0) return alert('Pilih barang dan isi Qty OUT lebih dari 0!');
 
-      // 1. Validasi Qty
-      if (!pNo || qty <= 0) return alert('Isi barang dengan benar');
-      if (saldo <= 0) return alert('Stok barang ini habis!');
-      if (qty > saldo) return alert(`Qty OUT (${qty}) melebihi Saldo Akhir (${saldo})!`);
-
-      // 2. Validasi Anti-Duplikat di Keranjang
-      const isDuplicate = currentDoc.items.some(item => item.part_no === pNo);
-      if (isDuplicate) {
-        return alert('Barang ini sudah ada di dalam daftar! Hapus terlebih dahulu jika ingin mengubah jumlahnya.');
+      const isDuplicateItem = currentDoc.items.some(it => it.part_no === pNo);
+      if (isDuplicateItem) {
+        alert(`Barang "${partData.part_name}" (${pNo}) sudah ada di daftar!\nHapus terlebih dahulu jika ingin mengubah Qty OUT.`);
+        return;
       }
 
-      // 3. Tambah ke Keranjang
+      if (saldo <= 0 || qty > saldo) {
+        alert(`Qty OUT (${qty}) melebihi Saldo Akhir yang tersedia (${saldo})!`);
+        return;
+      }
+
       currentDoc.items.push({ 
         category: document.getElementById('outCategory').value, 
-        part_name: pName, 
-        part_no: pNo, 
+        part_name: partData.part_name, 
+        part_no: partData.part_no, 
+        unit: partData.unit,
         qty_out: qty 
       });
       
       renderBarang();
-      populatePartDropdown(); // Update dropdown agar stok berkurang sesuai keranjang
       
-      // Reset form input barang
       document.getElementById('outQty').value = '0';
       document.getElementById('outSaldo').value = '';
       document.getElementById('outPartName').value = '';
@@ -410,18 +425,22 @@
     function renderBarang() {
       const tbody = document.getElementById('listBarang');
       if (!currentDoc.items || currentDoc.items.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">Belum ada barang</td></tr>'; return;
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">Belum ada barang</td></tr>'; return;
       }
       tbody.innerHTML = currentDoc.items.map((it, i) => `
-        <tr><td>${it.part_name}</td><td>${it.part_no}</td><td>${it.qty_out}</td>
-        <td><button class="btn btn-danger btn-small" onclick="hapusBarang(${i})">Hapus</button></td></tr>
+        <tr>
+          <td>${it.category || '-'}</td>
+          <td>${it.part_name}</td>
+          <td>${it.part_no}</td>
+          <td>${it.qty_out}</td>
+          <td><button class="btn btn-danger btn-small" onclick="hapusBarang(${i})">Hapus</button></td>
+        </tr>
       `).join('');
     }
 
     function hapusBarang(idx) {
       currentDoc.items.splice(idx, 1);
       renderBarang();
-      populatePartDropdown(); // Kembalikan stok ke dropdown
     }
 
     function tambahBox() {
@@ -463,9 +482,17 @@
       });
     }
 
-    // ================= [REVISI] KIRIM KE ATASAN (ANTI DUPLIKASI PUSH) =================
     function kirimKeAtasan() {
       if (currentDoc.request_no === '') return alert('Klik "Generate Request No" di Tab 1 terlebih dahulu!');
+
+      const suppPicVal = document.getElementById('suppPic').value.trim();
+      const purposeVal = document.getElementById('outPurpose').value.trim();
+      if (!suppPicVal || !purposeVal) {
+        return alert('PIC Supplier dan Purpose wajib diisi pada Tab 1 Dokumen!');
+      }
+
+      currentDoc.supplier_pic = suppPicVal;
+      currentDoc.purpose = purposeVal;
 
       const rows = document.querySelectorAll('.packing-row');
       currentDoc.packing = Array.from(rows).map(r => ({
@@ -478,17 +505,14 @@
       if (currentDoc.packing.length === 0) return alert('Packing List belum diisi!');
 
       let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-      
-      // Cek apakah ID sudah ada di database (mode edit)
-      const idx = allRequests.findIndex(r => r.id === currentDoc.id);
-      if (idx !== -1) {
-        // Jika ada, update (tidak push)
-        allRequests[idx] = currentDoc;
+      const existingIndex = allRequests.findIndex(r => r.id === currentDoc.id);
+
+      if (existingIndex !== -1) {
+        allRequests[existingIndex] = currentDoc;
       } else {
-        // Jika baru, push
         allRequests.push(currentDoc);
       }
-      
+
       localStorage.setItem('requests', JSON.stringify(allRequests));
 
       alert('Berhasil dikirim ke atasan!');
