@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <title>Dashboard</title>
   <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .action-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+  </style>
 </head>
 <body>
   <div class="sidebar">
@@ -48,25 +56,35 @@
   </div>
 
   <script>
+    const escAttr = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[ch]));
+
     // Ambil data terbaru dari LocalStorage
     let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
 
     // ================= 1. RENDER STOK =================
     const stockContainer = document.getElementById('stockContainer');
-    const stockData = {}; 
-    
+    const stockData = {};
+
     allRequests.forEach(r => {
       // Hitung IN
-      if (r.type === 'IN' && r.items) {
+      if (r.type === 'IN' && Array.isArray(r.items)) {
         r.items.forEach(it => {
-          stockData[it.category] = (stockData[it.category] || 0) + Number(it.qty);
+          if (it.category) {
+            stockData[it.category] = (stockData[it.category] || 0) + Number(it.qty || 0);
+          }
         });
-      } 
+      }
       // Hitung OUT (Hanya yang approved)
-      else if (r.type === 'OUT' && r.status === 'approved' && r.items) {
+      else if (r.type === 'OUT' && r.status === 'approved' && Array.isArray(r.items)) {
         r.items.forEach(it => {
-          if(it.category) {
-            stockData[it.category] = (stockData[it.category] || 0) - Number(it.qty_out);
+          if (it.category) {
+            stockData[it.category] = (stockData[it.category] || 0) - Number(it.qty_out ?? it.qty ?? 0);
           }
         });
       }
@@ -78,8 +96,8 @@
       for (const [cat, total] of Object.entries(stockData)) {
         stockContainer.innerHTML += `
           <div class="card">
-            <div style="font-size: 13px; color: #64748b;">${cat}</div>
-            <div style="font-size: 24px; font-weight: bold; color: #1e3a8a;">${total}</div>
+            <div style="font-size: 13px; color: #64748b;">${escAttr(cat)}</div>
+            <div style="font-size: 24px; font-weight: bold; color: #1e3a8a;">${total.toLocaleString('id-ID')}</div>
           </div>
         `;
       }
@@ -88,35 +106,41 @@
     // ================= 2. RENDER RIWAYAT =================
     // Filter data valid (Hanya yang punya request_no)
     const validRequests = allRequests.filter(r => r.request_no);
-
     const historyBody = document.getElementById('historyBody');
-    
+
     if (validRequests.length === 0) {
       historyBody.innerHTML = '<tr><td colspan="6" style="text-align:center">Belum ada riwayat</td></tr>';
     } else {
-      validRequests.sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
-      
+      validRequests.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+
       historyBody.innerHTML = validRequests.map(r => {
         let statusBadge = '-';
-        
-        // Logika Status
+
         if (r.type === 'OUT') {
           if (r.status === 'pending') statusBadge = '<span class="badge" style="background:#fef3c7;color:#92400e;">Pending</span>';
           else if (r.status === 'approved') statusBadge = '<span class="badge" style="background:#d1fae5;color:#065f46;">Approved</span>';
+          else statusBadge = `<span class="badge" style="background:#e2e8f0;color:#334155;">${escAttr(r.status || 'Pending')}</span>`;
         } else if (r.type === 'IN') {
           statusBadge = '<span class="badge" style="background:#dbeafe;color:#1e40af;">Received</span>';
         }
 
+        const safeId = escAttr(r.id);
+        const previewBtn = r.type === 'OUT'
+          ? `<a href="/preview.html?id=${encodeURIComponent(String(r.id ?? ''))}" class="btn btn-primary btn-small">Preview</a>`
+          : '';
+
         return `
           <tr>
-            <td><strong>${r.request_no}</strong></td>
-            <td>${r.type}</td>
-            <td>${r.tanggal}</td>
-            <td>${r.surindo_pic || '-'}</td>
+            <td><strong>${escAttr(r.request_no)}</strong></td>
+            <td>${escAttr(r.type)}</td>
+            <td>${escAttr(r.tanggal || '-')}</td>
+            <td>${escAttr(r.surindo_pic || '-')}</td>
             <td>${statusBadge}</td>
             <td>
-              <!-- Hanya Tombol Hapus (Sesuai Permintaan) -->
-              <button class="btn btn-danger btn-small" onclick="hapusDokumen('${r.id}')">Hapus</button>
+              <div class="action-group">
+                ${previewBtn}
+                <button class="btn btn-danger btn-small" onclick="hapusDokumen('${safeId}')">Hapus</button>
+              </div>
             </td>
           </tr>
         `;
@@ -125,15 +149,10 @@
 
     // ================= 3. FUNGSI HAPUS TERPUSAT =================
     function hapusDokumen(id) {
-      if(!confirm('Yakin ingin menghapus dokumen ini? Data akan hilang dari sistem.')) return;
-      
-      // Hapus dari array utama
+      if (!confirm('Yakin ingin menghapus dokumen ini? Data akan hilang dari sistem.')) return;
+
       allRequests = allRequests.filter(r => r.id !== id);
-      
-      // Simpan kembali ke LocalStorage
       localStorage.setItem('requests', JSON.stringify(allRequests));
-      
-      // Refresh halaman agar UI dan Stok terupdate
       location.reload();
     }
   </script>
