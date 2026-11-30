@@ -210,9 +210,6 @@
       if (supp) {
         document.getElementById('suppName').value = supp.name;
         document.getElementById('suppAddress').value = supp.address;
-        if (supp.pic && !document.getElementById('suppPic').value) {
-          document.getElementById('suppPic').value = supp.pic;
-        }
       } else {
         document.getElementById('suppName').value = '';
         document.getElementById('suppAddress').value = '';
