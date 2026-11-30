@@ -182,21 +182,20 @@
       MASTER_PARTS.forEach(p => {
         const saldoTersedia = hitungSaldoPart(p.part_no);
         if (saldoTersedia > 0) {
-          partSel.innerHTML += `<option value="${p.part_no}">${p.part_name} (Stok: ${saldoTersedia} ${p.unit})</option>`;
+          partSel.innerHTML += `<option value="${p.part_no}">${p.part_name}</option>`;
         }
       });
     }
 
-    function populateAvailableParts() {
-      const partSel = document.getElementById('outPartName');
-      partSel.innerHTML = '<option value="">-- Pilih Part Name --</option>';
+    populateAvailableParts();
 
-      MASTER_PARTS.forEach(p => {
-        const saldoTersedia = hitungSaldoPart(p.part_no);
-        if (saldoTersedia > 0) {
-          partSel.innerHTML += `<option value="${p.part_no}">${p.part_name}</option>`;
-        }
-      });
+    function unlockTab2() { document.getElementById('btnTab2').disabled = false; }
+    function unlockTab3() { document.getElementById('btnTab3').disabled = false; }
+
+    function lanjutKePacking() {
+      if (currentDoc.items.length === 0) return alert('Tambahkan minimal 1 barang terlebih dahulu!');
+      unlockTab3();
+      switchTab('packing', document.getElementById('btnTab3'));
     }
 
     function switchTab(tab, btn) {
