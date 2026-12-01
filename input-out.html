@@ -5,6 +5,29 @@
   <title>Database OUT</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: #eff6ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+    }
+    .role-pill.atasan {
+      background: #fffbeb;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+    .role-pill.admin {
+      background: #f5f3ff;
+      color: #5b21b6;
+      border-color: #ddd6fe;
+    }
+
     .detail-modal-overlay {
       position: fixed;
       inset: 0;
@@ -72,27 +95,30 @@
 </head>
 <body>
   <div class="sidebar">
-    <h2>Factory Golf Ball 1</h2>
+    <h2 id="sidebarFactoryTitle">Factory Golf Ball</h2>
     <a href="/dashboard.html">📊 Dashboard</a>
-    <a href="/input-in.html">📥 Input IN</a>
-    <a href="/input-out.html" class="active">📤 Input OUT</a>
-    <a href="/report.html">📑 Report</a>
-    <a href="/data-movement.html">🔄 Data Movement</a>
-    <a href="/master-data.html">🗄️ Master Data</a>
-    <a href="/index.html" style="margin-top: auto;">🚪 Logout</a>
+    <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
+    <a href="/input-out.html" class="active" data-menu="input-out">📤 Input OUT</a>
+    <a href="/report.html" data-menu="report">📑 Report</a>
+    <a href="/data-movement.html" data-menu="movement">🔄 Data Movement</a>
+    <a href="/master-data.html" data-menu="master-data">🗄️ Master Data</a>
+    <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
   </div>
 
   <div class="main-content">
     <div class="topbar">
       <h3>Database Barang Keluar (OUT)</h3>
+      <div>
+        <span id="topbarRoleBadge" class="role-pill">Role: -</span>
+      </div>
     </div>
     
     <div class="container">
       <div class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 12px; flex-wrap: wrap;">
           <h3 style="margin: 0;">Riwayat Data OUT</h3>
           <!-- Tombol Tambah: mengirim parameter ?new=true untuk memastikan form kosong -->
-          <a href="/form-out.html?new=true" class="btn btn-primary">+ Tambah Input OUT</a>
+          <a href="/form-out.html?new=true" id="btnTambahOut" class="btn btn-primary">+ Tambah Input OUT</a>
         </div>
 
         <table>
@@ -148,6 +174,76 @@
   </div>
 
   <script>
+    const SESSION_STORAGE_KEY = 'current_user';
+
+    function getCurrentUser() {
+      try {
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    const currentUser = getCurrentUser();
+    if (!currentUser || !currentUser.role) {
+      window.location.href = '/index.html';
+    }
+
+    const userRole = currentUser?.role || '';
+    const isAtasan = userRole === 'atasan';
+    const isStaff = userRole === 'staff';
+    const isAdmin = userRole === 'admin';
+
+    function handleLogout(e) {
+      if (e) e.preventDefault();
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      window.location.href = '/index.html';
+    }
+
+    function applyRoleLayout() {
+      if (!currentUser) return;
+
+      const sidebarTitle = document.getElementById('sidebarFactoryTitle');
+      const roleBadge = document.getElementById('topbarRoleBadge');
+      const btnTambahOut = document.getElementById('btnTambahOut');
+
+      if (isStaff) {
+        sidebarTitle.textContent = currentUser.factory_name || 'Factory Golf Ball';
+        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
+      } else if (isAtasan) {
+        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'}`;
+        roleBadge.classList.add('atasan');
+      } else if (isAdmin) {
+        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
+        roleBadge.classList.add('admin');
+      }
+
+      const menuIn = document.querySelector('[data-menu="input-in"]');
+      const menuOut = document.querySelector('[data-menu="input-out"]');
+      const menuMaster = document.querySelector('[data-menu="master-data"]');
+
+      if (isAtasan) {
+        if (menuIn) menuIn.style.display = 'none';
+        if (menuOut) menuOut.style.display = 'none';
+        if (menuMaster) menuMaster.style.display = 'none';
+      } else if (isAdmin) {
+        if (menuIn) menuIn.style.display = 'none';
+        if (menuOut) menuOut.style.display = 'none';
+        if (menuMaster) menuMaster.style.display = '';
+      } else if (isStaff) {
+        if (menuIn) menuIn.style.display = '';
+        if (menuOut) menuOut.style.display = '';
+        if (menuMaster) menuMaster.style.display = '';
+      }
+
+      if (btnTambahOut) {
+        btnTambahOut.style.display = isStaff ? '' : 'none';
+      }
+    }
+
     let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
 
     const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({
@@ -175,6 +271,9 @@
     const tbody = document.getElementById('tableOUTBody');
 
     function renderTable() {
+      allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+      dataOUT = getFilteredOUT(allRequests);
+
       if (dataOUT.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">Belum ada data OUT.</td></tr>';
         return;
@@ -195,6 +294,10 @@
           ? `<button type="button" class="btn btn-primary btn-small" onclick="lihatDetailScrap('${esc(r.id)}')">Detail Scrap</button>`
           : `<a href="/preview.html?id=${encodeURIComponent(String(r.id ?? ''))}&from=input-out" class="btn btn-primary btn-small">Preview TR</a>`;
 
+        const deleteBtn = isStaff
+          ? `<button type="button" class="btn btn-danger btn-small" onclick="hapusOUT('${esc(r.id)}')">Hapus</button>`
+          : '';
+
         return `
           <tr>
             <td><strong>${esc(r.request_no)}</strong></td>
@@ -204,7 +307,7 @@
             <td>${badge}</td>
             <td>
               ${aksiDetail}
-              <button type="button" class="btn btn-danger btn-small" onclick="hapusOUT('${esc(r.id)}')">Hapus</button>
+              ${deleteBtn}
             </td>
           </tr>
         `;
@@ -276,13 +379,20 @@
     }
 
     function hapusOUT(id) {
+      if (!isStaff) return alert('Hanya role Staff yang dapat menghapus data OUT.');
       if (!confirm('Yakin ingin menghapus data OUT ini?')) return;
       allRequests = allRequests.filter(r => String(r.id) !== String(id));
       localStorage.setItem('requests', JSON.stringify(allRequests));
-      dataOUT = getFilteredOUT(allRequests);
       renderTable();
     }
 
+    window.addEventListener('pageshow', renderTable);
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'requests') renderTable();
+      else if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
+    });
+
+    applyRoleLayout();
     renderTable();
   </script>
 </body>
