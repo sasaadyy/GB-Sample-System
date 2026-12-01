@@ -79,7 +79,7 @@
       font-weight: 700;
     }
     .sign-box {
-      width: 315px;
+      width: 220px;
       border-collapse: collapse;
       table-layout: fixed;
     }
@@ -550,19 +550,16 @@
             <thead>
               <tr>
                 <th>Approved</th>
-                <th>Checked</th>
                 <th>Issued</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td class="sign-space">${approvedStampHtml}</td>
-                <td class="sign-space"></td>
                 <td class="sign-space">${issuedStampHtml}</td>
               </tr>
               <tr>
                 <td class="sign-name">${esc(approverName)}</td>
-                <td class="sign-name">${esc(doc.checked_by || '')}</td>
                 <td class="sign-name">${esc(pic)}</td>
               </tr>
             </tbody>
