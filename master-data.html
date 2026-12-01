@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Master Data Barang</title>
+  <title>Master Data</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     .summary-grid-3 {
@@ -16,13 +16,34 @@
         grid-template-columns: 1fr;
       }
     }
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #1e3a8a;
+      color: #ffffff;
+      border-color: #1e3a8a;
+    }
     .toolbar-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .toolbar-actions {
       display: flex;
@@ -66,19 +87,19 @@
     }
     .badge-gb1 {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 3px 10px;
       border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
+      font-size: 11.5px;
+      font-weight: 700;
       background: #fef3c7;
       color: #92400e;
     }
     .badge-gb2 {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 3px 10px;
       border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
+      font-size: 11.5px;
+      font-weight: 700;
       background: #e0e7ff;
       color: #3730a3;
     }
@@ -88,13 +109,21 @@
       gap: 10px 12px;
       align-items: end;
     }
-    @media (max-width: 1024px) {
-      .compact-input-grid {
+    .supplier-input-grid {
+      display: grid;
+      grid-template-columns: 0.9fr 1.4fr 1.2fr 1.8fr auto;
+      gap: 10px 12px;
+      align-items: end;
+    }
+    @media (max-width: 1080px) {
+      .compact-input-grid,
+      .supplier-input-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
     @media (max-width: 600px) {
-      .compact-input-grid {
+      .compact-input-grid,
+      .supplier-input-grid {
         grid-template-columns: 1fr;
       }
     }
@@ -160,111 +189,201 @@
 
   <div class="main-content">
     <div class="topbar">
-      <h3 style="margin:0;">Master Data Barang</h3>
+      <h3 id="topbarPageTitle" style="margin:0;">Master Data Barang</h3>
       <div>Role: <strong id="topbarRoleLabel">-</strong></div>
     </div>
 
     <div class="container">
-      <!-- FORM TAMBAH BARANG (HANYA UNTUK ADMIN) -->
-      <div class="card" id="adminAddPartCard" style="display: none;">
-        <h3 style="margin-top:0; margin-bottom: 12px;">Tambah Master Barang Baru</h3>
-        <form id="addPartForm" onsubmit="handleAddPart(event)">
-          <div class="compact-input-grid">
-            <div class="input-field-box">
-              <label for="newPartFactory">Factory</label>
-              <select id="newPartFactory" required>
+      <!-- TAB PILIHAN MASTER DATA (KHUSUS ADMIN) -->
+      <div class="tab-bar" id="adminMasterTabs" style="display: none;">
+        <button type="button" id="tabBtnBarang" class="tab-btn active" onclick="switchMasterTab('barang')">
+          📦 Data Barang
+        </button>
+        <button type="button" id="tabBtnSupplier" class="tab-btn" onclick="switchMasterTab('supplier')">
+          🏢 Data Supplier
+        </button>
+      </div>
+
+      <!-- ==================== SECTION DATA BARANG ==================== -->
+      <div id="sectionBarang">
+        <div class="card" id="adminAddPartCard" style="display: none;">
+          <h3 style="margin-top:0; margin-bottom: 12px;">Tambah Master Barang Baru</h3>
+          <form id="addPartForm" onsubmit="handleAddPart(event)">
+            <div class="compact-input-grid">
+              <div class="input-field-box">
+                <label for="newPartFactory">Factory</label>
+                <select id="newPartFactory" required>
+                  <option value="GB1">Factory I</option>
+                  <option value="GB2">Factory II</option>
+                </select>
+              </div>
+              <div class="input-field-box">
+                <label for="newPartName">Part Name</label>
+                <input type="text" id="newPartName" placeholder="Contoh: SI SF15 WH (12)" required />
+              </div>
+              <div class="input-field-box">
+                <label for="newPartNo">Part No</label>
+                <input type="text" id="newPartNo" placeholder="Contoh: FGB15SR999" required />
+              </div>
+              <div class="input-field-box">
+                <label for="newPartUnit">Unit</label>
+                <input type="text" id="newPartUnit" placeholder="DOZEN / PCS / PC / KGS / SET" required />
+              </div>
+              <div class="input-field-box">
+                <button type="submit" class="btn btn-primary btn-submit-compact">+ Simpan Barang</button>
+              </div>
+            </div>
+          </form>
+          <div class="role-hint">
+            Admin dapat melihat data dari Factory I &amp; II, menambah barang baru ke Factory I atau II, serta menghapus barang (baik dari Master Awal maupun Tambahan Admin) khusus pada factory tersebut.
+          </div>
+        </div>
+
+        <div class="summary-grid-3">
+          <div class="card" style="padding: 16px; margin-bottom: 0;">
+            <div style="font-size: 13px; color: #64748b;">Total Keseluruhan Barang</div>
+            <div id="sumTotalMaster" style="font-size: 22px; font-weight: bold; color: #1e3a8a;">0</div>
+          </div>
+          <div class="card" style="padding: 16px; margin-bottom: 0;">
+            <div style="font-size: 13px; color: #64748b;">Master Awal</div>
+            <div id="sumDefaultMaster" style="font-size: 22px; font-weight: bold; color: #475569;">0</div>
+          </div>
+          <div class="card" style="padding: 16px; margin-bottom: 0;">
+            <div style="font-size: 13px; color: #64748b;">Tambahan Admin</div>
+            <div id="sumCustomMaster" style="font-size: 22px; font-weight: bold; color: #059669;">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="toolbar-row">
+            <h3 style="margin:0;">
+              Daftar Master Part (<span id="filteredPartCount">0</span> / <span id="totalPartCountHeader">0</span>)
+            </h3>
+            <div class="toolbar-actions">
+              <select
+                id="factoryFilterSelect"
+                class="factory-select"
+                aria-label="Filter Factory"
+                onchange="onFactoryFilterChange()"
+              >
+                <option value="ALL">Semua Factory (I &amp; II)</option>
                 <option value="GB1">Factory I</option>
                 <option value="GB2">Factory II</option>
               </select>
-            </div>
-            <div class="input-field-box">
-              <label for="newPartName">Part Name</label>
-              <input type="text" id="newPartName" placeholder="Contoh: SI SF15 WH (12)" required />
-            </div>
-            <div class="input-field-box">
-              <label for="newPartNo">Part No</label>
-              <input type="text" id="newPartNo" placeholder="Contoh: FGB15SR999" required />
-            </div>
-            <div class="input-field-box">
-              <label for="newPartUnit">Unit</label>
-              <input type="text" id="newPartUnit" placeholder="DOZEN / PCS / PC / KGS / SET" required />
-            </div>
-            <div class="input-field-box">
-              <button type="submit" class="btn btn-primary btn-submit-compact">+ Simpan Barang</button>
+              <input
+                type="text"
+                id="searchPartInput"
+                class="search-input"
+                placeholder="Cari Part Name / Part No / Unit..."
+                oninput="renderPartsTable()"
+              />
+              <button type="button" class="btn btn-secondary btn-small" onclick="resetSearchPart()">Reset</button>
+              <button type="button" class="btn btn-success btn-small" onclick="exportMasterExcel()">Export ke Excel</button>
             </div>
           </div>
-        </form>
-        <div class="role-hint">
-          Admin dapat melihat data dari Factory I &amp; II, menambah barang baru ke Factory I atau II, serta menghapus barang (baik dari Master Awal maupun Tambahan Admin) khusus pada factory tersebut.
+
+          <div id="activeScopeInfo" class="filter-caption"></div>
+
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 55px; text-align: center;">No</th>
+                <th style="width: 135px; text-align: center;">Factory</th>
+                <th>Part Name</th>
+                <th>Part No</th>
+                <th>Unit</th>
+                <th>Sumber</th>
+                <th id="thActionCol" style="width: 95px; text-align: center; display: none;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="masterPartsBody"></tbody>
+          </table>
         </div>
       </div>
 
-      <!-- RINGKASAN TOTAL MASTER BARANG -->
-      <div class="summary-grid-3">
-        <div class="card" style="padding: 16px; margin-bottom: 0;">
-          <div style="font-size: 13px; color: #64748b;">Total Keseluruhan Barang</div>
-          <div id="sumTotalMaster" style="font-size: 22px; font-weight: bold; color: #1e3a8a;">0</div>
-        </div>
-        <div class="card" style="padding: 16px; margin-bottom: 0;">
-          <div style="font-size: 13px; color: #64748b;">Master Awal</div>
-          <div id="sumDefaultMaster" style="font-size: 22px; font-weight: bold; color: #475569;">0</div>
-        </div>
-        <div class="card" style="padding: 16px; margin-bottom: 0;">
-          <div style="font-size: 13px; color: #64748b;">Tambahan Admin</div>
-          <div id="sumCustomMaster" style="font-size: 22px; font-weight: bold; color: #059669;">0</div>
-        </div>
-      </div>
-
-      <!-- TABEL DAFTAR MASTER BARANG -->
-      <div class="card">
-        <div class="toolbar-row">
-          <h3 style="margin:0;">
-            Daftar Master Part (<span id="filteredPartCount">0</span> / <span id="totalPartCountHeader">0</span>)
-          </h3>
-          <div class="toolbar-actions">
-            <select
-              id="factoryFilterSelect"
-              class="factory-select"
-              aria-label="Filter Factory"
-              onchange="onFactoryFilterChange()"
-            >
-              <option value="ALL">Semua Factory (I &amp; II)</option>
-              <option value="GB1">Factory I</option>
-              <option value="GB2">Factory II</option>
-            </select>
-            <input
-              type="text"
-              id="searchPartInput"
-              class="search-input"
-              placeholder="Cari Part Name / Part No / Unit..."
-              oninput="renderPartsTable()"
-            />
-            <button type="button" class="btn btn-secondary btn-small" onclick="resetSearchPart()">Reset</button>
-            <button type="button" class="btn btn-success btn-small" onclick="exportMasterExcel()">Export ke Excel</button>
+      <!-- ==================== SECTION DATA SUPPLIER (ADMIN) ==================== -->
+      <div id="sectionSupplier" style="display: none;">
+        <div class="card">
+          <h3 style="margin-top:0; margin-bottom: 12px;">Tambah Master Supplier Baru</h3>
+          <form id="addSupplierForm" onsubmit="handleAddSupplier(event)">
+            <div class="supplier-input-grid">
+              <div class="input-field-box">
+                <label for="newSupplierId">Supplier ID</label>
+                <input type="text" id="newSupplierId" placeholder="Contoh: SUM004" required />
+              </div>
+              <div class="input-field-box">
+                <label for="newSupplierName">Supplier Name</label>
+                <input type="text" id="newSupplierName" placeholder="Contoh: SUMITOMO RUBBER INDUSTRIES, LTD." required />
+              </div>
+              <div class="input-field-box">
+                <label for="newSupplierPic">PIC / Attention</label>
+                <input type="text" id="newSupplierPic" placeholder="Contoh: TARO YAMADA" required />
+              </div>
+              <div class="input-field-box">
+                <label for="newSupplierAddress">Address</label>
+                <input type="text" id="newSupplierAddress" placeholder="Alamat lengkap supplier" required />
+              </div>
+              <div class="input-field-box">
+                <button type="submit" class="btn btn-primary btn-submit-compact">+ Simpan Supplier</button>
+              </div>
+            </div>
+          </form>
+          <div class="role-hint">
+            Data awal bersumber dari <strong>MASTER_SUPPLIERS</strong>. Admin dapat menambah data supplier baru maupun menghapus supplier tambahan.
           </div>
         </div>
 
-        <div id="activeScopeInfo" class="filter-caption"></div>
+        <div class="summary-grid-3">
+          <div class="card" style="padding: 16px; margin-bottom: 0;">
+            <div style="font-size: 13px; color: #64748b;">Total Supplier</div>
+            <div id="sumTotalSupplier" style="font-size: 22px; font-weight: bold; color: #1e3a8a;">0</div>
+          </div>
+          <div class="card" style="padding: 16px; margin-bottom: 0;">
+            <div style="font-size: 13px; color: #64748b;">Master Awal Supplier</div>
+            <div id="sumDefaultSupplier" style="font-size: 22px; font-weight: bold; color: #475569;">0</div>
+          </div>
+          <div class="card" style="padding: 16px; margin-bottom: 0;">
+            <div style="font-size: 13px; color: #64748b;">Tambahan Admin</div>
+            <div id="sumCustomSupplier" style="font-size: 22px; font-weight: bold; color: #059669;">0</div>
+          </div>
+        </div>
 
-        <table>
-          <thead>
-            <tr>
-              <th style="width: 55px;">No</th>
-              <th style="width: 120px;">Factory</th>
-              <th>Part Name</th>
-              <th>Part No</th>
-              <th>Unit</th>
-              <th>Sumber</th>
-              <th id="thActionCol" style="width: 95px; display: none;">Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="masterPartsBody"></tbody>
-        </table>
+        <div class="card">
+          <div class="toolbar-row">
+            <h3 style="margin:0;">
+              Daftar Master Supplier (<span id="filteredSupplierCount">0</span> / <span id="totalSupplierCountHeader">0</span>)
+            </h3>
+            <div class="toolbar-actions">
+              <input
+                type="text"
+                id="searchSupplierInput"
+                class="search-input"
+                placeholder="Cari ID / Name / PIC / Address..."
+                oninput="renderSuppliersTable()"
+              />
+              <button type="button" class="btn btn-secondary btn-small" onclick="resetSearchSupplier()">Reset</button>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 55px; text-align: center;">No</th>
+                <th style="width: 120px;">Supplier ID</th>
+                <th>Supplier Name</th>
+                <th>PIC</th>
+                <th>Address</th>
+                <th>Sumber</th>
+                <th style="width: 95px; text-align: center;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="masterSuppliersBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Memanggil master data Factory I & Factory II -->
   <script src="/js/masterData.js"></script>
   <script>
     const SESSION_STORAGE_KEY = 'current_user';
@@ -273,8 +392,43 @@
       GB2: 'master_parts_GB2',
       DELETED_GB1: 'deleted_master_parts_GB1',
       DELETED_GB2: 'deleted_master_parts_GB2',
-      LEGACY_PARTS: 'master_parts'
+      LEGACY_PARTS: 'master_parts',
+      CUSTOM_SUPPLIERS: 'master_suppliers_custom',
+      DELETED_SUPPLIERS: 'deleted_master_suppliers'
     };
+
+    const FALLBACK_MASTER_SUPPLIERS = [
+      {
+        id: 'SRI00002',
+        name: 'SUMITOMO RUBBER INDUSTRIES, LTD.',
+        pic: 'YUKO KUROKI',
+        address: 'SPORTS BUSINESS HEADQUARTERS. 6-9, 3-CHOME, WAKINOHAMA-CHO, CHUO-KU, KOBE-CITY 651-0072, JAPAN'
+      },
+      {
+        id: 'SRI00003',
+        name: 'SUMITOMO RUBBER INDUSTRIES, LTD.',
+        pic: 'YUKO KUROKI / SUPPLY CHAIN MANAGEMENT DEPT.',
+        address: 'SPORTS BUSINESS HEADQUARTERS. 6-9, 3-CHOME, WAKINOHAMA-CHO, CHUO-KU, KOBE-CITY 651-0072, JAPAN'
+      },
+      {
+        id: 'SUM001',
+        name: 'SUMITOMO RUBBER INDUSTRIES, LTD.',
+        pic: 'Sample to KOBE',
+        address: 'SPORTS BUSINESS HEADQUARTERS. 1-1,2-CHOME, TSUTSUI-CHO, CHUO-KU, KOBE 651-0072, JAPAN'
+      },
+      {
+        id: 'SUM002',
+        name: 'SUMITOMO RUBBER INDUSTRIES, LTD.',
+        pic: 'Sample to HYOUGO',
+        address: 'SPORTS BUSINESS HEADQUARTERS. 5 KAJIWARA, ICHIJIMA-CHO, TANBA CITY, HYOUGO 669-4323, JAPAN'
+      },
+      {
+        id: 'SUM003',
+        name: 'SUMITOMO RUBBER INDUSTRIES, LTD.',
+        pic: 'Assistant Manager Takuya Ono',
+        address: 'SPORTS BUSINESS HEADQUARTERS. 3-6-9 WAKINOHAMA-CHO, CHUO-KU, KOBE-CITY 651-0072, JAPAN'
+      }
+    ];
 
     const SIDEBAR_MENUS_BY_ROLE = {
       factory1: [
@@ -309,7 +463,9 @@
       ]
     };
 
+    let activeMasterTab = 'barang';
     let filteredPartsCache = [];
+    let filteredSuppliersCache = [];
     let totalOverallPartsCount = 0;
 
     const escHtml = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -405,6 +561,31 @@
       };
     }
 
+    function switchMasterTab(tabName) {
+      const ctx = getSessionContext();
+      if (ctx.roleKey !== 'admin') {
+        activeMasterTab = 'barang';
+      } else {
+        activeMasterTab = tabName === 'supplier' ? 'supplier' : 'barang';
+      }
+
+      const isSupplier = activeMasterTab === 'supplier';
+      document.getElementById('tabBtnBarang').classList.toggle('active', !isSupplier);
+      document.getElementById('tabBtnSupplier').classList.toggle('active', isSupplier);
+      document.getElementById('sectionBarang').style.display = isSupplier ? 'none' : '';
+      document.getElementById('sectionSupplier').style.display = isSupplier ? '' : 'none';
+      document.getElementById('topbarPageTitle').textContent = isSupplier
+        ? 'Master Data Supplier'
+        : 'Master Data Barang';
+
+      if (isSupplier) {
+        renderSuppliersTable();
+      } else {
+        renderPartsTable();
+      }
+    }
+
+    /* ==================== MASTER BARANG ==================== */
     function getDefaultPartsByFactory(factoryCode) {
       const code = normalizeFactoryCode(factoryCode);
       if (code === 'GB2') {
@@ -541,38 +722,44 @@
       document.getElementById('topbarRoleLabel').textContent = ctx.roleLabel;
       renderSidebarByRole(ctx);
 
+      const adminTabs = document.getElementById('adminMasterTabs');
       const filterEl = document.getElementById('factoryFilterSelect');
       const adminCard = document.getElementById('adminAddPartCard');
       const thAction = document.getElementById('thActionCol');
       const scopeInfo = document.getElementById('activeScopeInfo');
       const currentScope = getEffectiveFactoryScope(ctx);
 
-      if (ctx.roleKey === 'factory1') {
-        filterEl.value = 'GB1';
-        filterEl.style.display = 'none';
-        adminCard.style.display = 'none';
-        thAction.style.display = 'none';
-        scopeInfo.textContent = 'Menampilkan master data Factory I (View Only).';
-      } else if (ctx.roleKey === 'factory2') {
-        filterEl.value = 'GB2';
-        filterEl.style.display = 'none';
-        adminCard.style.display = 'none';
-        thAction.style.display = 'none';
-        scopeInfo.textContent = 'Menampilkan master data Factory II (View Only).';
-      } else if (ctx.roleKey === 'atasan') {
-        filterEl.style.display = '';
-        adminCard.style.display = 'none';
-        thAction.style.display = 'none';
-        scopeInfo.textContent = currentScope === 'ALL'
-          ? 'Menampilkan master data Factory I & II (View Only).'
-          : `Difilter ke ${getFactoryLabel(currentScope)} (View Only).`;
-      } else {
+      if (ctx.roleKey === 'admin') {
+        adminTabs.style.display = '';
         filterEl.style.display = '';
         adminCard.style.display = '';
         thAction.style.display = '';
         scopeInfo.textContent = currentScope === 'ALL'
           ? 'Menampilkan master data Factory I & II. Dapat menambah & menghapus data barang.'
           : `Difilter ke ${getFactoryLabel(currentScope)}. Dapat menambah & menghapus data barang di ${getFactoryLabel(currentScope)}.`;
+      } else {
+        adminTabs.style.display = 'none';
+        if (activeMasterTab === 'supplier') {
+          switchMasterTab('barang');
+          return;
+        }
+        adminCard.style.display = 'none';
+        thAction.style.display = 'none';
+
+        if (ctx.roleKey === 'factory1') {
+          filterEl.value = 'GB1';
+          filterEl.style.display = 'none';
+          scopeInfo.textContent = 'Menampilkan master data Factory I (View Only).';
+        } else if (ctx.roleKey === 'factory2') {
+          filterEl.value = 'GB2';
+          filterEl.style.display = 'none';
+          scopeInfo.textContent = 'Menampilkan master data Factory II (View Only).';
+        } else {
+          filterEl.style.display = '';
+          scopeInfo.textContent = currentScope === 'ALL'
+            ? 'Menampilkan master data Factory I & II (View Only).'
+            : `Difilter ke ${getFactoryLabel(currentScope)} (View Only).`;
+        }
       }
     }
 
@@ -730,16 +917,16 @@
 
         const isGb2 = normalizeFactoryCode(p.factory_code) === 'GB2';
         const factoryBadge = isGb2
-          ? '<span class="badge-gb2">II</span>'
-          : '<span class="badge-gb1">I</span>';
+          ? '<span class="badge-gb2">Factory II</span>'
+          : '<span class="badge-gb1">Factory I</span>';
 
         const actionCell = ctx.roleKey === 'admin'
-          ? `<td><button type="button" class="btn btn-danger btn-small" onclick="handleDeletePart(${idx})">Hapus</button></td>`
+          ? `<td style="text-align:center;"><button type="button" class="btn btn-danger btn-small" onclick="handleDeletePart(${idx})">Hapus</button></td>`
           : '';
 
         return `
           <tr>
-            <td>${idx + 1}</td>
+            <td style="text-align:center;">${idx + 1}</td>
             <td style="text-align:center;">${factoryBadge}</td>
             <td><strong>${escHtml(p.part_name)}</strong></td>
             <td>${escHtml(p.part_no)}</td>
@@ -769,13 +956,13 @@
 
       const rowsHtml = filteredPartsCache.map((p, idx) => {
         const sumberText = p.source === 'custom' ? 'Tambahan Admin' : 'Master Awal';
-        const roman = getFactoryRoman(p.factory_code);
+        const factoryText = getFactoryLabel(p.factory_code);
         const bg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
 
         return `
           <tr style="background-color:${bg};">
             <td style="text-align:center;">${idx + 1}</td>
-            <td style="text-align:center;">${escHtml(roman)}</td>
+            <td style="text-align:center;">${escHtml(factoryText)}</td>
             <td>${escHtml(p.part_name || '-')}</td>
             <td>${escHtml(p.part_no || '-')}</td>
             <td style="text-align:center;">${escHtml(p.unit || '-')}</td>
@@ -873,10 +1060,198 @@
       URL.revokeObjectURL(url);
     }
 
-    window.addEventListener('pageshow', renderPartsTable);
+    /* ==================== MASTER SUPPLIER (ADMIN) ==================== */
+    function getDefaultSuppliers() {
+      if (typeof MASTER_SUPPLIERS !== 'undefined' && Array.isArray(MASTER_SUPPLIERS)) {
+        return MASTER_SUPPLIERS;
+      }
+      if (Array.isArray(window.MASTER_SUPPLIERS)) {
+        return window.MASTER_SUPPLIERS;
+      }
+      return FALLBACK_MASTER_SUPPLIERS;
+    }
+
+    function makeSupplierKey(id, name, pic) {
+      return `${String(id ?? '').trim().toUpperCase()}__${String(name ?? '').trim().toUpperCase()}__${String(pic ?? '').trim().toUpperCase()}`;
+    }
+
+    function getAllMergedSuppliers() {
+      const deletedSet = new Set(
+        readJsonArray(STORAGE_KEYS.DELETED_SUPPLIERS).map(k => String(k).trim().toUpperCase())
+      );
+
+      const defaults = getDefaultSuppliers().map(s => ({
+        id: String(s.id ?? '').trim(),
+        name: String(s.name ?? '').trim(),
+        pic: String(s.pic ?? '').trim(),
+        address: String(s.address ?? '').trim(),
+        source: 'default'
+      }));
+
+      const custom = readJsonArray(STORAGE_KEYS.CUSTOM_SUPPLIERS).map(s => ({
+        id: String(s.id ?? '').trim(),
+        name: String(s.name ?? '').trim(),
+        pic: String(s.pic ?? '').trim(),
+        address: String(s.address ?? '').trim(),
+        source: 'custom'
+      }));
+
+      const mapByKey = new Map();
+      defaults.forEach(item => {
+        const key = makeSupplierKey(item.id, item.name, item.pic);
+        if (!key || deletedSet.has(key)) return;
+        mapByKey.set(key, item);
+      });
+
+      custom.forEach(item => {
+        const key = makeSupplierKey(item.id, item.name, item.pic);
+        if (!key || deletedSet.has(key)) return;
+        mapByKey.set(key, item);
+      });
+
+      return Array.from(mapByKey.values());
+    }
+
+    function handleAddSupplier(event) {
+      event.preventDefault();
+      const ctx = getSessionContext();
+      if (ctx.roleKey !== 'admin') {
+        return alert('Hanya Admin yang dapat menambah master data supplier.');
+      }
+
+      const id = document.getElementById('newSupplierId').value.trim();
+      const name = document.getElementById('newSupplierName').value.trim();
+      const pic = document.getElementById('newSupplierPic').value.trim();
+      const address = document.getElementById('newSupplierAddress').value.trim();
+
+      if (!id || !name || !pic || !address) {
+        return alert('ID, Name, PIC, dan Address wajib diisi.');
+      }
+
+      const key = makeSupplierKey(id, name, pic);
+      const exists = getAllMergedSuppliers().some(s => makeSupplierKey(s.id, s.name, s.pic) === key);
+      if (exists) {
+        return alert(`Data supplier dengan ID "${id}" dan PIC "${pic}" sudah ada.`);
+      }
+
+      const remainingDeleted = readJsonArray(STORAGE_KEYS.DELETED_SUPPLIERS).filter(
+        k => String(k).trim().toUpperCase() !== key
+      );
+      writeJsonArray(STORAGE_KEYS.DELETED_SUPPLIERS, remainingDeleted);
+
+      const currentCustom = readJsonArray(STORAGE_KEYS.CUSTOM_SUPPLIERS);
+      currentCustom.push({ id, name, pic, address });
+      writeJsonArray(STORAGE_KEYS.CUSTOM_SUPPLIERS, currentCustom);
+
+      document.getElementById('addSupplierForm').reset();
+      renderSuppliersTable();
+      alert('Berhasil menambahkan data supplier baru.');
+    }
+
+    function handleDeleteSupplier(index) {
+      const ctx = getSessionContext();
+      if (ctx.roleKey !== 'admin') return;
+
+      const target = filteredSuppliersCache[index];
+      if (!target) return;
+
+      const confirmed = confirm(
+        `Hapus data supplier berikut?\n\n` +
+        `ID      : ${target.id}\n` +
+        `Name    : ${target.name}\n` +
+        `PIC     : ${target.pic}`
+      );
+      if (!confirmed) return;
+
+      const key = makeSupplierKey(target.id, target.name, target.pic);
+      const remainingCustom = readJsonArray(STORAGE_KEYS.CUSTOM_SUPPLIERS).filter(
+        s => makeSupplierKey(s.id, s.name, s.pic) !== key
+      );
+      writeJsonArray(STORAGE_KEYS.CUSTOM_SUPPLIERS, remainingCustom);
+
+      const deletedSet = new Set(
+        readJsonArray(STORAGE_KEYS.DELETED_SUPPLIERS).map(k => String(k).trim().toUpperCase())
+      );
+      deletedSet.add(key);
+      writeJsonArray(STORAGE_KEYS.DELETED_SUPPLIERS, Array.from(deletedSet));
+
+      renderSuppliersTable();
+    }
+
+    function resetSearchSupplier() {
+      document.getElementById('searchSupplierInput').value = '';
+      renderSuppliersTable();
+    }
+
+    function renderSuppliersTable() {
+      const allSuppliers = getAllMergedSuppliers();
+      const keyword = (document.getElementById('searchSupplierInput')?.value || '').trim().toLowerCase();
+
+      const totalDefault = allSuppliers.filter(s => s.source !== 'custom').length;
+      const totalCustom = allSuppliers.filter(s => s.source === 'custom').length;
+
+      document.getElementById('sumTotalSupplier').textContent = allSuppliers.length.toLocaleString('id-ID');
+      document.getElementById('sumDefaultSupplier').textContent = totalDefault.toLocaleString('id-ID');
+      document.getElementById('sumCustomSupplier').textContent = totalCustom.toLocaleString('id-ID');
+      document.getElementById('totalSupplierCountHeader').textContent = allSuppliers.length.toLocaleString('id-ID');
+
+      filteredSuppliersCache = allSuppliers.filter(s => {
+        if (!keyword) return true;
+        const sourceText = s.source === 'custom' ? 'tambahan admin' : 'master awal';
+        return (
+          String(s.id || '').toLowerCase().includes(keyword) ||
+          String(s.name || '').toLowerCase().includes(keyword) ||
+          String(s.pic || '').toLowerCase().includes(keyword) ||
+          String(s.address || '').toLowerCase().includes(keyword) ||
+          sourceText.includes(keyword)
+        );
+      });
+
+      document.getElementById('filteredSupplierCount').textContent = filteredSuppliersCache.length.toLocaleString('id-ID');
+      const tbody = document.getElementById('masterSuppliersBody');
+
+      if (filteredSuppliersCache.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:18px;">Tidak ada data supplier yang cocok.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filteredSuppliersCache.map((s, idx) => {
+        const isCustom = s.source === 'custom';
+        const sourceBadge = isCustom
+          ? '<span class="badge-custom">Tambahan Admin</span>'
+          : '<span class="badge-default">Master Awal</span>';
+
+        return `
+          <tr>
+            <td style="text-align:center;">${idx + 1}</td>
+            <td><strong>${escHtml(s.id)}</strong></td>
+            <td>${escHtml(s.name)}</td>
+            <td>${escHtml(s.pic)}</td>
+            <td>${escHtml(s.address)}</td>
+            <td>${sourceBadge}</td>
+            <td style="text-align:center;">
+              <button type="button" class="btn btn-danger btn-small" onclick="handleDeleteSupplier(${idx})">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.addEventListener('pageshow', () => {
+      if (activeMasterTab === 'supplier') {
+        renderSuppliersTable();
+      } else {
+        renderPartsTable();
+      }
+    });
+
     window.addEventListener('storage', (e) => {
       if (e.key === SESSION_STORAGE_KEY || Object.values(STORAGE_KEYS).includes(e.key)) {
-        renderPartsTable();
+        if (activeMasterTab === 'supplier') {
+          renderSuppliersTable();
+        } else {
+          renderPartsTable();
+        }
       }
     });
 
