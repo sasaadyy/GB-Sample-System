@@ -723,8 +723,7 @@
         filterEl.style.display = '';
         adminCard.style.display = '';
         thAction.style.display = '';
-        caption.textContent = currentScope === 'ALL'
-          ? 'Admin dapat melihat data dari Factory I & II, menambah barang baru ke Factory I atau II, serta menghapus barang (baik dari Master Awal maupun Tambahan Admin) khusus pada factory tersebut.'
+        caption.textContent = currentScope === 'ALL'      
           : `Difilter ke ${getFactoryLabel(currentScope)}. Admin dapat menambah & menghapus data barang khusus pada ${getFactoryLabel(currentScope)}.`;
       } else {
         adminTabs.style.display = 'none';
