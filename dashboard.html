@@ -170,7 +170,7 @@
     .detail-modal-box {
       background: #ffffff;
       border-radius: 12px;
-      width: min(740px, 95vw);
+      width: min(780px, 95vw);
       max-height: 88vh;
       overflow-y: auto;
       padding: 24px 28px;
@@ -350,16 +350,7 @@
 
       <h4 id="detailItemsHeading" style="margin: 0 0 10px;">Daftar Barang</h4>
       <table>
-        <thead>
-          <tr>
-            <th style="width: 45px;">No</th>
-            <th>Kategori</th>
-            <th>Part Name</th>
-            <th>Part No</th>
-            <th style="text-align:right;">Qty</th>
-            <th>Unit</th>
-          </tr>
-        </thead>
+        <thead id="detailItemsHead"></thead>
         <tbody id="detailItemsBody"></tbody>
       </table>
 
@@ -401,6 +392,7 @@
           category: it.category || '-',
           part_name: it.part_name || '-',
           part_no: it.part_no || '-',
+          origin: it.origin || '-',
           qty: doc.type === 'IN' ? Number(it.qty || 0) : Number(it.qty_out ?? it.qty ?? 0),
           unit: it.unit || '-'
         }));
@@ -410,6 +402,7 @@
           category: doc.item.category || '-',
           part_name: doc.item.part_name || '-',
           part_no: doc.item.part_no || '-',
+          origin: doc.item.origin || '-',
           qty: Number(doc.item.qty ?? doc.item.qty_out ?? 0),
           unit: doc.item.unit || '-'
         }];
@@ -593,11 +586,36 @@
 
       document.getElementById('detailRemarksText').textContent = remarksVal;
 
+      const thead = document.getElementById('detailItemsHead');
+      thead.innerHTML = isIN
+        ? `
+          <tr>
+            <th style="width: 45px;">No</th>
+            <th>Kategori</th>
+            <th>Part Name</th>
+            <th>Part No</th>
+            <th>Asal Barang</th>
+            <th style="text-align:right;">Qty</th>
+            <th>Unit</th>
+          </tr>
+        `
+        : `
+          <tr>
+            <th style="width: 45px;">No</th>
+            <th>Kategori</th>
+            <th>Part Name</th>
+            <th>Part No</th>
+            <th style="text-align:right;">Qty</th>
+            <th>Unit</th>
+          </tr>
+        `;
+
       const items = getDocItems(doc);
       const tbody = document.getElementById('detailItemsBody');
+      const colCount = isIN ? 7 : 6;
 
       if (items.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Tidak ada rincian barang</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align:center;">Tidak ada rincian barang</td></tr>`;
       } else {
         let totalQty = 0;
         const rowsHtml = items.map((it, idx) => {
@@ -609,6 +627,7 @@
               <td>${escAttr(it.category)}</td>
               <td><strong>${escAttr(it.part_name)}</strong></td>
               <td>${escAttr(it.part_no)}</td>
+              ${isIN ? `<td>${escAttr(it.origin || '-')}</td>` : ''}
               <td style="text-align:right;">${qtyNum.toLocaleString('id-ID')}</td>
               <td>${escAttr(it.unit)}</td>
             </tr>
@@ -617,7 +636,7 @@
 
         tbody.innerHTML = rowsHtml + `
           <tr style="background:#f1f5f9; font-weight:700;">
-            <td colspan="4" style="text-align:right;">TOTAL QTY (${items.length} Item)</td>
+            <td colspan="${isIN ? 5 : 4}" style="text-align:right;">TOTAL QTY (${items.length} Item)</td>
             <td style="text-align:right;">${totalQty.toLocaleString('id-ID')}</td>
             <td></td>
           </tr>
