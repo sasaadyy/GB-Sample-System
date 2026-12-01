@@ -223,20 +223,6 @@
       max-width: 100%;
     }
 
-    /* Ringkasan Alasan Reject di Tabel Riwayat */
-    .reject-reason-inline {
-      margin-top: 4px;
-      font-size: 11.5px;
-      color: #991b1b;
-      background: #fef2f2;
-      border-left: 2.5px solid #dc2626;
-      padding: 3px 7px;
-      border-radius: 4px;
-      max-width: 240px;
-      line-height: 1.35;
-      word-break: break-word;
-    }
-
     /* Modal Detail IN, Scrap & Reject */
     .detail-modal-overlay {
       position: fixed;
@@ -997,15 +983,8 @@
         if (r.type === 'OUT') {
           if (st === 'pending') statusBadge = '<span class="badge" style="background:#fef3c7;color:#92400e;">Pending</span>';
           else if (st === 'approved') statusBadge = '<span class="badge" style="background:#d1fae5;color:#065f46;">Approved</span>';
-          else if (st === 'rejected') {
-            const reasonVal = String(r.rejected_reason || '').trim();
-            const reasonNote = reasonVal
-              ? `<div class="reject-reason-inline" title="${escAttr(reasonVal)}">Alasan: ${escAttr(reasonVal)}</div>`
-              : '';
-            statusBadge = `<span class="badge" style="background:#fee2e2;color:#991b1b;">Rejected</span>${reasonNote}`;
-          } else {
-            statusBadge = `<span class="badge" style="background:#e2e8f0;color:#334155;">${escAttr(st)}</span>`;
-          }
+          else if (st === 'rejected') statusBadge = '<span class="badge" style="background:#fee2e2;color:#991b1b;">Rejected</span>';
+          else statusBadge = `<span class="badge" style="background:#e2e8f0;color:#334155;">${escAttr(st)}</span>`;
         } else if (r.type === 'IN') {
           statusBadge = '<span class="badge" style="background:#dbeafe;color:#1e40af;">Received</span>';
         }
