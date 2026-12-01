@@ -2,10 +2,402 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Redirecting...</title>
-  <script>
-    window.location.href = '/dashboard.html';
-  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login - Factory Golf Ball System</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body.login-page {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #1d4ed8 100%);
+      font-family: Arial, Helvetica, sans-serif;
+      padding: 20px;
+    }
+    .login-container {
+      width: 100%;
+      max-width: 880px;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+    }
+    @media (max-width: 780px) {
+      .login-container {
+        grid-template-columns: 1fr;
+      }
+    }
+    .login-left {
+      padding: 36px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .brand-tag {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+      width: fit-content;
+    }
+    .login-title {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .login-subtitle {
+      margin: 0 0 22px;
+      font-size: 13.5px;
+      color: #64748b;
+      line-height: 1.45;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+    .btn-login-submit {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #1e3a8a;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      margin-top: 6px;
+    }
+    .btn-login-submit:hover {
+      background: #1d4ed8;
+    }
+    .alert-error {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .alert-error.show {
+      display: block;
+    }
+    .login-right {
+      background: #f8fafc;
+      border-left: 1px solid #e2e8f0;
+      padding: 32px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    @media (max-width: 780px) {
+      .login-right {
+        border-left: none;
+        border-top: 1px solid #e2e8f0;
+      }
+    }
+    .demo-heading {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .demo-desc {
+      margin: 0 0 16px;
+      font-size: 12.5px;
+      color: #64748b;
+    }
+    .account-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .account-card:last-child {
+      margin-bottom: 0;
+    }
+    .account-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .account-meta {
+      font-size: 12px;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .account-cred {
+      font-size: 11.5px;
+      color: #1e3a8a;
+      margin-top: 3px;
+      font-family: monospace;
+    }
+    .btn-fill {
+      background: #eff6ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-fill:hover {
+      background: #dbeafe;
+    }
+    .storage-note {
+      margin-top: 16px;
+      font-size: 11.5px;
+      color: #64748b;
+      line-height: 1.4;
+    }
+  </style>
 </head>
-<body></body>
+<body class="login-page">
+  <div class="login-container">
+    <div class="login-left">
+      <div class="brand-tag">PAPERLESS WORKFLOW • LOCAL STORAGE</div>
+      <h1 class="login-title">Masuk Sistem</h1>
+      <p class="login-subtitle">
+        Pilih akun atau masukkan kredensial untuk mengakses alur <strong>Golf Ball 1</strong>, <strong>Golf Ball 2</strong>, atau <strong>Atasan (Approval &amp; Admin)</strong>.
+      </p>
+
+      <div id="loginError" class="alert-error"></div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label for="userSelect">Akun Pengguna</label>
+          <select id="userSelect" onchange="handleSelectAccount()">
+            <option value="">-- Pilih 3 Akun Tersedia --</option>
+            <option value="gb1">Golf Ball 1 (PIC Factory Golf Ball 1)</option>
+            <option value="gb2">Golf Ball 2 (PIC Factory Golf Ball 2)</option>
+            <option value="atasan">Atasan (Approval &amp; Admin)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="usernameInput">Username</label>
+          <input
+            type="text"
+            id="usernameInput"
+            placeholder="Contoh: gb1 / gb2 / atasan"
+            autocomplete="username"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="passwordInput">Password</label>
+          <input
+            type="password"
+            id="passwordInput"
+            placeholder="Masukkan password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <button type="submit" class="btn-login-submit">🔐 Login</button>
+      </form>
+    </div>
+
+    <div class="login-right">
+      <div>
+        <h2 class="demo-heading">Daftar 3 Akun Sistem</h2>
+        <p class="demo-desc">Klik <strong>Isi Akun</strong> untuk mengisi form otomatis.</p>
+
+        <div class="account-card">
+          <div>
+            <div class="account-name">1. Golf Ball 1</div>
+            <div class="account-meta">PIC Operasional • Factory 1 (Kode: I)</div>
+            <div class="account-cred">user: gb1 | pass: 1234</div>
+          </div>
+          <button type="button" class="btn-fill" onclick="fillAccount('gb1', '1234')">Isi Akun</button>
+        </div>
+
+        <div class="account-card">
+          <div>
+            <div class="account-name">2. Golf Ball 2</div>
+            <div class="account-meta">PIC Operasional • Factory 2 (Kode: II)</div>
+            <div class="account-cred">user: gb2 | pass: 1234</div>
+          </div>
+          <button type="button" class="btn-fill" onclick="fillAccount('gb2', '1234')">Isi Akun</button>
+        </div>
+
+        <div class="account-card">
+          <div>
+            <div class="account-name">3. Atasan (Approval &amp; Admin)</div>
+            <div class="account-meta">Persetujuan Dokumen OUT &amp; Kelola Data</div>
+            <div class="account-cred">user: atasan | pass: 1234</div>
+          </div>
+          <button type="button" class="btn-fill" onclick="fillAccount('atasan', '1234')">Isi Akun</button>
+        </div>
+      </div>
+
+      <div class="storage-note">
+        Sesi disimpan di <code>localStorage.current_user</code>. Gunakan menu <strong>Logout</strong> di sidebar untuk mengganti akun.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const USERS_STORAGE_KEY = 'auth_users';
+    const SESSION_STORAGE_KEY = 'current_user';
+
+    const DEFAULT_USERS = [
+      {
+        id: 'usr-gb1',
+        username: 'gb1',
+        password: '1234',
+        role: 'golf_ball_1',
+        role_label: 'PIC Golf Ball 1',
+        display_name: 'Golf Ball 1',
+        factory_name: 'Factory Golf Ball 1',
+        factory_code: 'I'
+      },
+      {
+        id: 'usr-gb2',
+        username: 'gb2',
+        password: '1234',
+        role: 'golf_ball_2',
+        role_label: 'PIC Golf Ball 2',
+        display_name: 'Golf Ball 2',
+        factory_name: 'Factory Golf Ball 2',
+        factory_code: 'II'
+      },
+      {
+        id: 'usr-atasan',
+        username: 'atasan',
+        password: '1234',
+        role: 'atasan',
+        role_label: 'Atasan (Approval & Admin)',
+        display_name: 'Atasan',
+        approver_default: 'Baihaqki',
+        factory_name: 'All Factories',
+        factory_code: 'ALL'
+      }
+    ];
+
+    function ensureUsersInStorage() {
+      let users = [];
+      try {
+        const raw = localStorage.getItem(USERS_STORAGE_KEY);
+        users = raw ? JSON.parse(raw) : [];
+      } catch (_) {
+        users = [];
+      }
+      if (!Array.isArray(users) || users.length === 0) {
+        localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(DEFAULT_USERS));
+        return DEFAULT_USERS;
+      }
+      return users;
+    }
+
+    const availableUsers = ensureUsersInStorage();
+
+    function fillAccount(username, password) {
+      document.getElementById('userSelect').value = username;
+      document.getElementById('usernameInput').value = username;
+      document.getElementById('passwordInput').value = password;
+      hideError();
+    }
+
+    function handleSelectAccount() {
+      const selected = document.getElementById('userSelect').value;
+      if (!selected) return;
+      const found = availableUsers.find(u => u.username === selected);
+      if (found) {
+        document.getElementById('usernameInput').value = found.username;
+        document.getElementById('passwordInput').value = found.password;
+        hideError();
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('loginError');
+      el.textContent = msg;
+      el.classList.add('show');
+    }
+
+    function hideError() {
+      const el = document.getElementById('loginError');
+      el.textContent = '';
+      el.classList.remove('show');
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      hideError();
+
+      const usernameVal = document.getElementById('usernameInput').value.trim().toLowerCase();
+      const passwordVal = document.getElementById('passwordInput').value;
+
+      const matched = availableUsers.find(
+        u => String(u.username).toLowerCase() === usernameVal && String(u.password) === String(passwordVal)
+      );
+
+      if (!matched) {
+        showError('Username atau password tidak sesuai. Silakan cek kembali atau klik "Isi Akun".');
+        return;
+      }
+
+      const sessionData = {
+        id: matched.id,
+        username: matched.username,
+        role: matched.role,
+        role_label: matched.role_label,
+        display_name: matched.display_name,
+        approver_default: matched.approver_default || '',
+        factory_name: matched.factory_name,
+        factory_code: matched.factory_code,
+        login_at: new Date().toISOString()
+      };
+
+      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionData));
+      window.location.href = '/dashboard.html';
+    }
+  </script>
+</body>
 </html>
