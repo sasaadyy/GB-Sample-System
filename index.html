@@ -6,7 +6,7 @@
   <title>Login - Factory Golf Ball System</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
     }
     body.login-page {
@@ -19,37 +19,13 @@
       font-family: Arial, Helvetica, sans-serif;
       padding: 20px;
     }
-    .login-container {
+    .login-card {
       width: 100%;
-      max-width: 960px;
+      max-width: 430px;
       background: #ffffff;
       border-radius: 16px;
       box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
-      overflow: hidden;
-      display: grid;
-      grid-template-columns: 0.95fr 1.15fr;
-    }
-    @media (max-width: 840px) {
-      .login-container {
-        grid-template-columns: 1fr;
-      }
-    }
-    .login-left {
       padding: 34px 30px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-    .brand-tag {
-      display: inline-block;
-      background: #eff6ff;
-      color: #1e3a8a;
-      font-weight: 700;
-      font-size: 11.5px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      margin-bottom: 12px;
-      width: fit-content;
     }
     .login-title {
       margin: 0 0 6px;
@@ -58,13 +34,13 @@
       color: #0f172a;
     }
     .login-subtitle {
-      margin: 0 0 20px;
-      font-size: 13px;
+      margin: 0 0 22px;
+      font-size: 13.5px;
       color: #64748b;
-      line-height: 1.45;
+      line-height: 1.5;
     }
     .form-group {
-      margin-bottom: 14px;
+      margin-bottom: 15px;
     }
     .form-group label {
       display: block;
@@ -118,182 +94,53 @@
     .alert-error.show {
       display: block;
     }
-    .login-right {
-      background: #f8fafc;
-      border-left: 1px solid #e2e8f0;
-      padding: 28px 24px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    @media (max-width: 840px) {
-      .login-right {
-        border-left: none;
-        border-top: 1px solid #e2e8f0;
-      }
-    }
-    .demo-heading {
-      margin: 0 0 4px;
-      font-size: 16px;
-      font-weight: 700;
-      color: #0f172a;
-    }
-    .demo-desc {
-      margin: 0 0 12px;
-      font-size: 12.5px;
-      color: #64748b;
-    }
-    .account-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-left: 4px solid var(--role-color, #1e3a8a);
-      border-radius: 10px;
-      padding: 10px 13px;
-      margin-bottom: 9px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .account-card.active-card {
-      background: #eff6ff;
-      border-color: #93c5fd;
-    }
-    .account-card:last-child {
-      margin-bottom: 0;
-    }
-    .account-name {
-      font-size: 13.5px;
-      font-weight: 700;
-      color: #0f172a;
-    }
-    .account-meta {
-      font-size: 11.5px;
-      color: #475569;
-      margin-top: 2px;
-      line-height: 1.35;
-    }
-    .account-cred {
-      font-size: 11px;
-      color: #1e3a8a;
-      margin-top: 3px;
-      font-family: monospace;
-    }
-    .btn-fill {
-      background: #eff6ff;
-      color: #1e3a8a;
-      border: 1px solid #bfdbfe;
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .btn-fill:hover {
-      background: #dbeafe;
-    }
-    .storage-note {
-      margin-top: 12px;
-      font-size: 11.5px;
-      color: #64748b;
-    }
   </style>
 </head>
 <body class="login-page">
-  <div class="login-container">
-    <div class="login-left">
-      <h1 class="login-title">Login Sistem</h1>
-      <p class="login-subtitle">
-        Pilih role atau masukkan kredensial untuk masuk sebagai <strong>Atasan</strong>, <strong>Staff (GB 1 &amp; 2)</strong>, atau <strong>Admin</strong>.
-      </p>
+  <div class="login-card">
+    <h1 class="login-title">Login Sistem</h1>
+    <p class="login-subtitle">
+      Pilih role terlebih dahulu, lalu masukkan password untuk masuk ke sistem.
+    </p>
 
-      <div id="loginError" class="alert-error"></div>
+    <div id="loginError" class="alert-error"></div>
 
-      <form id="loginForm" onsubmit="handleLogin(event)">
-        <div class="form-group">
-          <label for="userSelect">Pilih Akun / Role</label>
-          <select id="userSelect" onchange="handleSelectAccount()">
-            <option value="">-- Pilih Akun --</option>
-            <option value="atasan">Atasan</option>
-            <option value="staff_gb1">Staff WT- Golf Ball 1</option>
-            <option value="staff_gb2">Staff WT- Golf Ball 2</option>
-            <option value="admin">Admin - Purchasing</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="usernameInput">Username</label>
-          <input
-            type="text"
-            id="usernameInput"
-            placeholder="atasan / staff_gb1 / staff_gb2 / admin"
-            autocomplete="username"
-            required
-          />
-        </div>
-
-        <div class="form-group">
-          <label for="passwordInput">Password</label>
-          <input
-            type="password"
-            id="passwordInput"
-            placeholder="Masukkan password"
-            autocomplete="current-password"
-            required
-          />
-        </div>
-
-        <button type="submit" class="btn-login-submit">🔐 Masuk Sistem</button>
-      </form>
-    </div>
-
-    <div class="login-right">
-      <div>
-        <h2 class="demo-heading">Hak Akses per Role</h2>
-        <p class="demo-desc">Klik <strong>Isi Akun</strong> untuk mengisi form secara otomatis.</p>
-
-        <div class="account-card" id="card-atasan" style="--role-color: #b45309;">
-          <div>
-            <div class="account-name">1. Atasan</div>
-            <div class="account-meta">Approve/Reject OUT (Scrap &amp; Export) • Dashboard Atasan • Report, Movement &amp; Detail IN/OUT/TR</div>
-            <div class="account-cred">user: atasan | pass: 1234</div>
-          </div>
-          <button type="button" class="btn-fill" onclick="fillAccount('atasan', '1234')">Isi Akun</button>
-        </div>
-
-        <div class="account-card" id="card-staff_gb1" style="--role-color: #1e3a8a;">
-          <div>
-            <div class="account-name">2a. Staff — Golf Ball 1 (Factory I)</div>
-            <div class="account-meta">Tambah/Hapus Input IN &amp; OUT • Dashboard • Lihat Report, Movement &amp; Master Data</div>
-            <div class="account-cred">user: staff_gb1 | pass: 1234</div>
-          </div>
-          <button type="button" class="btn-fill" onclick="fillAccount('staff_gb1', '1234')">Isi Akun</button>
-        </div>
-
-        <div class="account-card" id="card-staff_gb2" style="--role-color: #059669;">
-          <div>
-            <div class="account-name">2b. Staff — Golf Ball 2 (Factory II)</div>
-            <div class="account-meta">Tambah/Hapus Input IN &amp; OUT • Dashboard • Lihat Report, Movement &amp; Master Data</div>
-            <div class="account-cred">user: staff_gb2 | pass: 1234</div>
-          </div>
-          <button type="button" class="btn-fill" onclick="fillAccount('staff_gb2', '1234')">Isi Akun</button>
-        </div>
-
-        <div class="account-card" id="card-admin" style="--role-color: #7c3aed;">
-          <div>
-            <div class="account-name">3. Admin</div>
-            <div class="account-meta">Tambah/Hapus Master Data • Dashboard • Lihat Report, Movement &amp; Detail IN/OUT/TR</div>
-            <div class="account-cred">user: admin | pass: 1234</div>
-          </div>
-          <button type="button" class="btn-fill" onclick="fillAccount('admin', '1234')">Isi Akun</button>
-        </div>
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label for="userSelect">Pilih Role</label>
+        <select id="userSelect" onchange="handleSelectRole()">
+          <option value="">-- Pilih Role --</option>
+          <option value="atasan">Atasan</option>
+          <option value="staff_gb1">Staff WT - Golf Ball 1</option>
+          <option value="staff_gb2">Staff WT - Golf Ball 2</option>
+          <option value="admin">Admin - Purchasing</option>
+        </select>
       </div>
 
-      <div class="storage-note">
-        Data sesi disimpan di <code>localStorage.current_user</code>.
+      <div class="form-group">
+        <label for="usernameInput">Username</label>
+        <input
+          type="text"
+          id="usernameInput"
+          placeholder="Pilih role atau ketik username"
+          autocomplete="username"
+          required
+        />
       </div>
-    </div>
+
+      <div class="form-group">
+        <label for="passwordInput">Password</label>
+        <input
+          type="password"
+          id="passwordInput"
+          placeholder="Masukkan password"
+          autocomplete="current-password"
+          required
+        />
+      </div>
+
+      <button type="submit" class="btn-login-submit">🔐 Masuk Sistem</button>
+    </form>
   </div>
 
   <script>
@@ -304,7 +151,7 @@
       {
         id: 'usr-atasan',
         username: 'atasan',
-        password: '1234',
+        password: 'atasan123',
         role: 'atasan',
         role_label: 'Atasan',
         display_name: 'Atasan (Baihaqki)',
@@ -315,7 +162,7 @@
           can_approve_out: true,
           can_crud_in_out: false,
           can_crud_master: false,
-          can_view_master: false,
+          can_view_master: true,
           can_view_report_movement: true,
           can_view_doc_detail: true
         }
@@ -323,7 +170,7 @@
       {
         id: 'usr-staff-gb1',
         username: 'staff_gb1',
-        password: '1234',
+        password: 'gb1123',
         role: 'staff',
         sub_role: 'gb1',
         role_label: 'Staff (Golf Ball 1)',
@@ -342,7 +189,7 @@
       {
         id: 'usr-staff-gb2',
         username: 'staff_gb2',
-        password: '1234',
+        password: 'gb2123',
         role: 'staff',
         sub_role: 'gb2',
         role_label: 'Staff (Golf Ball 2)',
@@ -361,7 +208,7 @@
       {
         id: 'usr-admin',
         username: 'admin',
-        password: '1234',
+        password: 'admin123',
         role: 'admin',
         role_label: 'Admin',
         display_name: 'Admin Master Data',
@@ -385,30 +232,16 @@
 
     const availableUsers = syncUsersStorage();
 
-    function highlightSelectedCard(username) {
-      ['atasan', 'staff_gb1', 'staff_gb2', 'admin'].forEach(u => {
-        const card = document.getElementById(`card-${u}`);
-        if (card) card.classList.toggle('active-card', u === username);
-      });
-    }
-
-    function fillAccount(username, password) {
-      document.getElementById('userSelect').value = username;
-      document.getElementById('usernameInput').value = username;
-      document.getElementById('passwordInput').value = password;
-      highlightSelectedCard(username);
-      hideError();
-    }
-
-    function handleSelectAccount() {
+    function handleSelectRole() {
       const selected = document.getElementById('userSelect').value;
-      highlightSelectedCard(selected);
+      hideError();
       if (!selected) return;
+
       const found = availableUsers.find(u => u.username === selected);
       if (found) {
         document.getElementById('usernameInput').value = found.username;
-        document.getElementById('passwordInput').value = found.password;
-        hideError();
+        document.getElementById('passwordInput').value = '';
+        document.getElementById('passwordInput').focus();
       }
     }
 
@@ -436,7 +269,7 @@
       );
 
       if (!matched) {
-        showError('Username atau password salah. Silakan pilih akun yang tersedia.');
+        showError('Username atau password salah. Silakan periksa kembali.');
         return;
       }
 
