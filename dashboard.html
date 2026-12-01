@@ -125,21 +125,6 @@
       transition: width 0.3s ease;
     }
 
-    /* Kartu Kategori */
-    .category-card {
-      cursor: pointer;
-      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-      border: 2px solid transparent;
-    }
-    .category-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
-    }
-    .category-card.selected {
-      border-color: #1e3a8a;
-      background-color: #eff6ff;
-    }
-
     /* Filter Riwayat */
     .history-toolbar {
       display: flex;
@@ -166,17 +151,6 @@
     .history-filters input {
       width: 220px;
       max-width: 100%;
-    }
-    .active-filter-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: #dbeafe;
-      color: #1e40af;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
     }
 
     /* Modal Detail IN & Scrap */
@@ -313,15 +287,8 @@
         </div>
       </div>
 
-      <!-- TOTAL STOK PER KATEGORI -->
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-        <h3 style="margin:0;">Total Stok Barang (Berdasarkan Kategori)</h3>
-        <span id="selectedCategoryIndicator"></span>
-      </div>
-      <div class="grid-3" id="stockContainer"></div>
-
       <!-- RIWAYAT DOKUMEN -->
-      <h3 style="margin-top: 26px; margin-bottom: 10px;">Riwayat Dokumen</h3>
+      <h3 style="margin-top: 10px; margin-bottom: 10px;">Riwayat Dokumen</h3>
       <div class="card">
         <div class="history-toolbar">
           <div class="history-filters">
@@ -415,7 +382,6 @@
     }[ch]));
 
     let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-    let selectedCategoryFilter = '';
 
     function getDocNumber(doc) {
       return doc.request_no || doc.doc_no || doc.doc_number || '';
@@ -477,13 +443,12 @@
       return uniquePartNos.size;
     }
 
-    // ================= 1. PANEL RINGKASAN & STOK PER KATEGORI =================
-    function renderSummaryAndStock() {
+    // ================= 1. PANEL RINGKASAN =================
+    function renderSummary() {
       let totalInQty = 0;
       let totalOutQtyAll = 0;
       let totalInDocs = 0;
       let totalOutDocs = 0;
-      const stockData = {};
 
       allRequests.forEach(r => {
         if (!r || !r.type) return;
@@ -493,21 +458,13 @@
         if (r.type === 'IN') {
           if (hasDocNo) totalInDocs += 1;
           items.forEach(it => {
-            const q = Number(it.qty || 0);
-            totalInQty += q;
-            if (it.category) {
-              stockData[it.category] = (stockData[it.category] || 0) + q;
-            }
+            totalInQty += Number(it.qty || 0);
           });
         } else if (r.type === 'OUT') {
           if (hasDocNo) totalOutDocs += 1;
           items.forEach(it => {
-            const q = Number(it.qty || 0);
             if (['pending', 'approved', 'completed'].includes(r.status || 'pending')) {
-              totalOutQtyAll += q;
-              if (it.category) {
-                stockData[it.category] = (stockData[it.category] || 0) - q;
-              }
+              totalOutQtyAll += Number(it.qty || 0);
             }
           });
         }
@@ -529,49 +486,13 @@
       document.getElementById('ratioBarIn').style.width = `${pctIn}%`;
       document.getElementById('ratioBarOut').style.width = `${pctOut}%`;
       document.getElementById('ratioCaptionText').textContent = `IN: ${pctIn}% (${totalInQty.toLocaleString('id-ID')}) • OUT: ${pctOut}% (${totalOutQtyAll.toLocaleString('id-ID')})`;
-
-      const indicator = document.getElementById('selectedCategoryIndicator');
-      if (selectedCategoryFilter) {
-        indicator.innerHTML = `
-          <span class="active-filter-pill">
-            Filter Kategori: ${escAttr(selectedCategoryFilter)}
-            <button type="button" style="background:none;border:none;color:inherit;font-weight:bold;cursor:pointer;padding:0;" onclick="toggleCategoryFilter('${escAttr(selectedCategoryFilter)}')">✕</button>
-          </span>
-        `;
-      } else {
-        indicator.innerHTML = '<span style="font-size:12px; color:#64748b;">Klik kartu kategori untuk memfilter riwayat</span>';
-      }
-
-      const stockContainer = document.getElementById('stockContainer');
-      const entries = Object.entries(stockData);
-      if (entries.length === 0) {
-        stockContainer.innerHTML = '<div class="card" style="grid-column: 1/-1; text-align:center;">Belum ada data stok</div>';
-      } else {
-        stockContainer.innerHTML = entries.map(([cat, total]) => {
-          const isSelected = selectedCategoryFilter === cat;
-          return `
-            <div class="card category-card ${isSelected ? 'selected' : ''}" onclick="toggleCategoryFilter('${escAttr(cat)}')">
-              <div style="font-size: 13px; color: #64748b;">${escAttr(cat)}</div>
-              <div style="font-size: 24px; font-weight: bold; color: #1e3a8a;">${total.toLocaleString('id-ID')}</div>
-            </div>
-          `;
-        }).join('');
-      }
-    }
-
-    function toggleCategoryFilter(cat) {
-      selectedCategoryFilter = selectedCategoryFilter === cat ? '' : cat;
-      renderSummaryAndStock();
-      renderHistory();
     }
 
     // ================= 2. RIWAYAT DOKUMEN =================
     function resetHistoryFilter() {
-      selectedCategoryFilter = '';
       document.getElementById('filterDocType').value = 'all';
       document.getElementById('filterDocStatus').value = 'all';
       document.getElementById('searchHistoryInput').value = '';
-      renderSummaryAndStock();
       renderHistory();
     }
 
@@ -590,12 +511,6 @@
 
           const effectiveStatus = r.type === 'IN' ? 'received' : (r.status || 'pending');
           if (statusFilter !== 'all' && effectiveStatus !== statusFilter) return false;
-
-          if (selectedCategoryFilter) {
-            const items = getDocItems(r);
-            const hasCat = items.some(it => it.category === selectedCategoryFilter);
-            if (!hasCat) return false;
-          }
 
           if (keyword) {
             const hay = [
@@ -746,25 +661,25 @@
 
       allRequests = allRequests.filter(r => String(r.id) !== String(id));
       localStorage.setItem('requests', JSON.stringify(allRequests));
-      renderSummaryAndStock();
+      renderSummary();
       renderHistory();
     }
 
     window.addEventListener('pageshow', () => {
       allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-      renderSummaryAndStock();
+      renderSummary();
       renderHistory();
     });
 
     window.addEventListener('storage', (e) => {
       if (e.key === 'requests' || e.key === MASTER_PARTS_STORAGE_KEY) {
         allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-        renderSummaryAndStock();
+        renderSummary();
         renderHistory();
       }
     });
 
-    renderSummaryAndStock();
+    renderSummary();
     renderHistory();
   </script>
 </body>
