@@ -7,15 +7,10 @@
   <style>
     .movement-filter-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 14px;
     }
-    @media (max-width: 960px) {
-      .movement-filter-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-    @media (max-width: 560px) {
+    @media (max-width: 900px) {
       .movement-filter-grid {
         grid-template-columns: 1fr;
       }
@@ -81,7 +76,7 @@
           <div id="sumMoveIn" style="font-size: 22px; font-weight: bold; color: #059669;">0</div>
         </div>
         <div class="card" style="padding: 16px;">
-          <div style="font-size: 13px; color: #64748b;">Total Qty OUT</div>
+          <div style="font-size: 13px; color: #64748b;">Total Qty OUT (Termasuk Pending)</div>
           <div id="sumMoveOut" style="font-size: 22px; font-weight: bold; color: #dc2626;">0</div>
         </div>
         <div class="card" style="padding: 16px;">
@@ -90,7 +85,7 @@
         </div>
       </div>
 
-      <!-- FILTER RENTANG TANGGAL, MODE OUT & SEARCH -->
+      <!-- FILTER RENTANG TANGGAL & SEARCH -->
       <div class="card" style="margin-bottom: 16px;">
         <div class="movement-filter-grid">
           <div class="form-row">
@@ -100,13 +95,6 @@
           <div class="form-row">
             <label for="endDate">Sampai Tanggal</label>
             <input type="date" id="endDate" onchange="renderMovementTable()" />
-          </div>
-          <div class="form-row">
-            <label for="outCalcMode">Mode Hitung Qty OUT</label>
-            <select id="outCalcMode" onchange="renderMovementTable()">
-              <option value="approved">Approved saja (Sinkron Stok)</option>
-              <option value="all">Semua OUT (Termasuk Pending)</option>
-            </select>
           </div>
           <div class="form-row">
             <label for="searchMovementInput">Cari Barang</label>
@@ -264,7 +252,7 @@
       return minDate === maxDate ? minDate : `${minDate} s/d ${maxDate}`;
     }
 
-    function buildMovementData(outMode, startVal, endVal) {
+    function buildMovementData(startVal, endVal) {
       const partMap = getAllMasterParts();
       const movementMap = new Map();
       const matchedDates = new Set();
@@ -321,11 +309,7 @@
           if (doc.type === 'IN') {
             row.qty_in += Number(it.qty || 0);
           } else if (doc.type === 'OUT') {
-            const includeOut = outMode === 'all'
-              ? ['pending', 'approved', 'completed'].includes(doc.status)
-              : doc.status === 'approved';
-
-            if (includeOut) {
+            if (['pending', 'approved', 'completed'].includes(doc.status || 'pending')) {
               row.qty_out += Number(it.qty || 0);
             }
           }
@@ -350,10 +334,9 @@
     function renderMovementTable() {
       const startVal = document.getElementById('startDate').value;
       const endVal = document.getElementById('endDate').value;
-      const outMode = document.getElementById('outCalcMode').value;
       const keyword = document.getElementById('searchMovementInput').value.trim().toLowerCase();
 
-      const allRows = buildMovementData(outMode, startVal, endVal);
+      const allRows = buildMovementData(startVal, endVal);
       document.getElementById('periodeBadge').textContent = formatPeriodeLabel(startVal, endVal, activeDocDates);
 
       filteredMovementRows = keyword
@@ -412,8 +395,6 @@
 
       const startVal = document.getElementById('startDate')?.value || '';
       const endVal = document.getElementById('endDate')?.value || '';
-      const modeSelect = document.getElementById('outCalcMode');
-      const modeLabel = modeSelect ? modeSelect.options[modeSelect.selectedIndex].text : '-';
       const keywordVal = document.getElementById('searchMovementInput').value.trim();
       const periodeText = formatPeriodeLabel(startVal, endVal, activeDocDates);
       const printedAt = new Date().toLocaleString('id-ID');
@@ -497,7 +478,7 @@
             </tr>
             <tr>
               <td class="meta-label">Perhitungan Qty OUT</td>
-              <td colspan="7">: ${escHtml(modeLabel)}</td>
+              <td colspan="7">: Semua OUT (Termasuk Pending)</td>
             </tr>
             <tr>
               <td class="meta-label">Filter Pencarian</td>
