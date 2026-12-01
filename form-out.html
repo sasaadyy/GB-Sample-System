@@ -1273,16 +1273,16 @@
           const nettNum = parseFloat(nettRaw);
 
           if (!jmlBoxRaw || isNaN(jmlBoxNum) || jmlBoxNum <= 0) {
-            return alert(`Packing List (${boxLabel}): Jumlah Box wajib diisi dan lebih dari 0!`);
+            return alert(`Jumlah Box wajib diisi dan lebih dari 0!`);
           }
           if (!dimVal) {
-            return alert(`Packing List (${boxLabel}): Dimensi (cm) wajib diisi!`);
+            return alert(`Dimensi Box wajib diisi!`);
           }
           if (!grossRaw || isNaN(grossNum) || grossNum <= 0) {
-            return alert(`Packing List (${boxLabel}): Gross (Kg) wajib diisi dan lebih dari 0!`);
+            return alert(`Gross (Kg) wajib diisi dan lebih dari 0!`);
           }
           if (!nettRaw || isNaN(nettNum) || nettNum <= 0) {
-            return alert(`Packing List (${boxLabel}): Nett (Kg) wajib diisi dan lebih dari 0!`);
+            return alert(`Nett (Kg) wajib diisi dan lebih dari 0!`);
           }
 
           validatedPacking.push({
