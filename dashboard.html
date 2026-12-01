@@ -261,8 +261,8 @@
               <span class="metric-label">Total Transaksi IN</span>
               <span class="metric-icon">📥</span>
             </div>
-            <div id="ovTotalInQty" class="metric-value">0</div>
-            <div id="ovTotalInDocs" class="metric-sub">0 dokumen masuk</div>
+            <div id="ovTotalInDocs" class="metric-value">0</div>
+            <div id="ovTotalInQtySub" class="metric-sub">Total 0 qty masuk</div>
           </div>
 
           <div class="metric-tile" style="--accent: #dc2626; --icon-bg: #fef2f2;">
@@ -270,8 +270,8 @@
               <span class="metric-label">Total Transaksi OUT</span>
               <span class="metric-icon">📤</span>
             </div>
-            <div id="ovTotalOutQty" class="metric-value">0</div>
-            <div id="ovTotalOutDetail" class="metric-sub">Termasuk pending • 0 dok</div>
+            <div id="ovTotalOutDocs" class="metric-value">0</div>
+            <div id="ovTotalOutQtySub" class="metric-sub">Termasuk pending • 0 qty</div>
           </div>
         </div>
 
@@ -475,10 +475,10 @@
 
       document.getElementById('ovTotalStok').textContent = stokKeseluruhan.toLocaleString('id-ID');
       document.getElementById('ovTotalBarang').textContent = totalBarang.toLocaleString('id-ID');
-      document.getElementById('ovTotalInQty').textContent = totalInQty.toLocaleString('id-ID');
-      document.getElementById('ovTotalInDocs').textContent = `${totalInDocs.toLocaleString('id-ID')} dokumen masuk`;
-      document.getElementById('ovTotalOutQty').textContent = totalOutQtyAll.toLocaleString('id-ID');
-      document.getElementById('ovTotalOutDetail').textContent = `Termasuk pending • ${totalOutDocs.toLocaleString('id-ID')} dok`;
+      document.getElementById('ovTotalInDocs').textContent = totalInDocs.toLocaleString('id-ID');
+      document.getElementById('ovTotalInQtySub').textContent = `Total ${totalInQty.toLocaleString('id-ID')} qty masuk`;
+      document.getElementById('ovTotalOutDocs').textContent = totalOutDocs.toLocaleString('id-ID');
+      document.getElementById('ovTotalOutQtySub').textContent = `Termasuk pending • ${totalOutQtyAll.toLocaleString('id-ID')} qty`;
 
       const flowSum = totalInQty + totalOutQtyAll;
       const pctIn = flowSum > 0 ? Math.round((totalInQty / flowSum) * 100) : 0;
