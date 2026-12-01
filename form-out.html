@@ -223,6 +223,16 @@
 
         <!-- Hanya untuk Export -->
         <div id="exportFields">
+          <div class="form-row">
+            <label>Indicate Document</label>
+            <input
+              type="text"
+              id="outIndicateDoc"
+              placeholder="Contoh: BC 2.6.2 / BC 2.3 / Invoice / PEB / Dokumen pendukung..."
+              autocomplete="off"
+            />
+            <small class="field-hint">Khusus dokumen Export — isi keterangan atau nomor/jenis dokumen terkait (opsional).</small>
+          </div>
           <div class="grid-2">
             <div class="form-row">
               <label>Id Supplier</label>
@@ -499,7 +509,7 @@
     }
 
     function newDoc(tgl, pic) {
-      return {
+      const doc = {
         id: 'req-' + Date.now(),
         request_no: '',
         type: 'OUT',
@@ -508,12 +518,16 @@
         surindo_pic: pic,
         factory_code: ACTIVE_FACTORY_ROMAN,
         factory_key: ACTIVE_FACTORY_KEY,
-        supplier_pic: '',
         remarks: '',
         status: 'pending',
-        items: [],
-        packing: []
+        items: []
       };
+      if (outType === 'export') {
+        doc.indicate_document = '';
+        doc.supplier_pic = '';
+        doc.packing = [];
+      }
+      return doc;
     }
 
     let currentDoc = newDoc(new Date().toISOString().slice(0, 10), 'Darijok');
@@ -935,6 +949,7 @@
       document.getElementById('btnGenerate').textContent = '💾 Generate Doc Number';
       document.getElementById('btnGenerate').style.background = '#1e3a8a';
       document.getElementById('msgGenerate').style.display = 'none';
+      document.getElementById('outIndicateDoc').value = '';
       document.getElementById('suppId').value = '';
       document.getElementById('suppName').value = '';
       document.getElementById('suppAddress').value = '';
@@ -979,6 +994,7 @@
     function generateRequestNo() {
       const dateVal = document.getElementById('outDate').value;
       const picVal = document.getElementById('outPic').value;
+      const indicateDocVal = document.getElementById('outIndicateDoc').value.trim();
       const suppVal = document.getElementById('suppId').value;
       const suppPicVal = document.getElementById('suppPic').value.trim();
       const remarksVal = document.getElementById('outRemarks').value.trim();
@@ -1027,10 +1043,13 @@
       currentDoc.remarks = remarksVal;
       currentDoc.created_at = new Date().toISOString();
       if (outType === 'export') {
+        currentDoc.indicate_document = indicateDocVal;
         currentDoc.supplier_id = suppVal;
         currentDoc.supplier_name = document.getElementById('suppName').value;
         currentDoc.supplier_address = document.getElementById('suppAddress').value;
         currentDoc.supplier_pic = suppPicVal;
+      } else {
+        delete currentDoc.indicate_document;
       }
 
       document.getElementById('reqNo').textContent = newReqNo;
@@ -1234,6 +1253,7 @@
       if (outType === 'export') {
         const suppPicVal = document.getElementById('suppPic').value.trim();
         if (!suppPicVal) return alert('PIC Supplier wajib diisi pada Tab 1 Dokumen!');
+        currentDoc.indicate_document = document.getElementById('outIndicateDoc').value.trim();
         currentDoc.supplier_pic = suppPicVal;
 
         const rows = document.querySelectorAll('#packingContainer .packing-row');
@@ -1248,6 +1268,7 @@
         if (currentDoc.packing.length === 0) return alert('Packing List belum diisi!');
       } else {
         if (currentDoc.items.length === 0) return alert('Barang belum diisi!');
+        delete currentDoc.indicate_document;
         delete currentDoc.supplier_id;
         delete currentDoc.supplier_name;
         delete currentDoc.supplier_pic;
