@@ -188,6 +188,20 @@
 
         <div class="grid-2">
           <div class="form-row">
+            <label>Asal Barang</label>
+            <select id="inOrigin" disabled>
+              <option value="">-- Pilih Asal Barang --</option>
+              <option value="MIXING">MIXING</option>
+              <option value="CORE">CORE</option>
+              <option value="BUFFING RECYCLE">BUFFING RECYCLE</option>
+              <option value="INJECTION">INJECTION</option>
+              <option value="INJECTION RECYCLE">INJECTION RECYCLE</option>
+              <option value="FINISHING">FINISHING</option>
+              <option value="STAMPING">STAMPING</option>
+              <option value="PACKING">PACKING</option>
+            </select>
+          </div>
+          <div class="form-row">
             <label>Qty IN</label>
             <input type="number" id="inQty" min="1" disabled />
           </div>
@@ -197,10 +211,18 @@
 
         <table id="tabelBarangSementara">
           <thead>
-            <tr><th>Kategori</th><th>Part Name</th><th>Part Number</th><th>Qty IN</th><th>Unit</th><th>Aksi</th></tr>
+            <tr>
+              <th>Kategori</th>
+              <th>Part Name</th>
+              <th>Part Number</th>
+              <th>Asal Barang</th>
+              <th>Qty IN</th>
+              <th>Unit</th>
+              <th>Aksi</th>
+            </tr>
           </thead>
           <tbody id="listBarangBody">
-            <tr><td colspan="6" style="text-align:center">Belum ada barang ditambahkan</td></tr>
+            <tr><td colspan="7" style="text-align:center">Belum ada barang ditambahkan</td></tr>
           </tbody>
         </table>
 
@@ -290,7 +312,7 @@
           <span class="searchable-option-meta">${escHtml(p.part_no)} • ${escHtml(p.unit)}</span>
         `;
         div.addEventListener('mousedown', (e) => {
-          e.preventDefault(); // Mencegah input kehilangan fokus sebelum pilihan dipilih
+          e.preventDefault();
           pilihPart(p);
         });
         frag.appendChild(div);
@@ -344,7 +366,6 @@
       }
     }
 
-    // Saat input diklik / fokus: jika kosong tampilkan semua, jika ada teks tampilkan hasil filter
     partSearchInput.addEventListener('focus', () => {
       if (partSearchInput.disabled) return;
       renderPartDropdown(selectedPartObj ? '' : partSearchInput.value);
@@ -357,12 +378,10 @@
       }
     });
 
-    // Saat user mengetik
     partSearchInput.addEventListener('input', () => {
       const val = partSearchInput.value;
       btnClearPart.style.display = val.length > 0 ? 'block' : 'none';
 
-      // Reset pilihan otomatis jika teks diubah dan tidak sama persis dengan part terpilih
       if (!selectedPartObj || selectedPartObj.part_name !== val) {
         selectedPartObj = null;
         document.getElementById('inPartNo').value = '';
@@ -372,14 +391,12 @@
       renderPartDropdown(val);
     });
 
-    // Load sisa data otomatis saat dropdown di-scroll ke bawah (untuk 1600+ data)
     partDropdownList.addEventListener('scroll', () => {
       if (partDropdownList.scrollTop + partDropdownList.clientHeight >= partDropdownList.scrollHeight - 40) {
         appendDropdownBatch();
       }
     });
 
-    // Tutup dropdown jika klik di luar wrapper
     document.addEventListener('click', (e) => {
       if (!document.getElementById('partSearchWrapper').contains(e.target)) {
         partDropdownList.classList.remove('open');
@@ -390,6 +407,7 @@
     function toggleFormBarangIN(enabled) {
       document.getElementById('inCat').disabled = !enabled;
       partSearchInput.disabled = !enabled;
+      document.getElementById('inOrigin').disabled = !enabled;
       document.getElementById('inQty').disabled = !enabled;
       document.getElementById('btnTambahBarangIN').disabled = !enabled;
       document.getElementById('btnSimpanIN').disabled = !enabled;
@@ -397,6 +415,7 @@
       if (!enabled) {
         partDropdownList.classList.remove('open');
         btnClearPart.style.display = 'none';
+        document.getElementById('inOrigin').value = '';
       }
     }
 
@@ -477,7 +496,6 @@
         return alert('Klik "Generate Request No" terlebih dahulu!');
       }
 
-      // Cek apakah user mengetik nama/part no persis tanpa sempat klik item dropdown
       if (!selectedPartObj) {
         const typed = partSearchInput.value.trim().toLowerCase();
         if (typed) {
@@ -490,19 +508,29 @@
 
       const partData = selectedPartObj;
       const selectedCat = document.getElementById('inCat').value;
+      const selectedOrigin = document.getElementById('inOrigin').value;
       const qty = Number(document.getElementById('inQty').value);
 
-      if (!partData || qty <= 0) {
-        return alert('Pilih Part Name dari daftar dan isi Qty IN lebih dari 0!');
+      if (!partData) {
+        return alert('Pilih Part Name dari daftar terlebih dahulu!');
+      }
+      if (!selectedOrigin) {
+        return alert('Pilih Asal Barang terlebih dahulu!');
+      }
+      if (qty <= 0) {
+        return alert('Isi Qty IN lebih dari 0!');
       }
 
-      // Validasi duplikat berdasarkan kombinasi Part Name AND Kategori
+      // Validasi duplikat berdasarkan kombinasi Part Name, Kategori, dan Asal Barang
       const isDuplicateItem = currentDocIN.items.some(
-        item => item.part_name === partData.part_name && item.category === selectedCat
+        item =>
+          item.part_name === partData.part_name &&
+          item.category === selectedCat &&
+          (item.origin || '') === selectedOrigin
       );
       
       if (isDuplicateItem) {
-        alert(`Barang "${partData.part_name}" dengan kategori "${selectedCat}" sudah ada di dalam daftar!\nHapus baris yang lama terlebih dahulu jika ingin mengubah jumlahnya, atau pilih kategori yang berbeda.`);
+        alert(`Barang "${partData.part_name}" (Kategori: ${selectedCat}, Asal: ${selectedOrigin}) sudah ada di dalam daftar!\nHapus baris yang lama terlebih dahulu jika ingin mengubah jumlahnya.`);
         return;
       }
 
@@ -510,6 +538,7 @@
         category: selectedCat,
         part_name: partData.part_name,
         part_no: partData.part_no,
+        origin: selectedOrigin,
         unit: partData.unit,
         qty: qty
       });
@@ -521,13 +550,14 @@
       btnClearPart.style.display = 'none';
       document.getElementById('inPartNo').value = '';
       document.getElementById('inUnit').value = '';
+      document.getElementById('inOrigin').value = '';
       document.getElementById('inQty').value = '';
     }
 
     function renderTabelSementara() {
       const tbody = document.getElementById('listBarangBody');
       if (currentDocIN.items.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center">Belum ada barang ditambahkan</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center">Belum ada barang ditambahkan</td></tr>';
         return;
       }
       tbody.innerHTML = currentDocIN.items.map((it, index) => `
@@ -535,6 +565,7 @@
           <td>${escHtml(it.category)}</td>
           <td>${escHtml(it.part_name)}</td>
           <td>${escHtml(it.part_no)}</td>
+          <td>${escHtml(it.origin || '-')}</td>
           <td>${escHtml(it.qty)}</td>
           <td>${escHtml(it.unit)}</td>
           <td><button class="btn btn-danger btn-small" onclick="hapusBarangSementara(${index})">Hapus</button></td>
