@@ -28,18 +28,39 @@
       border-color: #ddd6fe;
     }
 
-    .filter-grid-4 {
+    .badge-gb1 {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #fef3c7;
+      color: #92400e;
+      white-space: nowrap;
+    }
+    .badge-gb2 {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e0e7ff;
+      color: #3730a3;
+      white-space: nowrap;
+    }
+
+    .filter-grid-5 {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 14px;
     }
-    @media (max-width: 900px) {
-      .filter-grid-4 {
+    @media (max-width: 1100px) {
+      .filter-grid-5 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
     @media (max-width: 560px) {
-      .filter-grid-4 {
+      .filter-grid-5 {
         grid-template-columns: 1fr;
       }
     }
@@ -59,7 +80,7 @@
 
   <div class="main-content">
     <div class="topbar">
-      <h3 style="margin:0;">Report Data</h3>
+      <h3 id="topbarPageTitle" style="margin:0;">Report Data</h3>
       <div>
         <span id="topbarRoleBadge" class="role-pill">Role: -</span>
       </div>
@@ -82,7 +103,15 @@
       </div>
 
       <div class="card">
-        <div class="filter-grid-4">
+        <div class="filter-grid-5">
+          <div class="form-row" id="wrapperFilterFactory">
+            <label for="filterFactory">Filter Factory</label>
+            <select id="filterFactory" onchange="renderReport()">
+              <option value="ALL">Semua Factory (I &amp; II)</option>
+              <option value="GB1">Factory I</option>
+              <option value="GB2">Factory II</option>
+            </select>
+          </div>
           <div class="form-row">
             <label for="filterType">Filter Tipe</label>
             <select id="filterType" onchange="renderReport()">
@@ -123,6 +152,7 @@
           <thead>
             <tr>
               <th>Doc Number</th>
+              <th id="thFactoryReport">Factory</th>
               <th>Tipe</th>
               <th>Tanggal</th>
               <th>PIC</th>
@@ -167,14 +197,80 @@
       window.location.href = '/index.html';
     }
 
+    function normalizeFactoryCode(val) {
+      const s = String(val ?? '').trim().toUpperCase();
+      if (
+        s === 'GB2' ||
+        s === 'II' ||
+        s === '2' ||
+        s === 'FACTORY II' ||
+        s === 'FACTORY 2' ||
+        s === 'FACTORY2' ||
+        s === 'FACTORY GOLF BALL 2'
+      ) {
+        return 'GB2';
+      }
+      return 'GB1';
+    }
+
+    function getRoleScopeInfo() {
+      const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
+      const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
+      const username = String(currentUser?.username || '').trim().toLowerCase();
+
+      if (isAtasan || isAdmin) {
+        return { mode: 'multi', lockedFactory: null };
+      }
+      if (subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2') {
+        return { mode: 'single', lockedFactory: 'GB2' };
+      }
+      return { mode: 'single', lockedFactory: 'GB1' };
+    }
+
+    function getDocFactoryKey(doc) {
+      const rawFactory = doc?.factory_key || doc?.factory_code || doc?.factoryCode || doc?.factory;
+      if (rawFactory) {
+        return normalizeFactoryCode(rawFactory);
+      }
+      const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
+      if (docNo.includes('-II-')) {
+        return 'GB2';
+      }
+      return 'GB1';
+    }
+
+    function getFactoryLabel(factoryKey) {
+      return normalizeFactoryCode(factoryKey) === 'GB2' ? 'Factory II' : 'Factory I';
+    }
+
+    function getFactoryBadgeHtml(factoryKey) {
+      return normalizeFactoryCode(factoryKey) === 'GB2'
+        ? '<span class="badge-gb2">Factory II</span>'
+        : '<span class="badge-gb1">Factory I</span>';
+    }
+
+    function getEffectiveFactoryScope() {
+      const scopeInfo = getRoleScopeInfo();
+      if (scopeInfo.mode === 'single') return scopeInfo.lockedFactory;
+      const filterEl = document.getElementById('filterFactory');
+      return filterEl ? filterEl.value : 'ALL';
+    }
+
     function applyRoleLayout() {
       if (!currentUser) return;
 
       const sidebarTitle = document.getElementById('sidebarFactoryTitle');
+      const topbarTitle = document.getElementById('topbarPageTitle');
       const roleBadge = document.getElementById('topbarRoleBadge');
+      const scopeInfo = getRoleScopeInfo();
+      const wrapperFilterFactory = document.getElementById('wrapperFilterFactory');
+      const filterFactoryEl = document.getElementById('filterFactory');
+      const thFactoryReport = document.getElementById('thFactoryReport');
 
       if (isStaff) {
-        sidebarTitle.textContent = currentUser.factory_name || 'Factory Golf Ball';
+        const defaultName = scopeInfo.lockedFactory === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1';
+        sidebarTitle.textContent = currentUser.factory_name || defaultName;
+        topbarTitle.textContent = `Report Data — ${getFactoryLabel(scopeInfo.lockedFactory)}`;
         roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
       } else if (isAtasan) {
         sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
@@ -184,6 +280,15 @@
         sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
         roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
         roleBadge.classList.add('admin');
+      }
+
+      if (scopeInfo.mode === 'single') {
+        if (filterFactoryEl) filterFactoryEl.value = scopeInfo.lockedFactory;
+        if (wrapperFilterFactory) wrapperFilterFactory.style.display = 'none';
+        if (thFactoryReport) thFactoryReport.style.display = 'none';
+      } else {
+        if (wrapperFilterFactory) wrapperFilterFactory.style.display = '';
+        if (thFactoryReport) thFactoryReport.style.display = '';
       }
 
       const menuIn = document.querySelector('[data-menu="input-in"]');
@@ -247,7 +352,13 @@
 
       if (doc.type === 'OUT') {
         const validStatus = ['pending', 'approved', 'completed'].includes(doc.status);
-        const validPrefix = docNo.startsWith('OUT-I-') || docNo.startsWith('SCR-I-');
+        const validPrefix =
+          docNo.startsWith('OUT-I-') ||
+          docNo.startsWith('SCR-I-') ||
+          docNo.startsWith('OUT-II-') ||
+          docNo.startsWith('SCR-II-') ||
+          docNo.startsWith('OUT-') ||
+          docNo.startsWith('SCR-');
         return validStatus && validPrefix;
       }
 
@@ -299,6 +410,10 @@
     }
 
     function resetFilter() {
+      const scopeInfo = getRoleScopeInfo();
+      if (scopeInfo.mode === 'multi') {
+        document.getElementById('filterFactory').value = 'ALL';
+      }
       document.getElementById('filterType').value = 'all';
       document.getElementById('startDate').value = '';
       document.getElementById('endDate').value = '';
@@ -311,6 +426,7 @@
       const qtyFormatted = `${Number(row.qty || 0).toLocaleString('id-ID')} ${row.unit || ''}`;
       const searchableText = [
         row.doc_number,
+        row.factory_label,
         row.type,
         row.tanggal,
         row.pic,
@@ -329,13 +445,19 @@
     }
 
     function renderReport() {
+      const scopeInfo = getRoleScopeInfo();
+      const showFactoryCol = scopeInfo.mode === 'multi';
+      const factoryScope = getEffectiveFactoryScope();
+
       const type = document.getElementById('filterType').value;
       const start = document.getElementById('startDate').value;
       const end = document.getElementById('endDate').value;
       const keyword = document.getElementById('searchPart').value.trim().toLowerCase();
 
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
-      const validReqs = allReqs.filter(isValidSystemDoc);
+      const validReqs = allReqs
+        .filter(isValidSystemDoc)
+        .filter(r => factoryScope === 'ALL' || getDocFactoryKey(r) === factoryScope);
 
       hitungRingkasanSinkron(validReqs);
 
@@ -354,6 +476,8 @@
       matchedDocs.forEach(r => {
         const items = normalizeDocItems(r);
         const docNumber = getDocNumber(r) || '-';
+        const factoryKey = getDocFactoryKey(r);
+        const factoryLabel = getFactoryLabel(factoryKey);
         const typeLabel = getTypeDisplayLabel(r);
         const pic = r.surindo_pic || r.pic || '-';
         const remarks = (r.remarks !== undefined && r.remarks !== null && String(r.remarks).trim() !== '')
@@ -364,6 +488,8 @@
         if (items.length === 0) {
           rawRows.push({
             doc_number: docNumber,
+            factory_key: factoryKey,
+            factory_label: factoryLabel,
             type: typeLabel,
             tanggal: r.tanggal || '-',
             pic,
@@ -378,6 +504,8 @@
           items.forEach(it => {
             rawRows.push({
               doc_number: docNumber,
+              factory_key: factoryKey,
+              factory_label: factoryLabel,
               type: typeLabel,
               tanggal: r.tanggal || '-',
               pic,
@@ -397,14 +525,17 @@
         : rawRows;
 
       const tbody = document.getElementById('reportBody');
+      const colSpan = showFactoryCol ? 10 : 9;
+
       if (filteredRows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center">Tidak ada data transaksi yang cocok</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center">Tidak ada data transaksi yang cocok</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filteredRows.map(row => `
         <tr>
           <td><strong>${escHtml(row.doc_number)}</strong></td>
+          ${showFactoryCol ? `<td>${getFactoryBadgeHtml(row.factory_key)}</td>` : ''}
           <td>${escHtml(row.type)}</td>
           <td>${escHtml(row.tanggal)}</td>
           <td>${escHtml(row.pic)}</td>
@@ -442,6 +573,8 @@
     function exportExcel() {
       if (filteredRows.length === 0) return alert('Tidak ada data untuk di-export');
 
+      const scopeInfo = getRoleScopeInfo();
+      const factoryScope = getEffectiveFactoryScope();
       const typeSelect = document.getElementById('filterType');
       const typeLabel = typeSelect ? typeSelect.options[typeSelect.selectedIndex].text : 'Semua Data';
       const startVal = document.getElementById('startDate')?.value || '';
@@ -449,7 +582,10 @@
       const keywordVal = document.getElementById('searchPart')?.value.trim() || '';
       const periodeText = formatPeriodeLabel(startVal, endVal, filteredRows);
       const printedAt = new Date().toLocaleString('id-ID');
-      const factoryLabel = isStaff ? (currentUser.factory_name || 'Factory Golf Ball') : 'Factory Golf Ball 1 & 2';
+
+      const factoryLabel = scopeInfo.mode === 'single'
+        ? (currentUser.factory_name || getFactoryLabel(scopeInfo.lockedFactory))
+        : (factoryScope === 'ALL' ? 'Factory Golf Ball 1 & 2' : getFactoryLabel(factoryScope));
 
       let totalQtyExport = 0;
       const bodyRowsHtml = filteredRows.map((row, index) => {
@@ -461,6 +597,7 @@
           <tr style="background-color:${bgRow};">
             <td style="text-align:center;">${index + 1}</td>
             <td>${escHtml(row.doc_number)}</td>
+            <td style="text-align:center;">${escHtml(row.factory_label)}</td>
             <td style="text-align:center;">${escHtml(row.type)}</td>
             <td style="text-align:center;">${escHtml(row.tanggal)}</td>
             <td>${escHtml(row.pic)}</td>
@@ -510,29 +647,33 @@
         <body>
           <table>
             <tr>
-              <td colspan="11" class="report-title">LAPORAN MUTASI BARANG (IN / OUT) - ${escHtml(factoryLabel.toUpperCase())}</td>
+              <td colspan="12" class="report-title">LAPORAN MUTASI BARANG (IN / OUT) - ${escHtml(factoryLabel.toUpperCase())}</td>
             </tr>
             <tr>
-              <td colspan="11" class="report-subtitle">Periode / Rentang Tanggal: ${escHtml(periodeText)}</td>
+              <td colspan="12" class="report-subtitle">Periode / Rentang Tanggal: ${escHtml(periodeText)}</td>
             </tr>
-            <tr><td colspan="11"></td></tr>
+            <tr><td colspan="12"></td></tr>
+            <tr>
+              <td class="meta-label">Factory</td>
+              <td colspan="11">: ${escHtml(factoryLabel)}</td>
+            </tr>
             <tr>
               <td class="meta-label">Rentang Tanggal</td>
-              <td colspan="10">: ${escHtml(periodeText)}</td>
+              <td colspan="11">: ${escHtml(periodeText)}</td>
             </tr>
             <tr>
               <td class="meta-label">Filter Tipe</td>
-              <td colspan="10">: ${escHtml(typeLabel)}</td>
+              <td colspan="11">: ${escHtml(typeLabel)}</td>
             </tr>
             <tr>
               <td class="meta-label">Pencarian Semua Kolom</td>
-              <td colspan="10">: ${escHtml(keywordVal || 'Semua')}</td>
+              <td colspan="11">: ${escHtml(keywordVal || 'Semua')}</td>
             </tr>
             <tr>
               <td class="meta-label">Tanggal Cetak</td>
-              <td colspan="10">: ${escHtml(printedAt)}</td>
+              <td colspan="11">: ${escHtml(printedAt)}</td>
             </tr>
-            <tr><td colspan="11"></td></tr>
+            <tr><td colspan="12"></td></tr>
           </table>
 
           <table class="data-table" border="1">
@@ -540,6 +681,7 @@
               <tr>
                 <th>No</th>
                 <th>Doc Number</th>
+                <th>Factory</th>
                 <th>Tipe</th>
                 <th>Tanggal</th>
                 <th>PIC</th>
@@ -554,7 +696,7 @@
             <tbody>
               ${bodyRowsHtml}
               <tr class="total-row">
-                <td colspan="7" style="text-align:right;">TOTAL QTY (${filteredRows.length} Baris)</td>
+                <td colspan="8" style="text-align:right;">TOTAL QTY (${filteredRows.length} Baris)</td>
                 <td style="text-align:right;">${totalQtyExport.toLocaleString('id-ID')}</td>
                 <td colspan="3"></td>
               </tr>
@@ -567,7 +709,7 @@
       const safePeriodeFile = periodeText
         .replace(/[^a-zA-Z0-9_-]+/g, '_')
         .replace(/^_+|_+$/g, '');
-      const fileName = `Report_${safePeriodeFile || 'Data'}.xls`;
+      const fileName = `Report_${factoryScope}_${safePeriodeFile || 'Data'}.xls`;
 
       const blob = new Blob(['\uFEFF' + excelHtml], {
         type: 'application/vnd.ms-excel;charset=utf-8;'
