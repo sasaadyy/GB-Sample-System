@@ -35,7 +35,7 @@
       max-width: 100%;
     }
     .factory-select {
-      min-width: 185px;
+      min-width: 200px;
     }
     .badge-custom {
       display: inline-block;
@@ -109,7 +109,12 @@
     .role-hint {
       font-size: 12px;
       color: #64748b;
-      margin-top: 6px;
+      margin-top: 8px;
+    }
+    .filter-caption {
+      font-size: 12px;
+      color: #475569;
+      margin-bottom: 10px;
     }
   </style>
 </head>
@@ -134,11 +139,11 @@
     <div class="container">
       <!-- FORM TAMBAH BARANG (HANYA UNTUK ADMIN) -->
       <div class="card" id="adminAddPartCard" style="display: none;">
-        <h3 style="margin-top:0; margin-bottom: 12px;">Tambah Master Barang Baru</h3>
+        <h3 style="margin-top:0; margin-bottom: 12px;">Tambah Master Barang Baru (Admin)</h3>
         <form id="addPartForm" onsubmit="handleAddPart(event)">
           <div class="admin-form-grid">
             <div class="form-group">
-              <label for="newPartFactory">Factory</label>
+              <label for="newPartFactory">Target Factory</label>
               <select id="newPartFactory" required>
                 <option value="GB1">Factory Golf Ball 1 (GB1)</option>
                 <option value="GB2">Factory Golf Ball 2 (GB2)</option>
@@ -162,14 +167,14 @@
           </div>
         </form>
         <div class="role-hint">
-          Admin dapat menambah barang baru ke GB1 atau GB2, serta menghapus barang (baik dari Master Awal maupun Tambahan Admin) per factory tanpa memengaruhi factory lain.
+          Admin dapat memfilter data dari 2 factory (GB1 &amp; GB2), menambah barang baru ke GB1 atau GB2, dan menghapus barang (baik dari Master Awal maupun Tambahan Admin) khusus pada factory yang dipilih.
         </div>
       </div>
 
-      <!-- RINGKASAN TOTAL KESELURUHAN MASTER BARANG -->
+      <!-- RINGKASAN TOTAL MASTER BARANG -->
       <div class="summary-grid-3">
         <div class="card" style="padding: 16px; margin-bottom: 0;">
-          <div style="font-size: 13px; color: #64748b;" id="labelTotalMaster">Total Keseluruhan Barang</div>
+          <div style="font-size: 13px; color: #64748b;" id="labelTotalMaster">Total Barang (Sesuai Filter)</div>
           <div id="sumTotalMaster" style="font-size: 22px; font-weight: bold; color: #1e3a8a;">0</div>
         </div>
         <div class="card" style="padding: 16px; margin-bottom: 0;">
@@ -189,7 +194,12 @@
             Daftar Master Part (<span id="filteredPartCount">0</span> / <span id="totalPartCountHeader">0</span>)
           </h3>
           <div class="toolbar-actions">
-            <select id="factoryFilterSelect" class="factory-select" onchange="onFactoryFilterChange()">
+            <select
+              id="factoryFilterSelect"
+              class="factory-select"
+              aria-label="Filter Factory"
+              onchange="onFactoryFilterChange()"
+            >
               <option value="ALL">Semua Factory (GB1 &amp; GB2)</option>
               <option value="GB1">Factory Golf Ball 1 (GB1)</option>
               <option value="GB2">Factory Golf Ball 2 (GB2)</option>
@@ -206,11 +216,13 @@
           </div>
         </div>
 
+        <div id="activeScopeInfo" class="filter-caption"></div>
+
         <table>
           <thead>
             <tr>
               <th style="width: 55px;">No</th>
-              <th id="thFactoryCol" style="width: 150px;">Factory</th>
+              <th id="thFactoryCol" style="width: 155px;">Factory</th>
               <th>Part Name</th>
               <th>Part No</th>
               <th>Unit</th>
@@ -260,6 +272,10 @@
     }
 
     function getSessionContext() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const queryRole = urlParams.get('role');
+      const queryFactory = urlParams.get('factory');
+
       const candidates = [];
       for (const store of [sessionStorage, localStorage]) {
         for (const key of ['currentUser', 'loggedInUser', 'userSession', 'authUser', 'user']) {
@@ -274,8 +290,10 @@
 
       const active = candidates[0] || {};
       const rawRole = String(
+        queryRole ||
         active.role ||
         active.userRole ||
+        active.jabatan ||
         sessionStorage.getItem('userRole') ||
         localStorage.getItem('userRole') ||
         'PIC WTGB'
@@ -290,12 +308,14 @@
         lowerRole.includes('manager') ||
         lowerRole.includes('spv') ||
         lowerRole.includes('supervisor') ||
-        lowerRole.includes('head')
+        lowerRole.includes('head') ||
+        lowerRole.includes('approver')
       ) {
         roleType = 'atasan';
       }
 
       const rawFactory =
+        queryFactory ||
         active.factory_code ||
         active.factoryCode ||
         active.factory_id ||
@@ -352,7 +372,6 @@
       const direct = readJsonArray(key);
       if (direct.length > 0) return direct;
 
-      // Fallback migrasi jika pernah ada data lama di key 'master_parts'
       const legacy = readJsonArray(STORAGE_KEYS.LEGACY_PARTS);
       if (!legacy.length) return [];
       return legacy.filter(item => {
@@ -431,7 +450,7 @@
     function getEffectiveFactoryScope(ctx) {
       const filterEl = document.getElementById('factoryFilterSelect');
       if (ctx.roleType === 'staff') {
-        return ctx.userFactory; // Terkunci ke factory akun staff (GB1 atau GB2)
+        return ctx.userFactory;
       }
       return filterEl ? filterEl.value : 'ALL';
     }
@@ -443,34 +462,41 @@
       const adminCard = document.getElementById('adminAddPartCard');
       const thAction = document.getElementById('thActionCol');
       const sidebarTitle = document.getElementById('sidebarFactoryTitle');
+      const scopeInfo = document.getElementById('activeScopeInfo');
+      const currentScope = getEffectiveFactoryScope(ctx);
 
       if (ctx.roleType === 'staff') {
-        // Staff hanya melihat factory miliknya dan view-only
         filterEl.value = ctx.userFactory;
         filterEl.style.display = 'none';
         adminCard.style.display = 'none';
         thAction.style.display = 'none';
         sidebarTitle.textContent = getFactoryLabel(ctx.userFactory);
+        scopeInfo.textContent = `Menampilkan data khusus ${getFactoryLabel(ctx.userFactory)} (View Only).`;
       } else if (ctx.roleType === 'atasan') {
-        // Atasan melihat 2 factory dengan filter, view-only
         filterEl.style.display = '';
         adminCard.style.display = 'none';
         thAction.style.display = 'none';
         sidebarTitle.textContent = 'Golf Ball 1 & 2';
+        scopeInfo.textContent = currentScope === 'ALL'
+          ? 'Mode Atasan: Menampilkan data gabungan Factory Golf Ball 1 & Factory Golf Ball 2 (View Only).'
+          : `Mode Atasan: Difilter ke ${getFactoryLabel(currentScope)} (View Only).`;
       } else {
-        // Admin melihat 2 factory dengan filter + bisa tambah/hapus barang
         filterEl.style.display = '';
         adminCard.style.display = '';
         thAction.style.display = '';
         sidebarTitle.textContent = 'Golf Ball 1 & 2';
+        scopeInfo.textContent = currentScope === 'ALL'
+          ? 'Mode Admin: Menampilkan data Factory Golf Ball 1 & Factory Golf Ball 2. Dapat menambah & menghapus barang per factory.'
+          : `Mode Admin: Difilter ke ${getFactoryLabel(currentScope)}. Dapat menambah & menghapus barang di ${getFactoryLabel(currentScope)}.`;
       }
     }
 
     function onFactoryFilterChange() {
       const ctx = getSessionContext();
       const scope = getEffectiveFactoryScope(ctx);
-      if (scope === 'GB1' || scope === 'GB2') {
-        document.getElementById('newPartFactory').value = scope;
+      const newPartFactoryEl = document.getElementById('newPartFactory');
+      if (newPartFactoryEl && (scope === 'GB1' || scope === 'GB2')) {
+        newPartFactoryEl.value = scope;
       }
       renderPartsTable();
     }
@@ -499,7 +525,6 @@
         return alert(`Barang dengan Part No "${partNo}" dan Part Name tersebut sudah ada di ${getFactoryLabel(targetFactory)}.`);
       }
 
-      // Jika sebelumnya pernah ditandai terhapus di factory ini, hapus dari daftar terhapus
       const deletedKey = targetFactory === 'GB2' ? STORAGE_KEYS.DELETED_GB2 : STORAGE_KEYS.DELETED_GB1;
       const filteredDeleted = readJsonArray(deletedKey).filter(k => String(k).trim().toUpperCase() !== key);
       writeJsonArray(deletedKey, filteredDeleted);
@@ -533,8 +558,10 @@
       if (!target) return;
 
       const factoryCode = normalizeFactoryCode(target.factory_code);
+      const sumberLabel = target.source === 'custom' ? 'Tambahan Admin' : 'Master Awal';
       const confirmed = confirm(
-        `Hapus barang berikut dari ${getFactoryLabel(factoryCode)}?\n\n` +
+        `Hapus barang (${sumberLabel}) dari ${getFactoryLabel(factoryCode)}?\n\n` +
+        `Factory   : ${getFactoryLabel(factoryCode)}\n` +
         `Part Name : ${target.part_name}\n` +
         `Part No   : ${target.part_no}\n` +
         `Unit      : ${target.unit}`
@@ -543,14 +570,12 @@
 
       const key = makePartKey(target.part_no, target.part_name);
 
-      // Hapus dari custom list factory tersebut jika ada
       const storageKey = factoryCode === 'GB2' ? STORAGE_KEYS.GB2 : STORAGE_KEYS.GB1;
       const remainingCustom = getCustomPartsByFactory(factoryCode).filter(
         p => makePartKey(p.part_no, p.part_name) !== key
       );
       writeJsonArray(storageKey, remainingCustom);
 
-      // Catat ke daftar terhapus factory tersebut agar item dari master awal juga hilang
       markPartDeletedInFactory(factoryCode, target.part_no, target.part_name);
 
       renderPartsTable();
