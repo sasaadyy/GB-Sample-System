@@ -5,16 +5,6 @@
   <title>Master Data Barang</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    .form-grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-    }
-    @media (max-width: 768px) {
-      .form-grid-3 {
-        grid-template-columns: 1fr;
-      }
-    }
     .toolbar-row {
       display: flex;
       justify-content: space-between;
@@ -56,6 +46,7 @@
     <a href="/report.html">📑 Report</a>
     <a href="/data-movement.html">🔄 Data Movement</a>
     <a href="/master-data.html" class="active">🗄️ Master Data</a>
+    <a href="/index.html" style="margin-top: auto;">🚪 Logout</a>
   </div>
 
   <div class="main-content">
@@ -65,33 +56,8 @@
     </div>
 
     <div class="container">
-      <!-- FORM TAMBAH BARANG BARU -->
+      <!-- TABEL DAFTAR MASTER BARANG (VIEW ONLY) -->
       <div class="card">
-        <h3 style="margin-top:0;">Tambah Barang Baru</h3>
-        <form id="formMasterPart" onsubmit="tambahPartBaru(event)">
-          <div class="form-grid-3">
-            <div class="form-row">
-              <label for="partNameInput">Part Name</label>
-              <input type="text" id="partNameInput" placeholder="Contoh: Golf Ball Cover Grade A" required />
-            </div>
-            <div class="form-row">
-              <label for="partNoInput">Part No</label>
-              <input type="text" id="partNoInput" placeholder="Contoh: GB-PRT-010" required />
-            </div>
-            <div class="form-row">
-              <label for="partUnitInput">Unit</label>
-              <input type="text" id="partUnitInput" placeholder="Contoh: PCS / BOX / KG" required />
-            </div>
-          </div>
-          <div style="margin-top: 8px; display:flex; gap:10px; align-items:center;">
-            <button type="submit" class="btn btn-primary">+ Simpan ke Master Data</button>
-            <span id="msgPartSaved" style="color:#059669; font-size:13px; display:none;">✅ Barang baru tersimpan!</span>
-          </div>
-        </form>
-      </div>
-
-      <!-- TABEL DAFTAR MASTER BARANG -->
-      <div class="card" style="margin-top: 20px;">
         <div class="toolbar-row">
           <h3 style="margin:0;">Daftar Master Part (<span id="totalPartCount">0</span>)</h3>
           <input
@@ -106,12 +72,11 @@
         <table>
           <thead>
             <tr>
-              <th style="width: 50px;">No</th>
+              <th style="width: 55px;">No</th>
               <th>Part Name</th>
               <th>Part No</th>
               <th>Unit</th>
               <th>Sumber</th>
-              <th style="width: 90px;">Aksi</th>
             </tr>
           </thead>
           <tbody id="masterPartsBody"></tbody>
@@ -143,24 +108,14 @@
     }
 
     function getCustomParts() {
-      const defaults = getDefaultParts();
       try {
         const raw = localStorage.getItem(MASTER_PARTS_STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : null;
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           return parsed;
         }
       } catch (_) {}
-
-      const initial = defaults.map(p => ({ ...p, isDefault: true }));
-      if (initial.length > 0) {
-        localStorage.setItem(MASTER_PARTS_STORAGE_KEY, JSON.stringify(initial));
-      }
-      return initial;
-    }
-
-    function saveCustomParts(list) {
-      localStorage.setItem(MASTER_PARTS_STORAGE_KEY, JSON.stringify(list));
+      return [];
     }
 
     function getAllMergedParts() {
@@ -196,52 +151,6 @@
       return Array.from(mapByPartNo.values());
     }
 
-    function tambahPartBaru(e) {
-      e.preventDefault();
-
-      const partName = document.getElementById('partNameInput').value.trim();
-      const partNo = document.getElementById('partNoInput').value.trim();
-      const unit = document.getElementById('partUnitInput').value.trim();
-
-      if (!partName || !partNo || !unit) {
-        return alert('Part Name, Part No, dan Unit wajib diisi!');
-      }
-
-      const existingAll = getAllMergedParts();
-      const duplicate = existingAll.find(
-        p => String(p.part_no).trim().toUpperCase() === partNo.toUpperCase()
-      );
-      if (duplicate) {
-        return alert(`Part No "${partNo}" sudah terdaftar (${duplicate.part_name}).`);
-      }
-
-      const customList = getCustomParts();
-      customList.push({
-        part_name: partName,
-        part_no: partNo,
-        unit: unit,
-        isDefault: false,
-        created_at: new Date().toISOString()
-      });
-      saveCustomParts(customList);
-
-      document.getElementById('formMasterPart').reset();
-      const msg = document.getElementById('msgPartSaved');
-      msg.style.display = 'inline';
-      setTimeout(() => { msg.style.display = 'none'; }, 2500);
-
-      renderPartsTable();
-    }
-
-    function hapusPartCustom(partNo) {
-      if (!confirm(`Hapus barang "${partNo}" dari Master Data?`)) return;
-      const customList = getCustomParts().filter(
-        p => String(p.part_no).trim().toUpperCase() !== String(partNo).trim().toUpperCase()
-      );
-      saveCustomParts(customList);
-      renderPartsTable();
-    }
-
     function renderPartsTable() {
       const keyword = document.getElementById('searchPartInput').value.trim().toLowerCase();
       const allParts = getAllMergedParts();
@@ -259,18 +168,15 @@
       const tbody = document.getElementById('masterPartsBody');
 
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:18px;">Tidak ada data barang yang cocok.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px;">Tidak ada data barang yang cocok.</td></tr>';
         return;
       }
 
       tbody.innerHTML = filtered.map((p, idx) => {
         const isCustom = p.source === 'custom';
         const badge = isCustom
-          ? '<span class="badge-custom">Tambahan PIC</span>'
+          ? '<span class="badge-custom">Tambahan Admin</span>'
           : '<span class="badge-default">Master Awal</span>';
-        const aksi = isCustom
-          ? `<button type="button" class="btn btn-danger btn-small" onclick="hapusPartCustom('${escHtml(p.part_no)}')">Hapus</button>`
-          : '<span style="color:#94a3b8; font-size:12px;">-</span>';
 
         return `
           <tr>
@@ -279,11 +185,17 @@
             <td>${escHtml(p.part_no)}</td>
             <td>${escHtml(p.unit)}</td>
             <td>${badge}</td>
-            <td>${aksi}</td>
           </tr>
         `;
       }).join('');
     }
+
+    window.addEventListener('pageshow', renderPartsTable);
+    window.addEventListener('storage', (e) => {
+      if (e.key === MASTER_PARTS_STORAGE_KEY) {
+        renderPartsTable();
+      }
+    });
 
     renderPartsTable();
   </script>
