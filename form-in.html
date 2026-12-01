@@ -232,17 +232,7 @@
         <div class="grid-2">
           <div class="form-row">
             <label>Asal Barang</label>
-            <select id="inOrigin" disabled>
-              <option value="">-- Pilih Asal Barang --</option>
-              <option value="MIXING">MIXING</option>
-              <option value="CORE">CORE</option>
-              <option value="BUFFING RECYCLE">BUFFING RECYCLE</option>
-              <option value="INJECTION">INJECTION</option>
-              <option value="INJECTION RECYCLE">INJECTION RECYCLE</option>
-              <option value="FINISHING">FINISHING</option>
-              <option value="STAMPING">STAMPING</option>
-              <option value="PACKING">PACKING</option>
-            </select>
+            <select id="inOrigin" disabled></select>
           </div>
           <div class="form-row">
             <label>Qty IN</label>
@@ -340,6 +330,37 @@
     const ACTIVE_FACTORY_KEY = resolveActiveFactory(); // 'GB1' atau 'GB2'
     const ACTIVE_FACTORY_ROMAN = ACTIVE_FACTORY_KEY === 'GB2' ? 'II' : 'I'; // 'I' atau 'II'
     const ACTIVE_FACTORY_LABEL = `Factory ${ACTIVE_FACTORY_ROMAN}`;
+
+    const ORIGIN_OPTIONS_BY_FACTORY = {
+      GB1: [
+        'MIXING',
+        'CORE',
+        'BUFFING RECYCLE',
+        'INJECTION',
+        'INJECTION RECYCLE',
+        'FINISHING',
+        'STAMPING',
+        'PACKING'
+      ],
+      GB2: [
+        'MIXING',
+        'CORE',
+        'INJECTION',
+        'FINISHING',
+        'STAMPING',
+        'PACKING'
+      ]
+    };
+
+    function populateOriginOptions() {
+      const originSelect = document.getElementById('inOrigin');
+      if (!originSelect) return;
+      const options = ORIGIN_OPTIONS_BY_FACTORY[ACTIVE_FACTORY_KEY] || ORIGIN_OPTIONS_BY_FACTORY.GB1;
+      originSelect.innerHTML = [
+        '<option value="">-- Pilih Asal Barang --</option>',
+        ...options.map(opt => `<option value="${escHtml(opt)}">${escHtml(opt)}</option>`)
+      ].join('');
+    }
 
     const STORAGE_KEYS = {
       GB1: 'master_parts_GB1',
@@ -810,6 +831,7 @@
       }
     });
 
+    populateOriginOptions();
     applyRoleLayout();
   </script>
 </body>
