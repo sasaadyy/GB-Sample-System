@@ -12,6 +12,16 @@
     .packing-row .btnCancelBox { margin-top: 26px; }
     .field-hint { display: block; font-size: 11px; color: #64748b; margin-top: 4px; }
 
+    /* Hilangkan spinner panah atas-bawah pada input number */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
     /* Role & Factory Badge */
     .role-pill {
       display: inline-flex;
@@ -278,8 +288,18 @@
         <div class="grid-2">
           <div class="form-row"><label>Part No</label><input type="text" id="outPartNo" disabled /></div>
           <div class="form-row"><label>Unit</label><input type="text" id="outUnit" disabled /></div>
-          <div class="form-row"><label>Saldo Akhir (Stok)</label><input type="number" id="outSaldo" disabled style="background:#e2e8f0; font-weight:bold;" /></div>
-          <div class="form-row"><label>Qty OUT</label><input type="number" id="outQty" min="1" value="0" /></div>
+          <div class="form-row"><label>Saldo Akhir (Stok)</label><input type="text" id="outSaldo" disabled style="background:#e2e8f0; font-weight:bold;" /></div>
+          <div class="form-row">
+            <label>Qty OUT</label>
+            <input
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              id="outQty"
+              placeholder="Masukkan jumlah..."
+              autocomplete="off"
+            />
+          </div>
         </div>
 
         <!-- Info otomatis jika item terpilih sedang memiliki antrean Pending -->
@@ -401,6 +421,45 @@
       factoryBadge.textContent = ACTIVE_FACTORY_LABEL;
       factoryBadge.className = `badge-factory ${ACTIVE_FACTORY_KEY === 'GB2' ? 'badge-gb2' : 'badge-gb1'}`;
     }
+
+    // ================= PROTEKSI INPUT ANGKA AGAR TIDAK BERUBAH SAAT SCROLL =================
+    function bindSafeNumericInput(inputEl, allowDecimal = false, onEnter = null) {
+      if (!inputEl) return;
+
+      inputEl.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        inputEl.blur();
+      }, { passive: false });
+
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          e.preventDefault();
+        }
+        if (e.key === 'Enter' && typeof onEnter === 'function') {
+          e.preventDefault();
+          onEnter();
+        }
+      });
+
+      inputEl.addEventListener('input', () => {
+        let val = inputEl.value;
+        if (allowDecimal) {
+          val = val.replace(',', '.').replace(/[^0-9.]/g, '');
+          const dotParts = val.split('.');
+          if (dotParts.length > 2) {
+            val = dotParts[0] + '.' + dotParts.slice(1).join('');
+          }
+        } else {
+          val = val.replace(/[^0-9]/g, '');
+        }
+        if (inputEl.value !== val) {
+          inputEl.value = val;
+        }
+      });
+    }
+
+    const outQtyInputEl = document.getElementById('outQty');
+    bindSafeNumericInput(outQtyInputEl, false, () => tambahBarang());
 
     const JENIS_LABEL = { export: 'Export', scrap: 'Scrap / Disposal' };
     const urlParams = new URLSearchParams(window.location.search);
@@ -881,6 +940,7 @@
       document.getElementById('suppAddress').value = '';
       document.getElementById('suppPic').value = '';
       document.getElementById('outRemarks').value = '';
+      outQtyInputEl.value = '';
       document.getElementById('btnTab2').disabled = true;
       document.getElementById('btnTab3').disabled = true;
       document.getElementById('linkGantiJenis').style.display = 'inline';
@@ -908,6 +968,7 @@
         currentDoc.request_no = '';
         currentDoc.items = [];
         currentDoc.packing = [];
+        outQtyInputEl.value = '';
         clearSelectedOutPart(false);
         renderBarang();
         renderPacking();
@@ -999,9 +1060,12 @@
       }
 
       const partData = selectedOutPartObj;
-      const qty = Number(document.getElementById('outQty').value);
+      const qtyRaw = String(outQtyInputEl.value || '').trim();
+      const qty = parseInt(qtyRaw, 10);
 
-      if (!partData || qty <= 0) return alert('Pilih barang dari daftar dan isi Qty OUT lebih dari 0!');
+      if (!partData || !qtyRaw || isNaN(qty) || qty <= 0) {
+        return alert('Pilih barang dari daftar dan isi Qty OUT lebih dari 0!');
+      }
 
       const isDuplicateItem = currentDoc.items.some(it => it.part_no === partData.part_no);
       if (isDuplicateItem) {
@@ -1048,7 +1112,7 @@
 
       renderBarang();
 
-      document.getElementById('outQty').value = '0';
+      outQtyInputEl.value = '';
       clearSelectedOutPart(false);
     }
 
@@ -1061,7 +1125,12 @@
       tbody.innerHTML = '';
       currentDoc.items.forEach((it, i) => {
         const tr = document.createElement('tr');
-        [it.category || '-', it.part_name, it.part_no, it.qty_out].forEach(v => {
+        [
+          it.category || '-',
+          it.part_name,
+          it.part_no,
+          Number(it.qty_out).toLocaleString('id-ID')
+        ].forEach(v => {
           const td = document.createElement('td');
           td.textContent = v;
           tr.appendChild(td);
@@ -1099,23 +1168,27 @@
       div.innerHTML = `
         <div class="form-row">
           <label>No. Box</label>
-          <input type="text" class="packBox" value="${data.jumlah_box || `Box ${boxNumber}`}" readonly />
+          <input type="text" class="packBox" value="${escHtml(data.jumlah_box || `Box ${boxNumber}`)}" readonly />
         </div>
         <div class="form-row">
           <label>Dimensi (cm)</label>
-          <input type="text" class="packDim" value="${data.dimensi || ''}" placeholder="L x W x H cm (cth: 40 x 30 x 25 cm)" />
+          <input type="text" class="packDim" value="${escHtml(data.dimensi || '')}" placeholder="L x W x H cm (cth: 40 x 30 x 25 cm)" />
           <small class="field-hint">Isi dengan format: L x W x H cm (Panjang x Lebar x Tinggi)</small>
         </div>
         <div class="form-row">
           <label>Gross (Kg)</label>
-          <input type="number" step="0.01" class="packGross" value="${data.gross || ''}" placeholder="0.00" />
+          <input type="text" inputmode="decimal" class="packGross" value="${escHtml(data.gross || '')}" placeholder="0.00" autocomplete="off" />
         </div>
         <div class="form-row">
           <label>Nett (Kg)</label>
-          <input type="number" step="0.01" class="packNett" value="${data.nett || ''}" placeholder="0.00" />
+          <input type="text" inputmode="decimal" class="packNett" value="${escHtml(data.nett || '')}" placeholder="0.00" autocomplete="off" />
         </div>
         <button type="button" class="btn btn-danger btn-small btnCancelBox" style="${boxNumber === 1 ? 'display:none;' : ''}" onclick="batalBox(this)">✕ Batal</button>
       `;
+
+      bindSafeNumericInput(div.querySelector('.packGross'), true);
+      bindSafeNumericInput(div.querySelector('.packNett'), true);
+
       return div;
     }
 
