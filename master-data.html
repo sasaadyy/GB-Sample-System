@@ -59,6 +59,42 @@
       color: #ffffff;
       border-color: #1e3a8a;
     }
+
+    /* Switcher Halaman Terpisah GB1 & GB2 untuk Atasan */
+    .atasan-factory-tabs {
+      display: none;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .atasan-factory-tabs.visible {
+      display: flex;
+    }
+    .factory-tab-btn {
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .factory-tab-btn:hover {
+      background: #f1f5f9;
+    }
+    .factory-tab-btn.active-gb1 {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #f59e0b;
+    }
+    .factory-tab-btn.active-gb2 {
+      background: #e0e7ff;
+      color: #3730a3;
+      border-color: #6366f1;
+    }
+
     .toolbar-row {
       display: flex;
       justify-content: space-between;
@@ -217,6 +253,26 @@
     </div>
 
     <div class="container">
+      <!-- NAVIGASI HALAMAN TERPISAH GB1 & GB2 UNTUK ATASAN -->
+      <div class="atasan-factory-tabs" id="atasanFactoryTabs">
+        <button
+          type="button"
+          class="factory-tab-btn active-gb1"
+          id="tabAtasanGB1"
+          onclick="switchAtasanFactoryPage('GB1')"
+        >
+          🏭 Master Data Factory I (GB1)
+        </button>
+        <button
+          type="button"
+          class="factory-tab-btn"
+          id="tabAtasanGB2"
+          onclick="switchAtasanFactoryPage('GB2')"
+        >
+          🏭 Master Data Factory II (GB2)
+        </button>
+      </div>
+
       <!-- TAB PILIHAN MASTER DATA (KHUSUS ADMIN) -->
       <div class="tab-bar" id="adminMasterTabs" style="display: none;">
         <button type="button" id="tabBtnBarang" class="tab-btn active" onclick="switchMasterTab('barang')">
@@ -399,6 +455,7 @@
   <script src="/js/masterData.js"></script>
   <script>
     const SESSION_STORAGE_KEY = 'current_user';
+    const ATASAN_MASTER_FACTORY_KEY = 'atasan_master_factory_tab';
 
     function getCurrentUser() {
       try {
@@ -425,17 +482,96 @@
       window.location.href = '/index.html';
     }
 
+    function normalizeFactoryCode(val) {
+      const s = String(val ?? '').trim().toUpperCase();
+      if (
+        s === 'GB2' ||
+        s === 'II' ||
+        s === '2' ||
+        s === 'FACTORY II' ||
+        s === 'FACTORY 2' ||
+        s === 'FACTORY2' ||
+        s === 'FACTORY GOLF BALL 2'
+      ) {
+        return 'GB2';
+      }
+      return 'GB1';
+    }
+
+    function getAtasanSelectedFactory() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const qFactory = params.get('factory');
+        if (qFactory) {
+          const normalized = normalizeFactoryCode(qFactory);
+          sessionStorage.setItem(ATASAN_MASTER_FACTORY_KEY, normalized);
+          return normalized;
+        }
+        const saved = sessionStorage.getItem(ATASAN_MASTER_FACTORY_KEY);
+        return saved ? normalizeFactoryCode(saved) : 'GB1';
+      } catch (_) {
+        return 'GB1';
+      }
+    }
+
+    let atasanActiveFactory = getAtasanSelectedFactory();
+
+    function getFactoryRoman(code) {
+      return normalizeFactoryCode(code) === 'GB2' ? 'II' : 'I';
+    }
+
+    function getFactoryLabel(code) {
+      return `Factory ${getFactoryRoman(code)}`;
+    }
+
+    function syncAtasanMasterTabs() {
+      const tabsWrap = document.getElementById('atasanFactoryTabs');
+      const btnGB1 = document.getElementById('tabAtasanGB1');
+      const btnGB2 = document.getElementById('tabAtasanGB2');
+
+      if (!tabsWrap || !btnGB1 || !btnGB2) return;
+
+      if (!isAtasan) {
+        tabsWrap.classList.remove('visible');
+        return;
+      }
+
+      tabsWrap.classList.add('visible');
+      btnGB1.className = `factory-tab-btn ${atasanActiveFactory === 'GB1' ? 'active-gb1' : ''}`;
+      btnGB2.className = `factory-tab-btn ${atasanActiveFactory === 'GB2' ? 'active-gb2' : ''}`;
+    }
+
+    function switchAtasanFactoryPage(factoryKey) {
+      if (!isAtasan) return;
+      atasanActiveFactory = normalizeFactoryCode(factoryKey);
+      try {
+        sessionStorage.setItem(ATASAN_MASTER_FACTORY_KEY, atasanActiveFactory);
+        const url = new URL(window.location.href);
+        url.searchParams.set('factory', atasanActiveFactory);
+        window.history.replaceState({}, '', url.toString());
+      } catch (_) {}
+
+      applyRoleLayout();
+      renderPartsTable();
+    }
+
     function applyRoleLayout() {
       if (!currentUser) return;
 
       const sidebarTitle = document.getElementById('sidebarFactoryTitle');
+      const topbarTitle = document.getElementById('topbarPageTitle');
       const roleBadge = document.getElementById('topbarRoleBadge');
+
+      syncAtasanMasterTabs();
 
       if (isStaff) {
         sidebarTitle.textContent = currentUser.factory_name || 'Factory Golf Ball';
         roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
       } else if (isAtasan) {
         sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        if (activeMasterTab !== 'supplier') {
+          topbarTitle.textContent = `Master Data Barang — ${getFactoryLabel(atasanActiveFactory)}`;
+        }
         roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'}`;
         roleBadge.classList.add('atasan');
       } else if (isAdmin) {
@@ -451,7 +587,7 @@
       if (isAtasan) {
         if (menuIn) menuIn.style.display = 'none';
         if (menuOut) menuOut.style.display = 'none';
-        if (menuMaster) menuMaster.style.display = 'none';
+        if (menuMaster) menuMaster.style.display = '';
       } else if (isAdmin) {
         if (menuIn) menuIn.style.display = 'none';
         if (menuOut) menuOut.style.display = 'none';
@@ -514,30 +650,6 @@
       "'": '&#39;'
     }[ch]));
 
-    function normalizeFactoryCode(val) {
-      const s = String(val ?? '').trim().toUpperCase();
-      if (
-        s === 'GB2' ||
-        s === 'II' ||
-        s === '2' ||
-        s === 'FACTORY II' ||
-        s === 'FACTORY 2' ||
-        s === 'FACTORY2' ||
-        s === 'FACTORY GOLF BALL 2'
-      ) {
-        return 'GB2';
-      }
-      return 'GB1';
-    }
-
-    function getFactoryRoman(code) {
-      return normalizeFactoryCode(code) === 'GB2' ? 'II' : 'I';
-    }
-
-    function getFactoryLabel(code) {
-      return `Factory ${getFactoryRoman(code)}`;
-    }
-
     function getRoleScopeInfo() {
       const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
       const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
@@ -547,7 +659,7 @@
         return { mode: 'multi', lockedFactory: null };
       }
       if (isAtasan) {
-        return { mode: 'multi', lockedFactory: null };
+        return { mode: 'single', lockedFactory: atasanActiveFactory };
       }
       if (subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2') {
         return { mode: 'single', lockedFactory: 'GB2' };
@@ -569,7 +681,7 @@
       document.getElementById('sectionSupplier').style.display = isSupplier ? '' : 'none';
       document.getElementById('topbarPageTitle').textContent = isSupplier
         ? 'Master Data Supplier'
-        : 'Master Data Barang';
+        : (isAtasan ? `Master Data Barang — ${getFactoryLabel(atasanActiveFactory)}` : 'Master Data Barang');
 
       if (isSupplier) {
         renderSuppliersTable();
