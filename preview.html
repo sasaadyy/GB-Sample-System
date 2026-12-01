@@ -18,6 +18,44 @@
       .card { box-shadow: none; border: none; }
       .doc-box { border: none !important; padding: 0 !important; max-width: none !important; }
     }
+    .preview-toolbar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .btn-approve {
+      background: #059669;
+      color: #ffffff;
+      border: none;
+    }
+    .btn-approve:hover {
+      background: #047857;
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .status-pill.pending {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .status-pill.approved {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .status-pill.rejected {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
     .doc-box {
       max-width: 820px;
       margin: 0 auto;
@@ -64,7 +102,7 @@
       font-weight: 700;
     }
 
-    /* Digital Stamp PIC (Issued) */
+    /* Digital Stamp PIC (Issued) & Atasan (Approved / Rejected) */
     .digital-stamp {
       display: inline-flex;
       flex-direction: column;
@@ -102,6 +140,30 @@
       font-size: 7.5px;
       color: #1d4ed8;
       margin-top: 1px;
+    }
+
+    .digital-stamp.approved {
+      border-color: #047857;
+      color: #065f46;
+      background: #ecfdf5;
+    }
+    .digital-stamp.approved .digital-stamp-title {
+      border-bottom-color: #6ee7b7;
+    }
+    .digital-stamp.approved .digital-stamp-time {
+      color: #047857;
+    }
+
+    .digital-stamp.rejected {
+      border-color: #b91c1c;
+      color: #991b1b;
+      background: #fef2f2;
+    }
+    .digital-stamp.rejected .digital-stamp-title {
+      border-bottom-color: #fca5a5;
+    }
+    .digital-stamp.rejected .digital-stamp-time {
+      color: #b91c1c;
     }
 
     .doc-title {
@@ -157,10 +219,11 @@
 <body>
   <div class="main-content" style="width:100%;">
     <div class="container">
-      <div class="no-print" style="text-align:center; margin-bottom:20px;">
+      <div class="no-print preview-toolbar">
         <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
         <a href="/dashboard.html" id="btnKembaliAsal" class="btn btn-secondary" onclick="kembaliKeAsal(event)">← Kembali</a>
-        <span id="statusBadge" style="margin-left:15px; font-weight:bold;"></span>
+        <span id="atasanActionGroup" style="display:none; gap:8px; align-items:center;"></span>
+        <span id="statusBadge" class="status-pill">Status: -</span>
       </div>
 
       <div class="doc-box" id="docContent"></div>
@@ -169,6 +232,24 @@
 
   <script src="/js/masterData.js"></script>
   <script>
+    const SESSION_STORAGE_KEY = 'current_user';
+
+    function getCurrentUser() {
+      try {
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    const currentUser = getCurrentUser();
+    if (!currentUser || !currentUser.role) {
+      window.location.href = '/index.html';
+    }
+
+    const isAtasan = currentUser?.role === 'atasan';
+
     const urlParams = new URLSearchParams(location.search);
     const reqId = urlParams.get('id');
     const fromParam = (urlParams.get('from') || '').toLowerCase();
@@ -209,13 +290,11 @@
     }
 
     // ================= DATA DOKUMEN =================
-    const allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-    const doc = allRequests.find(r => String(r.id) === String(reqId));
+    let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
 
     const PARTS = (typeof MASTER_PARTS !== 'undefined') ? MASTER_PARTS : [];
     const SUPPS = (typeof MASTER_SUPPLIERS !== 'undefined') ? MASTER_SUPPLIERS : [];
 
-    // ===== Nilai Default Tetap (Muncul meskipun tidak ada di form input OUT) =====
     const DEFAULT_SECTION = 'GOLF BALL WORKS TECHNICAL FACT. #1';
     const DEFAULT_SEND_BY = 'AIR';
     const DEFAULT_CHARGE = 'SENDER';
@@ -233,16 +312,16 @@
       return String(d.getDate()).padStart(2, '0') + '-' + MON[d.getMonth()] + '-' + d.getFullYear();
     }
 
-    function fmtStampDateTime(documentObj) {
-      if (documentObj.created_at) {
-        const d = new Date(documentObj.created_at);
+    function fmtStampDateTime(isoVal, fallbackDate) {
+      if (isoVal) {
+        const d = new Date(isoVal);
         if (!isNaN(d)) {
           const tgl = String(d.getDate()).padStart(2, '0') + '-' + MON[d.getMonth()] + '-' + d.getFullYear();
           const jam = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
           return `${tgl} ${jam}`;
         }
       }
-      return fmtDate(documentObj.tanggal);
+      return fmtDate(fallbackDate);
     }
 
     function normalizeItems(documentObj) {
@@ -267,15 +346,68 @@
       return [];
     }
 
-    if (!doc) {
-      document.getElementById('docContent').innerHTML =
-        '<h2 style="text-align:center; padding: 30px 0;">Data Transport Request tidak ditemukan</h2>';
-    } else {
-      document.getElementById('statusBadge').textContent =
-        'Status: ' + String(doc.status || 'pending').toUpperCase();
+    function prosesApprovalPreview(decision) {
+      if (!isAtasan) return alert('Hanya role Atasan yang dapat melakukan approval.');
+
+      allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+      const idx = allRequests.findIndex(r => String(r.id) === String(reqId));
+      if (idx === -1) return alert('Dokumen tidak ditemukan.');
+
+      const targetDoc = allRequests[idx];
+      const docNo = targetDoc.request_no || targetDoc.doc_no || '-';
+      const labelAksi = decision === 'approved' ? 'MENYETUJUI (APPROVE)' : 'MENOLAK (REJECT)';
+
+      if (!confirm(`Yakin ingin ${labelAksi} Transport Request ${docNo}?`)) return;
+
+      const approverName = currentUser?.approver_name || DEFAULT_APPROVER;
+      allRequests[idx] = {
+        ...targetDoc,
+        status: decision,
+        approved_by: approverName,
+        approved_at: new Date().toISOString(),
+        rejected_reason: decision === 'rejected' ? `Ditolak oleh ${approverName}` : ''
+      };
+
+      localStorage.setItem('requests', JSON.stringify(allRequests));
+      renderPreviewPage();
+    }
+
+    function renderPreviewPage() {
+      allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+      const doc = allRequests.find(r => String(r.id) === String(reqId));
+
+      const statusBadge = document.getElementById('statusBadge');
+      const atasanActionGroup = document.getElementById('atasanActionGroup');
+
+      if (!doc) {
+        statusBadge.textContent = 'Status: -';
+        atasanActionGroup.style.display = 'none';
+        document.getElementById('docContent').innerHTML =
+          '<h2 style="text-align:center; padding: 30px 0;">Data Transport Request tidak ditemukan</h2>';
+        return;
+      }
+
+      const st = String(doc.status || 'pending').toLowerCase();
+      statusBadge.textContent = 'Status: ' + st.toUpperCase();
+      statusBadge.className = 'status-pill ' + (['pending', 'approved', 'rejected'].includes(st) ? st : '');
+
+      // Tampilkan tombol Approve / Reject khusus role Atasan jika status masih pending
+      if (isAtasan && doc.type === 'OUT' && st === 'pending') {
+        atasanActionGroup.style.display = 'inline-flex';
+        atasanActionGroup.innerHTML = `
+          <button type="button" class="btn btn-approve" onclick="prosesApprovalPreview('approved')">✓ Approve TR</button>
+          <button type="button" class="btn btn-danger" onclick="prosesApprovalPreview('rejected')">✕ Reject TR</button>
+        `;
+      } else {
+        atasanActionGroup.style.display = 'none';
+        atasanActionGroup.innerHTML = '';
+      }
 
       const pic = doc.surindo_pic || doc.pic || 'Mumuh';
-      const issuedStampTime = fmtStampDateTime(doc);
+      const approverName = doc.approved_by || DEFAULT_APPROVER;
+      const issuedStampTime = fmtStampDateTime(doc.created_at, doc.tanggal);
+      const approvedStampTime = fmtStampDateTime(doc.approved_at, doc.tanggal);
+
       const items = normalizeItems(doc);
       const packing = Array.isArray(doc.packing) ? doc.packing : [];
       const remarksVal = (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '')
@@ -388,6 +520,25 @@
         </div>
       `;
 
+      let approvedStampHtml = '';
+      if (st === 'approved') {
+        approvedStampHtml = `
+          <div class="digital-stamp approved" title="Approved by ${esc(approverName)} (${esc(approvedStampTime)})">
+            <div class="digital-stamp-title">APPROVED</div>
+            <div class="digital-stamp-pic">${esc(approverName)}</div>
+            <div class="digital-stamp-time">${esc(approvedStampTime)}</div>
+          </div>
+        `;
+      } else if (st === 'rejected') {
+        approvedStampHtml = `
+          <div class="digital-stamp rejected" title="Rejected by ${esc(approverName)} (${esc(approvedStampTime)})">
+            <div class="digital-stamp-title">REJECTED</div>
+            <div class="digital-stamp-pic">${esc(approverName)}</div>
+            <div class="digital-stamp-time">${esc(approvedStampTime)}</div>
+          </div>
+        `;
+      }
+
       document.getElementById('docContent').innerHTML = `
         <div class="top-header-grid">
           <div class="to-block">
@@ -405,12 +556,12 @@
             </thead>
             <tbody>
               <tr>
-                <td class="sign-space"></td>
+                <td class="sign-space">${approvedStampHtml}</td>
                 <td class="sign-space"></td>
                 <td class="sign-space">${issuedStampHtml}</td>
               </tr>
               <tr>
-                <td class="sign-name">${esc(doc.approved_by || DEFAULT_APPROVER)}</td>
+                <td class="sign-name">${esc(approverName)}</td>
                 <td class="sign-name">${esc(doc.checked_by || '')}</td>
                 <td class="sign-name">${esc(pic)}</td>
               </tr>
@@ -517,6 +668,16 @@
         </table>
       `;
     }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'requests') {
+        renderPreviewPage();
+      } else if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
+        window.location.href = '/index.html';
+      }
+    });
+
+    renderPreviewPage();
   </script>
 </body>
 </html>
