@@ -240,11 +240,11 @@
         <div class="overview-metrics-grid">
           <div class="metric-tile" style="--accent: #1e3a8a; --icon-bg: #eff6ff;">
             <div class="metric-top">
-              <span class="metric-label">Saldo Barang</span>
+              <span class="metric-label">Saldo Akhir</span>
               <span class="metric-icon">📦</span>
             </div>
             <div id="ovSaldoBarang" class="metric-value">0</div>
-            <div id="ovSaldoSub" class="metric-sub">IN − OUT Approved • Est. pending: 0</div>
+            <div class="metric-sub">Total IN − Total OUT Approved</div>
           </div>
 
           <div class="metric-tile" style="--accent: #059669; --icon-bg: #ecfdf5;">
@@ -440,11 +440,9 @@
         }
       });
 
-      const saldoBarang = totalInQty - totalOutApprovedQty;
-      const estimasiSetelahPending = saldoBarang - totalOutPendingQty;
+      const saldoAkhir = totalInQty - totalOutApprovedQty;
 
-      document.getElementById('ovSaldoBarang').textContent = saldoBarang.toLocaleString('id-ID');
-      document.getElementById('ovSaldoSub').textContent = `IN − OUT Approved • Est. pending: ${estimasiSetelahPending.toLocaleString('id-ID')}`;
+      document.getElementById('ovSaldoBarang').textContent = saldoAkhir.toLocaleString('id-ID');
 
       document.getElementById('ovTransaksiInDocs').textContent = totalInDocs.toLocaleString('id-ID');
       document.getElementById('ovTransaksiInQtySub').textContent = `Dokumen masuk • ${totalInQty.toLocaleString('id-ID')} qty`;
