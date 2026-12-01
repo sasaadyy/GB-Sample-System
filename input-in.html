@@ -29,7 +29,7 @@
     .detail-modal-box {
       background: #ffffff;
       border-radius: 12px;
-      width: min(740px, 95vw);
+      width: min(780px, 95vw);
       max-height: 88vh;
       overflow-y: auto;
       padding: 24px 28px;
@@ -107,6 +107,7 @@
               <th>PIC</th>
               <th>Part Name</th>
               <th>Part Number</th>
+              <th>Asal Barang</th>
               <th>Jumlah</th>
               <th>Unit</th>
               <th>Aksi</th>
@@ -139,6 +140,7 @@
             <th>Kategori</th>
             <th>Part Name</th>
             <th>Part No</th>
+            <th>Asal Barang</th>
             <th style="text-align:right;">Qty</th>
             <th>Unit</th>
           </tr>
@@ -165,6 +167,7 @@
           category: it.category || '-',
           part_name: it.part_name || '-',
           part_no: it.part_no || '-',
+          origin: it.origin || '-',
           qty: Number(it.qty || 0),
           unit: it.unit || '-'
         }));
@@ -174,6 +177,7 @@
           category: doc.item.category || '-',
           part_name: doc.item.part_name || '-',
           part_no: doc.item.part_no || '-',
+          origin: doc.item.origin || '-',
           qty: Number(doc.item.qty || 0),
           unit: doc.item.unit || '-'
         }];
@@ -190,7 +194,7 @@
       const tbody = document.getElementById('tbodyIN');
 
       if (docs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center">Belum ada data IN</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center">Belum ada data IN</td></tr>';
         return;
       }
 
@@ -211,7 +215,7 @@
               <td style="${topBorder}"><strong>${esc(getDocNumber(r))}</strong></td>
               <td style="${topBorder}">${esc(r.tanggal || '-')}</td>
               <td style="${topBorder}">${esc(r.surindo_pic || r.pic || '-')}</td>
-              <td colspan="4" style="${topBorder} text-align:center">-</td>
+              <td colspan="5" style="${topBorder} text-align:center">-</td>
               <td style="${topBorder}">${aksiCell}</td>
             </tr>`;
         }
@@ -225,6 +229,7 @@
             ` : ''}
             <td style="${i === 0 ? topBorder : ''}">${esc(it.part_name)}</td>
             <td style="${i === 0 ? topBorder : ''}">${esc(it.part_no)}</td>
+            <td style="${i === 0 ? topBorder : ''}">${esc(it.origin)}</td>
             <td style="${i === 0 ? topBorder : ''}">${Number(it.qty || 0).toLocaleString('id-ID')}</td>
             <td style="${i === 0 ? topBorder : ''}">${esc(it.unit)}</td>
             ${i === 0 ? `
@@ -261,7 +266,7 @@
       const itemsBody = document.getElementById('inDetailItemsBody');
 
       if (items.length === 0) {
-        itemsBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Tidak ada rincian barang</td></tr>';
+        itemsBody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Tidak ada rincian barang</td></tr>';
       } else {
         let totalQty = 0;
         const rowsHtml = items.map((it, idx) => {
@@ -273,6 +278,7 @@
               <td>${esc(it.category)}</td>
               <td><strong>${esc(it.part_name)}</strong></td>
               <td>${esc(it.part_no)}</td>
+              <td>${esc(it.origin)}</td>
               <td style="text-align:right;">${qtyNum.toLocaleString('id-ID')}</td>
               <td>${esc(it.unit)}</td>
             </tr>
@@ -281,7 +287,7 @@
 
         itemsBody.innerHTML = rowsHtml + `
           <tr style="background:#f1f5f9; font-weight:700;">
-            <td colspan="4" style="text-align:right;">TOTAL QTY (${items.length} Item)</td>
+            <td colspan="5" style="text-align:right;">TOTAL QTY (${items.length} Item)</td>
             <td style="text-align:right;">${totalQty.toLocaleString('id-ID')}</td>
             <td></td>
           </tr>
