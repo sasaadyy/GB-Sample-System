@@ -1171,23 +1171,21 @@
     }
 
     // ================= PACKING LIST (HANYA EXPORT) =================
-    function refreshBoxLabels() {
+    function refreshBoxButtons() {
       const rows = document.querySelectorAll('#packingContainer .packing-row');
       rows.forEach((row, idx) => {
-        const boxInput = row.querySelector('.packBox');
-        if (boxInput) boxInput.value = `Box ${idx + 1}`;
         const cancelBtn = row.querySelector('.btnCancelBox');
         if (cancelBtn) cancelBtn.style.display = idx === 0 ? 'none' : 'inline-block';
       });
     }
 
-    function buatElemenBox(data = {}, boxNumber = 1) {
+    function buatElemenBox(data = {}, boxIndex = 0) {
       const div = document.createElement('div');
       div.className = 'packing-row';
       div.innerHTML = `
         <div class="form-row">
-          <label>No. Box</label>
-          <input type="text" class="packBox" value="${escHtml(data.jumlah_box || `Box ${boxNumber}`)}" readonly />
+          <label>Jumlah Box</label>
+          <input type="text" inputmode="numeric" pattern="[0-9]*" class="packBox" value="${escHtml(data.jumlah_box || '')}" placeholder="0" autocomplete="off" />
         </div>
         <div class="form-row">
           <label>Dimensi (cm)</label>
@@ -1202,9 +1200,10 @@
           <label>Nett (Kg)</label>
           <input type="text" inputmode="decimal" class="packNett" value="${escHtml(data.nett || '')}" placeholder="0.00" autocomplete="off" />
         </div>
-        <button type="button" class="btn btn-danger btn-small btnCancelBox" style="${boxNumber === 1 ? 'display:none;' : ''}" onclick="batalBox(this)">✕ Batal</button>
+        <button type="button" class="btn btn-danger btn-small btnCancelBox" style="${boxIndex === 0 ? 'display:none;' : ''}" onclick="batalBox(this)">✕ Batal</button>
       `;
 
+      bindSafeNumericInput(div.querySelector('.packBox'), false);
       bindSafeNumericInput(div.querySelector('.packGross'), true);
       bindSafeNumericInput(div.querySelector('.packNett'), true);
 
@@ -1213,16 +1212,16 @@
 
     function tambahBox() {
       const container = document.getElementById('packingContainer');
-      const nextNum = container.querySelectorAll('.packing-row').length + 1;
-      container.appendChild(buatElemenBox({}, nextNum));
-      refreshBoxLabels();
+      const nextIdx = container.querySelectorAll('.packing-row').length;
+      container.appendChild(buatElemenBox({}, nextIdx));
+      refreshBoxButtons();
     }
 
     function batalBox(btnEl) {
       const row = btnEl.closest('.packing-row');
       if (row) {
         row.remove();
-        refreshBoxLabels();
+        refreshBoxButtons();
       }
     }
 
@@ -1230,14 +1229,14 @@
       const container = document.getElementById('packingContainer');
       container.innerHTML = '';
       if (!currentDoc.packing || currentDoc.packing.length === 0) {
-        container.appendChild(buatElemenBox({}, 1));
-        refreshBoxLabels();
+        container.appendChild(buatElemenBox({}, 0));
+        refreshBoxButtons();
         return;
       }
       currentDoc.packing.forEach((p, idx) => {
-        container.appendChild(buatElemenBox(p, idx + 1));
+        container.appendChild(buatElemenBox(p, idx));
       });
-      refreshBoxLabels();
+      refreshBoxButtons();
     }
 
     // ================= SIMPAN =================
@@ -1257,12 +1256,12 @@
         currentDoc.supplier_pic = suppPicVal;
 
         const rows = document.querySelectorAll('#packingContainer .packing-row');
-        currentDoc.packing = Array.from(rows).map((r, idx) => ({
-          jumlah_box: r.querySelector('.packBox').value || `Box ${idx + 1}`,
+        currentDoc.packing = Array.from(rows).map(r => ({
+          jumlah_box: r.querySelector('.packBox').value.trim(),
           dimensi: r.querySelector('.packDim').value.trim(),
           gross: r.querySelector('.packGross').value,
           nett: r.querySelector('.packNett').value
-        })).filter(p => p.dimensi !== '' || p.gross !== '' || p.nett !== '');
+        })).filter(p => p.jumlah_box !== '' || p.dimensi !== '' || p.gross !== '' || p.nett !== '');
 
         if (currentDoc.items.length === 0) return alert('Barang belum diisi!');
         if (currentDoc.packing.length === 0) return alert('Packing List belum diisi!');
