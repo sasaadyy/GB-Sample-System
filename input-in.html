@@ -35,6 +35,54 @@
       border-color: #ddd6fe;
     }
 
+    .badge-gb1 {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #fef3c7;
+      color: #92400e;
+      white-space: nowrap;
+    }
+    .badge-gb2 {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e0e7ff;
+      color: #3730a3;
+      white-space: nowrap;
+    }
+
+    .filter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .filter-controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .filter-controls select,
+    .filter-controls input {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      background: #ffffff;
+    }
+    .filter-controls input {
+      width: 220px;
+      max-width: 100%;
+    }
+
     /* Modal Detail IN (Samakan dengan Dashboard) */
     .detail-modal-overlay {
       position: fixed;
@@ -112,7 +160,7 @@
 
   <div class="main-content">
     <div class="topbar">
-      <h3>Database Barang Masuk (IN)</h3>
+      <h3 id="topbarPageTitle" style="margin:0;">Database Barang Masuk (IN)</h3>
       <div>
         <span id="topbarRoleBadge" class="role-pill">Role: -</span>
       </div>
@@ -120,15 +168,36 @@
 
     <div class="container">
       <div class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 12px; flex-wrap: wrap;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; flex-wrap: wrap;">
           <h3 style="margin: 0;">Riwayat Data IN</h3>
           <a href="/form-in.html" id="btnTambahIn" class="btn btn-primary">+ Tambah Input IN</a>
+        </div>
+
+        <div class="filter-row">
+          <div class="filter-controls">
+            <select id="filterFactoryIn" onchange="renderTabel()">
+              <option value="ALL">Semua Factory (I &amp; II)</option>
+              <option value="GB1">Factory I</option>
+              <option value="GB2">Factory II</option>
+            </select>
+            <input
+              type="text"
+              id="searchInInput"
+              placeholder="Cari Doc No, PIC, Part Name, Part No..."
+              oninput="renderTabel()"
+            />
+            <button type="button" class="btn btn-secondary btn-small" onclick="resetFilterIn()">Reset</button>
+          </div>
+          <div style="font-size: 13px; color: #64748b;">
+            Menampilkan <strong id="inDocCountLabel">0</strong> dokumen
+          </div>
         </div>
 
         <table>
           <thead>
             <tr>
               <th>Doc Number</th>
+              <th id="thFactoryIn">Factory</th>
               <th>Tanggal</th>
               <th>PIC</th>
               <th>Part Name</th>
@@ -208,15 +277,80 @@
       window.location.href = '/index.html';
     }
 
+    function normalizeFactoryCode(val) {
+      const s = String(val ?? '').trim().toUpperCase();
+      if (
+        s === 'GB2' ||
+        s === 'II' ||
+        s === '2' ||
+        s === 'FACTORY II' ||
+        s === 'FACTORY 2' ||
+        s === 'FACTORY2' ||
+        s === 'FACTORY GOLF BALL 2'
+      ) {
+        return 'GB2';
+      }
+      return 'GB1';
+    }
+
+    function getRoleScopeInfo() {
+      const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
+      const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
+      const username = String(currentUser?.username || '').trim().toLowerCase();
+
+      if (isAtasan || isAdmin) {
+        return { mode: 'multi', lockedFactory: null };
+      }
+      if (subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2') {
+        return { mode: 'single', lockedFactory: 'GB2' };
+      }
+      return { mode: 'single', lockedFactory: 'GB1' };
+    }
+
+    function getDocFactoryKey(doc) {
+      const rawFactory = doc?.factory_key || doc?.factory_code || doc?.factoryCode || doc?.factory;
+      if (rawFactory) {
+        return normalizeFactoryCode(rawFactory);
+      }
+      const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
+      if (docNo.includes('-II-')) {
+        return 'GB2';
+      }
+      return 'GB1';
+    }
+
+    function getFactoryLabel(factoryKey) {
+      return normalizeFactoryCode(factoryKey) === 'GB2' ? 'Factory II' : 'Factory I';
+    }
+
+    function getFactoryBadgeHtml(factoryKey) {
+      return normalizeFactoryCode(factoryKey) === 'GB2'
+        ? '<span class="badge-gb2">Factory II</span>'
+        : '<span class="badge-gb1">Factory I</span>';
+    }
+
+    function getEffectiveFactoryScope() {
+      const scopeInfo = getRoleScopeInfo();
+      if (scopeInfo.mode === 'single') return scopeInfo.lockedFactory;
+      const filterEl = document.getElementById('filterFactoryIn');
+      return filterEl ? filterEl.value : 'ALL';
+    }
+
     function applyRoleLayout() {
       if (!currentUser) return;
 
       const sidebarTitle = document.getElementById('sidebarFactoryTitle');
+      const topbarTitle = document.getElementById('topbarPageTitle');
       const roleBadge = document.getElementById('topbarRoleBadge');
       const btnTambahIn = document.getElementById('btnTambahIn');
+      const scopeInfo = getRoleScopeInfo();
+      const filterEl = document.getElementById('filterFactoryIn');
+      const thFactory = document.getElementById('thFactoryIn');
 
       if (isStaff) {
-        sidebarTitle.textContent = currentUser.factory_name || 'Factory Golf Ball';
+        const defaultName = scopeInfo.lockedFactory === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1';
+        sidebarTitle.textContent = currentUser.factory_name || defaultName;
+        topbarTitle.textContent = `Database Barang Masuk (IN) — ${getFactoryLabel(scopeInfo.lockedFactory)}`;
         roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
       } else if (isAtasan) {
         sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
@@ -226,6 +360,17 @@
         sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
         roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
         roleBadge.classList.add('admin');
+      }
+
+      if (scopeInfo.mode === 'single') {
+        if (filterEl) {
+          filterEl.value = scopeInfo.lockedFactory;
+          filterEl.style.display = 'none';
+        }
+        if (thFactory) thFactory.style.display = 'none';
+      } else {
+        if (filterEl) filterEl.style.display = '';
+        if (thFactory) thFactory.style.display = '';
       }
 
       const menuIn = document.querySelector('[data-menu="input-in"]');
@@ -281,20 +426,51 @@
       return [];
     }
 
+    function resetFilterIn() {
+      const scopeInfo = getRoleScopeInfo();
+      if (scopeInfo.mode === 'multi') {
+        document.getElementById('filterFactoryIn').value = 'ALL';
+      }
+      document.getElementById('searchInInput').value = '';
+      renderTabel();
+    }
+
     function renderTabel() {
+      const scopeInfo = getRoleScopeInfo();
+      const showFactoryCol = scopeInfo.mode === 'multi';
+      const scope = getEffectiveFactoryScope();
+      const keyword = (document.getElementById('searchInInput')?.value || '').trim().toLowerCase();
+
       const all = JSON.parse(localStorage.getItem('requests') || '[]');
       const docs = all
-        .filter(r => r.type === 'IN')
+        .filter(r => r && r.type === 'IN')
+        .filter(r => scope === 'ALL' || getDocFactoryKey(r) === scope)
+        .filter(r => {
+          if (!keyword) return true;
+          const items = normalizeINItems(r);
+          const itemHay = items.map(it => `${it.part_name} ${it.part_no} ${it.origin} ${it.category}`).join(' ');
+          const hay = [
+            getDocNumber(r),
+            getFactoryLabel(getDocFactoryKey(r)),
+            r.tanggal,
+            r.surindo_pic || r.pic,
+            itemHay
+          ].map(v => String(v ?? '').toLowerCase()).join(' | ');
+          return hay.includes(keyword);
+        })
         .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '') || (b.request_no || '').localeCompare(a.request_no || ''));
 
+      document.getElementById('inDocCountLabel').textContent = docs.length.toLocaleString('id-ID');
       const tbody = document.getElementById('tbodyIN');
+      const colSpan = showFactoryCol ? 10 : 9;
 
       if (docs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center">Belum ada data IN</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center">Belum ada data IN</td></tr>`;
         return;
       }
 
       tbody.innerHTML = docs.map(r => {
+        const factoryKey = getDocFactoryKey(r);
         const items = normalizeINItems(r);
         const span = Math.max(items.length, 1);
         const topBorder = 'border-top: 2px solid #e2e8f0;';
@@ -307,11 +483,15 @@
             ${deleteBtn}
           </div>
         `;
+        const factoryTd = showFactoryCol
+          ? `<td rowspan="${span}" style="${topBorder} vertical-align: top;">${getFactoryBadgeHtml(factoryKey)}</td>`
+          : '';
 
         if (items.length === 0) {
           return `
             <tr>
               <td style="${topBorder}"><strong>${esc(getDocNumber(r))}</strong></td>
+              ${showFactoryCol ? `<td style="${topBorder}">${getFactoryBadgeHtml(factoryKey)}</td>` : ''}
               <td style="${topBorder}">${esc(r.tanggal || '-')}</td>
               <td style="${topBorder}">${esc(r.surindo_pic || r.pic || '-')}</td>
               <td colspan="5" style="${topBorder} text-align:center">-</td>
@@ -323,6 +503,7 @@
           <tr>
             ${i === 0 ? `
               <td rowspan="${span}" style="${topBorder} vertical-align: top;"><strong>${esc(getDocNumber(r))}</strong></td>
+              ${factoryTd}
               <td rowspan="${span}" style="${topBorder} vertical-align: top;">${esc(r.tanggal || '-')}</td>
               <td rowspan="${span}" style="${topBorder} vertical-align: top;">${esc(r.surindo_pic || r.pic || '-')}</td>
             ` : ''}
@@ -346,6 +527,12 @@
       const doc = all.find(r => String(r.id) === String(id));
       if (!doc) return alert('Data dokumen IN tidak ditemukan.');
 
+      const scopeInfo = getRoleScopeInfo();
+      const factoryKey = getDocFactoryKey(doc);
+      if (scopeInfo.mode === 'single' && factoryKey !== scopeInfo.lockedFactory) {
+        return alert('Dokumen ini milik factory lain.');
+      }
+
       const remarksVal = (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '')
         ? doc.remarks
         : (doc.purpose || '-');
@@ -355,7 +542,7 @@
         <div><strong>Tanggal:</strong> ${esc(doc.tanggal || '-')}</div>
         <div><strong>PIC:</strong> ${esc(doc.surindo_pic || doc.pic || '-')}</div>
         <div><strong>Jenis:</strong> Input IN</div>
-        <div><strong>Factory Code:</strong> ${esc(doc.factory_code || 'I')}</div>
+        <div><strong>Factory:</strong> ${esc(getFactoryLabel(factoryKey))}</div>
         <div><strong>Status:</strong> RECEIVED</div>
       `;
 
@@ -408,8 +595,17 @@
 
     function hapusDokumen(id) {
       if (!isStaff) return alert('Hanya role Staff yang dapat menghapus data input IN.');
-      if (!confirm('Hapus dokumen ini? Saldo stok akan ikut berkurang.')) return;
+
+      const scopeInfo = getRoleScopeInfo();
       let all = JSON.parse(localStorage.getItem('requests') || '[]');
+      const targetDoc = all.find(r => String(r.id) === String(id));
+      if (!targetDoc) return alert('Dokumen tidak ditemukan.');
+
+      if (scopeInfo.mode === 'single' && getDocFactoryKey(targetDoc) !== scopeInfo.lockedFactory) {
+        return alert('Anda tidak memiliki izin menghapus dokumen factory lain.');
+      }
+
+      if (!confirm('Hapus dokumen ini? Saldo stok akan ikut berkurang.')) return;
       all = all.filter(r => String(r.id) !== String(id));
       localStorage.setItem('requests', JSON.stringify(all));
       renderTabel();
