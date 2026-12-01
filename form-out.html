@@ -1255,16 +1255,45 @@
         currentDoc.indicate_document = document.getElementById('outIndicateDoc').value.trim();
         currentDoc.supplier_pic = suppPicVal;
 
-        const rows = document.querySelectorAll('#packingContainer .packing-row');
-        currentDoc.packing = Array.from(rows).map(r => ({
-          jumlah_box: r.querySelector('.packBox').value.trim(),
-          dimensi: r.querySelector('.packDim').value.trim(),
-          gross: r.querySelector('.packGross').value,
-          nett: r.querySelector('.packNett').value
-        })).filter(p => p.jumlah_box !== '' || p.dimensi !== '' || p.gross !== '' || p.nett !== '');
-
         if (currentDoc.items.length === 0) return alert('Barang belum diisi!');
-        if (currentDoc.packing.length === 0) return alert('Packing List belum diisi!');
+
+        const rows = Array.from(document.querySelectorAll('#packingContainer .packing-row'));
+        if (rows.length === 0) return alert('Packing List belum diisi!');
+
+        const validatedPacking = [];
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i];
+          const boxLabel = `Box ${i + 1}`;
+          const jmlBoxRaw = r.querySelector('.packBox').value.trim();
+          const jmlBoxNum = parseInt(jmlBoxRaw, 10);
+          const dimVal = r.querySelector('.packDim').value.trim();
+          const grossRaw = r.querySelector('.packGross').value.trim();
+          const nettRaw = r.querySelector('.packNett').value.trim();
+          const grossNum = parseFloat(grossRaw);
+          const nettNum = parseFloat(nettRaw);
+
+          if (!jmlBoxRaw || isNaN(jmlBoxNum) || jmlBoxNum <= 0) {
+            return alert(`Packing List (${boxLabel}): Jumlah Box wajib diisi dan lebih dari 0!`);
+          }
+          if (!dimVal) {
+            return alert(`Packing List (${boxLabel}): Dimensi (cm) wajib diisi!`);
+          }
+          if (!grossRaw || isNaN(grossNum) || grossNum <= 0) {
+            return alert(`Packing List (${boxLabel}): Gross (Kg) wajib diisi dan lebih dari 0!`);
+          }
+          if (!nettRaw || isNaN(nettNum) || nettNum <= 0) {
+            return alert(`Packing List (${boxLabel}): Nett (Kg) wajib diisi dan lebih dari 0!`);
+          }
+
+          validatedPacking.push({
+            jumlah_box: String(jmlBoxNum),
+            dimensi: dimVal,
+            gross: String(grossNum),
+            nett: String(nettNum)
+          });
+        }
+
+        currentDoc.packing = validatedPacking;
       } else {
         if (currentDoc.items.length === 0) return alert('Barang belum diisi!');
         delete currentDoc.indicate_document;
