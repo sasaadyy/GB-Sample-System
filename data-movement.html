@@ -5,6 +5,29 @@
   <title>Data Movement</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: #eff6ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+    }
+    .role-pill.atasan {
+      background: #fffbeb;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+    .role-pill.admin {
+      background: #f5f3ff;
+      color: #5b21b6;
+      border-color: #ddd6fe;
+    }
+
     .movement-filter-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -52,20 +75,22 @@
 </head>
 <body>
   <div class="sidebar">
-    <h2>Factory Golf Ball 1</h2>
+    <h2 id="sidebarFactoryTitle">Factory Golf Ball</h2>
     <a href="/dashboard.html">📊 Dashboard</a>
-    <a href="/input-in.html">📥 Input IN</a>
-    <a href="/input-out.html">📤 Input OUT</a>
-    <a href="/report.html">📑 Report</a>
-    <a href="/data-movement.html" class="active">🔄 Data Movement</a>
-    <a href="/master-data.html">🗄️ Master Data</a>
-    <a href="/index.html" style="margin-top: auto;">🚪 Logout</a>
+    <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
+    <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
+    <a href="/report.html" data-menu="report">📑 Report</a>
+    <a href="/data-movement.html" class="active" data-menu="movement">🔄 Data Movement</a>
+    <a href="/master-data.html" data-menu="master-data">🗄️ Master Data</a>
+    <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
   </div>
 
   <div class="main-content">
     <div class="topbar">
       <h3 style="margin:0;">Data Movement Barang</h3>
-      <div>Role: <strong>PIC WTGB</strong></div>
+      <div>
+        <span id="topbarRoleBadge" class="role-pill">Role: -</span>
+      </div>
     </div>
 
     <div class="container">
@@ -143,6 +168,71 @@
 
   <script src="/js/masterData.js"></script>
   <script>
+    const SESSION_STORAGE_KEY = 'current_user';
+
+    function getCurrentUser() {
+      try {
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    const currentUser = getCurrentUser();
+    if (!currentUser || !currentUser.role) {
+      window.location.href = '/index.html';
+    }
+
+    const userRole = currentUser?.role || '';
+    const isAtasan = userRole === 'atasan';
+    const isStaff = userRole === 'staff';
+    const isAdmin = userRole === 'admin';
+
+    function handleLogout(e) {
+      if (e) e.preventDefault();
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      window.location.href = '/index.html';
+    }
+
+    function applyRoleLayout() {
+      if (!currentUser) return;
+
+      const sidebarTitle = document.getElementById('sidebarFactoryTitle');
+      const roleBadge = document.getElementById('topbarRoleBadge');
+
+      if (isStaff) {
+        sidebarTitle.textContent = currentUser.factory_name || 'Factory Golf Ball';
+        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
+      } else if (isAtasan) {
+        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'}`;
+        roleBadge.classList.add('atasan');
+      } else if (isAdmin) {
+        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
+        roleBadge.classList.add('admin');
+      }
+
+      const menuIn = document.querySelector('[data-menu="input-in"]');
+      const menuOut = document.querySelector('[data-menu="input-out"]');
+      const menuMaster = document.querySelector('[data-menu="master-data"]');
+
+      if (isAtasan) {
+        if (menuIn) menuIn.style.display = 'none';
+        if (menuOut) menuOut.style.display = 'none';
+        if (menuMaster) menuMaster.style.display = 'none';
+      } else if (isAdmin) {
+        if (menuIn) menuIn.style.display = 'none';
+        if (menuOut) menuOut.style.display = 'none';
+        if (menuMaster) menuMaster.style.display = '';
+      } else if (isStaff) {
+        if (menuIn) menuIn.style.display = '';
+        if (menuOut) menuOut.style.display = '';
+        if (menuMaster) menuMaster.style.display = '';
+      }
+    }
+
     const MASTER_PARTS_STORAGE_KEY = 'master_parts';
     const STOCK_AWAL_DEFAULT = 0;
     let filteredMovementRows = [];
@@ -391,6 +481,7 @@
       const keywordVal = document.getElementById('searchMovementInput').value.trim();
       const periodeText = formatPeriodeLabel(startVal, endVal, activeDocDates);
       const printedAt = new Date().toLocaleString('id-ID');
+      const factoryLabel = isStaff ? (currentUser.factory_name || 'Factory Golf Ball') : 'Factory Golf Ball 1 & 2';
 
       let sumAwal = 0;
       let sumIn = 0;
@@ -459,7 +550,7 @@
         <body>
           <table>
             <tr>
-              <td colspan="8" class="doc-title">DATA MOVEMENT BARANG - FACTORY GOLF BALL 1</td>
+              <td colspan="8" class="doc-title">DATA MOVEMENT BARANG - ${escHtml(factoryLabel.toUpperCase())}</td>
             </tr>
             <tr>
               <td colspan="8" class="doc-subtitle">Periode / Rentang Tanggal: ${escHtml(periodeText)}</td>
@@ -515,7 +606,7 @@
       const safePeriodeFile = periodeText
         .replace(/[^a-zA-Z0-9_-]+/g, '_')
         .replace(/^_+|_+$/g, '');
-      const fileName = `Data_Movement_Factory_GB1_${safePeriodeFile || 'Data'}.xls`;
+      const fileName = `Data_Movement_${safePeriodeFile || 'Data'}.xls`;
 
       const blob = new Blob(['\uFEFF' + excelHtml], {
         type: 'application/vnd.ms-excel;charset=utf-8;'
@@ -537,9 +628,12 @@
     window.addEventListener('storage', (e) => {
       if (e.key === 'requests' || e.key === MASTER_PARTS_STORAGE_KEY) {
         renderMovementTable();
+      } else if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
+        window.location.href = '/index.html';
       }
     });
 
+    applyRoleLayout();
     renderMovementTable();
   </script>
 </body>
