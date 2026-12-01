@@ -295,10 +295,40 @@
     const PARTS = (typeof MASTER_PARTS !== 'undefined') ? MASTER_PARTS : [];
     const SUPPS = (typeof MASTER_SUPPLIERS !== 'undefined') ? MASTER_SUPPLIERS : [];
 
-    const DEFAULT_SECTION = 'GOLF BALL WORKS TECHNICAL FACT. #1';
     const DEFAULT_SEND_BY = 'AIR';
     const DEFAULT_CHARGE = 'SENDER';
     const DEFAULT_APPROVER = 'Baihaqki';
+
+    function resolveFactorySection(documentObj) {
+      const rawFactory = String(
+        documentObj?.factory_key ||
+        documentObj?.factory_code ||
+        documentObj?.factoryCode ||
+        documentObj?.factory ||
+        ''
+      ).trim().toUpperCase();
+
+      const docNo = String(
+        documentObj?.request_no ||
+        documentObj?.doc_no ||
+        documentObj?.doc_number ||
+        ''
+      ).trim().toUpperCase();
+
+      const isGb2 =
+        rawFactory === 'GB2' ||
+        rawFactory === 'II' ||
+        rawFactory === '2' ||
+        rawFactory === 'FACTORY II' ||
+        rawFactory === 'FACTORY 2' ||
+        rawFactory === 'FACTORY2' ||
+        rawFactory === 'FACTORY GOLF BALL 2' ||
+        docNo.includes('-II-');
+
+      return isGb2
+        ? 'GOLF BALL WORKS TECHNICAL FACT. #2'
+        : 'GOLF BALL WORKS TECHNICAL FACT. #1';
+    }
 
     const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
@@ -407,6 +437,7 @@
       const approverName = doc.approved_by || DEFAULT_APPROVER;
       const issuedStampTime = fmtStampDateTime(doc.created_at, doc.tanggal);
       const approvedStampTime = fmtStampDateTime(doc.approved_at, doc.tanggal);
+      const requestSectionText = resolveFactorySection(doc);
 
       const items = normalizeItems(doc);
       const packing = Array.isArray(doc.packing) ? doc.packing : [];
@@ -599,11 +630,11 @@
           </tr>
           <tr>
             <td class="lbl-cell">Request Section</td>
-            <td colspan="3">${esc(DEFAULT_SECTION)}</td>
+            <td colspan="3">${esc(requestSectionText)}</td>
           </tr>
           <tr>
             <td class="lbl-cell">Sender</td>
-            <td colspan="3">WORKS TECHNICAL SURINDO ( ${esc(String(pic).toUpperCase())} )</td>
+            <td colspan="3">WORKS TECHNICAL SURINDO</td>
           </tr>
           <tr>
             <td class="lbl-cell">The Destination</td>
