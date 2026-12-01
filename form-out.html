@@ -12,6 +12,35 @@
     .packing-row .btnCancelBox { margin-top: 26px; }
     .field-hint { display: block; font-size: 11px; color: #64748b; margin-top: 4px; }
 
+    /* Role & Factory Badge */
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: #eff6ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+    }
+    .badge-factory {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge-gb1 {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .badge-gb2 {
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+
     /* Pilihan jenis OUT */
     .type-overlay { position: fixed; inset: 0; background: rgba(15,23,42,.6); display: none; align-items: center; justify-content: center; z-index: 1000; }
     .type-box { background: #fff; border-radius: 12px; padding: 32px; width: min(480px, 92vw); text-align: center; }
@@ -128,29 +157,35 @@
   </div>
 
   <div class="sidebar">
-    <h2>Factory Golf Ball 1</h2>
+    <h2 id="sidebarFactoryTitle">Factory Golf Ball</h2>
     <a href="/dashboard.html">📊 Dashboard</a>
-    <a href="/input-in.html">📥 Input IN</a>
-    <a href="/input-out.html" class="active">📤 Input OUT</a>
-    <a href="/report.html">📑 Report</a>
-    <a href="/data-movement.html">🔄 Data Movement</a>
-    <a href="/master-data.html">🗄️ Master Data</a>
-    <a href="/index.html" style="margin-top: auto;">🚪 Logout</a>
+    <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
+    <a href="/input-out.html" class="active" data-menu="input-out">📤 Input OUT</a>
+    <a href="/report.html" data-menu="report">📑 Report</a>
+    <a href="/data-movement.html" data-menu="movement">🔄 Data Movement</a>
+    <a href="/master-data.html" data-menu="master-data">🗄️ Master Data</a>
+    <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
   </div>
 
   <div class="main-content">
     <div class="topbar">
-      <h3 id="pageTitle">Input Movement GB Sample EXPORT (OUT)</h3>
-      <a href="/input-out.html" class="btn btn-secondary btn-small">← Kembali ke Tabel</a>
+      <h3 id="pageTitle" style="margin:0;">Input Movement GB Sample EXPORT (OUT)</h3>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span id="topbarRoleBadge" class="role-pill">Role: -</span>
+        <a href="/input-out.html" class="btn btn-secondary btn-small">← Kembali ke Tabel</a>
+      </div>
     </div>
 
     <div class="container">
-      <div class="card" style="padding: 15px 24px; display:flex; gap: 30px; align-items:center; background:#e0e7ff;">
-        <div><strong>Doc Number:</strong> <span id="reqNo">(Belum di-generate)</span></div>
-        <div>
-          <strong>Jenis:</strong> <span class="type-badge export" id="typeBadge">Export</span>
-          <a href="#" id="linkGantiJenis" style="font-size:12px; margin-left:8px;" onclick="gantiJenis(); return false;">Ganti jenis</a>
+      <div class="card" style="padding: 15px 24px; display:flex; justify-content:space-between; gap: 20px; align-items:center; flex-wrap:wrap; background:#e0e7ff;">
+        <div style="display:flex; gap: 28px; align-items:center; flex-wrap:wrap;">
+          <div><strong>Doc Number:</strong> <span id="reqNo">(Belum di-generate)</span></div>
+          <div>
+            <strong>Jenis:</strong> <span class="type-badge export" id="typeBadge">Export</span>
+            <a href="#" id="linkGantiJenis" style="font-size:12px; margin-left:8px;" onclick="gantiJenis(); return false;">Ganti jenis</a>
+          </div>
         </div>
+        <div><strong>Factory Aktif:</strong> <span id="bannerFactoryBadge" class="badge-factory badge-gb1">Factory I</span></div>
       </div>
 
       <div class="tabnav">
@@ -282,8 +317,91 @@
 
   <script src="/js/masterData.js"></script>
   <script>
-    const FACTORY_DEFAULT = 'I';
-    const MASTER_PARTS_STORAGE_KEY = 'master_parts';
+    const SESSION_STORAGE_KEY = 'current_user';
+
+    function getCurrentUser() {
+      try {
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    const currentUser = getCurrentUser();
+    if (!currentUser || !currentUser.role) {
+      window.location.href = '/index.html';
+    }
+
+    const userRole = currentUser?.role || '';
+    const isAtasan = userRole === 'atasan';
+    const isAdmin = userRole === 'admin';
+
+    if (isAtasan || isAdmin) {
+      window.location.href = '/input-out.html';
+    }
+
+    function handleLogout(e) {
+      if (e) e.preventDefault();
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      window.location.href = '/index.html';
+    }
+
+    function normalizeFactoryCode(val) {
+      const s = String(val ?? '').trim().toUpperCase();
+      if (
+        s === 'GB2' ||
+        s === 'II' ||
+        s === '2' ||
+        s === 'FACTORY II' ||
+        s === 'FACTORY 2' ||
+        s === 'FACTORY2' ||
+        s === 'FACTORY GOLF BALL 2'
+      ) {
+        return 'GB2';
+      }
+      return 'GB1';
+    }
+
+    function resolveActiveFactory() {
+      const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
+      const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
+      const username = String(currentUser?.username || '').trim().toLowerCase();
+
+      if (subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2') {
+        return 'GB2';
+      }
+      return 'GB1';
+    }
+
+    const ACTIVE_FACTORY_KEY = resolveActiveFactory(); // 'GB1' atau 'GB2'
+    const ACTIVE_FACTORY_ROMAN = ACTIVE_FACTORY_KEY === 'GB2' ? 'II' : 'I'; // 'I' atau 'II'
+    const ACTIVE_FACTORY_LABEL = `Factory ${ACTIVE_FACTORY_ROMAN}`;
+
+    const STORAGE_KEYS = {
+      GB1: 'master_parts_GB1',
+      GB2: 'master_parts_GB2',
+      DELETED_GB1: 'deleted_master_parts_GB1',
+      DELETED_GB2: 'deleted_master_parts_GB2',
+      LEGACY_PARTS: 'master_parts',
+      CUSTOM_SUPPLIERS: 'master_suppliers_custom',
+      DELETED_SUPPLIERS: 'deleted_master_suppliers'
+    };
+
+    function applyRoleLayout() {
+      if (!currentUser) return;
+
+      const sidebarTitle = document.getElementById('sidebarFactoryTitle');
+      const roleBadge = document.getElementById('topbarRoleBadge');
+      const factoryBadge = document.getElementById('bannerFactoryBadge');
+
+      sidebarTitle.textContent = currentUser.factory_name || (ACTIVE_FACTORY_KEY === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1');
+      roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label || ACTIVE_FACTORY_LABEL}`;
+
+      factoryBadge.textContent = ACTIVE_FACTORY_LABEL;
+      factoryBadge.className = `badge-factory ${ACTIVE_FACTORY_KEY === 'GB2' ? 'badge-gb2' : 'badge-gb1'}`;
+    }
+
     const JENIS_LABEL = { export: 'Export', scrap: 'Scrap / Disposal' };
     const urlParams = new URLSearchParams(window.location.search);
     let isNew = urlParams.get('new') === 'true';
@@ -309,6 +427,18 @@
       }[ch]));
     }
 
+    function isSameFactoryDoc(doc, targetFactoryKey) {
+      const rawFactory = doc?.factory_key || doc?.factory_code || doc?.factoryCode || doc?.factory;
+      if (rawFactory) {
+        return normalizeFactoryCode(rawFactory) === targetFactoryKey;
+      }
+      const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
+      if (docNo.includes('-II-')) {
+        return targetFactoryKey === 'GB2';
+      }
+      return targetFactoryKey === 'GB1';
+    }
+
     function newDoc(tgl, pic) {
       return {
         id: 'req-' + Date.now(),
@@ -317,7 +447,8 @@
         out_type: outType,
         tanggal: tgl,
         surindo_pic: pic,
-        factory_code: FACTORY_DEFAULT,
+        factory_code: ACTIVE_FACTORY_ROMAN,
+        factory_key: ACTIVE_FACTORY_KEY,
         supplier_pic: '',
         remarks: '',
         status: 'pending',
@@ -329,36 +460,121 @@
     let currentDoc = newDoc(new Date().toISOString().slice(0, 10), 'Darijok');
     document.getElementById('outDate').value = currentDoc.tanggal;
 
-    const suppSel = document.getElementById('suppId');
-    MASTER_SUPPLIERS.forEach(s => suppSel.add(new Option(s.id, s.id)));
-
-    // ================= AMBIL MASTER PARTS (GABUNGAN MASTER AWAL + LOCALSTORAGE) =================
-    function getAllMasterParts() {
-      const defaults = (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS))
-        ? MASTER_PARTS
-        : (Array.isArray(window.MASTER_PARTS) ? window.MASTER_PARTS : []);
-
-      let stored = [];
+    // ================= HELPER MASTER PARTS & SUPPLIERS =================
+    function readJsonArray(storageKey) {
       try {
-        const raw = localStorage.getItem(MASTER_PARTS_STORAGE_KEY);
+        const raw = localStorage.getItem(storageKey);
         const parsed = raw ? JSON.parse(raw) : null;
-        if (Array.isArray(parsed)) stored = parsed;
-      } catch (_) {}
-
-      const mapByPartNo = new Map();
-      defaults.forEach(p => {
-        if (p && p.part_no) {
-          mapByPartNo.set(String(p.part_no).trim().toUpperCase(), p);
-        }
-      });
-      stored.forEach(p => {
-        if (p && p.part_no) {
-          mapByPartNo.set(String(p.part_no).trim().toUpperCase(), p);
-        }
-      });
-
-      return Array.from(mapByPartNo.values());
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
     }
+
+    function makePartKey(partNo, partName) {
+      const no = String(partNo ?? '').trim().toUpperCase();
+      const name = String(partName ?? '').trim().toUpperCase();
+      return `${no}__${name}`;
+    }
+
+    function getDefaultPartsByFactory(factoryKey) {
+      if (factoryKey === 'GB2') {
+        if (typeof MASTER_PARTS2 !== 'undefined' && Array.isArray(MASTER_PARTS2)) return MASTER_PARTS2;
+        if (Array.isArray(window.MASTER_PARTS2)) return window.MASTER_PARTS2;
+        if (typeof master_parts2 !== 'undefined' && Array.isArray(master_parts2)) return master_parts2;
+        if (Array.isArray(window.master_parts2)) return window.master_parts2;
+        return [];
+      }
+
+      if (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS)) return MASTER_PARTS;
+      if (Array.isArray(window.MASTER_PARTS)) return window.MASTER_PARTS;
+      if (typeof master_parts !== 'undefined' && Array.isArray(master_parts)) return master_parts;
+      if (Array.isArray(window.master_parts)) return window.master_parts;
+      return [];
+    }
+
+    function getCustomPartsByFactory(factoryKey) {
+      const storageKey = factoryKey === 'GB2' ? STORAGE_KEYS.GB2 : STORAGE_KEYS.GB1;
+      const direct = readJsonArray(storageKey);
+      if (direct.length > 0) return direct;
+
+      const legacy = readJsonArray(STORAGE_KEYS.LEGACY_PARTS);
+      if (!legacy.length) return [];
+      return legacy.filter(item => {
+        const itemFactory = item.factory_code || item.factoryCode || item.factory_id || item.factory;
+        if (itemFactory) {
+          return normalizeFactoryCode(itemFactory) === factoryKey;
+        }
+        return factoryKey === 'GB1';
+      });
+    }
+
+    function getAllMasterParts() {
+      const deletedKey = ACTIVE_FACTORY_KEY === 'GB2' ? STORAGE_KEYS.DELETED_GB2 : STORAGE_KEYS.DELETED_GB1;
+      const deletedSet = new Set(readJsonArray(deletedKey).map(k => String(k).trim().toUpperCase()));
+
+      const defaults = getDefaultPartsByFactory(ACTIVE_FACTORY_KEY);
+      const stored = getCustomPartsByFactory(ACTIVE_FACTORY_KEY);
+
+      const mapByKey = new Map();
+
+      defaults.forEach(p => {
+        if (!p || !p.part_no) return;
+        const key = makePartKey(p.part_no, p.part_name);
+        if (!key || deletedSet.has(key)) return;
+        mapByKey.set(key, {
+          part_name: String(p.part_name ?? '').trim(),
+          part_no: String(p.part_no ?? '').trim(),
+          unit: String(p.unit ?? '').trim()
+        });
+      });
+
+      stored.forEach(p => {
+        if (!p || !p.part_no) return;
+        const key = makePartKey(p.part_no, p.part_name);
+        if (!key || deletedSet.has(key)) return;
+        mapByKey.set(key, {
+          part_name: String(p.part_name ?? '').trim(),
+          part_no: String(p.part_no ?? '').trim(),
+          unit: String(p.unit ?? '').trim()
+        });
+      });
+
+      return Array.from(mapByKey.values());
+    }
+
+    function makeSupplierKey(id, name, address) {
+      return `${String(id ?? '').trim().toUpperCase()}__${String(name ?? '').trim().toUpperCase()}__${String(address ?? '').trim().toUpperCase()}`;
+    }
+
+    function getAllMasterSuppliers() {
+      const deletedSet = new Set(
+        readJsonArray(STORAGE_KEYS.DELETED_SUPPLIERS).map(k => String(k).trim().toUpperCase())
+      );
+
+      const defaults = (typeof MASTER_SUPPLIERS !== 'undefined' && Array.isArray(MASTER_SUPPLIERS))
+        ? MASTER_SUPPLIERS
+        : (Array.isArray(window.MASTER_SUPPLIERS) ? window.MASTER_SUPPLIERS : []);
+      const custom = readJsonArray(STORAGE_KEYS.CUSTOM_SUPPLIERS);
+
+      const mapByKey = new Map();
+      [...defaults, ...custom].forEach(s => {
+        if (!s || !s.id) return;
+        const key = makeSupplierKey(s.id, s.name, s.address);
+        if (!key || deletedSet.has(key)) return;
+        mapByKey.set(key, {
+          id: String(s.id ?? '').trim(),
+          name: String(s.name ?? '').trim(),
+          address: String(s.address ?? '').trim()
+        });
+      });
+
+      return Array.from(mapByKey.values());
+    }
+
+    const ALL_SUPPLIERS = getAllMasterSuppliers();
+    const suppSel = document.getElementById('suppId');
+    ALL_SUPPLIERS.forEach(s => suppSel.add(new Option(`${s.id} - ${s.name}`, s.id)));
 
     // ================= JENIS OUT (EXPORT / SCRAP) =================
     function applyOutTypeUI() {
@@ -366,8 +582,8 @@
       currentDoc.out_type = outType;
 
       document.getElementById('pageTitle').textContent = isExport
-        ? 'Input Movement GB Sample EXPORT (OUT)'
-        : 'Input Movement GB Sample SCRAP / DISPOSAL (OUT)';
+        ? `Input Movement GB Sample EXPORT (OUT) — ${ACTIVE_FACTORY_LABEL}`
+        : `Input Movement GB Sample SCRAP / DISPOSAL (OUT) — ${ACTIVE_FACTORY_LABEL}`;
 
       const badge = document.getElementById('typeBadge');
       badge.textContent = JENIS_LABEL[outType];
@@ -403,10 +619,7 @@
       }
     }
 
-    // ================= DETAIL STOK (APPROVED VS PENDING) =================
-    // - saldoApproved: total IN dikurangi OUT yang sudah 'approved' (sinkron dengan Dashboard & Report)
-    // - pendingOut: total OUT yang masih berstatus 'pending' (approval required)
-    // - sisaSetelahPending: saldoApproved - pendingOut
+    // ================= DETAIL STOK (KHUSUS FACTORY AKTIF: APPROVED VS PENDING) =================
     function getPartStockDetail(partNo) {
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       let totalIn = 0;
@@ -416,6 +629,7 @@
 
       allReqs.forEach(r => {
         if (r.id === currentDoc.id) return;
+        if (!isSameFactoryDoc(r, ACTIVE_FACTORY_KEY)) return;
 
         if (r.type === 'IN' && Array.isArray(r.items)) {
           r.items.forEach(it => {
@@ -428,9 +642,9 @@
           r.items.forEach(it => {
             if (it.part_no !== partNo) return;
             const q = Number(it.qty_out ?? it.qty ?? 0);
-            if (r.status === 'approved') {
+            if (r.status === 'approved' || r.status === 'completed') {
               totalOutApproved += q;
-            } else if (r.status === 'pending') {
+            } else if ((r.status || 'pending') === 'pending') {
               totalOutPending += q;
               docPendingQty += q;
             }
@@ -476,7 +690,7 @@
           .join(', ');
 
         box.innerHTML = `
-          ⚠️ <strong>Info Status Pending / Approval Required:</strong><br>
+          ⚠️ <strong>Info Status Pending / Approval Required (${ACTIVE_FACTORY_LABEL}):</strong><br>
           Stok Akhir saat ini: <strong>${info.saldoApproved} ${escHtml(partObj.unit)}</strong> |
           Sedang Pending OUT: <strong>${info.totalOutPending} ${escHtml(partObj.unit)}</strong> (${listDocText}) |
           Sisa stok tersedia di luar pending: <strong>${sisaAman} ${escHtml(partObj.unit)}</strong>.
@@ -515,7 +729,7 @@
       slice.forEach(p => {
         const div = document.createElement('div');
         div.className = 'searchable-option';
-        if (selectedOutPartObj && selectedOutPartObj.part_no === p.part_no) {
+        if (selectedOutPartObj && selectedOutPartObj.part_no === p.part_no && selectedOutPartObj.part_name === p.part_name) {
           div.classList.add('active');
         }
         const pendingTag = p.pendingQty > 0 ? ` • Pending: ${p.pendingQty}` : '';
@@ -550,8 +764,8 @@
 
       if (filteredOutPartsCache.length === 0) {
         outPartDropdownList.innerHTML = availableOutPartsCache.length === 0
-          ? '<div class="searchable-empty">Tidak ada barang dengan stok &gt; 0</div>'
-          : '<div class="searchable-empty">Barang tidak ditemukan</div>';
+          ? `<div class="searchable-empty">Tidak ada barang dengan stok &gt; 0 di ${ACTIVE_FACTORY_LABEL}</div>`
+          : `<div class="searchable-empty">Barang tidak ditemukan di ${ACTIVE_FACTORY_LABEL}</div>`;
       } else {
         appendOutDropdownBatch();
       }
@@ -646,7 +860,7 @@
 
     function autoFillSupplier() {
       const id = document.getElementById('suppId').value;
-      const supp = MASTER_SUPPLIERS.find(s => s.id === id);
+      const supp = ALL_SUPPLIERS.find(s => s.id === id);
       if (supp) {
         document.getElementById('suppName').value = supp.name;
         document.getElementById('suppAddress').value = supp.address;
@@ -677,7 +891,7 @@
       renderPacking();
     }
 
-    // ================= SAAT GANTI PIC / TANGGAL (TIDAK MEMANGGIL DATA LAMA) =================
+    // ================= SAAT GANTI PIC / TANGGAL =================
     function onPicOrDateChange() {
       currentDoc.surindo_pic = document.getElementById('outPic').value;
       currentDoc.tanggal = document.getElementById('outDate').value;
@@ -700,7 +914,7 @@
       }
     }
 
-    // ================= GENERATE DOC NUMBER (OUT-I-26-XXX UNTUK EXPORT, SCR-I-26-XXX UNTUK SCRAP) =================
+    // ================= GENERATE DOC NUMBER (OUT-I-26-XXX / OUT-II-26-XXX & SCR-I-26-XXX / SCR-II-26-XXX) =================
     function generateRequestNo() {
       const dateVal = document.getElementById('outDate').value;
       const picVal = document.getElementById('outPic').value;
@@ -719,18 +933,19 @@
 
       const existingDoc = allRequests.find(r =>
         r.type === 'OUT' &&
+        isSameFactoryDoc(r, ACTIVE_FACTORY_KEY) &&
         outTypeOf(r) === outType &&
         r.surindo_pic === picVal &&
         r.tanggal === dateVal
       );
       if (existingDoc) {
-        alert(`Gagal Generate!\nPIC '${picVal}' sudah pernah menginput dokumen OUT ${JENIS_LABEL[outType]} pada tanggal ${dateVal} (${existingDoc.request_no}).`);
+        alert(`Gagal Generate!\nPIC '${picVal}' sudah pernah menginput dokumen OUT ${JENIS_LABEL[outType]} di ${ACTIVE_FACTORY_LABEL} pada tanggal ${dateVal} (${existingDoc.request_no}).`);
         return;
       }
 
       const year = dateVal.slice(2, 4);
       const docCode = outType === 'scrap' ? 'SCR' : 'OUT';
-      const prefix = `${docCode}-${FACTORY_DEFAULT}-${year}-`;
+      const prefix = `${docCode}-${ACTIVE_FACTORY_ROMAN}-${year}-`;
       let maxSeq = 0;
 
       allRequests.forEach(r => {
@@ -745,12 +960,15 @@
       currentDoc.request_no = newReqNo;
       currentDoc.out_type = outType;
       currentDoc.surindo_pic = picVal;
-      currentDoc.factory_code = FACTORY_DEFAULT;
+      currentDoc.factory_code = ACTIVE_FACTORY_ROMAN;
+      currentDoc.factory_key = ACTIVE_FACTORY_KEY;
       currentDoc.tanggal = dateVal;
       currentDoc.remarks = remarksVal;
       currentDoc.created_at = new Date().toISOString();
       if (outType === 'export') {
+        currentDoc.supplier_id = suppVal;
         currentDoc.supplier_name = document.getElementById('suppName').value;
+        currentDoc.supplier_address = document.getElementById('suppAddress').value;
         currentDoc.supplier_pic = suppPicVal;
       }
 
@@ -769,7 +987,6 @@
     function tambahBarang() {
       if (currentDoc.request_no === '') return alert('Klik "Generate Doc Number" di Tab 1 terlebih dahulu!');
 
-      // Cek jika user mengetik nama/part no persis tanpa sempat klik dropdown
       if (!selectedOutPartObj) {
         const typed = outPartSearchInput.value.trim().toLowerCase();
         if (typed) {
@@ -796,22 +1013,18 @@
       const saldo = stockInfo.saldoApproved;
       const sisaSetelahPending = stockInfo.sisaSetelahPending;
 
-      // 1. Tetap blokir jika melebihi Saldo Akhir (Stok Approved)
       if (saldo <= 0 || qty > saldo) {
-        alert(`Qty OUT (${qty}) melebihi Saldo Akhir yang tersedia (${saldo})!`);
+        alert(`Qty OUT (${qty}) melebihi Saldo Akhir ${ACTIVE_FACTORY_LABEL} yang tersedia (${saldo})!`);
         return;
       }
 
-      // 2. Jika ada transaksi OUT pending untuk item ini:
-      //    - Jika qty <= sisaSetelahPending (misal stok 30, pending 20 -> sisa 10, input baru 5): lolos tanpa warning.
-      //    - Jika qty > sisaSetelahPending (misal stok 30, pending 20 -> sisa 10, input baru 15): munculkan warning/konfirmasi.
       if (stockInfo.totalOutPending > 0 && qty > sisaSetelahPending) {
         const docList = stockInfo.pendingDocs
           .map(d => `- ${d.request_no} (PIC: ${d.pic}, Qty: ${d.qty} ${partData.unit})`)
           .join('\n');
 
         const lanjut = confirm(
-          `⚠️ PERINGATAN: ITEM SEDANG DALAM STATUS PENDING (APPROVAL REQUIRED)\n\n` +
+          `⚠️ PERINGATAN: ITEM SEDANG DALAM STATUS PENDING (${ACTIVE_FACTORY_LABEL})\n\n` +
           `Barang: ${partData.part_name} (${partData.part_no})\n` +
           `• Saldo Akhir (Approved): ${saldo} ${partData.unit}\n` +
           `• Qty Sedang Pending OUT: ${stockInfo.totalOutPending} ${partData.unit}\n` +
@@ -940,6 +1153,8 @@
       if (currentDoc.request_no === '') return alert('Klik "Generate Doc Number" di Tab 1 terlebih dahulu!');
 
       currentDoc.out_type = outType;
+      currentDoc.factory_code = ACTIVE_FACTORY_ROMAN;
+      currentDoc.factory_key = ACTIVE_FACTORY_KEY;
       currentDoc.remarks = document.getElementById('outRemarks').value.trim();
       delete currentDoc.purpose;
 
@@ -960,6 +1175,7 @@
         if (currentDoc.packing.length === 0) return alert('Packing List belum diisi!');
       } else {
         if (currentDoc.items.length === 0) return alert('Barang belum diisi!');
+        delete currentDoc.supplier_id;
         delete currentDoc.supplier_name;
         delete currentDoc.supplier_pic;
         delete currentDoc.supplier_address;
@@ -977,11 +1193,18 @@
 
       localStorage.setItem('requests', JSON.stringify(allRequests));
 
-      alert('Berhasil dikirim ke atasan!');
+      alert(`Data OUT (${ACTIVE_FACTORY_LABEL}) berhasil dikirim ke atasan dengan No: ${currentDoc.request_no}`);
       window.location.href = '/input-out.html';
     }
 
+    window.addEventListener('storage', (e) => {
+      if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
+        window.location.href = '/index.html';
+      }
+    });
+
     // ================= INISIALISASI =================
+    applyRoleLayout();
     applyOutTypeUI();
     if (!jenisSudahDipilih) document.getElementById('typeOverlay').style.display = 'flex';
     resetDocFields();
