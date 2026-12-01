@@ -244,7 +244,7 @@
               <span class="metric-icon">📦</span>
             </div>
             <div id="ovSaldoBarang" class="metric-value">0</div>
-            <div class="metric-sub">Total IN − Total OUT Approved</div>
+            <div id="ovSaldoSub" class="metric-sub">IN − OUT (Termasuk Pending)</div>
           </div>
 
           <div class="metric-tile" style="--accent: #059669; --icon-bg: #ecfdf5;">
@@ -413,6 +413,7 @@
     // ================= 1. PANEL RINGKASAN =================
     function renderSummary() {
       let totalInQty = 0;
+      let totalOutAllQty = 0;
       let totalOutApprovedQty = 0;
       let totalOutPendingQty = 0;
       let totalInDocs = 0;
@@ -430,6 +431,9 @@
           totalInQty += docQty;
         } else if (r.type === 'OUT') {
           const st = r.status || 'pending';
+          if (['pending', 'approved', 'completed'].includes(st)) {
+            totalOutAllQty += docQty;
+          }
           if (st === 'approved' || st === 'completed') {
             if (hasDocNo) totalOutApprovedDocs += 1;
             totalOutApprovedQty += docQty;
@@ -440,7 +444,7 @@
         }
       });
 
-      const saldoAkhir = totalInQty - totalOutApprovedQty;
+      const saldoAkhir = totalInQty - totalOutAllQty;
 
       document.getElementById('ovSaldoBarang').textContent = saldoAkhir.toLocaleString('id-ID');
 
