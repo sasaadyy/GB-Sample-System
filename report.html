@@ -20,6 +20,11 @@
         grid-template-columns: 1fr;
       }
     }
+    .card-subnote {
+      font-size: 11.5px;
+      color: #64748b;
+      margin-top: 4px;
+    }
   </style>
 </head>
 <body>
@@ -37,40 +42,43 @@
   <div class="main-content">
     <div class="topbar"><h3>Report Data</h3></div>
     <div class="container">
-      <!-- RINGKASAN SINKRON DENGAN DASHBOARD -->
+      <!-- RINGKASAN REPORT (TERMASUK PENDING) -->
       <div class="grid-3" style="margin-bottom: 16px;">
         <div class="card" style="padding: 16px;">
           <div style="font-size: 13px; color: #64748b;">Total Qty IN</div>
           <div id="sumQtyIn" style="font-size: 22px; font-weight: bold; color: #059669;">0</div>
+          <div class="card-subnote">Akumulasi seluruh barang masuk</div>
         </div>
         <div class="card" style="padding: 16px;">
-          <div style="font-size: 13px; color: #64748b;">Total Qty OUT (Approved)</div>
+          <div style="font-size: 13px; color: #64748b;">Total Qty OUT (Termasuk Pending)</div>
           <div id="sumQtyOut" style="font-size: 22px; font-weight: bold; color: #dc2626;">0</div>
+          <div id="outBreakdownNote" class="card-subnote">Approved: 0 | Pending: 0</div>
         </div>
         <div class="card" style="padding: 16px;">
-          <div style="font-size: 13px; color: #64748b;">Saldo Akhir Stok</div>
+          <div style="font-size: 13px; color: #64748b;">Saldo Akhir Stok (Termasuk Pending)</div>
           <div id="sumSaldo" style="font-size: 22px; font-weight: bold; color: #1e3a8a;">0</div>
+          <div class="card-subnote">Qty IN − Qty OUT (Termasuk Pending)</div>
         </div>
       </div>
 
       <div class="card">
         <div class="filter-grid-4">
           <div class="form-row">
-            <label>Filter Tipe</label>
+            <label for="filterType">Filter Tipe</label>
             <select id="filterType" onchange="renderReport()">
-              <option value="all">Semua (IN & OUT)</option>
-              <option value="IN">Hanya IN</option>
-              <option value="OUT">Semua OUT (Export & Scrap)</option>
-              <option value="OUT_EXPORT">OUT - Export</option>
-              <option value="OUT_SCRAP">OUT - Scrap / Disposal</option>
+              <option value="all">Semua Data</option>
+              <option value="IN">Masuk (IN)</option>
+              <option value="OUT">Keluar — Semua (OUT)</option>
+              <option value="OUT_EXPORT">Keluar — Export</option>
+              <option value="OUT_SCRAP">Keluar — Scrap / Disposal</option>
             </select>
           </div>
           <div class="form-row">
-            <label>Dari Tanggal</label>
+            <label for="startDate">Dari Tanggal</label>
             <input type="date" id="startDate" onchange="renderReport()" />
           </div>
           <div class="form-row">
-            <label>Sampai Tanggal</label>
+            <label for="endDate">Sampai Tanggal</label>
             <input type="date" id="endDate" onchange="renderReport()" />
           </div>
           <div class="form-row">
@@ -78,15 +86,15 @@
             <input
               type="text"
               id="searchPart"
-              placeholder="Cari Doc No, PIC, Part, Remarks, Status..."
+              placeholder="Doc No, PIC, Part, Remarks, Status..."
               oninput="renderReport()"
             />
           </div>
         </div>
         <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;">
-          <button class="btn btn-primary" onclick="renderReport()">Terapkan Filter</button>
-          <button class="btn btn-secondary" onclick="resetFilter()">Reset</button>
-          <button class="btn btn-success" onclick="exportExcel()">Export ke Excel</button>
+          <button type="button" class="btn btn-primary" onclick="renderReport()">Terapkan Filter</button>
+          <button type="button" class="btn btn-secondary" onclick="resetFilter()">Reset</button>
+          <button type="button" class="btn btn-success" onclick="exportExcel()">Export ke Excel</button>
         </div>
       </div>
 
@@ -188,23 +196,33 @@
       return [];
     }
 
-    // Ringkasan stok mengikuti Dashboard: IN dijumlahkan, OUT hanya yang 'approved'
+    // Ringkasan Report: Qty OUT menghitung seluruh OUT valid (termasuk 'pending')
     function hitungRingkasanSinkron(validReqs) {
       let totalIn = 0;
       let totalOutApproved = 0;
+      let totalOutPending = 0;
 
       validReqs.forEach(r => {
         const items = normalizeDocItems(r);
         if (r.type === 'IN') {
           items.forEach(it => { totalIn += Number(it.qty || 0); });
-        } else if (r.type === 'OUT' && r.status === 'approved') {
-          items.forEach(it => { totalOutApproved += Number(it.qty || 0); });
+        } else if (r.type === 'OUT') {
+          const itemSum = items.reduce((acc, it) => acc + Number(it.qty || 0), 0);
+          if (r.status === 'pending') {
+            totalOutPending += itemSum;
+          } else if (['approved', 'completed'].includes(r.status)) {
+            totalOutApproved += itemSum;
+          }
         }
       });
 
+      const totalOutAll = totalOutApproved + totalOutPending;
+
       document.getElementById('sumQtyIn').textContent = totalIn.toLocaleString('id-ID');
-      document.getElementById('sumQtyOut').textContent = totalOutApproved.toLocaleString('id-ID');
-      document.getElementById('sumSaldo').textContent = (totalIn - totalOutApproved).toLocaleString('id-ID');
+      document.getElementById('sumQtyOut').textContent = totalOutAll.toLocaleString('id-ID');
+      document.getElementById('outBreakdownNote').textContent =
+        `Approved: ${totalOutApproved.toLocaleString('id-ID')} | Pending: ${totalOutPending.toLocaleString('id-ID')}`;
+      document.getElementById('sumSaldo').textContent = (totalIn - totalOutAll).toLocaleString('id-ID');
     }
 
     function resetFilter() {
@@ -352,7 +370,7 @@
       if (filteredRows.length === 0) return alert('Tidak ada data untuk di-export');
 
       const typeSelect = document.getElementById('filterType');
-      const typeLabel = typeSelect ? typeSelect.options[typeSelect.selectedIndex].text : 'Semua (IN & OUT)';
+      const typeLabel = typeSelect ? typeSelect.options[typeSelect.selectedIndex].text : 'Semua Data';
       const startVal = document.getElementById('startDate')?.value || '';
       const endVal = document.getElementById('endDate')?.value || '';
       const keywordVal = document.getElementById('searchPart')?.value.trim() || '';
