@@ -5,6 +5,28 @@
   <title>Master Data</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: #eff6ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+    }
+    .role-pill.atasan {
+      background: #fffbeb;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+    .role-pill.admin {
+      background: #f5f3ff;
+      color: #5b21b6;
+      border-color: #ddd6fe;
+    }
     .summary-grid-3 {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -105,13 +127,13 @@
     }
     .compact-input-grid {
       display: grid;
-      grid-template-columns: 1fr 1.6fr 1.2fr 0.9fr auto;
+      grid-template-columns: 1fr 1.2fr 1.6fr 0.9fr auto;
       gap: 10px 12px;
       align-items: end;
     }
     .supplier-input-grid {
       display: grid;
-      grid-template-columns: 0.9fr 1.4fr 1.2fr 1.8fr auto;
+      grid-template-columns: 1fr 1.5fr 2.2fr auto;
       gap: 10px 12px;
       align-items: end;
     }
@@ -181,16 +203,23 @@
   </style>
 </head>
 <body>
-  <div class="sidebar" id="sidebarNav">
-    <h2 id="sidebarFactoryTitle">Factory I</h2>
-    <div id="sidebarMenuLinks"></div>
-    <a href="/index.html" onclick="handleLogout()" style="margin-top: auto;">🚪 Logout</a>
+  <div class="sidebar">
+    <h2 id="sidebarFactoryTitle">Factory Golf Ball</h2>
+    <a href="/dashboard.html">📊 Dashboard</a>
+    <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
+    <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
+    <a href="/report.html" data-menu="report">📑 Report</a>
+    <a href="/data-movement.html" data-menu="movement">🔄 Data Movement</a>
+    <a href="/master-data.html" class="active" data-menu="master-data">🗄️ Master Data</a>
+    <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
   </div>
 
   <div class="main-content">
     <div class="topbar">
       <h3 id="topbarPageTitle" style="margin:0;">Master Data Barang</h3>
-      <div>Role: <strong id="topbarRoleLabel">-</strong></div>
+      <div>
+        <span id="topbarRoleBadge" class="role-pill">Role: -</span>
+      </div>
     </div>
 
     <div class="container">
@@ -218,12 +247,12 @@
                 </select>
               </div>
               <div class="input-field-box">
-                <label for="newPartName">Part Name</label>
-                <input type="text" id="newPartName" placeholder="Contoh: SI SF15 WH (12)" required />
-              </div>
-              <div class="input-field-box">
                 <label for="newPartNo">Part No</label>
                 <input type="text" id="newPartNo" placeholder="Contoh: FGB15SR999" required />
+              </div>
+              <div class="input-field-box">
+                <label for="newPartName">Part Name</label>
+                <input type="text" id="newPartName" placeholder="Contoh: SI SF15 WH (12)" required />
               </div>
               <div class="input-field-box">
                 <label for="newPartUnit">Unit</label>
@@ -274,7 +303,7 @@
                 type="text"
                 id="searchPartInput"
                 class="search-input"
-                placeholder="Cari Part Name / Part No / Unit..."
+                placeholder="Cari Part No / Part Name / Unit..."
                 oninput="renderPartsTable()"
               />
               <button type="button" class="btn btn-secondary btn-small" onclick="resetSearchPart()">Reset</button>
@@ -289,8 +318,8 @@
               <tr>
                 <th style="width: 55px; text-align: center;">No</th>
                 <th style="width: 135px; text-align: center;">Factory</th>
-                <th>Part Name</th>
                 <th>Part No</th>
+                <th>Part Name</th>
                 <th>Unit</th>
                 <th>Sumber</th>
                 <th id="thActionCol" style="width: 95px; text-align: center; display: none;">Aksi</th>
@@ -308,19 +337,15 @@
           <form id="addSupplierForm" onsubmit="handleAddSupplier(event)">
             <div class="supplier-input-grid">
               <div class="input-field-box">
-                <label for="newSupplierId">Supplier ID</label>
+                <label for="newSupplierId">ID</label>
                 <input type="text" id="newSupplierId" placeholder="Contoh: SUM004" required />
               </div>
               <div class="input-field-box">
-                <label for="newSupplierName">Supplier Name</label>
+                <label for="newSupplierName">Nama</label>
                 <input type="text" id="newSupplierName" placeholder="Contoh: SUMITOMO RUBBER INDUSTRIES, LTD." required />
               </div>
               <div class="input-field-box">
-                <label for="newSupplierPic">PIC / Attention</label>
-                <input type="text" id="newSupplierPic" placeholder="Contoh: TARO YAMADA" required />
-              </div>
-              <div class="input-field-box">
-                <label for="newSupplierAddress">Address</label>
+                <label for="newSupplierAddress">Alamat</label>
                 <input type="text" id="newSupplierAddress" placeholder="Alamat lengkap supplier" required />
               </div>
               <div class="input-field-box">
@@ -329,7 +354,7 @@
             </div>
           </form>
           <div class="role-hint">
-            Data awal bersumber dari <strong>MASTER_SUPPLIERS</strong>. Admin dapat menambah data supplier baru maupun menghapus supplier tambahan.
+            Data awal bersumber dari <strong>MASTER_SUPPLIERS</strong> (ID, Nama, Alamat). Admin dapat menambah data supplier baru maupun menghapus supplier tambahan.
           </div>
         </div>
 
@@ -358,7 +383,7 @@
                 type="text"
                 id="searchSupplierInput"
                 class="search-input"
-                placeholder="Cari ID / Name / PIC / Address..."
+                placeholder="Cari ID / Nama / Alamat..."
                 oninput="renderSuppliersTable()"
               />
               <button type="button" class="btn btn-secondary btn-small" onclick="resetSearchSupplier()">Reset</button>
@@ -369,10 +394,9 @@
             <thead>
               <tr>
                 <th style="width: 55px; text-align: center;">No</th>
-                <th style="width: 120px;">Supplier ID</th>
-                <th>Supplier Name</th>
-                <th>PIC</th>
-                <th>Address</th>
+                <th style="width: 120px;">ID</th>
+                <th>Nama</th>
+                <th>Alamat</th>
                 <th>Sumber</th>
                 <th style="width: 95px; text-align: center;">Aksi</th>
               </tr>
@@ -387,6 +411,70 @@
   <script src="/js/masterData.js"></script>
   <script>
     const SESSION_STORAGE_KEY = 'current_user';
+
+    function getCurrentUser() {
+      try {
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    const currentUser = getCurrentUser();
+    if (!currentUser || !currentUser.role) {
+      window.location.href = '/index.html';
+    }
+
+    const userRole = currentUser?.role || '';
+    const isAtasan = userRole === 'atasan';
+    const isStaff = userRole === 'staff';
+    const isAdmin = userRole === 'admin';
+
+    function handleLogout(e) {
+      if (e) e.preventDefault();
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      window.location.href = '/index.html';
+    }
+
+    function applyRoleLayout() {
+      if (!currentUser) return;
+
+      const sidebarTitle = document.getElementById('sidebarFactoryTitle');
+      const roleBadge = document.getElementById('topbarRoleBadge');
+
+      if (isStaff) {
+        sidebarTitle.textContent = currentUser.factory_name || 'Factory Golf Ball';
+        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
+      } else if (isAtasan) {
+        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'}`;
+        roleBadge.classList.add('atasan');
+      } else if (isAdmin) {
+        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
+        roleBadge.classList.add('admin');
+      }
+
+      const menuIn = document.querySelector('[data-menu="input-in"]');
+      const menuOut = document.querySelector('[data-menu="input-out"]');
+      const menuMaster = document.querySelector('[data-menu="master-data"]');
+
+      if (isAtasan) {
+        if (menuIn) menuIn.style.display = 'none';
+        if (menuOut) menuOut.style.display = 'none';
+        if (menuMaster) menuMaster.style.display = 'none';
+      } else if (isAdmin) {
+        if (menuIn) menuIn.style.display = 'none';
+        if (menuOut) menuOut.style.display = 'none';
+        if (menuMaster) menuMaster.style.display = '';
+      } else if (isStaff) {
+        if (menuIn) menuIn.style.display = '';
+        if (menuOut) menuOut.style.display = '';
+        if (menuMaster) menuMaster.style.display = '';
+      }
+    }
+
     const STORAGE_KEYS = {
       GB1: 'master_parts_GB1',
       GB2: 'master_parts_GB2',
@@ -401,67 +489,29 @@
       {
         id: 'SRI00002',
         name: 'SUMITOMO RUBBER INDUSTRIES, LTD.',
-        pic: 'YUKO KUROKI',
         address: 'SPORTS BUSINESS HEADQUARTERS. 6-9, 3-CHOME, WAKINOHAMA-CHO, CHUO-KU, KOBE-CITY 651-0072, JAPAN'
       },
       {
         id: 'SRI00003',
         name: 'SUMITOMO RUBBER INDUSTRIES, LTD.',
-        pic: 'YUKO KUROKI / SUPPLY CHAIN MANAGEMENT DEPT.',
         address: 'SPORTS BUSINESS HEADQUARTERS. 6-9, 3-CHOME, WAKINOHAMA-CHO, CHUO-KU, KOBE-CITY 651-0072, JAPAN'
       },
       {
         id: 'SUM001',
         name: 'SUMITOMO RUBBER INDUSTRIES, LTD.',
-        pic: 'Sample to KOBE',
         address: 'SPORTS BUSINESS HEADQUARTERS. 1-1,2-CHOME, TSUTSUI-CHO, CHUO-KU, KOBE 651-0072, JAPAN'
       },
       {
         id: 'SUM002',
         name: 'SUMITOMO RUBBER INDUSTRIES, LTD.',
-        pic: 'Sample to HYOUGO',
         address: 'SPORTS BUSINESS HEADQUARTERS. 5 KAJIWARA, ICHIJIMA-CHO, TANBA CITY, HYOUGO 669-4323, JAPAN'
       },
       {
         id: 'SUM003',
         name: 'SUMITOMO RUBBER INDUSTRIES, LTD.',
-        pic: 'Assistant Manager Takuya Ono',
         address: 'SPORTS BUSINESS HEADQUARTERS. 3-6-9 WAKINOHAMA-CHO, CHUO-KU, KOBE-CITY 651-0072, JAPAN'
       }
     ];
-
-    const SIDEBAR_MENUS_BY_ROLE = {
-      factory1: [
-        { href: '/dashboard.html', label: '📊 Dashboard' },
-        { href: '/input-in.html', label: '📥 Input IN' },
-        { href: '/input-out.html', label: '📤 Input OUT' },
-        { href: '/report.html', label: '📑 Report' },
-        { href: '/data-movement.html', label: '🔄 Data Movement' },
-        { href: '/master-data.html', label: '🗄️ Master Data', active: true }
-      ],
-      factory2: [
-        { href: '/dashboard.html', label: '📊 Dashboard' },
-        { href: '/input-in.html', label: '📥 Input IN' },
-        { href: '/input-out.html', label: '📤 Input OUT' },
-        { href: '/report.html', label: '📑 Report' },
-        { href: '/data-movement.html', label: '🔄 Data Movement' },
-        { href: '/master-data.html', label: '🗄️ Master Data', active: true }
-      ],
-      atasan: [
-        { href: '/dashboard.html', label: '📊 Dashboard' },
-        { href: '/approval.html', label: '✅ Approval OUT' },
-        { href: '/report.html', label: '📑 Report' },
-        { href: '/data-movement.html', label: '🔄 Data Movement' },
-        { href: '/dokumen.html', label: '📄 Detail IN/OUT/TR' },
-        { href: '/master-data.html', label: '🗄️ Master Data', active: true }
-      ],
-      admin: [
-        { href: '/dashboard.html', label: '📊 Dashboard' },
-        { href: '/report.html', label: '📑 Report' },
-        { href: '/data-movement.html', label: '🔄 Data Movement' },
-        { href: '/master-data.html', label: '🗄️ Master Data', active: true }
-      ]
-    };
 
     let activeMasterTab = 'barang';
     let filteredPartsCache = [];
@@ -500,70 +550,25 @@
       return `Factory ${getFactoryRoman(code)}`;
     }
 
-    function getCurrentUserSession() {
-      try {
-        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') return parsed;
-        }
-      } catch (_) {}
-      return null;
-    }
+    function getRoleScopeInfo() {
+      const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
+      const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
+      const username = String(currentUser?.username || '').trim().toLowerCase();
 
-    function handleLogout() {
-      localStorage.removeItem(SESSION_STORAGE_KEY);
-    }
-
-    function getSessionContext() {
-      const session = getCurrentUserSession() || {};
-      const role = String(session.role || '').trim().toLowerCase();
-      const subRole = String(session.sub_role || '').trim().toLowerCase();
-      const factoryCode = String(session.factory_code || '').trim().toUpperCase();
-      const username = String(session.username || '').trim().toLowerCase();
-
-      let roleKey = 'factory1';
-
-      if (role === 'admin' || username === 'admin') {
-        roleKey = 'admin';
-      } else if (role === 'atasan' || username === 'atasan') {
-        roleKey = 'atasan';
-      } else if (
-        subRole === 'gb2' ||
-        factoryCode === 'II' ||
-        factoryCode === 'GB2' ||
-        username === 'staff_gb2'
-      ) {
-        roleKey = 'factory2';
-      } else {
-        roleKey = 'factory1';
+      if (isAdmin) {
+        return { mode: 'multi', lockedFactory: null };
       }
-
-      const fallbackRoleLabel = {
-        factory1: 'Staff (Factory I)',
-        factory2: 'Staff (Factory II)',
-        atasan: 'Atasan',
-        admin: 'Admin'
-      }[roleKey];
-
-      const fallbackSidebarTitle = {
-        factory1: 'Factory I',
-        factory2: 'Factory II',
-        atasan: 'Factory I & II',
-        admin: 'Factory I & II'
-      }[roleKey];
-
-      return {
-        roleKey,
-        roleLabel: session.role_label || fallbackRoleLabel,
-        displayName: session.display_name || fallbackRoleLabel,
-        sidebarTitle: fallbackSidebarTitle
-      };
+      if (isAtasan) {
+        return { mode: 'multi', lockedFactory: null };
+      }
+      if (subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2') {
+        return { mode: 'single', lockedFactory: 'GB2' };
+      }
+      return { mode: 'single', lockedFactory: 'GB1' };
     }
 
     function switchMasterTab(tabName) {
-      const ctx = getSessionContext();
-      if (ctx.roleKey !== 'admin') {
+      if (!isAdmin) {
         activeMasterTab = 'barang';
       } else {
         activeMasterTab = tabName === 'supplier' ? 'supplier' : 'barang';
@@ -585,7 +590,6 @@
       }
     }
 
-    /* ==================== MASTER BARANG ==================== */
     function getDefaultPartsByFactory(factoryCode) {
       const code = normalizeFactoryCode(factoryCode);
       if (code === 'GB2') {
@@ -698,45 +702,30 @@
       return Array.from(mapByKey.values());
     }
 
-    function getEffectiveFactoryScope(ctx) {
-      if (ctx.roleKey === 'factory1') return 'GB1';
-      if (ctx.roleKey === 'factory2') return 'GB2';
+    function getEffectiveFactoryScope() {
+      const scopeInfo = getRoleScopeInfo();
+      if (scopeInfo.mode === 'single') return scopeInfo.lockedFactory;
       const filterEl = document.getElementById('factoryFilterSelect');
       return filterEl ? filterEl.value : 'ALL';
     }
 
-    function renderSidebarByRole(ctx) {
-      const titleEl = document.getElementById('sidebarFactoryTitle');
-      const linksContainer = document.getElementById('sidebarMenuLinks');
-
-      titleEl.textContent = ctx.sidebarTitle;
-
-      const menuItems = SIDEBAR_MENUS_BY_ROLE[ctx.roleKey] || SIDEBAR_MENUS_BY_ROLE.factory1;
-      linksContainer.innerHTML = menuItems.map(item => {
-        const activeClass = item.active ? ' class="active"' : '';
-        return `<a href="${escHtml(item.href)}"${activeClass}>${escHtml(item.label)}</a>`;
-      }).join('');
-    }
-
-    function applyRoleUiState(ctx) {
-      document.getElementById('topbarRoleLabel').textContent = ctx.roleLabel;
-      renderSidebarByRole(ctx);
-
+    function applyMasterUiState() {
+      const scopeInfo = getRoleScopeInfo();
       const adminTabs = document.getElementById('adminMasterTabs');
       const filterEl = document.getElementById('factoryFilterSelect');
       const adminCard = document.getElementById('adminAddPartCard');
       const thAction = document.getElementById('thActionCol');
-      const scopeInfo = document.getElementById('activeScopeInfo');
-      const currentScope = getEffectiveFactoryScope(ctx);
+      const caption = document.getElementById('activeScopeInfo');
+      const currentScope = getEffectiveFactoryScope();
 
-      if (ctx.roleKey === 'admin') {
+      if (isAdmin) {
         adminTabs.style.display = '';
         filterEl.style.display = '';
         adminCard.style.display = '';
         thAction.style.display = '';
-        scopeInfo.textContent = currentScope === 'ALL'
-          ? 'Menampilkan master data Factory I & II. Dapat menambah & menghapus data barang.'
-          : `Difilter ke ${getFactoryLabel(currentScope)}. Dapat menambah & menghapus data barang di ${getFactoryLabel(currentScope)}.`;
+        caption.textContent = currentScope === 'ALL'
+          ? 'Admin dapat melihat data dari Factory I & II, menambah barang baru ke Factory I atau II, serta menghapus barang (baik dari Master Awal maupun Tambahan Admin) khusus pada factory tersebut.'
+          : `Difilter ke ${getFactoryLabel(currentScope)}. Admin dapat menambah & menghapus data barang khusus pada ${getFactoryLabel(currentScope)}.`;
       } else {
         adminTabs.style.display = 'none';
         if (activeMasterTab === 'supplier') {
@@ -746,17 +735,13 @@
         adminCard.style.display = 'none';
         thAction.style.display = 'none';
 
-        if (ctx.roleKey === 'factory1') {
-          filterEl.value = 'GB1';
+        if (scopeInfo.mode === 'single') {
+          filterEl.value = scopeInfo.lockedFactory;
           filterEl.style.display = 'none';
-          scopeInfo.textContent = 'Menampilkan master data Factory I (View Only).';
-        } else if (ctx.roleKey === 'factory2') {
-          filterEl.value = 'GB2';
-          filterEl.style.display = 'none';
-          scopeInfo.textContent = 'Menampilkan master data Factory II (View Only).';
+          caption.textContent = `Menampilkan master data ${getFactoryLabel(scopeInfo.lockedFactory)} (View Only).`;
         } else {
           filterEl.style.display = '';
-          scopeInfo.textContent = currentScope === 'ALL'
+          caption.textContent = currentScope === 'ALL'
             ? 'Menampilkan master data Factory I & II (View Only).'
             : `Difilter ke ${getFactoryLabel(currentScope)} (View Only).`;
         }
@@ -764,8 +749,7 @@
     }
 
     function onFactoryFilterChange() {
-      const ctx = getSessionContext();
-      const scope = getEffectiveFactoryScope(ctx);
+      const scope = getEffectiveFactoryScope();
       const newPartFactoryEl = document.getElementById('newPartFactory');
       if (newPartFactoryEl && (scope === 'GB1' || scope === 'GB2')) {
         newPartFactoryEl.value = scope;
@@ -775,18 +759,17 @@
 
     function handleAddPart(event) {
       event.preventDefault();
-      const ctx = getSessionContext();
-      if (ctx.roleKey !== 'admin') {
+      if (!isAdmin) {
         return alert('Hanya Admin yang dapat menambah master data barang.');
       }
 
       const targetFactory = normalizeFactoryCode(document.getElementById('newPartFactory').value);
-      const partName = document.getElementById('newPartName').value.trim();
       const partNo = document.getElementById('newPartNo').value.trim();
+      const partName = document.getElementById('newPartName').value.trim();
       const unit = document.getElementById('newPartUnit').value.trim().toUpperCase();
 
-      if (!partName || !partNo || !unit) {
-        return alert('Part Name, Part No, dan Unit wajib diisi.');
+      if (!partNo || !partName || !unit) {
+        return alert('Part No, Part Name, dan Unit wajib diisi.');
       }
 
       const key = makePartKey(partNo, partName);
@@ -805,8 +788,8 @@
       const currentCustom = getCustomPartsByFactory(targetFactory);
       currentCustom.push({
         factory_code: targetFactory,
-        part_name: partName,
         part_no: partNo,
+        part_name: partName,
         unit,
         item: '',
         isDefault: false,
@@ -821,8 +804,7 @@
     }
 
     function handleDeletePart(index) {
-      const ctx = getSessionContext();
-      if (ctx.roleKey !== 'admin') {
+      if (!isAdmin) {
         return alert('Hanya Admin yang dapat menghapus master data barang.');
       }
 
@@ -834,8 +816,8 @@
       const confirmed = confirm(
         `Hapus barang (${sumberLabel}) dari ${getFactoryLabel(factoryCode)}?\n\n` +
         `Factory   : ${getFactoryLabel(factoryCode)}\n` +
-        `Part Name : ${target.part_name}\n` +
         `Part No   : ${target.part_no}\n` +
+        `Part Name : ${target.part_name}\n` +
         `Unit      : ${target.unit}`
       );
       if (!confirmed) return;
@@ -859,10 +841,9 @@
     }
 
     function renderPartsTable() {
-      const ctx = getSessionContext();
-      applyRoleUiState(ctx);
+      applyMasterUiState();
 
-      const scope = getEffectiveFactoryScope(ctx);
+      const scope = getEffectiveFactoryScope();
       const keyword = document.getElementById('searchPartInput').value.trim().toLowerCase();
 
       let scopedParts = [];
@@ -891,8 +872,8 @@
         const factoryText = getFactoryLabel(p.factory_code).toLowerCase();
         const sourceText = p.source === 'custom' ? 'tambahan admin' : 'master awal';
         return (
-          String(p.part_name || '').toLowerCase().includes(keyword) ||
           String(p.part_no || '').toLowerCase().includes(keyword) ||
+          String(p.part_name || '').toLowerCase().includes(keyword) ||
           String(p.unit || '').toLowerCase().includes(keyword) ||
           factoryText.includes(keyword) ||
           roman === keyword ||
@@ -902,7 +883,7 @@
 
       document.getElementById('filteredPartCount').textContent = filteredPartsCache.length.toLocaleString('id-ID');
       const tbody = document.getElementById('masterPartsBody');
-      const colSpan = ctx.roleKey === 'admin' ? 7 : 6;
+      const colSpan = isAdmin ? 7 : 6;
 
       if (filteredPartsCache.length === 0) {
         tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding:18px;">Tidak ada data barang yang cocok.</td></tr>`;
@@ -920,7 +901,7 @@
           ? '<span class="badge-gb2">Factory II</span>'
           : '<span class="badge-gb1">Factory I</span>';
 
-        const actionCell = ctx.roleKey === 'admin'
+        const actionCell = isAdmin
           ? `<td style="text-align:center;"><button type="button" class="btn btn-danger btn-small" onclick="handleDeletePart(${idx})">Hapus</button></td>`
           : '';
 
@@ -928,8 +909,8 @@
           <tr>
             <td style="text-align:center;">${idx + 1}</td>
             <td style="text-align:center;">${factoryBadge}</td>
-            <td><strong>${escHtml(p.part_name)}</strong></td>
             <td>${escHtml(p.part_no)}</td>
+            <td><strong>${escHtml(p.part_name)}</strong></td>
             <td>${escHtml(p.unit)}</td>
             <td>${sourceBadge}</td>
             ${actionCell}
@@ -943,8 +924,7 @@
         return alert('Tidak ada data master barang untuk di-export.');
       }
 
-      const ctx = getSessionContext();
-      const scope = getEffectiveFactoryScope(ctx);
+      const scope = getEffectiveFactoryScope();
       const factoryHeaderText =
         scope === 'ALL' ? 'FACTORY I & II' : getFactoryLabel(scope).toUpperCase();
       const fileFactorySlug =
@@ -963,8 +943,8 @@
           <tr style="background-color:${bg};">
             <td style="text-align:center;">${idx + 1}</td>
             <td style="text-align:center;">${escHtml(factoryText)}</td>
-            <td>${escHtml(p.part_name || '-')}</td>
             <td>${escHtml(p.part_no || '-')}</td>
+            <td>${escHtml(p.part_name || '-')}</td>
             <td style="text-align:center;">${escHtml(p.unit || '-')}</td>
             <td style="text-align:center;">${escHtml(sumberText)}</td>
           </tr>
@@ -1029,8 +1009,8 @@
               <tr>
                 <th>No</th>
                 <th>Factory</th>
-                <th>Part Name</th>
                 <th>Part No</th>
+                <th>Part Name</th>
                 <th>Unit</th>
                 <th>Sumber</th>
               </tr>
@@ -1060,7 +1040,6 @@
       URL.revokeObjectURL(url);
     }
 
-    /* ==================== MASTER SUPPLIER (ADMIN) ==================== */
     function getDefaultSuppliers() {
       if (typeof MASTER_SUPPLIERS !== 'undefined' && Array.isArray(MASTER_SUPPLIERS)) {
         return MASTER_SUPPLIERS;
@@ -1071,8 +1050,8 @@
       return FALLBACK_MASTER_SUPPLIERS;
     }
 
-    function makeSupplierKey(id, name, pic) {
-      return `${String(id ?? '').trim().toUpperCase()}__${String(name ?? '').trim().toUpperCase()}__${String(pic ?? '').trim().toUpperCase()}`;
+    function makeSupplierKey(id, name, address) {
+      return `${String(id ?? '').trim().toUpperCase()}__${String(name ?? '').trim().toUpperCase()}__${String(address ?? '').trim().toUpperCase()}`;
     }
 
     function getAllMergedSuppliers() {
@@ -1083,7 +1062,6 @@
       const defaults = getDefaultSuppliers().map(s => ({
         id: String(s.id ?? '').trim(),
         name: String(s.name ?? '').trim(),
-        pic: String(s.pic ?? '').trim(),
         address: String(s.address ?? '').trim(),
         source: 'default'
       }));
@@ -1091,20 +1069,19 @@
       const custom = readJsonArray(STORAGE_KEYS.CUSTOM_SUPPLIERS).map(s => ({
         id: String(s.id ?? '').trim(),
         name: String(s.name ?? '').trim(),
-        pic: String(s.pic ?? '').trim(),
         address: String(s.address ?? '').trim(),
         source: 'custom'
       }));
 
       const mapByKey = new Map();
       defaults.forEach(item => {
-        const key = makeSupplierKey(item.id, item.name, item.pic);
+        const key = makeSupplierKey(item.id, item.name, item.address);
         if (!key || deletedSet.has(key)) return;
         mapByKey.set(key, item);
       });
 
       custom.forEach(item => {
-        const key = makeSupplierKey(item.id, item.name, item.pic);
+        const key = makeSupplierKey(item.id, item.name, item.address);
         if (!key || deletedSet.has(key)) return;
         mapByKey.set(key, item);
       });
@@ -1114,24 +1091,22 @@
 
     function handleAddSupplier(event) {
       event.preventDefault();
-      const ctx = getSessionContext();
-      if (ctx.roleKey !== 'admin') {
+      if (!isAdmin) {
         return alert('Hanya Admin yang dapat menambah master data supplier.');
       }
 
       const id = document.getElementById('newSupplierId').value.trim();
       const name = document.getElementById('newSupplierName').value.trim();
-      const pic = document.getElementById('newSupplierPic').value.trim();
       const address = document.getElementById('newSupplierAddress').value.trim();
 
-      if (!id || !name || !pic || !address) {
-        return alert('ID, Name, PIC, dan Address wajib diisi.');
+      if (!id || !name || !address) {
+        return alert('ID, Nama, dan Alamat wajib diisi.');
       }
 
-      const key = makeSupplierKey(id, name, pic);
-      const exists = getAllMergedSuppliers().some(s => makeSupplierKey(s.id, s.name, s.pic) === key);
+      const key = makeSupplierKey(id, name, address);
+      const exists = getAllMergedSuppliers().some(s => makeSupplierKey(s.id, s.name, s.address) === key);
       if (exists) {
-        return alert(`Data supplier dengan ID "${id}" dan PIC "${pic}" sudah ada.`);
+        return alert(`Data supplier dengan ID "${id}", Nama, dan Alamat tersebut sudah ada.`);
       }
 
       const remainingDeleted = readJsonArray(STORAGE_KEYS.DELETED_SUPPLIERS).filter(
@@ -1140,7 +1115,7 @@
       writeJsonArray(STORAGE_KEYS.DELETED_SUPPLIERS, remainingDeleted);
 
       const currentCustom = readJsonArray(STORAGE_KEYS.CUSTOM_SUPPLIERS);
-      currentCustom.push({ id, name, pic, address });
+      currentCustom.push({ id, name, address });
       writeJsonArray(STORAGE_KEYS.CUSTOM_SUPPLIERS, currentCustom);
 
       document.getElementById('addSupplierForm').reset();
@@ -1149,23 +1124,22 @@
     }
 
     function handleDeleteSupplier(index) {
-      const ctx = getSessionContext();
-      if (ctx.roleKey !== 'admin') return;
+      if (!isAdmin) return;
 
       const target = filteredSuppliersCache[index];
       if (!target) return;
 
       const confirmed = confirm(
         `Hapus data supplier berikut?\n\n` +
-        `ID      : ${target.id}\n` +
-        `Name    : ${target.name}\n` +
-        `PIC     : ${target.pic}`
+        `ID     : ${target.id}\n` +
+        `Nama   : ${target.name}\n` +
+        `Alamat : ${target.address}`
       );
       if (!confirmed) return;
 
-      const key = makeSupplierKey(target.id, target.name, target.pic);
+      const key = makeSupplierKey(target.id, target.name, target.address);
       const remainingCustom = readJsonArray(STORAGE_KEYS.CUSTOM_SUPPLIERS).filter(
-        s => makeSupplierKey(s.id, s.name, s.pic) !== key
+        s => makeSupplierKey(s.id, s.name, s.address) !== key
       );
       writeJsonArray(STORAGE_KEYS.CUSTOM_SUPPLIERS, remainingCustom);
 
@@ -1201,7 +1175,6 @@
         return (
           String(s.id || '').toLowerCase().includes(keyword) ||
           String(s.name || '').toLowerCase().includes(keyword) ||
-          String(s.pic || '').toLowerCase().includes(keyword) ||
           String(s.address || '').toLowerCase().includes(keyword) ||
           sourceText.includes(keyword)
         );
@@ -1211,7 +1184,7 @@
       const tbody = document.getElementById('masterSuppliersBody');
 
       if (filteredSuppliersCache.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:18px;">Tidak ada data supplier yang cocok.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:18px;">Tidak ada data supplier yang cocok.</td></tr>';
         return;
       }
 
@@ -1226,7 +1199,6 @@
             <td style="text-align:center;">${idx + 1}</td>
             <td><strong>${escHtml(s.id)}</strong></td>
             <td>${escHtml(s.name)}</td>
-            <td>${escHtml(s.pic)}</td>
             <td>${escHtml(s.address)}</td>
             <td>${sourceBadge}</td>
             <td style="text-align:center;">
@@ -1246,15 +1218,18 @@
     });
 
     window.addEventListener('storage', (e) => {
-      if (e.key === SESSION_STORAGE_KEY || Object.values(STORAGE_KEYS).includes(e.key)) {
+      if (Object.values(STORAGE_KEYS).includes(e.key)) {
         if (activeMasterTab === 'supplier') {
           renderSuppliersTable();
         } else {
           renderPartsTable();
         }
+      } else if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
+        window.location.href = '/index.html';
       }
     });
 
+    applyRoleLayout();
     renderPartsTable();
   </script>
 </body>
