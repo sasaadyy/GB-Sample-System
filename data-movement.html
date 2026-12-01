@@ -5,6 +5,21 @@
   <title>Data Movement</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
+    .movement-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .movement-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 560px) {
+      .movement-filter-grid {
+        grid-template-columns: 1fr;
+      }
+    }
     .toolbar-movement {
       display: flex;
       justify-content: space-between;
@@ -13,22 +28,11 @@
       flex-wrap: wrap;
       margin-bottom: 16px;
     }
-    .toolbar-controls {
+    .toolbar-actions {
       display: flex;
       gap: 10px;
-      align-items: center;
       flex-wrap: wrap;
-    }
-    .search-movement-input {
-      width: 280px;
-      max-width: 100%;
-    }
-    .out-mode-select {
-      padding: 8px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      background: #ffffff;
-      font-size: 13px;
+      margin-top: 10px;
     }
     .num-col {
       text-align: right;
@@ -86,23 +90,47 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="toolbar-movement">
-          <h3 style="margin: 0;">Rekap Movement per Item (<span id="totalMovementCount">0</span>)</h3>
-          <div class="toolbar-controls">
-            <select id="outCalcMode" class="out-mode-select" onchange="renderMovementTable()" title="Mode hitung Qty OUT">
-              <option value="approved">Qty OUT: Approved saja (Sinkron Stok)</option>
-              <option value="all">Qty OUT: Semua OUT (Termasuk Pending)</option>
+      <!-- FILTER RENTANG TANGGAL, MODE OUT & SEARCH -->
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="movement-filter-grid">
+          <div class="form-row">
+            <label for="startDate">Dari Tanggal</label>
+            <input type="date" id="startDate" onchange="renderMovementTable()" />
+          </div>
+          <div class="form-row">
+            <label for="endDate">Sampai Tanggal</label>
+            <input type="date" id="endDate" onchange="renderMovementTable()" />
+          </div>
+          <div class="form-row">
+            <label for="outCalcMode">Mode Hitung Qty OUT</label>
+            <select id="outCalcMode" onchange="renderMovementTable()">
+              <option value="approved">Approved saja (Sinkron Stok)</option>
+              <option value="all">Semua OUT (Termasuk Pending)</option>
             </select>
+          </div>
+          <div class="form-row">
+            <label for="searchMovementInput">Cari Barang</label>
             <input
               type="text"
               id="searchMovementInput"
-              class="search-movement-input"
-              placeholder="Cari Part Name / Part Number / Unit..."
+              placeholder="Part Name / Part Number / Unit..."
               oninput="renderMovementTable()"
             />
-            <button type="button" class="btn btn-secondary btn-small" onclick="resetMovementSearch()">Reset</button>
-            <button type="button" class="btn btn-success btn-small" onclick="exportMovementExcel()">Export ke Excel</button>
+          </div>
+        </div>
+
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-primary" onclick="renderMovementTable()">Terapkan Filter</button>
+          <button type="button" class="btn btn-secondary" onclick="resetMovementFilter()">Reset</button>
+          <button type="button" class="btn btn-success" onclick="exportMovementExcel()">Export ke Excel</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar-movement">
+          <h3 style="margin: 0;">Rekap Movement per Item (<span id="totalMovementCount">0</span>)</h3>
+          <div style="font-size: 13px; color: #475569;">
+            <strong>Periode:</strong> <span id="periodeBadge">Semua Tanggal</span>
           </div>
         </div>
 
@@ -130,6 +158,7 @@
     const MASTER_PARTS_STORAGE_KEY = 'master_parts';
     const STOCK_AWAL_DEFAULT = 0;
     let filteredMovementRows = [];
+    let activeDocDates = [];
 
     const escHtml = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
       '&': '&amp;',
@@ -204,9 +233,41 @@
       return [];
     }
 
-    function buildMovementData(outMode) {
+    function isWithinDateRange(docTanggal, startVal, endVal) {
+      if (!startVal && !endVal) return true;
+      const tgl = String(docTanggal || '').trim();
+      if (!tgl) return false;
+      if (startVal && tgl < startVal) return false;
+      if (endVal && tgl > endVal) return false;
+      return true;
+    }
+
+    function formatPeriodeLabel(startVal, endVal, docDates) {
+      if (startVal && endVal) {
+        return `${startVal} s/d ${endVal}`;
+      }
+      if (startVal && !endVal) {
+        return `Mulai ${startVal} s/d Terbaru`;
+      }
+      if (!startVal && endVal) {
+        return `Awal s/d ${endVal}`;
+      }
+
+      const sortedDates = (docDates || [])
+        .map(d => String(d || '').trim())
+        .filter(Boolean)
+        .sort();
+
+      if (sortedDates.length === 0) return 'Semua Tanggal';
+      const minDate = sortedDates[0];
+      const maxDate = sortedDates[sortedDates.length - 1];
+      return minDate === maxDate ? minDate : `${minDate} s/d ${maxDate}`;
+    }
+
+    function buildMovementData(outMode, startVal, endVal) {
       const partMap = getAllMasterParts();
       const movementMap = new Map();
+      const matchedDates = new Set();
 
       // Inisialisasi semua item dari master part dengan Stock Awal = 0
       partMap.forEach((part, key) => {
@@ -225,6 +286,12 @@
 
       allRequests.forEach(doc => {
         if (!doc || !doc.type) return;
+        if (!isWithinDateRange(doc.tanggal, startVal, endVal)) return;
+
+        if (doc.tanggal) {
+          matchedDates.add(String(doc.tanggal).trim());
+        }
+
         const items = extractDocItems(doc);
 
         items.forEach(it => {
@@ -265,24 +332,29 @@
         });
       });
 
-      const rows = Array.from(movementMap.values()).map(r => ({
+      activeDocDates = Array.from(matchedDates);
+
+      return Array.from(movementMap.values()).map(r => ({
         ...r,
         saldo_akhir: Number(r.stock_awal || 0) + Number(r.qty_in || 0) - Number(r.qty_out || 0)
       }));
-
-      return rows;
     }
 
-    function resetMovementSearch() {
+    function resetMovementFilter() {
+      document.getElementById('startDate').value = '';
+      document.getElementById('endDate').value = '';
       document.getElementById('searchMovementInput').value = '';
       renderMovementTable();
     }
 
     function renderMovementTable() {
+      const startVal = document.getElementById('startDate').value;
+      const endVal = document.getElementById('endDate').value;
       const outMode = document.getElementById('outCalcMode').value;
       const keyword = document.getElementById('searchMovementInput').value.trim().toLowerCase();
 
-      const allRows = buildMovementData(outMode);
+      const allRows = buildMovementData(outMode, startVal, endVal);
+      document.getElementById('periodeBadge').textContent = formatPeriodeLabel(startVal, endVal, activeDocDates);
 
       filteredMovementRows = keyword
         ? allRows.filter(r =>
@@ -338,11 +410,13 @@
         return alert('Tidak ada data movement untuk di-export.');
       }
 
+      const startVal = document.getElementById('startDate')?.value || '';
+      const endVal = document.getElementById('endDate')?.value || '';
       const modeSelect = document.getElementById('outCalcMode');
       const modeLabel = modeSelect ? modeSelect.options[modeSelect.selectedIndex].text : '-';
       const keywordVal = document.getElementById('searchMovementInput').value.trim();
+      const periodeText = formatPeriodeLabel(startVal, endVal, activeDocDates);
       const printedAt = new Date().toLocaleString('id-ID');
-      const todayIso = new Date().toISOString().slice(0, 10);
 
       let sumAwal = 0;
       let sumIn = 0;
@@ -385,7 +459,7 @@
             body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #0f172a; }
             .doc-title { font-size: 15pt; font-weight: bold; color: #1e3a8a; }
             .doc-subtitle { font-size: 11pt; font-weight: bold; color: #334155; }
-            .meta-label { font-weight: bold; color: #1e293b; width: 160px; }
+            .meta-label { font-weight: bold; color: #1e293b; width: 165px; }
             table.move-table { border-collapse: collapse; width: 100%; }
             table.move-table th {
               background-color: #1e3a8a;
@@ -414,9 +488,13 @@
               <td colspan="8" class="doc-title">DATA MOVEMENT BARANG - FACTORY GOLF BALL 1</td>
             </tr>
             <tr>
-              <td colspan="8" class="doc-subtitle">Tanggal Cetak / Posisi Data: ${escHtml(printedAt)}</td>
+              <td colspan="8" class="doc-subtitle">Periode / Rentang Tanggal: ${escHtml(periodeText)}</td>
             </tr>
             <tr><td colspan="8"></td></tr>
+            <tr>
+              <td class="meta-label">Rentang Tanggal</td>
+              <td colspan="7">: ${escHtml(periodeText)}</td>
+            </tr>
             <tr>
               <td class="meta-label">Perhitungan Qty OUT</td>
               <td colspan="7">: ${escHtml(modeLabel)}</td>
@@ -424,6 +502,10 @@
             <tr>
               <td class="meta-label">Filter Pencarian</td>
               <td colspan="7">: ${escHtml(keywordVal || 'Semua Item')}</td>
+            </tr>
+            <tr>
+              <td class="meta-label">Tanggal Cetak</td>
+              <td colspan="7">: ${escHtml(printedAt)}</td>
             </tr>
             <tr><td colspan="8"></td></tr>
           </table>
@@ -456,13 +538,18 @@
         </html>
       `;
 
+      const safePeriodeFile = periodeText
+        .replace(/[^a-zA-Z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+      const fileName = `Data_Movement_Factory_GB1_${safePeriodeFile || 'Data'}.xls`;
+
       const blob = new Blob(['\uFEFF' + excelHtml], {
         type: 'application/vnd.ms-excel;charset=utf-8;'
       });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `Data_Movement_Factory_GB1_${todayIso}.xls`;
+      link.download = fileName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
