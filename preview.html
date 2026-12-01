@@ -7,6 +7,10 @@
   <style>
     @page { size: A4; margin: 10mm; }
     @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
       .sidebar, .topbar, .no-print { display: none !important; }
       body { background: white; display: block; overflow: visible; }
       .main-content { overflow: visible; }
@@ -37,13 +41,13 @@
       font-weight: 700;
     }
     .sign-box {
-      width: 300px;
+      width: 315px;
       border-collapse: collapse;
       table-layout: fixed;
     }
     .sign-box th, .sign-box td {
       border: 1.5px solid #000000;
-      padding: 4px 6px;
+      padding: 4px 5px;
       text-align: center;
       font-size: 11px;
     }
@@ -52,11 +56,54 @@
       font-weight: 700;
     }
     .sign-box td.sign-space {
-      height: 54px;
+      height: 58px;
+      vertical-align: middle;
+      padding: 4px;
     }
     .sign-box td.sign-name {
       font-weight: 700;
     }
+
+    /* Digital Stamp PIC (Issued) */
+    .digital-stamp {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 1.8px solid #1e3a8a;
+      border-radius: 4px;
+      padding: 3px 6px;
+      color: #1e3a8a;
+      background: #eff6ff;
+      line-height: 1.15;
+      max-width: 100%;
+      transform: rotate(-2deg);
+    }
+    .digital-stamp-title {
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      border-bottom: 1px solid #93c5fd;
+      padding-bottom: 1px;
+      margin-bottom: 2px;
+      width: 100%;
+      text-transform: uppercase;
+    }
+    .digital-stamp-pic {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 88px;
+    }
+    .digital-stamp-time {
+      font-size: 7.5px;
+      color: #1d4ed8;
+      margin-top: 1px;
+    }
+
     .doc-title {
       text-align: center;
       font-size: 20px;
@@ -152,7 +199,7 @@
     }
 
     function kembaliKeAsal(e) {
-      if (fromParam) return; // Biarkan navigasi langsung ke href target jika ?from= sudah jelas
+      if (fromParam) return;
       try {
         if (window.history.length > 1 && refUrl && new URL(refUrl).origin === window.location.origin) {
           e.preventDefault();
@@ -186,6 +233,18 @@
       return String(d.getDate()).padStart(2, '0') + '-' + MON[d.getMonth()] + '-' + d.getFullYear();
     }
 
+    function fmtStampDateTime(documentObj) {
+      if (documentObj.created_at) {
+        const d = new Date(documentObj.created_at);
+        if (!isNaN(d)) {
+          const tgl = String(d.getDate()).padStart(2, '0') + '-' + MON[d.getMonth()] + '-' + d.getFullYear();
+          const jam = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+          return `${tgl} ${jam}`;
+        }
+      }
+      return fmtDate(documentObj.tanggal);
+    }
+
     function normalizeItems(documentObj) {
       if (Array.isArray(documentObj.items) && documentObj.items.length > 0) {
         return documentObj.items.map(it => ({
@@ -215,7 +274,8 @@
       document.getElementById('statusBadge').textContent =
         'Status: ' + String(doc.status || 'pending').toUpperCase();
 
-      const pic = doc.surindo_pic || 'Mumuh';
+      const pic = doc.surindo_pic || doc.pic || 'Mumuh';
+      const issuedStampTime = fmtStampDateTime(doc);
       const items = normalizeItems(doc);
       const packing = Array.isArray(doc.packing) ? doc.packing : [];
       const remarksVal = (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '')
@@ -320,6 +380,14 @@
             <td class="r">-</td>
           </tr>`;
 
+      const issuedStampHtml = `
+        <div class="digital-stamp" title="Issued by ${esc(pic)} (${esc(issuedStampTime)})">
+          <div class="digital-stamp-title">ISSUED</div>
+          <div class="digital-stamp-pic">${esc(pic)}</div>
+          <div class="digital-stamp-time">${esc(issuedStampTime)}</div>
+        </div>
+      `;
+
       document.getElementById('docContent').innerHTML = `
         <div class="top-header-grid">
           <div class="to-block">
@@ -339,7 +407,7 @@
               <tr>
                 <td class="sign-space"></td>
                 <td class="sign-space"></td>
-                <td class="sign-space"></td>
+                <td class="sign-space">${issuedStampHtml}</td>
               </tr>
               <tr>
                 <td class="sign-name">${esc(doc.approved_by || DEFAULT_APPROVER)}</td>
