@@ -345,21 +345,13 @@
     </div>
   </div>
 
-  <!-- SDK EmailJS untuk kirim email otomatis dari browser tanpa backend -->
-  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="/js/masterData.js"></script>
   <script>
     // ================= KONFIGURASI EMAIL REMINDER ATASAN =================
     const EMAIL_REMINDER_CONFIG = {
-      to_email: 'sadiyyahsalsa283@gmail.com', // Email trial tujuan reminder
-      public_key: 'ISI_PUBLIC_KEY_EMAILJS',     // Ganti dengan Public Key dari dashboard EmailJS
-      service_id: 'ISI_SERVICE_ID_EMAILJS',     // Ganti dengan Service ID (misal: service_xxxxx)
-      template_id: 'ISI_TEMPLATE_ID_EMAILJS'    // Ganti dengan Template ID (misal: template_xxxxx)
+      to_email: 'sadiyyahsalsa283@gmail.com',
+      apps_script_url: 'https://script.google.com/macros/s/AKfycbwzOAmOjTrOT5UmChyW0kSmaRfG_Y39K2NuIJsc03z4eYB32bWkOSfMqR--cmDk2mb3cw/exec'
     };
-
-    if (typeof emailjs !== 'undefined' && EMAIL_REMINDER_CONFIG.public_key !== 'ISI_PUBLIC_KEY_EMAILJS') {
-      emailjs.init(EMAIL_REMINDER_CONFIG.public_key);
-    }
 
     const SESSION_STORAGE_KEY = 'current_user';
 
@@ -1268,47 +1260,49 @@
         ? `${doc.supplier_name || '-'} (PIC Supplier: ${doc.supplier_pic || '-'})`
         : 'Scrap / Disposal Internal';
 
-      const templateParams = {
-        to_email: EMAIL_REMINDER_CONFIG.to_email,
-        subject: `[Reminder Approval OUT] ${doc.request_no} - WTGB ${ACTIVE_FACTORY_LABEL} (${jenisText})`,
-        doc_number: doc.request_no,
-        pic_name: doc.surindo_pic || '-',
-        departemen: `WTGB - ${ACTIVE_FACTORY_LABEL}`,
-        factory_label: ACTIVE_FACTORY_LABEL,
-        factory_section: ACTIVE_FACTORY_SECTION,
-        jenis_out: jenisText,
-        tanggal: doc.tanggal || '-',
-        destination_info: destinationInfo,
-        items_summary: itemsSummary || '-',
-        total_qty: `${totalQty.toLocaleString('id-ID')} (${(doc.items || []).length} Item)`,
-        remarks: doc.remarks || '-'
-      };
+      const subject = `[Reminder Approval OUT] ${doc.request_no} - WTGB ${ACTIVE_FACTORY_LABEL} (${jenisText})`;
 
-      const isConfigured =
-        typeof emailjs !== 'undefined' &&
-        EMAIL_REMINDER_CONFIG.public_key !== 'ISI_PUBLIC_KEY_EMAILJS' &&
-        EMAIL_REMINDER_CONFIG.service_id !== 'ISI_SERVICE_ID_EMAILJS' &&
-        EMAIL_REMINDER_CONFIG.template_id !== 'ISI_TEMPLATE_ID_EMAILJS';
+      const body = [
+        'Yth. Bapak/Ibu Atasan (Approval WTGB),',
+        '',
+        'Reminder pengajuan transaksi barang keluar (OUT) baru yang menunggu approval pada sistem Inventory Golf Ball:',
+        '',
+        `- Doc Number       : ${doc.request_no}`,
+        `- Departemen       : WTGB - ${ACTIVE_FACTORY_LABEL} (${ACTIVE_FACTORY_SECTION})`,
+        `- Jenis Transaksi  : ${jenisText}`,
+        `- Tanggal Pengajuan: ${doc.tanggal || '-'}`,
+        `- PIC Pengaju      : ${doc.surindo_pic || '-'}`,
+        `- Tujuan / Supplier: ${destinationInfo}`,
+        `- Ringkasan Barang :`,
+        itemsSummary || '-',
+        `- Total Qty        : ${totalQty.toLocaleString('id-ID')} (${(doc.items || []).length} Item)`,
+        `- Remarks          : ${doc.remarks || '-'}`,
+        '',
+        'Mohon dicek dan diproses (Approve / Reject) melalui Dashboard Approval.',
+        '',
+        'Terima kasih,',
+        `Departemen WTGB - ${ACTIVE_FACTORY_LABEL}`
+      ].join('\n');
 
-      if (!isConfigured) {
-        return {
-          sent: false,
-          reason: 'EmailJS belum dikonfigurasi (isi public_key, service_id, dan template_id di EMAIL_REMINDER_CONFIG).'
-        };
+      if (!EMAIL_REMINDER_CONFIG.apps_script_url) {
+        return { sent: false, reason: 'Web App URL Google Apps Script belum diisi.' };
       }
 
       try {
-        await emailjs.send(
-          EMAIL_REMINDER_CONFIG.service_id,
-          EMAIL_REMINDER_CONFIG.template_id,
-          templateParams
-        );
+        await fetch(EMAIL_REMINDER_CONFIG.apps_script_url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            to_email: EMAIL_REMINDER_CONFIG.to_email,
+            subject,
+            body,
+            doc_number: doc.request_no
+          })
+        });
         return { sent: true };
       } catch (err) {
-        return {
-          sent: false,
-          reason: err?.text || err?.message || 'Gagal mengirim email melalui EmailJS.'
-        };
+        return { sent: false, reason: err?.message || 'Gagal menghubungi Google Apps Script.' };
       }
     }
 
