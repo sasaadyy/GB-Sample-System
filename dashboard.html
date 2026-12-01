@@ -377,3 +377,858 @@
               <span class="metric-icon">✅</span>
             </div>
             <div id="ovOutApprovedDocs" class="metric-value">0</div>
+            <div id="ovOutApprovedQtySub" class="metric-sub">Sudah disetujui • 0 qty</div>
+          </div>
+        </div>
+
+        <div class="flow-ratio-box">
+          <div class="flow-ratio-header">
+            <span><strong>Status Dokumen OUT (Sudah Approved vs Pending)</strong></span>
+            <span id="ratioCaptionText">Approved: 0% • Pending: 0%</span>
+          </div>
+          <div class="flow-ratio-track">
+            <div id="ratioBarApproved" class="flow-bar-approved" style="width: 0%;"></div>
+            <div id="ratioBarPending" class="flow-bar-pending" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL KHUSUS ATASAN: ANTREAN APPROVAL OUTPUT (SCRAP / EXPORT) -->
+      <div id="atasanApprovalSection" class="approval-queue-card" style="display: none;">
+        <div class="approval-queue-header">
+          <div>
+            <h3 style="margin: 0; color: #92400e;">⏳ Persetujuan Output Menunggu Approval (<span id="pendingQueueCount">0</span>)</h3>
+            <div style="font-size: 12.5px; color: #78350f; margin-top: 3px;">
+              Tinjau rincian barang keluar (OUT Export / OUT Scrap) lalu pilih <strong>Approve</strong> atau <strong>Reject</strong>.
+            </div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Doc Number</th>
+              <th>Factory</th>
+              <th>Jenis Output</th>
+              <th>Tanggal</th>
+              <th>PIC</th>
+              <th style="text-align:right;">Total Qty</th>
+              <th>Aksi Approval</th>
+            </tr>
+          </thead>
+          <tbody id="atasanApprovalBody"></tbody>
+        </table>
+      </div>
+
+      <!-- RIWAYAT DOKUMEN -->
+      <h3 style="margin-top: 10px; margin-bottom: 10px;">Riwayat Dokumen</h3>
+      <div class="card">
+        <div class="history-toolbar">
+          <div class="history-filters">
+            <select id="filterDocFactory" onchange="refreshAllDashboard()">
+              <option value="ALL">Semua Factory (I &amp; II)</option>
+              <option value="GB1">Factory I</option>
+              <option value="GB2">Factory II</option>
+            </select>
+            <select id="filterDocType" onchange="renderHistory()">
+              <option value="all">Semua Tipe</option>
+              <option value="IN">Input IN</option>
+              <option value="OUT_EXPORT">OUT Export</option>
+              <option value="OUT_SCRAP">OUT Scrap</option>
+            </select>
+            <select id="filterDocStatus" onchange="renderHistory()">
+              <option value="all">Semua Status</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+              <option value="received">Received</option>
+            </select>
+            <input
+              type="text"
+              id="searchHistoryInput"
+              placeholder="Cari Doc No, PIC, Tanggal..."
+              oninput="renderHistory()"
+            />
+            <button type="button" class="btn btn-secondary btn-small" onclick="resetHistoryFilter()">Reset</button>
+          </div>
+          <div style="font-size: 13px; color: #64748b;">
+            Menampilkan <strong id="historyCountLabel">0</strong> dokumen
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Doc Number</th>
+              <th id="thHistoryFactory">Factory</th>
+              <th>Tipe</th>
+              <th>Tanggal</th>
+              <th>PIC</th>
+              <th>Status Approval</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL DOKUMEN (IN / SCRAP / EXPORT) -->
+  <div class="detail-modal-overlay" id="docDetailModal" onclick="handleModalBackdrop(event)">
+    <div class="detail-modal-box">
+      <div class="detail-modal-header">
+        <h3 id="detailModalTitle" style="margin: 0;">Detail Dokumen</h3>
+      </div>
+
+      <div class="detail-meta-grid" id="detailMetaGrid"></div>
+
+      <div class="detail-reject-box" id="detailRejectBox" style="display: none;">
+        <strong>❌ Alasan Penolakan (Rejected):</strong>
+        <div id="detailRejectText" style="margin-top: 4px;">-</div>
+      </div>
+
+      <div class="detail-remarks-box">
+        <strong>Remarks / Keterangan:</strong> <span id="detailRemarksText">-</span>
+      </div>
+
+      <h4 id="detailItemsHeading" style="margin: 0 0 10px;">Daftar Barang</h4>
+      <table>
+        <thead id="detailItemsHead"></thead>
+        <tbody id="detailItemsBody"></tbody>
+      </table>
+
+      <div class="detail-modal-footer" id="detailModalFooter">
+        <button type="button" class="btn btn-secondary" onclick="tutupDetailModal()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ALASAN REJECT KHUSUS ATASAN -->
+  <div class="detail-modal-overlay" id="rejectReasonModal" onclick="handleRejectModalBackdrop(event)">
+    <div class="detail-modal-box reject-modal-box">
+      <div class="detail-modal-header">
+        <h3 style="margin: 0; color: #991b1b;">✕ Tolak Dokumen (Reject)</h3>
+      </div>
+
+      <div style="font-size: 13px; color: #334155; margin-bottom: 12px; line-height: 1.45;">
+        Masukkan alasan penolakan untuk dokumen <strong id="rejectTargetDocNo">-</strong>. Alasan ini akan tampil pada akun Staff terkait.
+      </div>
+
+      <div>
+        <label for="rejectReasonInput" style="display:block; font-size:13px; font-weight:700; margin-bottom:6px; color:#0f172a;">
+          Alasan Penolakan <span style="color:#dc2626;">*</span>
+        </label>
+        <textarea
+          id="rejectReasonInput"
+          class="reject-textarea"
+          placeholder="Contoh: Qty OUT tidak sesuai dengan stok fisik / data packing list belum lengkap..."
+        ></textarea>
+      </div>
+
+      <div class="detail-modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="tutupRejectModal()">Batal</button>
+        <button type="button" class="btn btn-danger" onclick="konfirmasiRejectOut()">Konfirmasi Reject</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SESSION_STORAGE_KEY = 'current_user';
+
+    function getCurrentUser() {
+      try {
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    const currentUser = getCurrentUser();
+    if (!currentUser || !currentUser.role) {
+      window.location.href = '/index.html';
+    }
+
+    const userRole = currentUser?.role || '';
+    const isAtasan = userRole === 'atasan';
+    const isStaff = userRole === 'staff';
+    const isAdmin = userRole === 'admin';
+
+    let pendingRejectDocId = null;
+
+    function handleLogout(e) {
+      if (e) e.preventDefault();
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      window.location.href = '/index.html';
+    }
+
+    function normalizeFactoryCode(val) {
+      const s = String(val ?? '').trim().toUpperCase();
+      if (
+        s === 'GB2' ||
+        s === 'II' ||
+        s === '2' ||
+        s === 'FACTORY II' ||
+        s === 'FACTORY 2' ||
+        s === 'FACTORY2' ||
+        s === 'FACTORY GOLF BALL 2'
+      ) {
+        return 'GB2';
+      }
+      return 'GB1';
+    }
+
+    function getRoleScopeInfo() {
+      const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
+      const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
+      const username = String(currentUser?.username || '').trim().toLowerCase();
+
+      if (isAtasan || isAdmin) {
+        return { mode: 'multi', lockedFactory: null };
+      }
+      if (subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2') {
+        return { mode: 'single', lockedFactory: 'GB2' };
+      }
+      return { mode: 'single', lockedFactory: 'GB1' };
+    }
+
+    function getDocFactoryKey(doc) {
+      const rawFactory = doc?.factory_key || doc?.factory_code || doc?.factoryCode || doc?.factory;
+      if (rawFactory) {
+        return normalizeFactoryCode(rawFactory);
+      }
+      const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
+      if (docNo.includes('-II-')) {
+        return 'GB2';
+      }
+      return 'GB1';
+    }
+
+    function getFactoryLabel(factoryKey) {
+      return normalizeFactoryCode(factoryKey) === 'GB2' ? 'Factory II' : 'Factory I';
+    }
+
+    function getFactoryBadgeHtml(factoryKey) {
+      return normalizeFactoryCode(factoryKey) === 'GB2'
+        ? '<span class="badge-gb2">Factory II</span>'
+        : '<span class="badge-gb1">Factory I</span>';
+    }
+
+    function getEffectiveFactoryScope() {
+      const scopeInfo = getRoleScopeInfo();
+      if (scopeInfo.mode === 'single') return scopeInfo.lockedFactory;
+      const filterEl = document.getElementById('filterDocFactory');
+      return filterEl ? filterEl.value : 'ALL';
+    }
+
+    function getScopedRequests() {
+      const scope = getEffectiveFactoryScope();
+      if (scope === 'ALL') return allRequests;
+      return allRequests.filter(r => getDocFactoryKey(r) === scope);
+    }
+
+    // ================= KONFIGURASI UI BERDASARKAN ROLE =================
+    function applyRoleLayout() {
+      if (!currentUser) return;
+
+      const sidebarTitle = document.getElementById('sidebarFactoryTitle');
+      const topbarTitle = document.getElementById('topbarPageTitle');
+      const roleBadge = document.getElementById('topbarRoleBadge');
+      const scopeInfo = getRoleScopeInfo();
+      const factoryFilterEl = document.getElementById('filterDocFactory');
+      const thHistoryFactory = document.getElementById('thHistoryFactory');
+
+      if (isStaff) {
+        const defaultName = scopeInfo.lockedFactory === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1';
+        sidebarTitle.textContent = currentUser.factory_name || defaultName;
+        topbarTitle.textContent = `Dashboard Operasional — ${currentUser.factory_name || defaultName}`;
+        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
+      } else if (isAtasan) {
+        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        topbarTitle.textContent = 'Dashboard Approval Atasan';
+        roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'}`;
+        roleBadge.classList.add('atasan');
+      } else if (isAdmin) {
+        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        topbarTitle.textContent = 'Dashboard Admin';
+        roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
+        roleBadge.classList.add('admin');
+      }
+
+      if (scopeInfo.mode === 'single') {
+        if (factoryFilterEl) {
+          factoryFilterEl.value = scopeInfo.lockedFactory;
+          factoryFilterEl.style.display = 'none';
+        }
+        if (thHistoryFactory) thHistoryFactory.style.display = 'none';
+      } else {
+        if (factoryFilterEl) factoryFilterEl.style.display = '';
+        if (thHistoryFactory) thHistoryFactory.style.display = '';
+      }
+
+      // Atur menu sidebar sesuai hak akses masing-masing role
+      const menuIn = document.querySelector('[data-menu="input-in"]');
+      const menuOut = document.querySelector('[data-menu="input-out"]');
+      const menuMaster = document.querySelector('[data-menu="master-data"]');
+
+      if (isAtasan) {
+        if (menuIn) menuIn.style.display = 'none';
+        if (menuOut) menuOut.style.display = 'none';
+        if (menuMaster) menuMaster.style.display = '';
+      } else if (isAdmin) {
+        if (menuIn) menuIn.style.display = 'none';
+        if (menuOut) menuOut.style.display = 'none';
+        if (menuMaster) menuMaster.style.display = '';
+      } else if (isStaff) {
+        if (menuIn) menuIn.style.display = '';
+        if (menuOut) menuOut.style.display = '';
+        if (menuMaster) menuMaster.style.display = '';
+      }
+    }
+
+    const escAttr = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[ch]));
+
+    let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+
+    function getDocNumber(doc) {
+      return doc.request_no || doc.doc_no || doc.doc_number || '';
+    }
+
+    function isScrapOutDoc(r) {
+      const docNo = String(getDocNumber(r) || '');
+      return r.type === 'OUT' && (r.out_type === 'scrap' || docNo.startsWith('SCR-'));
+    }
+
+    function getDocTypeBadgeText(r) {
+      if (r.type === 'IN') return 'IN';
+      if (r.type === 'OUT') return isScrapOutDoc(r) ? 'OUT (Scrap)' : 'OUT (Export)';
+      return r.type || '-';
+    }
+
+    function getDocItems(doc) {
+      if (Array.isArray(doc.items) && doc.items.length > 0) {
+        return doc.items.map(it => ({
+          category: it.category || '-',
+          part_name: it.part_name || '-',
+          part_no: it.part_no || '-',
+          origin: it.origin || '-',
+          qty: doc.type === 'IN' ? Number(it.qty || 0) : Number(it.qty_out ?? it.qty ?? 0),
+          unit: it.unit || '-'
+        }));
+      }
+      if (doc.item) {
+        return [{
+          category: doc.item.category || '-',
+          part_name: doc.item.part_name || '-',
+          part_no: doc.item.part_no || '-',
+          origin: doc.item.origin || '-',
+          qty: Number(doc.item.qty ?? doc.item.qty_out ?? 0),
+          unit: doc.item.unit || '-'
+        }];
+      }
+      return [];
+    }
+
+    // ================= 1. PANEL RINGKASAN =================
+    function renderSummary() {
+      const scopedDocs = getScopedRequests();
+
+      let totalInQty = 0;
+      let totalOutApprovedQty = 0;
+      let totalOutPendingQty = 0;
+      let totalInDocs = 0;
+      let totalOutPendingDocs = 0;
+      let totalOutApprovedDocs = 0;
+
+      scopedDocs.forEach(r => {
+        if (!r || !r.type) return;
+        const hasDocNo = Boolean(getDocNumber(r));
+        const items = getDocItems(r);
+        const docQty = items.reduce((acc, it) => acc + Number(it.qty || 0), 0);
+
+        if (r.type === 'IN') {
+          if (hasDocNo) totalInDocs += 1;
+          totalInQty += docQty;
+        } else if (r.type === 'OUT') {
+          const st = r.status || 'pending';
+          if (st === 'approved' || st === 'completed') {
+            if (hasDocNo) totalOutApprovedDocs += 1;
+            totalOutApprovedQty += docQty;
+          } else if (st === 'pending') {
+            if (hasDocNo) totalOutPendingDocs += 1;
+            totalOutPendingQty += docQty;
+          }
+        }
+      });
+
+      document.getElementById('ovTransaksiInDocs').textContent = totalInDocs.toLocaleString('id-ID');
+      document.getElementById('ovTransaksiInQtySub').textContent = `Dokumen masuk • ${totalInQty.toLocaleString('id-ID')} qty`;
+
+      document.getElementById('ovOutPendingDocs').textContent = totalOutPendingDocs.toLocaleString('id-ID');
+      document.getElementById('ovOutPendingQtySub').textContent = `Menunggu approval • ${totalOutPendingQty.toLocaleString('id-ID')} qty`;
+
+      document.getElementById('ovOutApprovedDocs').textContent = totalOutApprovedDocs.toLocaleString('id-ID');
+      document.getElementById('ovOutApprovedQtySub').textContent = `Sudah disetujui • ${totalOutApprovedQty.toLocaleString('id-ID')} qty`;
+
+      const outDocTotal = totalOutApprovedDocs + totalOutPendingDocs;
+      const pctApproved = outDocTotal > 0 ? Math.round((totalOutApprovedDocs / outDocTotal) * 100) : 0;
+      const pctPending = outDocTotal > 0 ? (100 - pctApproved) : 0;
+      document.getElementById('ratioBarApproved').style.width = `${pctApproved}%`;
+      document.getElementById('ratioBarPending').style.width = `${pctPending}%`;
+      document.getElementById('ratioCaptionText').textContent = `Approved: ${pctApproved}% (${totalOutApprovedDocs} dok) • Pending: ${pctPending}% (${totalOutPendingDocs} dok)`;
+    }
+
+    // ================= 2. ANTREAN APPROVAL KHUSUS ATASAN =================
+    function renderAtasanQueue() {
+      const section = document.getElementById('atasanApprovalSection');
+      if (!isAtasan) {
+        section.style.display = 'none';
+        return;
+      }
+
+      section.style.display = 'block';
+      const scopedDocs = getScopedRequests();
+      const pendingOutDocs = scopedDocs
+        .filter(r => Boolean(getDocNumber(r)) && r.type === 'OUT' && (r.status || 'pending') === 'pending')
+        .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+
+      document.getElementById('pendingQueueCount').textContent = pendingOutDocs.length.toLocaleString('id-ID');
+      const tbody = document.getElementById('atasanApprovalBody');
+
+      if (pendingOutDocs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:14px;">Tidak ada dokumen OUT yang menunggu persetujuan.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = pendingOutDocs.map(r => {
+        const docNo = getDocNumber(r);
+        const factoryKey = getDocFactoryKey(r);
+        const scrap = isScrapOutDoc(r);
+        const safeId = escAttr(r.id);
+        const items = getDocItems(r);
+        const totalQty = items.reduce((acc, it) => acc + Number(it.qty || 0), 0);
+
+        const viewBtn = scrap
+          ? `<button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailDokumen('${safeId}')">Detail Scrap</button>`
+          : `<a href="/preview.html?id=${encodeURIComponent(String(r.id ?? ''))}&from=dashboard" class="btn btn-secondary btn-small">Preview TR</a>`;
+
+        return `
+          <tr>
+            <td><strong>${escAttr(docNo)}</strong></td>
+            <td>${getFactoryBadgeHtml(factoryKey)}</td>
+            <td>${escAttr(getDocTypeBadgeText(r))}</td>
+            <td>${escAttr(r.tanggal || '-')}</td>
+            <td>${escAttr(r.surindo_pic || r.pic || '-')}</td>
+            <td style="text-align:right; font-weight:700;">${totalQty.toLocaleString('id-ID')}</td>
+            <td>
+              <div class="action-group">
+                ${viewBtn}
+                <button type="button" class="btn btn-approve btn-small" onclick="prosesApprovalOut('${safeId}', 'approved')">✓ Approve</button>
+                <button type="button" class="btn btn-danger btn-small" onclick="bukaModalReject('${safeId}')">✕ Reject</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function bukaModalReject(id) {
+      if (!isAtasan) return alert('Hanya role Atasan yang dapat melakukan reject.');
+
+      const targetDoc = allRequests.find(r => String(r.id) === String(id));
+      if (!targetDoc) return alert('Dokumen tidak ditemukan.');
+
+      pendingRejectDocId = String(id);
+      document.getElementById('rejectTargetDocNo').textContent = getDocNumber(targetDoc) || '-';
+      const textarea = document.getElementById('rejectReasonInput');
+      textarea.value = '';
+      document.getElementById('rejectReasonModal').classList.add('open');
+      setTimeout(() => textarea.focus(), 50);
+    }
+
+    function tutupRejectModal() {
+      pendingRejectDocId = null;
+      document.getElementById('rejectReasonModal').classList.remove('open');
+    }
+
+    function handleRejectModalBackdrop(e) {
+      if (e.target.id === 'rejectReasonModal') {
+        tutupRejectModal();
+      }
+    }
+
+    function konfirmasiRejectOut() {
+      if (!isAtasan) return alert('Hanya role Atasan yang dapat melakukan approval.');
+      if (!pendingRejectDocId) return;
+
+      const reason = document.getElementById('rejectReasonInput').value.trim();
+      if (!reason) {
+        alert('Alasan penolakan wajib diisi terlebih dahulu sebelum melakukan Reject.');
+        document.getElementById('rejectReasonInput').focus();
+        return;
+      }
+
+      const idx = allRequests.findIndex(r => String(r.id) === String(pendingRejectDocId));
+      if (idx === -1) {
+        tutupRejectModal();
+        return alert('Dokumen tidak ditemukan.');
+      }
+
+      const targetDoc = allRequests[idx];
+      const approverName = currentUser?.approver_name || currentUser?.display_name || 'Baihaqki';
+
+      allRequests[idx] = {
+        ...targetDoc,
+        status: 'rejected',
+        approved_by: approverName,
+        approved_at: new Date().toISOString(),
+        rejected_reason: reason
+      };
+
+      localStorage.setItem('requests', JSON.stringify(allRequests));
+      tutupRejectModal();
+      tutupDetailModal();
+      refreshAllDashboard();
+    }
+
+    function prosesApprovalOut(id, decision) {
+      if (!isAtasan) return alert('Hanya role Atasan yang dapat melakukan approval.');
+
+      if (decision === 'rejected') {
+        bukaModalReject(id);
+        return;
+      }
+
+      const idx = allRequests.findIndex(r => String(r.id) === String(id));
+      if (idx === -1) return alert('Dokumen tidak ditemukan.');
+
+      const targetDoc = allRequests[idx];
+      const docNo = getDocNumber(targetDoc);
+
+      if (!confirm(`Yakin ingin MENYETUJUI (APPROVE) dokumen ${docNo}?`)) return;
+
+      const approverName = currentUser?.approver_name || currentUser?.display_name || 'Baihaqki';
+      allRequests[idx] = {
+        ...targetDoc,
+        status: 'approved',
+        approved_by: approverName,
+        approved_at: new Date().toISOString(),
+        rejected_reason: ''
+      };
+
+      localStorage.setItem('requests', JSON.stringify(allRequests));
+      tutupDetailModal();
+      refreshAllDashboard();
+    }
+
+    // ================= 3. RIWAYAT DOKUMEN =================
+    function resetHistoryFilter() {
+      const scopeInfo = getRoleScopeInfo();
+      if (scopeInfo.mode === 'multi') {
+        document.getElementById('filterDocFactory').value = 'ALL';
+      }
+      document.getElementById('filterDocType').value = 'all';
+      document.getElementById('filterDocStatus').value = 'all';
+      document.getElementById('searchHistoryInput').value = '';
+      refreshAllDashboard();
+    }
+
+    function renderHistory() {
+      const scopeInfo = getRoleScopeInfo();
+      const showFactoryCol = scopeInfo.mode === 'multi';
+      const scopedDocs = getScopedRequests();
+
+      const typeFilter = document.getElementById('filterDocType').value;
+      const statusFilter = document.getElementById('filterDocStatus').value;
+      const keyword = document.getElementById('searchHistoryInput').value.trim().toLowerCase();
+
+      const validRequests = scopedDocs
+        .filter(r => Boolean(getDocNumber(r)))
+        .filter(r => {
+          const scrap = isScrapOutDoc(r);
+          if (typeFilter === 'IN' && r.type !== 'IN') return false;
+          if (typeFilter === 'OUT_EXPORT' && !(r.type === 'OUT' && !scrap)) return false;
+          if (typeFilter === 'OUT_SCRAP' && !(r.type === 'OUT' && scrap)) return false;
+
+          const effectiveStatus = r.type === 'IN' ? 'received' : (r.status || 'pending');
+          if (statusFilter !== 'all' && effectiveStatus !== statusFilter) return false;
+
+          if (keyword) {
+            const factoryText = getFactoryLabel(getDocFactoryKey(r));
+            const hay = [
+              getDocNumber(r),
+              factoryText,
+              getDocTypeBadgeText(r),
+              r.tanggal,
+              r.surindo_pic || r.pic,
+              effectiveStatus,
+              r.rejected_reason
+            ].map(v => String(v ?? '').toLowerCase()).join(' | ');
+            if (!hay.includes(keyword)) return false;
+          }
+
+          return true;
+        })
+        .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+
+      document.getElementById('historyCountLabel').textContent = validRequests.length.toLocaleString('id-ID');
+      const historyBody = document.getElementById('historyBody');
+      const colSpan = showFactoryCol ? 7 : 6;
+
+      if (validRequests.length === 0) {
+        historyBody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center">Tidak ada riwayat dokumen yang cocok</td></tr>`;
+        return;
+      }
+
+      historyBody.innerHTML = validRequests.map(r => {
+        const docNo = getDocNumber(r);
+        const factoryKey = getDocFactoryKey(r);
+        const scrap = isScrapOutDoc(r);
+        const st = r.status || 'pending';
+        let statusBadge = '-';
+
+        if (r.type === 'OUT') {
+          if (st === 'pending') statusBadge = '<span class="badge" style="background:#fef3c7;color:#92400e;">Pending</span>';
+          else if (st === 'approved') statusBadge = '<span class="badge" style="background:#d1fae5;color:#065f46;">Approved</span>';
+          else if (st === 'rejected') {
+            const reasonVal = String(r.rejected_reason || '').trim();
+            const reasonNote = reasonVal
+              ? `<div class="reject-reason-inline" title="${escAttr(reasonVal)}">Alasan: ${escAttr(reasonVal)}</div>`
+              : '';
+            statusBadge = `<span class="badge" style="background:#fee2e2;color:#991b1b;">Rejected</span>${reasonNote}`;
+          } else {
+            statusBadge = `<span class="badge" style="background:#e2e8f0;color:#334155;">${escAttr(st)}</span>`;
+          }
+        } else if (r.type === 'IN') {
+          statusBadge = '<span class="badge" style="background:#dbeafe;color:#1e40af;">Received</span>';
+        }
+
+        const safeId = escAttr(r.id);
+        let detailOrPreviewBtn = '';
+
+        if (r.type === 'OUT' && !scrap) {
+          detailOrPreviewBtn = `<a href="/preview.html?id=${encodeURIComponent(String(r.id ?? ''))}&from=dashboard" class="btn btn-primary btn-small">Preview TR</a>`;
+          if (st === 'rejected') {
+            detailOrPreviewBtn += `<button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailDokumen('${safeId}')">Info Reject</button>`;
+          }
+        } else if (r.type === 'OUT' && scrap) {
+          detailOrPreviewBtn = `<button type="button" class="btn btn-primary btn-small" onclick="bukaDetailDokumen('${safeId}')">Detail Scrap</button>`;
+        } else if (r.type === 'IN') {
+          detailOrPreviewBtn = `<button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailDokumen('${safeId}')">Detail IN</button>`;
+        }
+
+        let roleActionBtns = '';
+        if (isStaff) {
+          roleActionBtns = `<button type="button" class="btn btn-danger btn-small" onclick="hapusDokumen('${safeId}')">Hapus</button>`;
+        } else if (isAtasan && r.type === 'OUT' && st === 'pending') {
+          roleActionBtns = `
+            <button type="button" class="btn btn-approve btn-small" onclick="prosesApprovalOut('${safeId}', 'approved')">Approve</button>
+            <button type="button" class="btn btn-danger btn-small" onclick="bukaModalReject('${safeId}')">Reject</button>
+          `;
+        }
+
+        const factoryCell = showFactoryCol ? `<td>${getFactoryBadgeHtml(factoryKey)}</td>` : '';
+
+        return `
+          <tr>
+            <td><strong>${escAttr(docNo)}</strong></td>
+            ${factoryCell}
+            <td>${escAttr(getDocTypeBadgeText(r))}</td>
+            <td>${escAttr(r.tanggal || '-')}</td>
+            <td>${escAttr(r.surindo_pic || r.pic || '-')}</td>
+            <td>${statusBadge}</td>
+            <td>
+              <div class="action-group">
+                ${detailOrPreviewBtn}
+                ${roleActionBtns}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ================= 4. MODAL DETAIL SCRAP, EXPORT REJECT & INPUT IN =================
+    function bukaDetailDokumen(id) {
+      const doc = allRequests.find(r => String(r.id) === String(id));
+      if (!doc) return alert('Data dokumen tidak ditemukan.');
+
+      const scopeInfo = getRoleScopeInfo();
+      const docFactoryKey = getDocFactoryKey(doc);
+      if (scopeInfo.mode === 'single' && docFactoryKey !== scopeInfo.lockedFactory) {
+        return alert('Dokumen ini milik factory lain.');
+      }
+
+      const isIN = doc.type === 'IN';
+      const scrap = isScrapOutDoc(doc);
+      const st = doc.status || 'pending';
+
+      document.getElementById('detailModalTitle').textContent = isIN
+        ? '📥 Detail Data Barang Masuk (IN)'
+        : (scrap ? '🗑️ Detail Data Scrap / Disposal' : '📤 Detail Data Barang Keluar (OUT Export)');
+
+      document.getElementById('detailItemsHeading').textContent = isIN
+        ? 'Daftar Barang Masuk (IN)'
+        : (scrap ? 'Daftar Barang Scrap' : 'Daftar Barang Export');
+
+      const statusText = isIN ? 'RECEIVED' : String(st).toUpperCase();
+      const jenisText = isIN ? 'Input IN' : (scrap ? 'Scrap / Disposal' : 'Export');
+      const remarksVal = (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '')
+        ? doc.remarks
+        : (doc.purpose || '-');
+
+      document.getElementById('detailMetaGrid').innerHTML = `
+        <div><strong>Doc Number:</strong> ${escAttr(getDocNumber(doc) || '-')}</div>
+        <div><strong>Tanggal:</strong> ${escAttr(doc.tanggal || '-')}</div>
+        <div><strong>PIC:</strong> ${escAttr(doc.surindo_pic || doc.pic || '-')}</div>
+        <div><strong>Jenis:</strong> ${escAttr(jenisText)}</div>
+        <div><strong>Factory:</strong> ${escAttr(getFactoryLabel(docFactoryKey))}</div>
+        <div><strong>Status:</strong> ${escAttr(statusText)}${doc.approved_by ? ` (${escAttr(doc.approved_by)})` : ''}</div>
+      `;
+
+      const rejectBox = document.getElementById('detailRejectBox');
+      const rejectTextEl = document.getElementById('detailRejectText');
+      if (!isIN && st === 'rejected') {
+        const reasonStr = String(doc.rejected_reason || '').trim() || 'Tidak ada catatan alasan.';
+        const byStr = doc.approved_by ? ` (Ditolak oleh: ${doc.approved_by})` : '';
+        rejectTextEl.textContent = `${reasonStr}${byStr}`;
+        rejectBox.style.display = 'block';
+      } else {
+        rejectBox.style.display = 'none';
+        rejectTextEl.textContent = '-';
+      }
+
+      document.getElementById('detailRemarksText').textContent = remarksVal;
+
+      const thead = document.getElementById('detailItemsHead');
+      thead.innerHTML = isIN
+        ? `
+          <tr>
+            <th style="width: 45px;">No</th>
+            <th>Kategori</th>
+            <th>Part Name</th>
+            <th>Part No</th>
+            <th>Asal Barang</th>
+            <th style="text-align:right;">Qty</th>
+            <th>Unit</th>
+          </tr>
+        `
+        : `
+          <tr>
+            <th style="width: 45px;">No</th>
+            <th>Kategori</th>
+            <th>Part Name</th>
+            <th>Part No</th>
+            <th style="text-align:right;">Qty</th>
+            <th>Unit</th>
+          </tr>
+        `;
+
+      const items = getDocItems(doc);
+      const tbody = document.getElementById('detailItemsBody');
+      const colCount = isIN ? 7 : 6;
+
+      if (items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align:center;">Tidak ada rincian barang</td></tr>`;
+      } else {
+        let totalQty = 0;
+        const rowsHtml = items.map((it, idx) => {
+          const qtyNum = Number(it.qty || 0);
+          totalQty += qtyNum;
+          return `
+            <tr>
+              <td style="text-align:center;">${idx + 1}</td>
+              <td>${escAttr(it.category)}</td>
+              <td><strong>${escAttr(it.part_name)}</strong></td>
+              <td>${escAttr(it.part_no)}</td>
+              ${isIN ? `<td>${escAttr(it.origin || '-')}</td>` : ''}
+              <td style="text-align:right;">${qtyNum.toLocaleString('id-ID')}</td>
+              <td>${escAttr(it.unit)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.innerHTML = rowsHtml + `
+          <tr style="background:#f1f5f9; font-weight:700;">
+            <td colspan="${isIN ? 5 : 4}" style="text-align:right;">TOTAL QTY (${items.length} Item)</td>
+            <td style="text-align:right;">${totalQty.toLocaleString('id-ID')}</td>
+            <td></td>
+          </tr>
+        `;
+      }
+
+      const footer = document.getElementById('detailModalFooter');
+      const safeId = escAttr(doc.id);
+      if (isAtasan && !isIN && st === 'pending') {
+        footer.innerHTML = `
+          <button type="button" class="btn btn-approve" onclick="prosesApprovalOut('${safeId}', 'approved')">✓ Approve</button>
+          <button type="button" class="btn btn-danger" onclick="bukaModalReject('${safeId}')">✕ Reject</button>
+          <button type="button" class="btn btn-secondary" onclick="tutupDetailModal()">Tutup</button>
+        `;
+      } else {
+        footer.innerHTML = `
+          <button type="button" class="btn btn-secondary" onclick="tutupDetailModal()">Tutup</button>
+        `;
+      }
+
+      document.getElementById('docDetailModal').classList.add('open');
+    }
+
+    function tutupDetailModal() {
+      document.getElementById('docDetailModal').classList.remove('open');
+    }
+
+    function handleModalBackdrop(e) {
+      if (e.target.id === 'docDetailModal') {
+        tutupDetailModal();
+      }
+    }
+
+    // ================= 5. FUNGSI HAPUS (KHUSUS STAFF SESUAI FACTORY) =================
+    function hapusDokumen(id) {
+      if (!isStaff) return alert('Hanya role Staff yang dapat menghapus data input IN/OUT.');
+
+      const scopeInfo = getRoleScopeInfo();
+      const targetDoc = allRequests.find(r => String(r.id) === String(id));
+      if (!targetDoc) return alert('Dokumen tidak ditemukan.');
+
+      if (scopeInfo.mode === 'single' && getDocFactoryKey(targetDoc) !== scopeInfo.lockedFactory) {
+        return alert('Anda tidak memiliki izin menghapus dokumen factory lain.');
+      }
+
+      if (!confirm('Yakin ingin menghapus dokumen ini? Data akan hilang dari sistem.')) return;
+
+      allRequests = allRequests.filter(r => String(r.id) !== String(id));
+      localStorage.setItem('requests', JSON.stringify(allRequests));
+      refreshAllDashboard();
+    }
+
+    function refreshAllDashboard() {
+      allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+      renderSummary();
+      renderAtasanQueue();
+      renderHistory();
+    }
+
+    window.addEventListener('pageshow', refreshAllDashboard);
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'requests') {
+        refreshAllDashboard();
+      } else if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
+        window.location.href = '/index.html';
+      }
+    });
+
+    applyRoleLayout();
+    refreshAllDashboard();
+  </script>
+</body>
+</html>
