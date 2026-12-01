@@ -256,41 +256,32 @@
       const partMap = getAllMasterParts();
       const movementMap = new Map();
       const matchedDates = new Set();
-
-      // Inisialisasi semua item dari master part dengan Stock Awal = 0
-      partMap.forEach((part, key) => {
-        movementMap.set(key, {
-          part_name: part.part_name,
-          part_no: part.part_no,
-          unit: part.unit,
-          stock_awal: STOCK_AWAL_DEFAULT,
-          qty_in: 0,
-          qty_out: 0,
-          saldo_akhir: STOCK_AWAL_DEFAULT
-        });
-      });
-
       const allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
 
       allRequests.forEach(doc => {
         if (!doc || !doc.type) return;
         if (!isWithinDateRange(doc.tanggal, startVal, endVal)) return;
 
-        if (doc.tanggal) {
-          matchedDates.add(String(doc.tanggal).trim());
-        }
-
         const items = extractDocItems(doc);
+        let docHasTx = false;
 
         items.forEach(it => {
           const key = normalizePartKey(it.part_no);
           if (!key) return;
 
+          const qtyVal = Number(it.qty || 0);
+          const isInTx = doc.type === 'IN';
+          const isOutTx = doc.type === 'OUT' && ['pending', 'approved', 'completed'].includes(doc.status || 'pending');
+          if (!isInTx && !isOutTx) return;
+
+          docHasTx = true;
+          const masterInfo = partMap.get(key);
+
           if (!movementMap.has(key)) {
             movementMap.set(key, {
-              part_name: it.part_name || '-',
-              part_no: String(it.part_no).trim(),
-              unit: it.unit || '-',
+              part_name: masterInfo?.part_name || it.part_name || '-',
+              part_no: masterInfo?.part_no || String(it.part_no).trim(),
+              unit: masterInfo?.unit || it.unit || '-',
               stock_awal: STOCK_AWAL_DEFAULT,
               qty_in: 0,
               qty_out: 0,
@@ -306,14 +297,16 @@
             row.unit = it.unit;
           }
 
-          if (doc.type === 'IN') {
-            row.qty_in += Number(it.qty || 0);
-          } else if (doc.type === 'OUT') {
-            if (['pending', 'approved', 'completed'].includes(doc.status || 'pending')) {
-              row.qty_out += Number(it.qty || 0);
-            }
+          if (isInTx) {
+            row.qty_in += qtyVal;
+          } else if (isOutTx) {
+            row.qty_out += qtyVal;
           }
         });
+
+        if (docHasTx && doc.tanggal) {
+          matchedDates.add(String(doc.tanggal).trim());
+        }
       });
 
       activeDocDates = Array.from(matchedDates);
@@ -364,7 +357,7 @@
 
       const tbody = document.getElementById('movementTableBody');
       if (filteredMovementRows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px;">Tidak ada data barang yang cocok.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px;">Belum ada item yang memiliki transaksi IN/OUT pada periode ini.</td></tr>';
         return;
       }
 
