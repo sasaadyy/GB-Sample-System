@@ -329,7 +329,7 @@
         <!-- Scrap: langsung simpan -->
         <div id="boxSimpanScrap" style="display:none;">
           <hr style="margin: 20px 0;">
-          <button class="btn btn-success" style="width: 100%; padding: 15px; font-size: 16px;" onclick="kirimKeAtasan()">Simpan Semua & Kirim ke Atasan</button>
+          <button type="button" id="btnKirimScrap" class="btn btn-success" style="width: 100%; padding: 15px; font-size: 16px;" onclick="kirimKeAtasan()">Simpan Semua & Kirim ke Atasan</button>
         </div>
       </div>
 
@@ -340,13 +340,27 @@
         <button class="btn btn-primary" onclick="tambahBox()">+ Tambah Box Lain</button>
 
         <hr style="margin: 20px 0;">
-        <button class="btn btn-success" style="width: 100%; padding: 15px; font-size: 16px;" onclick="kirimKeAtasan()">Simpan Semua & Kirim ke Atasan</button>
+        <button type="button" id="btnKirimExport" class="btn btn-success" style="width: 100%; padding: 15px; font-size: 16px;" onclick="kirimKeAtasan()">Simpan Semua & Kirim ke Atasan</button>
       </div>
     </div>
   </div>
 
+  <!-- SDK EmailJS untuk kirim email otomatis dari browser tanpa backend -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="/js/masterData.js"></script>
   <script>
+    // ================= KONFIGURASI EMAIL REMINDER ATASAN =================
+    const EMAIL_REMINDER_CONFIG = {
+      to_email: 'sadiyyahsalsa283@gmail.com', // Email trial tujuan reminder
+      public_key: 'ISI_PUBLIC_KEY_EMAILJS',     // Ganti dengan Public Key dari dashboard EmailJS
+      service_id: 'ISI_SERVICE_ID_EMAILJS',     // Ganti dengan Service ID (misal: service_xxxxx)
+      template_id: 'ISI_TEMPLATE_ID_EMAILJS'    // Ganti dengan Template ID (misal: template_xxxxx)
+    };
+
+    if (typeof emailjs !== 'undefined' && EMAIL_REMINDER_CONFIG.public_key !== 'ISI_PUBLIC_KEY_EMAILJS') {
+      emailjs.init(EMAIL_REMINDER_CONFIG.public_key);
+    }
+
     const SESSION_STORAGE_KEY = 'current_user';
 
     function getCurrentUser() {
@@ -407,6 +421,9 @@
     const ACTIVE_FACTORY_KEY = resolveActiveFactory(); // 'GB1' atau 'GB2'
     const ACTIVE_FACTORY_ROMAN = ACTIVE_FACTORY_KEY === 'GB2' ? 'II' : 'I'; // 'I' atau 'II'
     const ACTIVE_FACTORY_LABEL = `Factory ${ACTIVE_FACTORY_ROMAN}`;
+    const ACTIVE_FACTORY_SECTION = ACTIVE_FACTORY_KEY === 'GB2'
+      ? 'GOLF BALL WORKS TECHNICAL FACT. #2'
+      : 'GOLF BALL WORKS TECHNICAL FACT. #1';
 
     const STORAGE_KEYS = {
       GB1: 'master_parts_GB1',
@@ -1239,8 +1256,64 @@
       refreshBoxButtons();
     }
 
-    // ================= SIMPAN =================
-    function kirimKeAtasan() {
+    // ================= KIRIM EMAIL REMINDER OTOMATIS KE ATASAN =================
+    async function kirimEmailReminderAtasan(doc) {
+      const jenisText = JENIS_LABEL[doc.out_type] || 'Export';
+      const totalQty = (doc.items || []).reduce((sum, it) => sum + Number(it.qty_out || 0), 0);
+      const itemsSummary = (doc.items || [])
+        .map((it, idx) => `${idx + 1}. ${it.part_name} (${it.part_no}) - ${Number(it.qty_out || 0).toLocaleString('id-ID')} ${it.unit}`)
+        .join('\n');
+
+      const destinationInfo = doc.out_type === 'export'
+        ? `${doc.supplier_name || '-'} (PIC Supplier: ${doc.supplier_pic || '-'})`
+        : 'Scrap / Disposal Internal';
+
+      const templateParams = {
+        to_email: EMAIL_REMINDER_CONFIG.to_email,
+        subject: `[Reminder Approval OUT] ${doc.request_no} - WTGB ${ACTIVE_FACTORY_LABEL} (${jenisText})`,
+        doc_number: doc.request_no,
+        pic_name: doc.surindo_pic || '-',
+        departemen: `WTGB - ${ACTIVE_FACTORY_LABEL}`,
+        factory_label: ACTIVE_FACTORY_LABEL,
+        factory_section: ACTIVE_FACTORY_SECTION,
+        jenis_out: jenisText,
+        tanggal: doc.tanggal || '-',
+        destination_info: destinationInfo,
+        items_summary: itemsSummary || '-',
+        total_qty: `${totalQty.toLocaleString('id-ID')} (${(doc.items || []).length} Item)`,
+        remarks: doc.remarks || '-'
+      };
+
+      const isConfigured =
+        typeof emailjs !== 'undefined' &&
+        EMAIL_REMINDER_CONFIG.public_key !== 'ISI_PUBLIC_KEY_EMAILJS' &&
+        EMAIL_REMINDER_CONFIG.service_id !== 'ISI_SERVICE_ID_EMAILJS' &&
+        EMAIL_REMINDER_CONFIG.template_id !== 'ISI_TEMPLATE_ID_EMAILJS';
+
+      if (!isConfigured) {
+        return {
+          sent: false,
+          reason: 'EmailJS belum dikonfigurasi (isi public_key, service_id, dan template_id di EMAIL_REMINDER_CONFIG).'
+        };
+      }
+
+      try {
+        await emailjs.send(
+          EMAIL_REMINDER_CONFIG.service_id,
+          EMAIL_REMINDER_CONFIG.template_id,
+          templateParams
+        );
+        return { sent: true };
+      } catch (err) {
+        return {
+          sent: false,
+          reason: err?.text || err?.message || 'Gagal mengirim email melalui EmailJS.'
+        };
+      }
+    }
+
+    // ================= SIMPAN & KIRIM =================
+    async function kirimKeAtasan() {
       if (currentDoc.request_no === '') return alert('Klik "Generate Doc Number" di Tab 1 terlebih dahulu!');
 
       currentDoc.out_type = outType;
@@ -1263,7 +1336,6 @@
         const validatedPacking = [];
         for (let i = 0; i < rows.length; i++) {
           const r = rows[i];
-          const boxLabel = `Box ${i + 1}`;
           const jmlBoxRaw = r.querySelector('.packBox').value.trim();
           const jmlBoxNum = parseInt(jmlBoxRaw, 10);
           const dimVal = r.querySelector('.packDim').value.trim();
@@ -1304,6 +1376,15 @@
         delete currentDoc.packing;
       }
 
+      const activeBtn = outType === 'export'
+        ? document.getElementById('btnKirimExport')
+        : document.getElementById('btnKirimScrap');
+
+      if (activeBtn) {
+        activeBtn.disabled = true;
+        activeBtn.textContent = '⏳ Menyimpan & Mengirim Email Reminder...';
+      }
+
       let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
       const existingIndex = allRequests.findIndex(r => r.id === currentDoc.id);
 
@@ -1315,7 +1396,20 @@
 
       localStorage.setItem('requests', JSON.stringify(allRequests));
 
-      alert(`Data OUT (${ACTIVE_FACTORY_LABEL}) berhasil dikirim ke atasan dengan No: ${currentDoc.request_no}`);
+      const emailRes = await kirimEmailReminderAtasan(currentDoc);
+
+      if (emailRes.sent) {
+        alert(
+          `Data OUT (${ACTIVE_FACTORY_LABEL}) berhasil dikirim ke atasan dengan No: ${currentDoc.request_no}\n` +
+          `✅ Email reminder approval otomatis terkirim ke ${EMAIL_REMINDER_CONFIG.to_email}.`
+        );
+      } else {
+        alert(
+          `Data OUT (${ACTIVE_FACTORY_LABEL}) berhasil disimpan dengan No: ${currentDoc.request_no}\n` +
+          `⚠️ Notifikasi email belum terkirim: ${emailRes.reason}`
+        );
+      }
+
       window.location.href = '/input-out.html';
     }
 
