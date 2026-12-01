@@ -462,16 +462,28 @@
           </tr>`;
 
       // ===== Baris Packing List =====
+      let totalBoxes = 0;
+      let hasBoxNum = false;
       let totalGross = 0;
       let totalNett = 0;
       let hasGross = false;
       let hasNett = false;
 
       const builtPackingRows = packing.length > 0
-        ? packing.map((pk, idx) => {
-            const boxLabel = pk.jumlah_box && String(pk.jumlah_box).trim() !== ''
-              ? esc(pk.jumlah_box)
-              : `Box ${idx + 1}`;
+        ? packing.map(pk => {
+            const rawBox = String(pk.jumlah_box ?? '').trim();
+            const parsedBox = Number(rawBox);
+            const isBoxNumeric = rawBox !== '' && !isNaN(parsedBox);
+
+            if (isBoxNumeric) {
+              totalBoxes += parsedBox;
+              hasBoxNum = true;
+            }
+
+            const boxDisplay = rawBox !== ''
+              ? (isBoxNumeric ? parsedBox.toLocaleString('id-ID') : esc(rawBox))
+              : '-';
+
             const rawDim = String(pk.dimensi || '').trim();
             const dimText = rawDim
               ? esc(rawDim) + (/cm/i.test(rawDim) ? '' : ' cm')
@@ -492,14 +504,14 @@
 
             return `
               <tr>
-                <td class="c bold">${boxLabel}</td>
+                <td class="c bold">${boxDisplay}</td>
                 <td class="c">${dimText}</td>
                 <td class="r">${gValid ? gVal.toFixed(2) : '-'}</td>
                 <td class="r">${nValid ? nVal.toFixed(2) : '-'}</td>
               </tr>`;
           }).join('') + `
             <tr class="tot-row">
-              <td class="c">${packing.length} Box(es)</td>
+              <td class="c">${(hasBoxNum ? totalBoxes : packing.length).toLocaleString('id-ID')} Box(es)</td>
               <td class="r">TOTAL WEIGHT (KG)</td>
               <td class="r">${hasGross ? totalGross.toFixed(2) + ' kg' : '-'}</td>
               <td class="r">${hasNett ? totalNett.toFixed(2) + ' kg' : '-'}</td>
@@ -644,7 +656,7 @@
           </colgroup>
           <thead>
             <tr>
-              <th>Box No.</th>
+              <th>Jumlah Box</th>
               <th>Dimension (L x W x H)</th>
               <th>Gross (Kg)</th>
               <th>Nett (Kg)</th>
