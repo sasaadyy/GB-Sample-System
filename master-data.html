@@ -302,7 +302,7 @@
             </div>
           </div>
 
-          <div id="activeScopeInfo" class="filter-caption"></div>
+          <div id="activeScopeInfo" class="filter-caption" style="display: none;"></div>
 
           <table>
             <thead>
@@ -704,16 +704,13 @@
       const adminCard = document.getElementById('adminAddPartCard');
       const thAction = document.getElementById('thActionCol');
       const caption = document.getElementById('activeScopeInfo');
-      const currentScope = getEffectiveFactoryScope();
 
       if (isAdmin) {
         adminTabs.style.display = '';
         filterEl.style.display = '';
         adminCard.style.display = '';
         thAction.style.display = '';
-        caption.textContent = currentScope === 'ALL'
-          ? 'Menampilkan data barang dari Factory I & II.'
-          : `Difilter ke ${getFactoryLabel(currentScope)}.`;
+        if (caption) caption.style.display = 'none';
       } else {
         adminTabs.style.display = 'none';
         if (activeMasterTab === 'supplier') {
@@ -726,12 +723,10 @@
         if (scopeInfo.mode === 'single') {
           filterEl.value = scopeInfo.lockedFactory;
           filterEl.style.display = 'none';
-          caption.textContent = `Menampilkan master data ${getFactoryLabel(scopeInfo.lockedFactory)} (View Only).`;
+          if (caption) caption.style.display = 'none';
         } else {
           filterEl.style.display = '';
-          caption.textContent = currentScope === 'ALL'
-            ? 'Menampilkan master data Factory I & II (View Only).'
-            : `Difilter ke ${getFactoryLabel(currentScope)} (View Only).`;
+          if (caption) caption.style.display = 'none';
         }
       }
     }
