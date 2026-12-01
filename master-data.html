@@ -5,6 +5,17 @@
   <title>Master Data Barang</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
+    .summary-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 820px) {
+      .summary-grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
     .toolbar-row {
       display: flex;
       justify-content: space-between;
@@ -13,9 +24,15 @@
       flex-wrap: wrap;
       margin-bottom: 16px;
     }
+    .toolbar-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
     .search-input {
-      max-width: 280px;
-      width: 100%;
+      width: 270px;
+      max-width: 100%;
     }
     .badge-custom {
       display: inline-block;
@@ -56,17 +73,39 @@
     </div>
 
     <div class="container">
+      <!-- RINGKASAN TOTAL KESELURUHAN MASTER BARANG -->
+      <div class="summary-grid-3">
+        <div class="card" style="padding: 16px; margin-bottom: 0;">
+          <div style="font-size: 13px; color: #64748b;">Total Keseluruhan Barang</div>
+          <div id="sumTotalMaster" style="font-size: 22px; font-weight: bold; color: #1e3a8a;">0</div>
+        </div>
+        <div class="card" style="padding: 16px; margin-bottom: 0;">
+          <div style="font-size: 13px; color: #64748b;">Master Awal</div>
+          <div id="sumDefaultMaster" style="font-size: 22px; font-weight: bold; color: #475569;">0</div>
+        </div>
+        <div class="card" style="padding: 16px; margin-bottom: 0;">
+          <div style="font-size: 13px; color: #64748b;">Tambahan Admin</div>
+          <div id="sumCustomMaster" style="font-size: 22px; font-weight: bold; color: #059669;">0</div>
+        </div>
+      </div>
+
       <!-- TABEL DAFTAR MASTER BARANG (VIEW ONLY) -->
       <div class="card">
         <div class="toolbar-row">
-          <h3 style="margin:0;">Daftar Master Part (<span id="totalPartCount">0</span>)</h3>
-          <input
-            type="text"
-            id="searchPartInput"
-            class="search-input"
-            placeholder="Cari Part Name / Part No / Unit..."
-            oninput="renderPartsTable()"
-          />
+          <h3 style="margin:0;">
+            Daftar Master Part (<span id="filteredPartCount">0</span> / <span id="totalPartCountHeader">0</span>)
+          </h3>
+          <div class="toolbar-actions">
+            <input
+              type="text"
+              id="searchPartInput"
+              class="search-input"
+              placeholder="Cari Part Name / Part No / Unit..."
+              oninput="renderPartsTable()"
+            />
+            <button type="button" class="btn btn-secondary btn-small" onclick="resetSearchPart()">Reset</button>
+            <button type="button" class="btn btn-success btn-small" onclick="exportMasterExcel()">Export ke Excel</button>
+          </div>
         </div>
 
         <table>
@@ -88,6 +127,8 @@
   <script src="/js/masterData.js"></script>
   <script>
     const MASTER_PARTS_STORAGE_KEY = 'master_parts';
+    let filteredPartsCache = [];
+    let totalOverallPartsCount = 0;
 
     const escHtml = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
       '&': '&amp;',
@@ -151,28 +192,44 @@
       return Array.from(mapByPartNo.values());
     }
 
+    function resetSearchPart() {
+      document.getElementById('searchPartInput').value = '';
+      renderPartsTable();
+    }
+
     function renderPartsTable() {
       const keyword = document.getElementById('searchPartInput').value.trim().toLowerCase();
       const allParts = getAllMergedParts();
 
-      const filtered = allParts.filter(p => {
+      const totalOverall = allParts.length;
+      const totalDefault = allParts.filter(p => p.source !== 'custom').length;
+      const totalCustom = allParts.filter(p => p.source === 'custom').length;
+
+      totalOverallPartsCount = totalOverall;
+      document.getElementById('sumTotalMaster').textContent = totalOverall.toLocaleString('id-ID');
+      document.getElementById('sumDefaultMaster').textContent = totalDefault.toLocaleString('id-ID');
+      document.getElementById('sumCustomMaster').textContent = totalCustom.toLocaleString('id-ID');
+      document.getElementById('totalPartCountHeader').textContent = totalOverall.toLocaleString('id-ID');
+
+      filteredPartsCache = allParts.filter(p => {
         if (!keyword) return true;
         return (
           String(p.part_name || '').toLowerCase().includes(keyword) ||
           String(p.part_no || '').toLowerCase().includes(keyword) ||
-          String(p.unit || '').toLowerCase().includes(keyword)
+          String(p.unit || '').toLowerCase().includes(keyword) ||
+          String(p.source === 'custom' ? 'tambahan admin' : 'master awal').includes(keyword)
         );
       });
 
-      document.getElementById('totalPartCount').textContent = filtered.length;
+      document.getElementById('filteredPartCount').textContent = filteredPartsCache.length.toLocaleString('id-ID');
       const tbody = document.getElementById('masterPartsBody');
 
-      if (filtered.length === 0) {
+      if (filteredPartsCache.length === 0) {
         tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px;">Tidak ada data barang yang cocok.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = filtered.map((p, idx) => {
+      tbody.innerHTML = filteredPartsCache.map((p, idx) => {
         const isCustom = p.source === 'custom';
         const badge = isCustom
           ? '<span class="badge-custom">Tambahan Admin</span>'
@@ -188,6 +245,118 @@
           </tr>
         `;
       }).join('');
+    }
+
+    function exportMasterExcel() {
+      if (filteredPartsCache.length === 0) {
+        return alert('Tidak ada data master barang untuk di-export.');
+      }
+
+      const keywordVal = document.getElementById('searchPartInput').value.trim();
+      const printedAt = new Date().toLocaleString('id-ID');
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      const rowsHtml = filteredPartsCache.map((p, idx) => {
+        const sumberText = p.source === 'custom' ? 'Tambahan Admin' : 'Master Awal';
+        const bg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+
+        return `
+          <tr style="background-color:${bg};">
+            <td style="text-align:center;">${idx + 1}</td>
+            <td>${escHtml(p.part_name || '-')}</td>
+            <td>${escHtml(p.part_no || '-')}</td>
+            <td style="text-align:center;">${escHtml(p.unit || '-')}</td>
+            <td style="text-align:center;">${escHtml(sumberText)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const excelHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="UTF-8" />
+          <style>
+            body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #0f172a; }
+            .doc-title { font-size: 15pt; font-weight: bold; color: #1e3a8a; }
+            .doc-subtitle { font-size: 11pt; font-weight: bold; color: #334155; }
+            .meta-label { font-weight: bold; color: #1e293b; width: 170px; }
+            table.master-table { border-collapse: collapse; width: 100%; }
+            table.master-table th {
+              background-color: #1e3a8a;
+              color: #ffffff;
+              font-weight: bold;
+              border: 1px solid #0f172a;
+              padding: 8px;
+              text-align: center;
+            }
+            table.master-table td {
+              border: 1px solid #cbd5e1;
+              padding: 6px 8px;
+              vertical-align: middle;
+            }
+            tr.total-row td {
+              background-color: #e2e8f0;
+              font-weight: bold;
+              border: 1px solid #0f172a;
+              padding: 8px;
+            }
+          </style>
+        </head>
+        <body>
+          <table>
+            <tr>
+              <td colspan="5" class="doc-title">MASTER DATA BARANG - FACTORY GOLF BALL 1</td>
+            </tr>
+            <tr>
+              <td colspan="5" class="doc-subtitle">Tanggal Cetak: ${escHtml(printedAt)}</td>
+            </tr>
+            <tr><td colspan="5"></td></tr>
+            <tr>
+              <td class="meta-label">Total Keseluruhan Barang</td>
+              <td colspan="4">: ${totalOverallPartsCount.toLocaleString('id-ID')} Item</td>
+            </tr>
+            <tr>
+              <td class="meta-label">Filter Pencarian</td>
+              <td colspan="4">: ${escHtml(keywordVal || 'Semua Barang')}</td>
+            </tr>
+            <tr><td colspan="5"></td></tr>
+          </table>
+
+          <table class="master-table" border="1">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Part Name</th>
+                <th>Part No</th>
+                <th>Unit</th>
+                <th>Sumber</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+              <tr class="total-row">
+                <td colspan="4" style="text-align:right;">TOTAL BARANG DI-EXPORT</td>
+                <td style="text-align:center;">${filteredPartsCache.length.toLocaleString('id-ID')} Item</td>
+              </tr>
+            </tbody>
+          </table>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob(['\uFEFF' + excelHtml], {
+        type: 'application/vnd.ms-excel;charset=utf-8;'
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Master_Data_Barang_Factory_GB1_${todayIso}.xls`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
     }
 
     window.addEventListener('pageshow', renderPartsTable);
