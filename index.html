@@ -21,15 +21,15 @@
     }
     .login-container {
       width: 100%;
-      max-width: 900px;
+      max-width: 960px;
       background: #ffffff;
       border-radius: 16px;
       box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
       overflow: hidden;
       display: grid;
-      grid-template-columns: 1fr 1.05fr;
+      grid-template-columns: 0.95fr 1.15fr;
     }
-    @media (max-width: 800px) {
+    @media (max-width: 840px) {
       .login-container {
         grid-template-columns: 1fr;
       }
@@ -121,25 +121,25 @@
     .login-right {
       background: #f8fafc;
       border-left: 1px solid #e2e8f0;
-      padding: 30px 26px;
+      padding: 28px 24px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
     }
-    @media (max-width: 800px) {
+    @media (max-width: 840px) {
       .login-right {
         border-left: none;
         border-top: 1px solid #e2e8f0;
       }
     }
     .demo-heading {
-      margin: 0 0 6px;
+      margin: 0 0 4px;
       font-size: 16px;
       font-weight: 700;
       color: #0f172a;
     }
     .demo-desc {
-      margin: 0 0 14px;
+      margin: 0 0 12px;
       font-size: 12.5px;
       color: #64748b;
     }
@@ -148,8 +148,8 @@
       border: 1px solid #e2e8f0;
       border-left: 4px solid var(--role-color, #1e3a8a);
       border-radius: 10px;
-      padding: 12px 14px;
-      margin-bottom: 11px;
+      padding: 10px 13px;
+      margin-bottom: 9px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -168,12 +168,13 @@
       color: #0f172a;
     }
     .account-meta {
-      font-size: 12px;
+      font-size: 11.5px;
       color: #475569;
       margin-top: 2px;
+      line-height: 1.35;
     }
     .account-cred {
-      font-size: 11.5px;
+      font-size: 11px;
       color: #1e3a8a;
       margin-top: 3px;
       font-family: monospace;
@@ -193,32 +194,32 @@
       background: #dbeafe;
     }
     .storage-note {
-      margin-top: 14px;
+      margin-top: 12px;
       font-size: 11.5px;
       color: #64748b;
-      line-height: 1.4;
     }
   </style>
 </head>
 <body class="login-page">
   <div class="login-container">
     <div class="login-left">
-      <div class="brand-tag">LOCAL STORAGE LOGIN • 3 AKUN</div>
+      <div class="brand-tag">PAPERLESS WORKFLOW • 3 ROLES</div>
       <h1 class="login-title">Login Sistem</h1>
       <p class="login-subtitle">
-        Masuk menggunakan akun <strong>Golf Ball 1</strong>, <strong>Golf Ball 2</strong>, atau <strong>Atasan</strong>.
+        Pilih role atau masukkan kredensial untuk masuk sebagai <strong>Atasan</strong>, <strong>Staff (GB 1 &amp; 2)</strong>, atau <strong>Admin</strong>.
       </p>
 
       <div id="loginError" class="alert-error"></div>
 
       <form id="loginForm" onsubmit="handleLogin(event)">
         <div class="form-group">
-          <label for="userSelect">Pilih User / Role</label>
+          <label for="userSelect">Pilih Akun / Role</label>
           <select id="userSelect" onchange="handleSelectAccount()">
             <option value="">-- Pilih Akun --</option>
-            <option value="gb1">Golf Ball 1 (PIC Factory Golf Ball 1)</option>
-            <option value="gb2">Golf Ball 2 (PIC Factory Golf Ball 2)</option>
-            <option value="atasan">Atasan (Approval &amp; Admin)</option>
+            <option value="atasan">1. Atasan (Approval / Reject OUT)</option>
+            <option value="staff_gb1">2a. Staff - Golf Ball 1 (Input IN &amp; OUT)</option>
+            <option value="staff_gb2">2b. Staff - Golf Ball 2 (Input IN &amp; OUT)</option>
+            <option value="admin">3. Admin (Kelola Master Data)</option>
           </select>
         </div>
 
@@ -227,7 +228,7 @@
           <input
             type="text"
             id="usernameInput"
-            placeholder="gb1 / gb2 / atasan"
+            placeholder="atasan / staff_gb1 / staff_gb2 / admin"
             autocomplete="username"
             required
           />
@@ -244,45 +245,54 @@
           />
         </div>
 
-        <button type="submit" class="btn-login-submit">🔐 Masuk</button>
+        <button type="submit" class="btn-login-submit">🔐 Masuk Sistem</button>
       </form>
     </div>
 
     <div class="login-right">
       <div>
-        <h2 class="demo-heading">Perbedaan 3 Akun</h2>
-        <p class="demo-desc">Setiap akun menyimpan profil role &amp; hak akses berbeda di <code>localStorage</code>.</p>
-
-        <div class="account-card" id="card-gb1" style="--role-color: #1e3a8a;">
-          <div>
-            <div class="account-name">Golf Ball 1</div>
-            <div class="account-meta">PIC Operasional • Factory 1 (Kode: I) • Input &amp; Dokumen</div>
-            <div class="account-cred">user: gb1 | pass: 1234</div>
-          </div>
-          <button type="button" class="btn-fill" onclick="fillAccount('gb1', '1234')">Isi Akun</button>
-        </div>
-
-        <div class="account-card" id="card-gb2" style="--role-color: #059669;">
-          <div>
-            <div class="account-name">Golf Ball 2</div>
-            <div class="account-meta">PIC Operasional • Factory 2 (Kode: II) • Input &amp; Dokumen</div>
-            <div class="account-cred">user: gb2 | pass: 1234</div>
-          </div>
-          <button type="button" class="btn-fill" onclick="fillAccount('gb2', '1234')">Isi Akun</button>
-        </div>
+        <h2 class="demo-heading">Hak Akses per Role</h2>
+        <p class="demo-desc">Klik <strong>Isi Akun</strong> untuk mengisi form secara otomatis.</p>
 
         <div class="account-card" id="card-atasan" style="--role-color: #b45309;">
           <div>
-            <div class="account-name">Atasan (Approval &amp; Admin)</div>
-            <div class="account-meta">Hak Akses: Approve / Reject &amp; Admin • All Factories</div>
+            <div class="account-name">1. Atasan</div>
+            <div class="account-meta">Approve/Reject OUT (Scrap &amp; Export) • Dashboard Atasan • Report, Movement &amp; Detail IN/OUT/TR</div>
             <div class="account-cred">user: atasan | pass: 1234</div>
           </div>
           <button type="button" class="btn-fill" onclick="fillAccount('atasan', '1234')">Isi Akun</button>
         </div>
+
+        <div class="account-card" id="card-staff_gb1" style="--role-color: #1e3a8a;">
+          <div>
+            <div class="account-name">2a. Staff — Golf Ball 1 (Factory I)</div>
+            <div class="account-meta">Tambah/Hapus Input IN &amp; OUT • Dashboard • Lihat Report, Movement &amp; Master Data</div>
+            <div class="account-cred">user: staff_gb1 | pass: 1234</div>
+          </div>
+          <button type="button" class="btn-fill" onclick="fillAccount('staff_gb1', '1234')">Isi Akun</button>
+        </div>
+
+        <div class="account-card" id="card-staff_gb2" style="--role-color: #059669;">
+          <div>
+            <div class="account-name">2b. Staff — Golf Ball 2 (Factory II)</div>
+            <div class="account-meta">Tambah/Hapus Input IN &amp; OUT • Dashboard • Lihat Report, Movement &amp; Master Data</div>
+            <div class="account-cred">user: staff_gb2 | pass: 1234</div>
+          </div>
+          <button type="button" class="btn-fill" onclick="fillAccount('staff_gb2', '1234')">Isi Akun</button>
+        </div>
+
+        <div class="account-card" id="card-admin" style="--role-color: #7c3aed;">
+          <div>
+            <div class="account-name">3. Admin</div>
+            <div class="account-meta">Tambah/Hapus Master Data • Dashboard • Lihat Report, Movement &amp; Detail IN/OUT/TR</div>
+            <div class="account-cred">user: admin | pass: 1234</div>
+          </div>
+          <button type="button" class="btn-fill" onclick="fillAccount('admin', '1234')">Isi Akun</button>
+        </div>
       </div>
 
       <div class="storage-note">
-        Sesi aktif disimpan pada <code>localStorage.current_user</code>.
+        Data sesi disimpan di <code>localStorage.current_user</code>.
       </div>
     </div>
   </div>
@@ -293,79 +303,91 @@
 
     const DEFAULT_USERS = [
       {
-        id: 'usr-gb1',
-        username: 'gb1',
-        password: '1234',
-        role: 'golf_ball_1',
-        role_label: 'PIC Golf Ball 1',
-        display_name: 'Golf Ball 1',
-        factory_name: 'Factory Golf Ball 1',
-        factory_code: 'I',
-        can_approve: false,
-        is_admin: false,
-        home_page: '/dashboard.html'
-      },
-      {
-        id: 'usr-gb2',
-        username: 'gb2',
-        password: '1234',
-        role: 'golf_ball_2',
-        role_label: 'PIC Golf Ball 2',
-        display_name: 'Golf Ball 2',
-        factory_name: 'Factory Golf Ball 2',
-        factory_code: 'II',
-        can_approve: false,
-        is_admin: false,
-        home_page: '/dashboard.html'
-      },
-      {
         id: 'usr-atasan',
         username: 'atasan',
         password: '1234',
         role: 'atasan',
-        role_label: 'Atasan (Approval & Admin)',
-        display_name: 'Atasan',
-        approver_default: 'Baihaqki',
-        factory_name: 'All Factories',
+        role_label: 'Atasan',
+        display_name: 'Atasan (Baihaqki)',
+        approver_name: 'Baihaqki',
+        factory_name: 'Factory Golf Ball 1 & 2',
         factory_code: 'ALL',
-        can_approve: true,
-        is_admin: true,
-        home_page: '/dashboard.html'
+        permissions: {
+          can_approve_out: true,
+          can_crud_in_out: false,
+          can_crud_master: false,
+          can_view_master: false,
+          can_view_report_movement: true,
+          can_view_doc_detail: true
+        }
+      },
+      {
+        id: 'usr-staff-gb1',
+        username: 'staff_gb1',
+        password: '1234',
+        role: 'staff',
+        sub_role: 'gb1',
+        role_label: 'Staff (Golf Ball 1)',
+        display_name: 'Staff Golf Ball 1',
+        factory_name: 'Factory Golf Ball 1',
+        factory_code: 'I',
+        permissions: {
+          can_approve_out: false,
+          can_crud_in_out: true,
+          can_crud_master: false,
+          can_view_master: true,
+          can_view_report_movement: true,
+          can_view_doc_detail: true
+        }
+      },
+      {
+        id: 'usr-staff-gb2',
+        username: 'staff_gb2',
+        password: '1234',
+        role: 'staff',
+        sub_role: 'gb2',
+        role_label: 'Staff (Golf Ball 2)',
+        display_name: 'Staff Golf Ball 2',
+        factory_name: 'Factory Golf Ball 2',
+        factory_code: 'II',
+        permissions: {
+          can_approve_out: false,
+          can_crud_in_out: true,
+          can_crud_master: false,
+          can_view_master: true,
+          can_view_report_movement: true,
+          can_view_doc_detail: true
+        }
+      },
+      {
+        id: 'usr-admin',
+        username: 'admin',
+        password: '1234',
+        role: 'admin',
+        role_label: 'Admin',
+        display_name: 'Admin Master Data',
+        factory_name: 'Factory Golf Ball 1 & 2',
+        factory_code: 'ALL',
+        permissions: {
+          can_approve_out: false,
+          can_crud_in_out: false,
+          can_crud_master: true,
+          can_view_master: true,
+          can_view_report_movement: true,
+          can_view_doc_detail: true
+        }
       }
     ];
 
-    function ensureUsersInStorage() {
-      let users = [];
-      try {
-        const raw = localStorage.getItem(USERS_STORAGE_KEY);
-        users = raw ? JSON.parse(raw) : [];
-      } catch (_) {
-        users = [];
-      }
-      if (!Array.isArray(users) || users.length === 0) {
-        localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(DEFAULT_USERS));
-        return DEFAULT_USERS;
-      }
-
-      const byUsername = new Map(users.map(u => [String(u.username).toLowerCase(), u]));
-      DEFAULT_USERS.forEach(def => {
-        const existing = byUsername.get(def.username);
-        if (!existing) {
-          byUsername.set(def.username, def);
-        } else {
-          byUsername.set(def.username, { ...def, ...existing });
-        }
-      });
-
-      const merged = Array.from(byUsername.values());
-      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(merged));
-      return merged;
+    function syncUsersStorage() {
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(DEFAULT_USERS));
+      return DEFAULT_USERS;
     }
 
-    const availableUsers = ensureUsersInStorage();
+    const availableUsers = syncUsersStorage();
 
     function highlightSelectedCard(username) {
-      ['gb1', 'gb2', 'atasan'].forEach(u => {
+      ['atasan', 'staff_gb1', 'staff_gb2', 'admin'].forEach(u => {
         const card = document.getElementById(`card-${u}`);
         if (card) card.classList.toggle('active-card', u === username);
       });
@@ -415,7 +437,7 @@
       );
 
       if (!matched) {
-        showError('Username atau password tidak sesuai. Silakan pilih salah satu dari 3 akun yang tersedia.');
+        showError('Username atau password salah. Silakan pilih akun yang tersedia.');
         return;
       }
 
@@ -423,18 +445,18 @@
         id: matched.id,
         username: matched.username,
         role: matched.role,
+        sub_role: matched.sub_role || '',
         role_label: matched.role_label,
         display_name: matched.display_name,
-        approver_default: matched.approver_default || '',
+        approver_name: matched.approver_name || '',
         factory_name: matched.factory_name,
         factory_code: matched.factory_code,
-        can_approve: Boolean(matched.can_approve),
-        is_admin: Boolean(matched.is_admin),
+        permissions: matched.permissions,
         login_at: new Date().toISOString()
       };
 
       localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionData));
-      window.location.href = matched.home_page || '/dashboard.html';
+      window.location.href = '/dashboard.html';
     }
   </script>
 </body>
