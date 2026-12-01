@@ -12,6 +12,45 @@
       border: 1px solid #cbd5e1 !important;
     }
 
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: #eff6ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+    }
+    .role-pill.atasan {
+      background: #fffbeb;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+    .role-pill.admin {
+      background: #f5f3ff;
+      color: #5b21b6;
+      border-color: #ddd6fe;
+    }
+
+    .badge-factory {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge-gb1 {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .badge-gb2 {
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+
     /* Searchable Dropdown Part Name */
     .searchable-select {
       position: relative;
@@ -96,26 +135,30 @@
 </head>
 <body>
   <div class="sidebar">
-    <h2>Factory 1</h2>
+    <h2 id="sidebarFactoryTitle">Factory Golf Ball</h2>
     <a href="/dashboard.html">📊 Dashboard</a>
-    <a href="/input-in.html" class="active">📥 Input IN</a>
-    <a href="/input-out.html">📤 Input OUT</a>
-    <a href="/report.html">📑 Report</a>
-    <a href="/data-movement.html">🔄 Data Movement</a>
-    <a href="/master-data.html">🗄️ Master Data</a>
-    <a href="/index.html" style="margin-top: auto;">🚪 Logout</a>
+    <a href="/input-in.html" class="active" data-menu="input-in">📥 Input IN</a>
+    <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
+    <a href="/report.html" data-menu="report">📑 Report</a>
+    <a href="/data-movement.html" data-menu="movement">🔄 Data Movement</a>
+    <a href="/master-data.html" data-menu="master-data">🗄️ Master Data</a>
+    <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
   </div>
   
   <div class="main-content">
     <div class="topbar">
-      <h3>Form Tambah Data IN</h3>
-      <a href="/input-in.html" class="btn btn-secondary btn-small">← Kembali ke Tabel</a>
+      <h3 style="margin:0;">Form Tambah Data IN</h3>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span id="topbarRoleBadge" class="role-pill">Role: -</span>
+        <a href="/input-in.html" class="btn btn-secondary btn-small">← Kembali ke Tabel</a>
+      </div>
     </div>
     
     <div class="container">
-      <!-- BANNER REQUEST NO -->
-      <div class="card" style="padding: 15px 24px; display:flex; gap: 30px; background:#e0e7ff;">
+      <!-- BANNER REQUEST NO & FACTORY -->
+      <div class="card" style="padding: 15px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 16px; background:#e0e7ff;">
         <div><strong>Request No:</strong> <span id="reqNo">(Belum di-generate)</span></div>
+        <div><strong>Factory Aktif:</strong> <span id="bannerFactoryBadge" class="badge-factory badge-gb1">Factory I</span></div>
       </div>
 
       <div class="card">
@@ -236,8 +279,89 @@
 
   <script src="/js/masterData.js"></script>
   <script>
-    const FACTORY_DEFAULT = 'I';
-    const MASTER_PARTS_STORAGE_KEY = 'master_parts';
+    const SESSION_STORAGE_KEY = 'current_user';
+
+    function getCurrentUser() {
+      try {
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    const currentUser = getCurrentUser();
+    if (!currentUser || !currentUser.role) {
+      window.location.href = '/index.html';
+    }
+
+    const userRole = currentUser?.role || '';
+    const isAtasan = userRole === 'atasan';
+    const isStaff = userRole === 'staff';
+    const isAdmin = userRole === 'admin';
+
+    if (isAtasan || isAdmin) {
+      window.location.href = '/input-in.html';
+    }
+
+    function handleLogout(e) {
+      if (e) e.preventDefault();
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      window.location.href = '/index.html';
+    }
+
+    function normalizeFactoryCode(val) {
+      const s = String(val ?? '').trim().toUpperCase();
+      if (
+        s === 'GB2' ||
+        s === 'II' ||
+        s === '2' ||
+        s === 'FACTORY II' ||
+        s === 'FACTORY 2' ||
+        s === 'FACTORY2' ||
+        s === 'FACTORY GOLF BALL 2'
+      ) {
+        return 'GB2';
+      }
+      return 'GB1';
+    }
+
+    function resolveActiveFactory() {
+      const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
+      const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
+      const username = String(currentUser?.username || '').trim().toLowerCase();
+
+      if (subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2') {
+        return 'GB2';
+      }
+      return 'GB1';
+    }
+
+    const ACTIVE_FACTORY_KEY = resolveActiveFactory(); // 'GB1' atau 'GB2'
+    const ACTIVE_FACTORY_ROMAN = ACTIVE_FACTORY_KEY === 'GB2' ? 'II' : 'I'; // 'I' atau 'II'
+    const ACTIVE_FACTORY_LABEL = `Factory ${ACTIVE_FACTORY_ROMAN}`;
+
+    const STORAGE_KEYS = {
+      GB1: 'master_parts_GB1',
+      GB2: 'master_parts_GB2',
+      DELETED_GB1: 'deleted_master_parts_GB1',
+      DELETED_GB2: 'deleted_master_parts_GB2',
+      LEGACY_PARTS: 'master_parts'
+    };
+
+    function applyRoleLayout() {
+      if (!currentUser) return;
+
+      const sidebarTitle = document.getElementById('sidebarFactoryTitle');
+      const roleBadge = document.getElementById('topbarRoleBadge');
+      const factoryBadge = document.getElementById('bannerFactoryBadge');
+
+      sidebarTitle.textContent = currentUser.factory_name || (ACTIVE_FACTORY_KEY === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1');
+      roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label || ACTIVE_FACTORY_LABEL}`;
+
+      factoryBadge.textContent = ACTIVE_FACTORY_LABEL;
+      factoryBadge.className = `badge-factory ${ACTIVE_FACTORY_KEY === 'GB2' ? 'badge-gb2' : 'badge-gb1'}`;
+    }
 
     let selectedPartObj = null;
     let filteredPartsCache = [];
@@ -250,39 +374,95 @@
       type: 'IN',
       tanggal: new Date().toISOString().slice(0, 10),
       surindo_pic: 'Darijok',
-      factory_code: FACTORY_DEFAULT,
+      factory_code: ACTIVE_FACTORY_ROMAN,
+      factory_key: ACTIVE_FACTORY_KEY,
       purpose: '',
       items: []
     };
 
     document.getElementById('inDate').value = currentDocIN.tanggal;
 
-    // ================= AMBIL MASTER PARTS (GABUNGAN MASTER AWAL + LOCALSTORAGE) =================
-    function getAllMasterParts() {
-      const defaults = (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS))
-        ? MASTER_PARTS
-        : (Array.isArray(window.MASTER_PARTS) ? window.MASTER_PARTS : []);
-
-      let stored = [];
+    // ================= HELPER MASTER PARTS SESUAI FACTORY (GB1 / GB2) =================
+    function readJsonArray(storageKey) {
       try {
-        const raw = localStorage.getItem(MASTER_PARTS_STORAGE_KEY);
+        const raw = localStorage.getItem(storageKey);
         const parsed = raw ? JSON.parse(raw) : null;
-        if (Array.isArray(parsed)) stored = parsed;
-      } catch (_) {}
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
 
-      const mapByPartNo = new Map();
+    function makePartKey(partNo, partName) {
+      const no = String(partNo ?? '').trim().toUpperCase();
+      const name = String(partName ?? '').trim().toUpperCase();
+      return `${no}__${name}`;
+    }
+
+    function getDefaultPartsByFactory(factoryKey) {
+      if (factoryKey === 'GB2') {
+        if (typeof MASTER_PARTS2 !== 'undefined' && Array.isArray(MASTER_PARTS2)) return MASTER_PARTS2;
+        if (Array.isArray(window.MASTER_PARTS2)) return window.MASTER_PARTS2;
+        if (typeof master_parts2 !== 'undefined' && Array.isArray(master_parts2)) return master_parts2;
+        if (Array.isArray(window.master_parts2)) return window.master_parts2;
+        return [];
+      }
+
+      if (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS)) return MASTER_PARTS;
+      if (Array.isArray(window.MASTER_PARTS)) return window.MASTER_PARTS;
+      if (typeof master_parts !== 'undefined' && Array.isArray(master_parts)) return master_parts;
+      if (Array.isArray(window.master_parts)) return window.master_parts;
+      return [];
+    }
+
+    function getCustomPartsByFactory(factoryKey) {
+      const storageKey = factoryKey === 'GB2' ? STORAGE_KEYS.GB2 : STORAGE_KEYS.GB1;
+      const direct = readJsonArray(storageKey);
+      if (direct.length > 0) return direct;
+
+      const legacy = readJsonArray(STORAGE_KEYS.LEGACY_PARTS);
+      if (!legacy.length) return [];
+      return legacy.filter(item => {
+        const itemFactory = item.factory_code || item.factoryCode || item.factory_id || item.factory;
+        if (itemFactory) {
+          return normalizeFactoryCode(itemFactory) === factoryKey;
+        }
+        return factoryKey === 'GB1';
+      });
+    }
+
+    function getAllMasterParts() {
+      const deletedKey = ACTIVE_FACTORY_KEY === 'GB2' ? STORAGE_KEYS.DELETED_GB2 : STORAGE_KEYS.DELETED_GB1;
+      const deletedSet = new Set(readJsonArray(deletedKey).map(k => String(k).trim().toUpperCase()));
+
+      const defaults = getDefaultPartsByFactory(ACTIVE_FACTORY_KEY);
+      const stored = getCustomPartsByFactory(ACTIVE_FACTORY_KEY);
+
+      const mapByKey = new Map();
+
       defaults.forEach(p => {
-        if (p && p.part_no) {
-          mapByPartNo.set(String(p.part_no).trim().toUpperCase(), p);
-        }
-      });
-      stored.forEach(p => {
-        if (p && p.part_no) {
-          mapByPartNo.set(String(p.part_no).trim().toUpperCase(), p);
-        }
+        if (!p || !p.part_no) return;
+        const key = makePartKey(p.part_no, p.part_name);
+        if (!key || deletedSet.has(key)) return;
+        mapByKey.set(key, {
+          part_name: String(p.part_name ?? '').trim(),
+          part_no: String(p.part_no ?? '').trim(),
+          unit: String(p.unit ?? '').trim()
+        });
       });
 
-      return Array.from(mapByPartNo.values());
+      stored.forEach(p => {
+        if (!p || !p.part_no) return;
+        const key = makePartKey(p.part_no, p.part_name);
+        if (!key || deletedSet.has(key)) return;
+        mapByKey.set(key, {
+          part_name: String(p.part_name ?? '').trim(),
+          part_no: String(p.part_no ?? '').trim(),
+          unit: String(p.unit ?? '').trim()
+        });
+      });
+
+      return Array.from(mapByKey.values());
     }
 
     // ================= SEARCHABLE DROPDOWN PART NAME =================
@@ -304,7 +484,7 @@
       slice.forEach(p => {
         const div = document.createElement('div');
         div.className = 'searchable-option';
-        if (selectedPartObj && selectedPartObj.part_no === p.part_no) {
+        if (selectedPartObj && selectedPartObj.part_no === p.part_no && selectedPartObj.part_name === p.part_name) {
           div.classList.add('active');
         }
         div.innerHTML = `
@@ -337,7 +517,7 @@
       renderedCount = 0;
 
       if (filteredPartsCache.length === 0) {
-        partDropdownList.innerHTML = '<div class="searchable-empty">Barang tidak ditemukan</div>';
+        partDropdownList.innerHTML = `<div class="searchable-empty">Barang tidak ditemukan di ${ACTIVE_FACTORY_LABEL}</div>`;
       } else {
         appendDropdownBatch();
       }
@@ -434,7 +614,18 @@
       }
     }
 
-    // ================= GENERATE REQUEST NUMBER IN (FORMAT IN-I-26-XXX) =================
+    function isSameFactoryDoc(doc, targetFactoryKey) {
+      const rawFactory = doc.factory_key || doc.factory_code || doc.factoryCode || doc.factory;
+      if (rawFactory) {
+        return normalizeFactoryCode(rawFactory) === targetFactoryKey;
+      }
+      if (typeof doc.request_no === 'string' && doc.request_no.includes('-II-')) {
+        return targetFactoryKey === 'GB2';
+      }
+      return targetFactoryKey === 'GB1';
+    }
+
+    // ================= GENERATE REQUEST NUMBER IN (FORMAT IN-I-26-XXX / IN-II-26-XXX) =================
     function generateRequestNoIN() {
       const dateVal = document.getElementById('inDate').value;
       const picVal = document.getElementById('inPic').value;
@@ -447,17 +638,18 @@
 
       const existingDoc = allRequests.find(r =>
         r.type === 'IN' &&
+        isSameFactoryDoc(r, ACTIVE_FACTORY_KEY) &&
         r.surindo_pic === picVal &&
         r.tanggal === dateVal
       );
 
       if (existingDoc) {
-        alert(`Gagal Generate!\nPIC '${picVal}' sudah pernah menginput dokumen IN pada tanggal ${dateVal}.\nRequest No: ${existingDoc.request_no}`);
+        alert(`Gagal Generate!\nPIC '${picVal}' sudah pernah menginput dokumen IN di ${ACTIVE_FACTORY_LABEL} pada tanggal ${dateVal}.\nRequest No: ${existingDoc.request_no}`);
         return;
       }
 
       const year = new Date(dateVal).getFullYear().toString().slice(-2);
-      const prefix = `IN-${FACTORY_DEFAULT}-${year}-`;
+      const prefix = `IN-${ACTIVE_FACTORY_ROMAN}-${year}-`;
       let maxSeq = 0;
 
       allRequests.forEach(r => {
@@ -477,7 +669,8 @@
       currentDocIN.request_no = newReqNo;
       currentDocIN.tanggal = dateVal;
       currentDocIN.surindo_pic = picVal;
-      currentDocIN.factory_code = FACTORY_DEFAULT;
+      currentDocIN.factory_code = ACTIVE_FACTORY_ROMAN;
+      currentDocIN.factory_key = ACTIVE_FACTORY_KEY;
       currentDocIN.purpose = purposeVal;
       currentDocIN.created_at = new Date().toISOString();
 
@@ -521,10 +714,11 @@
         return alert('Isi Qty IN lebih dari 0!');
       }
 
-      // Validasi duplikat berdasarkan kombinasi Part Name, Kategori, dan Asal Barang
+      // Validasi duplikat berdasarkan kombinasi Part Name, Part No, Kategori, dan Asal Barang
       const isDuplicateItem = currentDocIN.items.some(
         item =>
           item.part_name === partData.part_name &&
+          item.part_no === partData.part_no &&
           item.category === selectedCat &&
           (item.origin || '') === selectedOrigin
       );
@@ -592,22 +786,31 @@
 
       const duplicateCheck = allRequests.find(r =>
         r.type === 'IN' &&
+        isSameFactoryDoc(r, ACTIVE_FACTORY_KEY) &&
         r.surindo_pic === currentDocIN.surindo_pic &&
         r.tanggal === currentDocIN.tanggal &&
         r.id !== currentDocIN.id
       );
 
       if (duplicateCheck) {
-        alert(`Gagal Simpan!\nPIC '${currentDocIN.surindo_pic}' sudah memiliki dokumen IN pada tanggal ${currentDocIN.tanggal}.`);
+        alert(`Gagal Simpan!\nPIC '${currentDocIN.surindo_pic}' sudah memiliki dokumen IN di ${ACTIVE_FACTORY_LABEL} pada tanggal ${currentDocIN.tanggal}.`);
         return;
       }
 
       allRequests.push(currentDocIN);
       localStorage.setItem('requests', JSON.stringify(allRequests));
 
-      alert(`Data IN berhasil disimpan dengan No: ${currentDocIN.request_no}`);
+      alert(`Data IN (${ACTIVE_FACTORY_LABEL}) berhasil disimpan dengan No: ${currentDocIN.request_no}`);
       window.location.href = '/input-in.html';
     }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
+        window.location.href = '/index.html';
+      }
+    });
+
+    applyRoleLayout();
   </script>
 </body>
 </html>
