@@ -119,21 +119,23 @@
   </style>
 </head>
 <body>
-  <div class="sidebar">
+  <div class="sidebar" id="sidebarNav">
     <h2 id="sidebarFactoryTitle">Factory Golf Ball 1</h2>
-    <a href="/dashboard.html">📊 Dashboard</a>
-    <a href="/input-in.html">📥 Input IN</a>
-    <a href="/input-out.html">📤 Input OUT</a>
-    <a href="/report.html">📑 Report</a>
-    <a href="/data-movement.html">🔄 Data Movement</a>
-    <a href="/master-data.html" class="active">🗄️ Master Data</a>
+    <div id="sidebarMenuLinks">
+      <a href="/dashboard.html">📊 Dashboard</a>
+      <a href="/input-in.html">📥 Input IN</a>
+      <a href="/input-out.html">📤 Input OUT</a>
+      <a href="/report.html">📑 Report</a>
+      <a href="/data-movement.html">🔄 Data Movement</a>
+      <a href="/master-data.html" class="active">🗄️ Master Data</a>
+    </div>
     <a href="/index.html" style="margin-top: auto;">🚪 Logout</a>
   </div>
 
   <div class="main-content">
     <div class="topbar">
       <h3 style="margin:0;">Master Data Barang</h3>
-      <div>Role: <strong id="topbarRoleLabel">PIC WTGB</strong></div>
+      <div>Role: <strong id="topbarRoleLabel">Factory 1</strong></div>
     </div>
 
     <div class="container">
@@ -167,14 +169,14 @@
           </div>
         </form>
         <div class="role-hint">
-          Admin dapat memfilter data dari 2 factory (GB1 &amp; GB2), menambah barang baru ke GB1 atau GB2, dan menghapus barang (baik dari Master Awal maupun Tambahan Admin) khusus pada factory yang dipilih.
+          Admin dapat melihat data 2 factory, menambah barang baru ke GB1 atau GB2, serta menghapus barang (dari Master Awal maupun Tambahan Admin) per factory.
         </div>
       </div>
 
       <!-- RINGKASAN TOTAL MASTER BARANG -->
       <div class="summary-grid-3">
         <div class="card" style="padding: 16px; margin-bottom: 0;">
-          <div style="font-size: 13px; color: #64748b;" id="labelTotalMaster">Total Barang (Sesuai Filter)</div>
+          <div style="font-size: 13px; color: #64748b;" id="labelTotalMaster">Total Keseluruhan Barang</div>
           <div id="sumTotalMaster" style="font-size: 22px; font-weight: bold; color: #1e3a8a;">0</div>
         </div>
         <div class="card" style="padding: 16px; margin-bottom: 0;">
@@ -236,6 +238,9 @@
     </div>
   </div>
 
+  <!-- Memanggil master data Factory 1 & Factory 2 -->
+  <script src="/js/master_parts.js"></script>
+  <script src="/js/master_parts2.js"></script>
   <script src="/js/masterData.js"></script>
   <script>
     const STORAGE_KEYS = {
@@ -244,6 +249,41 @@
       DELETED_GB1: 'deleted_master_parts_GB1',
       DELETED_GB2: 'deleted_master_parts_GB2',
       LEGACY_PARTS: 'master_parts'
+    };
+
+    const SIDEBAR_MENUS_BY_ROLE = {
+      factory1: [
+        { href: '/dashboard.html?role=factory1', label: '📊 Dashboard' },
+        { href: '/input-in.html?role=factory1', label: '📥 Input IN' },
+        { href: '/input-out.html?role=factory1', label: '📤 Input OUT' },
+        { href: '/report.html?role=factory1', label: '📑 Report' },
+        { href: '/data-movement.html?role=factory1', label: '🔄 Data Movement' },
+        { href: '/master-data.html?role=factory1', label: '🗄️ Master Data', active: true }
+      ],
+      factory2: [
+        { href: '/dashboard.html?role=factory2', label: '📊 Dashboard' },
+        { href: '/input-in.html?role=factory2', label: '📥 Input IN' },
+        { href: '/input-out.html?role=factory2', label: '📤 Input OUT' },
+        { href: '/report.html?role=factory2', label: '📑 Report' },
+        { href: '/data-movement.html?role=factory2', label: '🔄 Data Movement' },
+        { href: '/master-data.html?role=factory2', label: '🗄️ Master Data', active: true }
+      ],
+      atasan: [
+        { href: '/dashboard.html?role=atasan', label: '📊 Dashboard' },
+        { href: '/report.html?role=atasan', label: '📑 Report' },
+        { href: '/data-movement.html?role=atasan', label: '🔄 Data Movement' },
+        { href: '/approval.html?role=atasan', label: '✅ Approval' },
+        { href: '/master-data.html?role=atasan', label: '🗄️ Master Data', active: true }
+      ],
+      admin: [
+        { href: '/dashboard.html?role=admin', label: '📊 Dashboard' },
+        { href: '/input-in.html?role=admin', label: '📥 Input IN' },
+        { href: '/input-out.html?role=admin', label: '📤 Input OUT' },
+        { href: '/report.html?role=admin', label: '📑 Report' },
+        { href: '/data-movement.html?role=admin', label: '🔄 Data Movement' },
+        { href: '/dokumen.html?role=admin', label: '📄 Dokumen' },
+        { href: '/master-data.html?role=admin', label: '🗄️ Master Data', active: true }
+      ]
     };
 
     let filteredPartsCache = [];
@@ -259,7 +299,13 @@
 
     function normalizeFactoryCode(val) {
       const s = String(val ?? '').trim().toUpperCase();
-      if (s === 'GB2' || s === '2' || s === 'FACTORY 2' || s === 'FACTORY GOLF BALL 2') {
+      if (
+        s === 'GB2' ||
+        s === '2' ||
+        s === 'FACTORY 2' ||
+        s === 'FACTORY2' ||
+        s === 'FACTORY GOLF BALL 2'
+      ) {
         return 'GB2';
       }
       return 'GB1';
@@ -271,6 +317,13 @@
         : 'Factory Golf Ball 1';
     }
 
+    /**
+     * Role yang didukung:
+     * - 'factory1' -> data Factory 1 saja (view only)
+     * - 'factory2' -> data Factory 2 saja (view only)
+     * - 'atasan'   -> data Factory 1 & Factory 2 + filter factory (view only)
+     * - 'admin'    -> data Factory 1 & Factory 2 + filter factory + tambah/hapus barang
+     */
     function getSessionContext() {
       const urlParams = new URLSearchParams(window.location.search);
       const queryRole = urlParams.get('role');
@@ -296,23 +349,8 @@
         active.jabatan ||
         sessionStorage.getItem('userRole') ||
         localStorage.getItem('userRole') ||
-        'PIC WTGB'
+        ''
       ).trim();
-
-      const lowerRole = rawRole.toLowerCase();
-      let roleType = 'staff';
-      if (lowerRole.includes('admin')) {
-        roleType = 'admin';
-      } else if (
-        lowerRole.includes('atasan') ||
-        lowerRole.includes('manager') ||
-        lowerRole.includes('spv') ||
-        lowerRole.includes('supervisor') ||
-        lowerRole.includes('head') ||
-        lowerRole.includes('approver')
-      ) {
-        roleType = 'atasan';
-      }
 
       const rawFactory =
         queryFactory ||
@@ -322,33 +360,67 @@
         active.factory ||
         sessionStorage.getItem('factory_code') ||
         localStorage.getItem('factory_code') ||
-        'GB1';
+        '';
+
+      const combined = `${rawRole} ${rawFactory}`.toLowerCase();
+
+      let roleKey = 'factory1';
+      let lockedFactory = 'GB1';
+
+      if (combined.includes('admin')) {
+        roleKey = 'admin';
+        lockedFactory = null;
+      } else if (
+        combined.includes('atasan') ||
+        combined.includes('manager') ||
+        combined.includes('spv') ||
+        combined.includes('supervisor') ||
+        combined.includes('head') ||
+        combined.includes('approver')
+      ) {
+        roleKey = 'atasan';
+        lockedFactory = null;
+      } else if (
+        combined.includes('factory 2') ||
+        combined.includes('factory2') ||
+        combined.includes('gb2') ||
+        combined.trim() === '2'
+      ) {
+        roleKey = 'factory2';
+        lockedFactory = 'GB2';
+      } else {
+        roleKey = 'factory1';
+        lockedFactory = 'GB1';
+      }
+
+      const roleDisplayMap = {
+        factory1: 'Factory 1',
+        factory2: 'Factory 2',
+        atasan: 'Atasan',
+        admin: 'Admin'
+      };
 
       return {
-        roleLabel: rawRole || 'PIC WTGB',
-        roleType,
-        userFactory: normalizeFactoryCode(rawFactory)
+        roleKey,
+        roleLabel: rawRole || roleDisplayMap[roleKey],
+        lockedFactory
       };
     }
 
     function getDefaultPartsByFactory(factoryCode) {
       const code = normalizeFactoryCode(factoryCode);
       if (code === 'GB2') {
-        if (typeof MASTER_PARTS2 !== 'undefined' && Array.isArray(MASTER_PARTS2)) {
-          return MASTER_PARTS2;
-        }
-        if (Array.isArray(window.MASTER_PARTS2)) {
-          return window.MASTER_PARTS2;
-        }
+        if (typeof master_parts2 !== 'undefined' && Array.isArray(master_parts2)) return master_parts2;
+        if (Array.isArray(window.master_parts2)) return window.master_parts2;
+        if (typeof MASTER_PARTS2 !== 'undefined' && Array.isArray(MASTER_PARTS2)) return MASTER_PARTS2;
+        if (Array.isArray(window.MASTER_PARTS2)) return window.MASTER_PARTS2;
         return [];
       }
 
-      if (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS)) {
-        return MASTER_PARTS;
-      }
-      if (Array.isArray(window.MASTER_PARTS)) {
-        return window.MASTER_PARTS;
-      }
+      if (typeof master_parts !== 'undefined' && Array.isArray(master_parts)) return master_parts;
+      if (Array.isArray(window.master_parts)) return window.master_parts;
+      if (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS)) return MASTER_PARTS;
+      if (Array.isArray(window.MASTER_PARTS)) return window.MASTER_PARTS;
       return [];
     }
 
@@ -448,46 +520,67 @@
     }
 
     function getEffectiveFactoryScope(ctx) {
+      if (ctx.roleKey === 'factory1') return 'GB1';
+      if (ctx.roleKey === 'factory2') return 'GB2';
       const filterEl = document.getElementById('factoryFilterSelect');
-      if (ctx.roleType === 'staff') {
-        return ctx.userFactory;
-      }
       return filterEl ? filterEl.value : 'ALL';
+    }
+
+    function renderSidebarByRole(ctx) {
+      const titleEl = document.getElementById('sidebarFactoryTitle');
+      const linksContainer = document.getElementById('sidebarMenuLinks');
+
+      const titleMap = {
+        factory1: 'Factory Golf Ball 1',
+        factory2: 'Factory Golf Ball 2',
+        atasan: 'Atasan • GB 1 & 2',
+        admin: 'Admin • GB 1 & 2'
+      };
+      titleEl.textContent = titleMap[ctx.roleKey] || 'Factory Golf Ball 1';
+
+      const menuItems = SIDEBAR_MENUS_BY_ROLE[ctx.roleKey] || SIDEBAR_MENUS_BY_ROLE.factory1;
+      linksContainer.innerHTML = menuItems.map(item => {
+        const activeClass = item.active ? ' class="active"' : '';
+        return `<a href="${escHtml(item.href)}"${activeClass}>${escHtml(item.label)}</a>`;
+      }).join('');
     }
 
     function applyRoleUiState(ctx) {
       document.getElementById('topbarRoleLabel').textContent = ctx.roleLabel;
+      renderSidebarByRole(ctx);
 
       const filterEl = document.getElementById('factoryFilterSelect');
       const adminCard = document.getElementById('adminAddPartCard');
       const thAction = document.getElementById('thActionCol');
-      const sidebarTitle = document.getElementById('sidebarFactoryTitle');
       const scopeInfo = document.getElementById('activeScopeInfo');
       const currentScope = getEffectiveFactoryScope(ctx);
 
-      if (ctx.roleType === 'staff') {
-        filterEl.value = ctx.userFactory;
+      if (ctx.roleKey === 'factory1') {
+        filterEl.value = 'GB1';
         filterEl.style.display = 'none';
         adminCard.style.display = 'none';
         thAction.style.display = 'none';
-        sidebarTitle.textContent = getFactoryLabel(ctx.userFactory);
-        scopeInfo.textContent = `Menampilkan data khusus ${getFactoryLabel(ctx.userFactory)} (View Only).`;
-      } else if (ctx.roleType === 'atasan') {
+        scopeInfo.textContent = 'Role Factory 1: Menampilkan master_parts.js khusus Factory Golf Ball 1 (View Only).';
+      } else if (ctx.roleKey === 'factory2') {
+        filterEl.value = 'GB2';
+        filterEl.style.display = 'none';
+        adminCard.style.display = 'none';
+        thAction.style.display = 'none';
+        scopeInfo.textContent = 'Role Factory 2: Menampilkan master_parts2.js khusus Factory Golf Ball 2 (View Only).';
+      } else if (ctx.roleKey === 'atasan') {
         filterEl.style.display = '';
         adminCard.style.display = 'none';
         thAction.style.display = 'none';
-        sidebarTitle.textContent = 'Golf Ball 1 & 2';
         scopeInfo.textContent = currentScope === 'ALL'
-          ? 'Mode Atasan: Menampilkan data gabungan Factory Golf Ball 1 & Factory Golf Ball 2 (View Only).'
-          : `Mode Atasan: Difilter ke ${getFactoryLabel(currentScope)} (View Only).`;
+          ? 'Role Atasan: Menampilkan data gabungan master_parts.js & master_parts2.js (View Only).'
+          : `Role Atasan: Difilter ke ${getFactoryLabel(currentScope)} (View Only).`;
       } else {
         filterEl.style.display = '';
         adminCard.style.display = '';
         thAction.style.display = '';
-        sidebarTitle.textContent = 'Golf Ball 1 & 2';
         scopeInfo.textContent = currentScope === 'ALL'
-          ? 'Mode Admin: Menampilkan data Factory Golf Ball 1 & Factory Golf Ball 2. Dapat menambah & menghapus barang per factory.'
-          : `Mode Admin: Difilter ke ${getFactoryLabel(currentScope)}. Dapat menambah & menghapus barang di ${getFactoryLabel(currentScope)}.`;
+          ? 'Role Admin: Menampilkan master_parts.js & master_parts2.js. Dapat menambah & menghapus data barang.'
+          : `Role Admin: Difilter ke ${getFactoryLabel(currentScope)}. Dapat menambah & menghapus data barang di ${getFactoryLabel(currentScope)}.`;
       }
     }
 
@@ -504,7 +597,7 @@
     function handleAddPart(event) {
       event.preventDefault();
       const ctx = getSessionContext();
-      if (ctx.roleType !== 'admin') {
+      if (ctx.roleKey !== 'admin') {
         return alert('Hanya Admin yang dapat menambah master data barang.');
       }
 
@@ -550,7 +643,7 @@
 
     function handleDeletePart(index) {
       const ctx = getSessionContext();
-      if (ctx.roleType !== 'admin') {
+      if (ctx.roleKey !== 'admin') {
         return alert('Hanya Admin yang dapat menghapus master data barang.');
       }
 
@@ -629,7 +722,7 @@
 
       document.getElementById('filteredPartCount').textContent = filteredPartsCache.length.toLocaleString('id-ID');
       const tbody = document.getElementById('masterPartsBody');
-      const colSpan = ctx.roleType === 'admin' ? 7 : 6;
+      const colSpan = ctx.roleKey === 'admin' ? 7 : 6;
 
       if (filteredPartsCache.length === 0) {
         tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding:18px;">Tidak ada data barang yang cocok.</td></tr>`;
@@ -647,7 +740,7 @@
           ? '<span class="badge-gb2">Factory GB 2</span>'
           : '<span class="badge-gb1">Factory GB 1</span>';
 
-        const actionCell = ctx.roleType === 'admin'
+        const actionCell = ctx.roleKey === 'admin'
           ? `<td><button type="button" class="btn btn-danger btn-small" onclick="handleDeletePart(${idx})">Hapus</button></td>`
           : '';
 
