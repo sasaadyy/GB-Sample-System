@@ -49,23 +49,53 @@
       white-space: nowrap;
     }
 
+    /* Switcher Halaman Terpisah GB1 & GB2 untuk Atasan & Admin */
+    .multi-factory-tabs {
+      display: none;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .multi-factory-tabs.visible {
+      display: flex;
+    }
+    .factory-tab-btn {
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .factory-tab-btn:hover {
+      background: #f1f5f9;
+    }
+    .factory-tab-btn.active-gb1 {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #f59e0b;
+    }
+    .factory-tab-btn.active-gb2 {
+      background: #e0e7ff;
+      color: #3730a3;
+      border-color: #6366f1;
+    }
+
     .movement-filter-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 14px;
     }
-    .movement-filter-grid.single-factory {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    @media (max-width: 1000px) {
-      .movement-filter-grid,
-      .movement-filter-grid.single-factory {
+    @media (max-width: 900px) {
+      .movement-filter-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
     @media (max-width: 560px) {
-      .movement-filter-grid,
-      .movement-filter-grid.single-factory {
+      .movement-filter-grid {
         grid-template-columns: 1fr;
       }
     }
@@ -125,6 +155,26 @@
     </div>
 
     <div class="container">
+      <!-- NAVIGASI HALAMAN TERPISAH GB1 & GB2 UNTUK ATASAN & ADMIN -->
+      <div class="multi-factory-tabs" id="multiFactoryTabs">
+        <button
+          type="button"
+          class="factory-tab-btn active-gb1"
+          id="tabFactoryGB1"
+          onclick="switchFactoryPage('GB1')"
+        >
+          🏭 Data Movement Factory I (GB1)
+        </button>
+        <button
+          type="button"
+          class="factory-tab-btn"
+          id="tabFactoryGB2"
+          onclick="switchFactoryPage('GB2')"
+        >
+          🏭 Data Movement Factory II (GB2)
+        </button>
+      </div>
+
       <!-- RINGKASAN TOTAL MOVEMENT -->
       <div class="grid-3" style="margin-bottom: 16px;">
         <div class="card" style="padding: 16px;">
@@ -141,17 +191,9 @@
         </div>
       </div>
 
-      <!-- FILTER RENTANG TANGGAL, FACTORY & SEARCH -->
+      <!-- FILTER RENTANG TANGGAL & SEARCH -->
       <div class="card" style="margin-bottom: 16px;">
         <div class="movement-filter-grid" id="movementFilterGrid">
-          <div class="form-row" id="wrapperFilterFactory">
-            <label for="filterFactory">Filter Factory</label>
-            <select id="filterFactory" onchange="renderMovementTable()">
-              <option value="ALL">Semua Factory (I &amp; II)</option>
-              <option value="GB1">Factory I</option>
-              <option value="GB2">Factory II</option>
-            </select>
-          </div>
           <div class="form-row">
             <label for="startDate">Dari Tanggal</label>
             <input type="date" id="startDate" onchange="renderMovementTable()" />
@@ -180,7 +222,7 @@
 
       <div class="card">
         <div class="toolbar-movement">
-          <h3 style="margin: 0;">Rekap Movement per Item (<span id="totalMovementCount">0</span>)</h3>
+          <h3 style="margin: 0;" id="movementSectionTitle">Rekap Movement per Item (<span id="totalMovementCount">0</span>)</h3>
           <div style="font-size: 13px; color: #475569; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
             <span id="factoryScopeBadge"></span>
             <span><strong>Periode:</strong> <span id="periodeBadge">Semua Tanggal</span></span>
@@ -209,6 +251,7 @@
   <script src="/js/masterData.js"></script>
   <script>
     const SESSION_STORAGE_KEY = 'current_user';
+    const MULTI_FACTORY_TAB_KEY = 'multi_role_movement_factory_tab';
 
     function getCurrentUser() {
       try {
@@ -228,6 +271,7 @@
     const isAtasan = userRole === 'atasan';
     const isStaff = userRole === 'staff';
     const isAdmin = userRole === 'admin';
+    const hasSplitFactoryPages = isAtasan || isAdmin;
 
     function handleLogout(e) {
       if (e) e.preventDefault();
@@ -251,18 +295,67 @@
       return 'GB1';
     }
 
+    function getMultiRoleSelectedFactory() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const qFactory = params.get('factory');
+        if (qFactory) {
+          const normalized = normalizeFactoryCode(qFactory);
+          sessionStorage.setItem(MULTI_FACTORY_TAB_KEY, normalized);
+          return normalized;
+        }
+        const saved = sessionStorage.getItem(MULTI_FACTORY_TAB_KEY);
+        return saved ? normalizeFactoryCode(saved) : 'GB1';
+      } catch (_) {
+        return 'GB1';
+      }
+    }
+
+    let selectedMultiFactory = getMultiRoleSelectedFactory();
+
     function getRoleScopeInfo() {
       const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
       const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
       const username = String(currentUser?.username || '').trim().toLowerCase();
 
-      if (isAtasan || isAdmin) {
-        return { mode: 'multi', lockedFactory: null };
+      if (hasSplitFactoryPages) {
+        return { mode: 'single', lockedFactory: selectedMultiFactory };
       }
       if (subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2') {
         return { mode: 'single', lockedFactory: 'GB2' };
       }
       return { mode: 'single', lockedFactory: 'GB1' };
+    }
+
+    function syncFactoryTabButtons() {
+      const tabsWrap = document.getElementById('multiFactoryTabs');
+      const btnGB1 = document.getElementById('tabFactoryGB1');
+      const btnGB2 = document.getElementById('tabFactoryGB2');
+
+      if (!tabsWrap || !btnGB1 || !btnGB2) return;
+
+      if (!hasSplitFactoryPages) {
+        tabsWrap.classList.remove('visible');
+        return;
+      }
+
+      tabsWrap.classList.add('visible');
+      btnGB1.className = `factory-tab-btn ${selectedMultiFactory === 'GB1' ? 'active-gb1' : ''}`;
+      btnGB2.className = `factory-tab-btn ${selectedMultiFactory === 'GB2' ? 'active-gb2' : ''}`;
+    }
+
+    function switchFactoryPage(factoryKey) {
+      if (!hasSplitFactoryPages) return;
+      selectedMultiFactory = normalizeFactoryCode(factoryKey);
+      try {
+        sessionStorage.setItem(MULTI_FACTORY_TAB_KEY, selectedMultiFactory);
+        const url = new URL(window.location.href);
+        url.searchParams.set('factory', selectedMultiFactory);
+        window.history.replaceState({}, '', url.toString());
+      } catch (_) {}
+
+      applyRoleLayout();
+      renderMovementTable();
     }
 
     function getDocFactoryKey(doc) {
@@ -288,10 +381,7 @@
     }
 
     function getEffectiveFactoryScope() {
-      const scopeInfo = getRoleScopeInfo();
-      if (scopeInfo.mode === 'single') return scopeInfo.lockedFactory;
-      const filterEl = document.getElementById('filterFactory');
-      return filterEl ? filterEl.value : 'ALL';
+      return getRoleScopeInfo().lockedFactory;
     }
 
     function applyRoleLayout() {
@@ -301,9 +391,8 @@
       const topbarTitle = document.getElementById('topbarPageTitle');
       const roleBadge = document.getElementById('topbarRoleBadge');
       const scopeInfo = getRoleScopeInfo();
-      const wrapperFilterFactory = document.getElementById('wrapperFilterFactory');
-      const filterFactoryEl = document.getElementById('filterFactory');
-      const filterGridEl = document.getElementById('movementFilterGrid');
+
+      syncFactoryTabButtons();
 
       if (isStaff) {
         const defaultName = scopeInfo.lockedFactory === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1';
@@ -312,21 +401,14 @@
         roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
       } else if (isAtasan) {
         sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        topbarTitle.textContent = `Data Movement Barang — ${getFactoryLabel(selectedMultiFactory)}`;
         roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'}`;
         roleBadge.classList.add('atasan');
       } else if (isAdmin) {
         sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        topbarTitle.textContent = `Data Movement Barang — ${getFactoryLabel(selectedMultiFactory)}`;
         roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
         roleBadge.classList.add('admin');
-      }
-
-      if (scopeInfo.mode === 'single') {
-        if (filterFactoryEl) filterFactoryEl.value = scopeInfo.lockedFactory;
-        if (wrapperFilterFactory) wrapperFilterFactory.style.display = 'none';
-        if (filterGridEl) filterGridEl.classList.add('single-factory');
-      } else {
-        if (wrapperFilterFactory) wrapperFilterFactory.style.display = '';
-        if (filterGridEl) filterGridEl.classList.remove('single-factory');
       }
 
       const menuIn = document.querySelector('[data-menu="input-in"]');
@@ -453,25 +535,6 @@
       return mapByPartNo;
     }
 
-    function getAllMasterParts(factoryScope = 'ALL') {
-      if (factoryScope === 'GB2') {
-        return getMasterPartsMapForFactory('GB2');
-      }
-      if (factoryScope === 'GB1') {
-        return getMasterPartsMapForFactory('GB1');
-      }
-
-      const gb1Map = getMasterPartsMapForFactory('GB1');
-      const gb2Map = getMasterPartsMapForFactory('GB2');
-      const merged = new Map(gb1Map);
-      gb2Map.forEach((val, key) => {
-        if (!merged.has(key)) {
-          merged.set(key, val);
-        }
-      });
-      return merged;
-    }
-
     function extractDocItems(doc) {
       if (Array.isArray(doc.items) && doc.items.length > 0) {
         return doc.items.map(it => ({
@@ -526,7 +589,7 @@
     }
 
     function buildMovementData(startVal, endVal, factoryScope) {
-      const partMap = getAllMasterParts(factoryScope);
+      const partMap = getMasterPartsMapForFactory(factoryScope);
       const movementMap = new Map();
       const matchedDates = new Set();
       const allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
@@ -534,7 +597,7 @@
       allRequests.forEach(doc => {
         if (!doc || !doc.type) return;
         const docFactory = getDocFactoryKey(doc);
-        if (factoryScope !== 'ALL' && docFactory !== factoryScope) return;
+        if (docFactory !== factoryScope) return;
         if (!isWithinDateRange(doc.tanggal, startVal, endVal)) return;
 
         const items = extractDocItems(doc);
@@ -550,12 +613,10 @@
           if (!isInTx && !isOutTx) return;
 
           docHasTx = true;
-          const perFactoryMap = factoryScope === 'ALL' ? getMasterPartsMapForFactory(docFactory) : partMap;
-          const masterInfo = perFactoryMap.get(key) || partMap.get(key);
-          const aggKey = factoryScope === 'ALL' ? `${docFactory}__${key}` : key;
+          const masterInfo = partMap.get(key);
 
-          if (!movementMap.has(aggKey)) {
-            movementMap.set(aggKey, {
+          if (!movementMap.has(key)) {
+            movementMap.set(key, {
               factory_key: docFactory,
               part_name: masterInfo?.part_name || it.part_name || '-',
               part_no: masterInfo?.part_no || String(it.part_no).trim(),
@@ -567,7 +628,7 @@
             });
           }
 
-          const row = movementMap.get(aggKey);
+          const row = movementMap.get(key);
           if (it.part_name && (!row.part_name || row.part_name === '-')) {
             row.part_name = it.part_name;
           }
@@ -596,10 +657,6 @@
     }
 
     function resetMovementFilter() {
-      const scopeInfo = getRoleScopeInfo();
-      if (scopeInfo.mode === 'multi') {
-        document.getElementById('filterFactory').value = 'ALL';
-      }
       document.getElementById('startDate').value = '';
       document.getElementById('endDate').value = '';
       document.getElementById('searchMovementInput').value = '';
@@ -614,11 +671,7 @@
 
       const scopeBadgeEl = document.getElementById('factoryScopeBadge');
       if (scopeBadgeEl) {
-        if (factoryScope === 'ALL') {
-          scopeBadgeEl.innerHTML = '<span class="badge-gb1">Factory I</span> <span class="badge-gb2">Factory II</span>';
-        } else {
-          scopeBadgeEl.innerHTML = getFactoryBadgeHtml(factoryScope);
-        }
+        scopeBadgeEl.innerHTML = getFactoryBadgeHtml(factoryScope);
       }
 
       const allRows = buildMovementData(startVal, endVal, factoryScope);
@@ -628,8 +681,7 @@
         ? allRows.filter(r =>
             String(r.part_no || '').toLowerCase().includes(keyword) ||
             String(r.part_name || '').toLowerCase().includes(keyword) ||
-            String(r.unit || '').toLowerCase().includes(keyword) ||
-            getFactoryLabel(r.factory_key).toLowerCase().includes(keyword)
+            String(r.unit || '').toLowerCase().includes(keyword)
           )
         : allRows;
 
@@ -679,7 +731,6 @@
         return alert('Tidak ada data movement untuk di-export.');
       }
 
-      const scopeInfo = getRoleScopeInfo();
       const factoryScope = getEffectiveFactoryScope();
       const startVal = document.getElementById('startDate')?.value || '';
       const endVal = document.getElementById('endDate')?.value || '';
@@ -687,9 +738,9 @@
       const periodeText = formatPeriodeLabel(startVal, endVal, activeDocDates);
       const printedAt = new Date().toLocaleString('id-ID');
 
-      const factoryLabel = scopeInfo.mode === 'single'
-        ? (currentUser.factory_name || getFactoryLabel(scopeInfo.lockedFactory))
-        : (factoryScope === 'ALL' ? 'Factory Golf Ball 1 & 2' : getFactoryLabel(factoryScope));
+      const factoryLabel = hasSplitFactoryPages
+        ? getFactoryLabel(factoryScope)
+        : (currentUser.factory_name || getFactoryLabel(factoryScope));
 
       let sumAwal = 0;
       let sumIn = 0;
