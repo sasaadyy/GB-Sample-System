@@ -4,6 +4,76 @@
   <meta charset="UTF-8" />
   <title>Database IN</title>
   <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .action-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* Modal Detail IN (Samakan dengan Dashboard) */
+    .detail-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    .detail-modal-overlay.open {
+      display: flex;
+    }
+    .detail-modal-box {
+      background: #ffffff;
+      border-radius: 12px;
+      width: min(740px, 95vw);
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 24px 28px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+    }
+    .detail-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .detail-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 18px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+    @media (max-width: 600px) {
+      .detail-meta-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .detail-remarks-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+    .detail-modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+  </style>
 </head>
 <body>
   <div class="sidebar">
@@ -48,8 +118,68 @@
     </div>
   </div>
 
+  <!-- MODAL DETAIL DOKUMEN IN -->
+  <div class="detail-modal-overlay" id="inDetailModal" onclick="handleModalBackdrop(event)">
+    <div class="detail-modal-box">
+      <div class="detail-modal-header">
+        <h3 style="margin: 0;">📥 Detail Data Barang Masuk (IN)</h3>
+      </div>
+
+      <div class="detail-meta-grid" id="inDetailMetaGrid"></div>
+
+      <div class="detail-remarks-box">
+        <strong>Remarks / Keterangan:</strong> <span id="inDetailRemarksText">-</span>
+      </div>
+
+      <h4 style="margin: 0 0 10px;">Daftar Barang Masuk (IN)</h4>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 45px;">No</th>
+            <th>Kategori</th>
+            <th>Part Name</th>
+            <th>Part No</th>
+            <th style="text-align:right;">Qty</th>
+            <th>Unit</th>
+          </tr>
+        </thead>
+        <tbody id="inDetailItemsBody"></tbody>
+      </table>
+
+      <div class="detail-modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="tutupDetailIN()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+    function getDocNumber(doc) {
+      return doc.request_no || doc.doc_no || doc.doc_number || '-';
+    }
+
+    function normalizeINItems(doc) {
+      if (Array.isArray(doc.items) && doc.items.length > 0) {
+        return doc.items.map(it => ({
+          category: it.category || '-',
+          part_name: it.part_name || '-',
+          part_no: it.part_no || '-',
+          qty: Number(it.qty || 0),
+          unit: it.unit || '-'
+        }));
+      }
+      if (doc.item) {
+        return [{
+          category: doc.item.category || '-',
+          part_name: doc.item.part_name || '-',
+          part_no: doc.item.part_no || '-',
+          qty: Number(doc.item.qty || 0),
+          unit: doc.item.unit || '-'
+        }];
+      }
+      return [];
+    }
 
     function renderTabel() {
       const all = JSON.parse(localStorage.getItem('requests') || '[]');
@@ -65,41 +195,110 @@
       }
 
       tbody.innerHTML = docs.map(r => {
-        // Support format baru (items[]) dan format lama (item tunggal)
-        const items = r.items || (r.item ? [r.item] : []);
+        const items = normalizeINItems(r);
         const span = Math.max(items.length, 1);
         const topBorder = 'border-top: 2px solid #e2e8f0;';
+        const aksiCell = `
+          <div class="action-group">
+            <button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailIN('${esc(r.id)}')">Detail IN</button>
+            <button type="button" class="btn btn-danger btn-small" onclick="hapusDokumen('${esc(r.id)}')">Hapus Dokumen</button>
+          </div>
+        `;
 
         if (items.length === 0) {
           return `
             <tr>
-              <td style="${topBorder}"><strong>${esc(r.request_no)}</strong></td>
-              <td style="${topBorder}">${esc(r.tanggal)}</td>
-              <td style="${topBorder}">${esc(r.surindo_pic || '-')}</td>
+              <td style="${topBorder}"><strong>${esc(getDocNumber(r))}</strong></td>
+              <td style="${topBorder}">${esc(r.tanggal || '-')}</td>
+              <td style="${topBorder}">${esc(r.surindo_pic || r.pic || '-')}</td>
               <td colspan="4" style="${topBorder} text-align:center">-</td>
-              <td style="${topBorder}"><button class="btn btn-danger btn-small" onclick="hapusDokumen('${esc(r.id)}')">Hapus Dokumen</button></td>
+              <td style="${topBorder}">${aksiCell}</td>
             </tr>`;
         }
 
         return items.map((it, i) => `
           <tr>
             ${i === 0 ? `
-              <td rowspan="${span}" style="${topBorder} vertical-align: top;"><strong>${esc(r.request_no)}</strong></td>
-              <td rowspan="${span}" style="${topBorder} vertical-align: top;">${esc(r.tanggal)}</td>
-              <td rowspan="${span}" style="${topBorder} vertical-align: top;">${esc(r.surindo_pic || '-')}</td>
+              <td rowspan="${span}" style="${topBorder} vertical-align: top;"><strong>${esc(getDocNumber(r))}</strong></td>
+              <td rowspan="${span}" style="${topBorder} vertical-align: top;">${esc(r.tanggal || '-')}</td>
+              <td rowspan="${span}" style="${topBorder} vertical-align: top;">${esc(r.surindo_pic || r.pic || '-')}</td>
             ` : ''}
             <td style="${i === 0 ? topBorder : ''}">${esc(it.part_name)}</td>
-            <td style="${i === 0 ? topBorder : ''}">${esc(it.part_no || '-')}</td>
-            <td style="${i === 0 ? topBorder : ''}">${esc(it.qty)}</td>
+            <td style="${i === 0 ? topBorder : ''}">${esc(it.part_no)}</td>
+            <td style="${i === 0 ? topBorder : ''}">${Number(it.qty || 0).toLocaleString('id-ID')}</td>
             <td style="${i === 0 ? topBorder : ''}">${esc(it.unit)}</td>
             ${i === 0 ? `
               <td rowspan="${span}" style="${topBorder} vertical-align: top;">
-                <button class="btn btn-danger btn-small" onclick="hapusDokumen('${esc(r.id)}')">Hapus Dokumen</button>
+                ${aksiCell}
               </td>
             ` : ''}
           </tr>
         `).join('');
       }).join('');
+    }
+
+    function bukaDetailIN(id) {
+      const all = JSON.parse(localStorage.getItem('requests') || '[]');
+      const doc = all.find(r => String(r.id) === String(id));
+      if (!doc) return alert('Data dokumen IN tidak ditemukan.');
+
+      const remarksVal = (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '')
+        ? doc.remarks
+        : (doc.purpose || '-');
+
+      document.getElementById('inDetailMetaGrid').innerHTML = `
+        <div><strong>Doc Number:</strong> ${esc(getDocNumber(doc))}</div>
+        <div><strong>Tanggal:</strong> ${esc(doc.tanggal || '-')}</div>
+        <div><strong>PIC:</strong> ${esc(doc.surindo_pic || doc.pic || '-')}</div>
+        <div><strong>Jenis:</strong> Input IN</div>
+        <div><strong>Factory Code:</strong> ${esc(doc.factory_code || 'I')}</div>
+        <div><strong>Status:</strong> RECEIVED</div>
+      `;
+
+      document.getElementById('inDetailRemarksText').textContent = remarksVal;
+
+      const items = normalizeINItems(doc);
+      const itemsBody = document.getElementById('inDetailItemsBody');
+
+      if (items.length === 0) {
+        itemsBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Tidak ada rincian barang</td></tr>';
+      } else {
+        let totalQty = 0;
+        const rowsHtml = items.map((it, idx) => {
+          const qtyNum = Number(it.qty || 0);
+          totalQty += qtyNum;
+          return `
+            <tr>
+              <td style="text-align:center;">${idx + 1}</td>
+              <td>${esc(it.category)}</td>
+              <td><strong>${esc(it.part_name)}</strong></td>
+              <td>${esc(it.part_no)}</td>
+              <td style="text-align:right;">${qtyNum.toLocaleString('id-ID')}</td>
+              <td>${esc(it.unit)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        itemsBody.innerHTML = rowsHtml + `
+          <tr style="background:#f1f5f9; font-weight:700;">
+            <td colspan="4" style="text-align:right;">TOTAL QTY (${items.length} Item)</td>
+            <td style="text-align:right;">${totalQty.toLocaleString('id-ID')}</td>
+            <td></td>
+          </tr>
+        `;
+      }
+
+      document.getElementById('inDetailModal').classList.add('open');
+    }
+
+    function tutupDetailIN() {
+      document.getElementById('inDetailModal').classList.remove('open');
+    }
+
+    function handleModalBackdrop(e) {
+      if (e.target.id === 'inDetailModal') {
+        tutupDetailIN();
+      }
     }
 
     function hapusDokumen(id) {
@@ -110,6 +309,7 @@
       renderTabel();
     }
 
+    window.addEventListener('pageshow', renderTabel);
     renderTabel();
   </script>
 </body>
