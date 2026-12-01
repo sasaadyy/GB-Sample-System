@@ -33,9 +33,18 @@
     .search-input {
       width: 240px;
       max-width: 100%;
+      padding: 8px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13.5px;
     }
     .factory-select {
-      min-width: 205px;
+      min-width: 185px;
+      padding: 8px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13.5px;
+      background: #ffffff;
     }
     .badge-custom {
       display: inline-block;
@@ -73,28 +82,51 @@
       background: #e0e7ff;
       color: #3730a3;
     }
-    .admin-form-grid {
+    .compact-input-grid {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 12px;
+      grid-template-columns: 1fr 1.6fr 1.2fr 0.9fr auto;
+      gap: 10px 12px;
       align-items: end;
     }
     @media (max-width: 1024px) {
-      .admin-form-grid {
+      .compact-input-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
     @media (max-width: 600px) {
-      .admin-form-grid {
+      .compact-input-grid {
         grid-template-columns: 1fr;
       }
     }
-    .form-group label {
+    .input-field-box label {
       display: block;
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 12.5px;
+      font-weight: 700;
       color: #334155;
-      margin-bottom: 4px;
+      margin-bottom: 5px;
+    }
+    .input-field-box input,
+    .input-field-box select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13.5px;
+      background: #ffffff;
+      color: #0f172a;
+      box-sizing: border-box;
+    }
+    .input-field-box input:focus,
+    .input-field-box select:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .btn-submit-compact {
+      padding: 9px 16px;
+      height: 37px;
+      white-space: nowrap;
+      font-weight: 600;
     }
     .btn-danger {
       background: #dc2626;
@@ -109,7 +141,8 @@
     .role-hint {
       font-size: 12px;
       color: #64748b;
-      margin-top: 8px;
+      margin-top: 10px;
+      line-height: 1.45;
     }
     .filter-caption {
       font-size: 12px;
@@ -120,7 +153,7 @@
 </head>
 <body>
   <div class="sidebar" id="sidebarNav">
-    <h2 id="sidebarFactoryTitle">Factory Golf Ball 1</h2>
+    <h2 id="sidebarFactoryTitle">Factory I</h2>
     <div id="sidebarMenuLinks"></div>
     <a href="/index.html" onclick="handleLogout()" style="margin-top: auto;">🚪 Logout</a>
   </div>
@@ -134,35 +167,35 @@
     <div class="container">
       <!-- FORM TAMBAH BARANG (HANYA UNTUK ADMIN) -->
       <div class="card" id="adminAddPartCard" style="display: none;">
-        <h3 style="margin-top:0; margin-bottom: 12px;">Tambah Master Barang Baru (Admin)</h3>
+        <h3 style="margin-top:0; margin-bottom: 12px;">Tambah Master Barang Baru</h3>
         <form id="addPartForm" onsubmit="handleAddPart(event)">
-          <div class="admin-form-grid">
-            <div class="form-group">
-              <label for="newPartFactory">Target Factory</label>
+          <div class="compact-input-grid">
+            <div class="input-field-box">
+              <label for="newPartFactory">Factory</label>
               <select id="newPartFactory" required>
-                <option value="GB1">Factory Golf Ball 1 (I)</option>
-                <option value="GB2">Factory Golf Ball 2 (II)</option>
+                <option value="GB1">Factory I</option>
+                <option value="GB2">Factory II</option>
               </select>
             </div>
-            <div class="form-group">
+            <div class="input-field-box">
               <label for="newPartName">Part Name</label>
               <input type="text" id="newPartName" placeholder="Contoh: SI SF15 WH (12)" required />
             </div>
-            <div class="form-group">
+            <div class="input-field-box">
               <label for="newPartNo">Part No</label>
               <input type="text" id="newPartNo" placeholder="Contoh: FGB15SR999" required />
             </div>
-            <div class="form-group">
+            <div class="input-field-box">
               <label for="newPartUnit">Unit</label>
               <input type="text" id="newPartUnit" placeholder="DOZEN / PCS / PC / KGS / SET" required />
             </div>
-            <div class="form-group">
-              <button type="submit" class="btn btn-primary" style="width: 100%;">+ Simpan Barang</button>
+            <div class="input-field-box">
+              <button type="submit" class="btn btn-primary btn-submit-compact">+ Simpan Barang</button>
             </div>
           </div>
         </form>
         <div class="role-hint">
-          Admin dapat melihat data dari 2 factory (GB1 &amp; GB2), menambah barang baru ke GB1 atau GB2, serta menghapus barang (baik dari Master Awal maupun Tambahan Admin) khusus pada factory tersebut.
+          Admin dapat melihat data dari Factory I &amp; II, menambah barang baru ke Factory I atau II, serta menghapus barang (baik dari Master Awal maupun Tambahan Admin) khusus pada factory tersebut.
         </div>
       </div>
 
@@ -195,9 +228,9 @@
               aria-label="Filter Factory"
               onchange="onFactoryFilterChange()"
             >
-              <option value="ALL">Semua Factory (GB1 &amp; GB2)</option>
-              <option value="GB1">Factory Golf Ball 1 (I)</option>
-              <option value="GB2">Factory Golf Ball 2 (II)</option>
+              <option value="ALL">Semua Factory (I &amp; II)</option>
+              <option value="GB1">Factory I</option>
+              <option value="GB2">Factory II</option>
             </select>
             <input
               type="text"
@@ -217,7 +250,7 @@
           <thead>
             <tr>
               <th style="width: 55px;">No</th>
-              <th style="width: 155px;">Factory</th>
+              <th style="width: 120px;">Factory</th>
               <th>Part Name</th>
               <th>Part No</th>
               <th>Unit</th>
@@ -231,7 +264,7 @@
     </div>
   </div>
 
-  <!-- Memanggil master data Factory 1 & Factory 2 -->
+  <!-- Memanggil master data Factory I & Factory II -->
   <script src="/js/masterData.js"></script>
   <script>
     const SESSION_STORAGE_KEY = 'current_user';
@@ -243,7 +276,6 @@
       LEGACY_PARTS: 'master_parts'
     };
 
-    // Menu sidebar disesuaikan persis dengan role dari halaman login
     const SIDEBAR_MENUS_BY_ROLE = {
       factory1: [
         { href: '/dashboard.html', label: '📊 Dashboard' },
@@ -273,7 +305,6 @@
         { href: '/dashboard.html', label: '📊 Dashboard' },
         { href: '/report.html', label: '📑 Report' },
         { href: '/data-movement.html', label: '🔄 Data Movement' },
-        { href: '/dokumen.html', label: '📄 Detail IN/OUT/TR' },
         { href: '/master-data.html', label: '🗄️ Master Data', active: true }
       ]
     };
@@ -295,6 +326,7 @@
         s === 'GB2' ||
         s === 'II' ||
         s === '2' ||
+        s === 'FACTORY II' ||
         s === 'FACTORY 2' ||
         s === 'FACTORY2' ||
         s === 'FACTORY GOLF BALL 2'
@@ -304,10 +336,12 @@
       return 'GB1';
     }
 
+    function getFactoryRoman(code) {
+      return normalizeFactoryCode(code) === 'GB2' ? 'II' : 'I';
+    }
+
     function getFactoryLabel(code) {
-      return normalizeFactoryCode(code) === 'GB2'
-        ? 'Factory Golf Ball 2'
-        : 'Factory Golf Ball 1';
+      return `Factory ${getFactoryRoman(code)}`;
     }
 
     function getCurrentUserSession() {
@@ -325,13 +359,6 @@
       localStorage.removeItem(SESSION_STORAGE_KEY);
     }
 
-    /**
-     * Sinkron langsung dengan struktur localStorage.current_user dari halaman login:
-     * - atasan    -> role: 'atasan', factory_code: 'ALL'
-     * - staff_gb1 -> role: 'staff', sub_role: 'gb1', factory_code: 'I'
-     * - staff_gb2 -> role: 'staff', sub_role: 'gb2', factory_code: 'II'
-     * - admin     -> role: 'admin', factory_code: 'ALL'
-     */
     function getSessionContext() {
       const session = getCurrentUserSession() || {};
       const role = String(session.role || '').trim().toLowerCase();
@@ -357,23 +384,24 @@
       }
 
       const fallbackRoleLabel = {
-        factory1: 'Staff (Golf Ball 1)',
-        factory2: 'Staff (Golf Ball 2)',
+        factory1: 'Staff (Factory I)',
+        factory2: 'Staff (Factory II)',
         atasan: 'Atasan',
         admin: 'Admin'
+      }[roleKey];
+
+      const fallbackSidebarTitle = {
+        factory1: 'Factory I',
+        factory2: 'Factory II',
+        atasan: 'Factory I & II',
+        admin: 'Factory I & II'
       }[roleKey];
 
       return {
         roleKey,
         roleLabel: session.role_label || fallbackRoleLabel,
         displayName: session.display_name || fallbackRoleLabel,
-        sidebarTitle: session.factory_name || (
-          roleKey === 'factory2'
-            ? 'Factory Golf Ball 2'
-            : roleKey === 'factory1'
-              ? 'Factory Golf Ball 1'
-              : 'Factory Golf Ball 1 & 2'
-        )
+        sidebarTitle: fallbackSidebarTitle
       };
     }
 
@@ -524,27 +552,27 @@
         filterEl.style.display = 'none';
         adminCard.style.display = 'none';
         thAction.style.display = 'none';
-        scopeInfo.textContent = 'Akun Staff Golf Ball 1: Menampilkan master data khusus Factory Golf Ball 1 (View Only).';
+        scopeInfo.textContent = 'Menampilkan master data Factory I (View Only).';
       } else if (ctx.roleKey === 'factory2') {
         filterEl.value = 'GB2';
         filterEl.style.display = 'none';
         adminCard.style.display = 'none';
         thAction.style.display = 'none';
-        scopeInfo.textContent = 'Akun Staff Golf Ball 2: Menampilkan master data khusus Factory Golf Ball 2 (View Only).';
+        scopeInfo.textContent = 'Menampilkan master data Factory II (View Only).';
       } else if (ctx.roleKey === 'atasan') {
         filterEl.style.display = '';
         adminCard.style.display = 'none';
         thAction.style.display = 'none';
         scopeInfo.textContent = currentScope === 'ALL'
-          ? 'Akun Atasan: Menampilkan gabungan master data Factory Golf Ball 1 & 2 (View Only).'
-          : `Akun Atasan: Difilter ke ${getFactoryLabel(currentScope)} (View Only).`;
+          ? 'Menampilkan master data Factory I & II (View Only).'
+          : `Difilter ke ${getFactoryLabel(currentScope)} (View Only).`;
       } else {
         filterEl.style.display = '';
         adminCard.style.display = '';
         thAction.style.display = '';
         scopeInfo.textContent = currentScope === 'ALL'
-          ? 'Akun Admin: Menampilkan master data Factory Golf Ball 1 & 2. Dapat menambah & menghapus data barang.'
-          : `Akun Admin: Difilter ke ${getFactoryLabel(currentScope)}. Dapat menambah & menghapus data barang di ${getFactoryLabel(currentScope)}.`;
+          ? 'Menampilkan master data Factory I & II. Dapat menambah & menghapus data barang.'
+          : `Difilter ke ${getFactoryLabel(currentScope)}. Dapat menambah & menghapus data barang di ${getFactoryLabel(currentScope)}.`;
       }
     }
 
@@ -617,11 +645,9 @@
       const factoryCode = normalizeFactoryCode(target.factory_code);
       const sumberLabel = target.source === 'custom' ? 'Tambahan Admin' : 'Master Awal';
       const confirmed = confirm(
-        `Hapus barang (${sumberLabel}) dari ${getFactoryLabel(factoryCode)}?\n\n` +
-        `Factory   : ${getFactoryLabel(factoryCode)}\n` +
+        `Hapus barang (${sumberLabel}) dari ${getFactoryLabel(factoryCode)}?\n\n` + `Factory   : ${getFactoryLabel(factoryCode)}\n` +
         `Part Name : ${target.part_name}\n` +
-        `Part No   : ${target.part_no}\n` +
-        `Unit      : ${target.unit}`
+        `Part No   : ${target.part_no}\n` + `Unit      : ${target.unit}`
       );
       if (!confirmed) return;
 
@@ -672,6 +698,7 @@
 
       filteredPartsCache = scopedParts.filter(p => {
         if (!keyword) return true;
+        const roman = getFactoryRoman(p.factory_code).toLowerCase();
         const factoryText = getFactoryLabel(p.factory_code).toLowerCase();
         const sourceText = p.source === 'custom' ? 'tambahan admin' : 'master awal';
         return (
@@ -679,7 +706,7 @@
           String(p.part_no || '').toLowerCase().includes(keyword) ||
           String(p.unit || '').toLowerCase().includes(keyword) ||
           factoryText.includes(keyword) ||
-          String(p.factory_code || '').toLowerCase().includes(keyword) ||
+          roman === keyword ||
           sourceText.includes(keyword)
         );
       });
@@ -701,8 +728,8 @@
 
         const isGb2 = normalizeFactoryCode(p.factory_code) === 'GB2';
         const factoryBadge = isGb2
-          ? '<span class="badge-gb2">Factory GB 2 (II)</span>'
-          : '<span class="badge-gb1">Factory GB 1 (I)</span>';
+          ? '<span class="badge-gb2">II</span>'
+          : '<span class="badge-gb1">I</span>';
 
         const actionCell = ctx.roleKey === 'admin'
           ? `<td><button type="button" class="btn btn-danger btn-small" onclick="handleDeletePart(${idx})">Hapus</button></td>`
@@ -711,12 +738,11 @@
         return `
           <tr>
             <td>${idx + 1}</td>
-            <td>${factoryBadge}</td>
+            <td style="text-align:center;">${factoryBadge}</td>
             <td><strong>${escHtml(p.part_name)}</strong></td>
             <td>${escHtml(p.part_no)}</td>
             <td>${escHtml(p.unit)}</td>
-            <td>${sourceBadge}</td>
-            ${actionCell}
+            <td>${sourceBadge}</td>${actionCell}
           </tr>
         `;
       }).join('');
@@ -730,9 +756,9 @@
       const ctx = getSessionContext();
       const scope = getEffectiveFactoryScope(ctx);
       const factoryHeaderText =
-        scope === 'ALL' ? 'FACTORY GOLF BALL 1 & 2' : getFactoryLabel(scope).toUpperCase();
+        scope === 'ALL' ? 'FACTORY I & II' : getFactoryLabel(scope).toUpperCase();
       const fileFactorySlug =
-        scope === 'ALL' ? 'Factory_GB1_GB2' : `Factory_${normalizeFactoryCode(scope)}`;
+        scope === 'ALL' ? 'Factory_I_II' : `Factory_${getFactoryRoman(scope)}`;
 
       const keywordVal = document.getElementById('searchPartInput').value.trim();
       const printedAt = new Date().toLocaleString('id-ID');
@@ -740,13 +766,13 @@
 
       const rowsHtml = filteredPartsCache.map((p, idx) => {
         const sumberText = p.source === 'custom' ? 'Tambahan Admin' : 'Master Awal';
-        const factoryText = getFactoryLabel(p.factory_code);
+        const roman = getFactoryRoman(p.factory_code);
         const bg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
 
         return `
           <tr style="background-color:${bg};">
             <td style="text-align:center;">${idx + 1}</td>
-            <td style="text-align:center;">${escHtml(factoryText)}</td>
+            <td style="text-align:center;">${escHtml(roman)}</td>
             <td>${escHtml(p.part_name || '-')}</td>
             <td>${escHtml(p.part_no || '-')}</td>
             <td style="text-align:center;">${escHtml(p.unit || '-')}</td>
@@ -771,87 +797,4 @@
               background-color: #1e3a8a;
               color: #ffffff;
               font-weight: bold;
-              border: 1px solid #0f172a;
-              padding: 8px;
-              text-align: center;
-            }
-            table.master-table td {
-              border: 1px solid #cbd5e1;
-              padding: 6px 8px;
-              vertical-align: middle;
-            }
-            tr.total-row td {
-              background-color: #e2e8f0;
-              font-weight: bold;
-              border: 1px solid #0f172a;
-              padding: 8px;
-            }
-          </style>
-        </head>
-        <body>
-          <table>
-            <tr>
-              <td colspan="6" class="doc-title">MASTER DATA BARANG - ${escHtml(factoryHeaderText)}</td>
-            </tr>
-            <tr>
-              <td colspan="6" class="doc-subtitle">Tanggal Cetak: ${escHtml(printedAt)}</td>
-            </tr>
-            <tr><td colspan="6"></td></tr>
-            <tr>
-              <td class="meta-label">Total Keseluruhan Barang</td>
-              <td colspan="5">: ${totalOverallPartsCount.toLocaleString('id-ID')} Item</td>
-            </tr>
-            <tr>
-              <td class="meta-label">Filter Pencarian</td>
-              <td colspan="5">: ${escHtml(keywordVal || 'Semua Barang')}</td>
-            </tr>
-            <tr><td colspan="6"></td></tr>
-          </table>
-
-          <table class="master-table" border="1">
-            <thead>
-              <tr>
-                <th>No</th>
-                <th>Factory</th>
-                <th>Part Name</th>
-                <th>Part No</th>
-                <th>Unit</th>
-                <th>Sumber</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHtml}
-              <tr class="total-row">
-                <td colspan="5" style="text-align:right;">TOTAL BARANG DI-EXPORT</td>
-                <td style="text-align:center;">${filteredPartsCache.length.toLocaleString('id-ID')} Item</td>
-              </tr>
-            </tbody>
-          </table>
-        </body>
-        </html>
-      `;
-
-      const blob = new Blob(['\uFEFF' + excelHtml], {
-        type: 'application/vnd.ms-excel;charset=utf-8;'
-      });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `Master_Data_Barang_${fileFactorySlug}_${todayIso}.xls`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    }
-
-    window.addEventListener('pageshow', renderPartsTable);
-    window.addEventListener('storage', (e) => {
-      if (e.key === SESSION_STORAGE_KEY || Object.values(STORAGE_KEYS).includes(e.key)) {
-        renderPartsTable();
-      }
-    });
-
-    renderPartsTable();
-  </script>
-</body>
-</html>
+              border:
