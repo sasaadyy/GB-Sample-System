@@ -645,9 +645,11 @@
       const factoryCode = normalizeFactoryCode(target.factory_code);
       const sumberLabel = target.source === 'custom' ? 'Tambahan Admin' : 'Master Awal';
       const confirmed = confirm(
-        `Hapus barang (${sumberLabel}) dari ${getFactoryLabel(factoryCode)}?\n\n` + `Factory   : ${getFactoryLabel(factoryCode)}\n` +
+        `Hapus barang (${sumberLabel}) dari ${getFactoryLabel(factoryCode)}?\n\n` +
+        `Factory   : ${getFactoryLabel(factoryCode)}\n` +
         `Part Name : ${target.part_name}\n` +
-        `Part No   : ${target.part_no}\n` + `Unit      : ${target.unit}`
+        `Part No   : ${target.part_no}\n` +
+        `Unit      : ${target.unit}`
       );
       if (!confirmed) return;
 
@@ -742,7 +744,8 @@
             <td><strong>${escHtml(p.part_name)}</strong></td>
             <td>${escHtml(p.part_no)}</td>
             <td>${escHtml(p.unit)}</td>
-            <td>${sourceBadge}</td>${actionCell}
+            <td>${sourceBadge}</td>
+            ${actionCell}
           </tr>
         `;
       }).join('');
@@ -797,4 +800,87 @@
               background-color: #1e3a8a;
               color: #ffffff;
               font-weight: bold;
-              border:
+              border: 1px solid #0f172a;
+              padding: 8px;
+              text-align: center;
+            }
+            table.master-table td {
+              border: 1px solid #cbd5e1;
+              padding: 6px 8px;
+              vertical-align: middle;
+            }
+            tr.total-row td {
+              background-color: #e2e8f0;
+              font-weight: bold;
+              border: 1px solid #0f172a;
+              padding: 8px;
+            }
+          </style>
+        </head>
+        <body>
+          <table>
+            <tr>
+              <td colspan="6" class="doc-title">MASTER DATA BARANG - ${escHtml(factoryHeaderText)}</td>
+            </tr>
+            <tr>
+              <td colspan="6" class="doc-subtitle">Tanggal Cetak: ${escHtml(printedAt)}</td>
+            </tr>
+            <tr><td colspan="6"></td></tr>
+            <tr>
+              <td class="meta-label">Total Keseluruhan Barang</td>
+              <td colspan="5">: ${totalOverallPartsCount.toLocaleString('id-ID')} Item</td>
+            </tr>
+            <tr>
+              <td class="meta-label">Filter Pencarian</td>
+              <td colspan="5">: ${escHtml(keywordVal || 'Semua Barang')}</td>
+            </tr>
+            <tr><td colspan="6"></td></tr>
+          </table>
+
+          <table class="master-table" border="1">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Factory</th>
+                <th>Part Name</th>
+                <th>Part No</th>
+                <th>Unit</th>
+                <th>Sumber</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+              <tr class="total-row">
+                <td colspan="5" style="text-align:right;">TOTAL BARANG DI-EXPORT</td>
+                <td style="text-align:center;">${filteredPartsCache.length.toLocaleString('id-ID')} Item</td>
+              </tr>
+            </tbody>
+          </table>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob(['\uFEFF' + excelHtml], {
+        type: 'application/vnd.ms-excel;charset=utf-8;'
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Master_Data_Barang_${fileFactorySlug}_${todayIso}.xls`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    window.addEventListener('pageshow', renderPartsTable);
+    window.addEventListener('storage', (e) => {
+      if (e.key === SESSION_STORAGE_KEY || Object.values(STORAGE_KEYS).includes(e.key)) {
+        renderPartsTable();
+      }
+    });
+
+    renderPartsTable();
+  </script>
+</body>
+</html>
