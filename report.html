@@ -20,11 +20,6 @@
         grid-template-columns: 1fr;
       }
     }
-    .card-subnote {
-      font-size: 11.5px;
-      color: #64748b;
-      margin-top: 4px;
-    }
   </style>
 </head>
 <body>
@@ -47,17 +42,14 @@
         <div class="card" style="padding: 16px;">
           <div style="font-size: 13px; color: #64748b;">Total Qty IN</div>
           <div id="sumQtyIn" style="font-size: 22px; font-weight: bold; color: #059669;">0</div>
-          <div class="card-subnote">Akumulasi seluruh barang masuk</div>
         </div>
         <div class="card" style="padding: 16px;">
           <div style="font-size: 13px; color: #64748b;">Total Qty OUT (Termasuk Pending)</div>
           <div id="sumQtyOut" style="font-size: 22px; font-weight: bold; color: #dc2626;">0</div>
-          <div id="outBreakdownNote" class="card-subnote">Approved: 0 | Pending: 0</div>
         </div>
         <div class="card" style="padding: 16px;">
           <div style="font-size: 13px; color: #64748b;">Saldo Akhir Stok (Termasuk Pending)</div>
           <div id="sumSaldo" style="font-size: 22px; font-weight: bold; color: #1e3a8a;">0</div>
-          <div class="card-subnote">Qty IN − Qty OUT (Termasuk Pending)</div>
         </div>
       </div>
 
@@ -199,29 +191,19 @@
     // Ringkasan Report: Qty OUT menghitung seluruh OUT valid (termasuk 'pending')
     function hitungRingkasanSinkron(validReqs) {
       let totalIn = 0;
-      let totalOutApproved = 0;
-      let totalOutPending = 0;
+      let totalOutAll = 0;
 
       validReqs.forEach(r => {
         const items = normalizeDocItems(r);
         if (r.type === 'IN') {
           items.forEach(it => { totalIn += Number(it.qty || 0); });
         } else if (r.type === 'OUT') {
-          const itemSum = items.reduce((acc, it) => acc + Number(it.qty || 0), 0);
-          if (r.status === 'pending') {
-            totalOutPending += itemSum;
-          } else if (['approved', 'completed'].includes(r.status)) {
-            totalOutApproved += itemSum;
-          }
+          items.forEach(it => { totalOutAll += Number(it.qty || 0); });
         }
       });
 
-      const totalOutAll = totalOutApproved + totalOutPending;
-
       document.getElementById('sumQtyIn').textContent = totalIn.toLocaleString('id-ID');
       document.getElementById('sumQtyOut').textContent = totalOutAll.toLocaleString('id-ID');
-      document.getElementById('outBreakdownNote').textContent =
-        `Approved: ${totalOutApproved.toLocaleString('id-ID')} | Pending: ${totalOutPending.toLocaleString('id-ID')}`;
       document.getElementById('sumSaldo').textContent = (totalIn - totalOutAll).toLocaleString('id-ID');
     }
 
