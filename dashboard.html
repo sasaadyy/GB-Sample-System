@@ -11,6 +11,134 @@
       align-items: center;
       flex-wrap: wrap;
     }
+    .kpi-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 980px) {
+      .kpi-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 560px) {
+      .kpi-grid-4 {
+        grid-template-columns: 1fr;
+      }
+    }
+    .category-card {
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      border: 2px solid transparent;
+    }
+    .category-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    }
+    .category-card.selected {
+      border-color: #1e3a8a;
+      background-color: #eff6ff;
+    }
+    .history-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .history-filters {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .history-filters select,
+    .history-filters input {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      background: #ffffff;
+    }
+    .history-filters input {
+      width: 220px;
+      max-width: 100%;
+    }
+    .active-filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #dbeafe;
+      color: #1e40af;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Modal Detail IN & Scrap */
+    .detail-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    .detail-modal-overlay.open {
+      display: flex;
+    }
+    .detail-modal-box {
+      background: #ffffff;
+      border-radius: 12px;
+      width: min(740px, 95vw);
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 24px 28px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+    }
+    .detail-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .detail-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 18px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+    @media (max-width: 600px) {
+      .detail-meta-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .detail-remarks-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+    .detail-modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
   </style>
 </head>
 <body>
@@ -22,6 +150,7 @@
     <a href="/report.html">📑 Report</a>
     <a href="/data-movement.html">🔄 Data Movement</a>
     <a href="/master-data.html">🗄️ Master Data</a>
+    <a href="/index.html" style="margin-top: auto;">🚪 Logout</a>
   </div>
 
   <div class="main-content">
@@ -31,15 +160,64 @@
     </div>
 
     <div class="container">
-      <!-- TOTAL STOK -->
-      <h3>Total Stok Barang (Berdasarkan Kategori)</h3>
-      <div class="grid-3" id="stockContainer">
-        <!-- Diisi JS -->
+      <!-- KPI RINGKASAN CEPAT -->
+      <div class="kpi-grid-4">
+        <div class="card" style="padding: 16px; margin-bottom: 0;">
+          <div style="font-size: 12.5px; color: #64748b;">Saldo Stok Approved</div>
+          <div id="kpiSaldoApproved" style="font-size: 22px; font-weight: bold; color: #1e3a8a;">0</div>
+        </div>
+        <div class="card" style="padding: 16px; margin-bottom: 0;">
+          <div style="font-size: 12.5px; color: #64748b;">OUT Menunggu Approval</div>
+          <div id="kpiPendingOut" style="font-size: 22px; font-weight: bold; color: #d97706;">0</div>
+        </div>
+        <div class="card" style="padding: 16px; margin-bottom: 0;">
+          <div style="font-size: 12.5px; color: #64748b;">Total Dokumen IN</div>
+          <div id="kpiTotalInDocs" style="font-size: 22px; font-weight: bold; color: #059669;">0</div>
+        </div>
+        <div class="card" style="padding: 16px; margin-bottom: 0;">
+          <div style="font-size: 12.5px; color: #64748b;">Total Dokumen OUT</div>
+          <div id="kpiTotalOutDocs" style="font-size: 22px; font-weight: bold; color: #dc2626;">0</div>
+        </div>
       </div>
 
+      <!-- TOTAL STOK -->
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+        <h3 style="margin:0;">Total Stok Barang (Berdasarkan Kategori)</h3>
+        <span id="selectedCategoryIndicator"></span>
+      </div>
+      <div class="grid-3" id="stockContainer"></div>
+
       <!-- RIWAYAT DOKUMEN -->
-      <h3 style="margin-top: 30px;">Riwayat Dokumen</h3>
+      <h3 style="margin-top: 26px; margin-bottom: 10px;">Riwayat Dokumen</h3>
       <div class="card">
+        <div class="history-toolbar">
+          <div class="history-filters">
+            <select id="filterDocType" onchange="renderHistory()">
+              <option value="all">Semua Tipe</option>
+              <option value="IN">Input IN</option>
+              <option value="OUT_EXPORT">OUT Export</option>
+              <option value="OUT_SCRAP">OUT Scrap</option>
+            </select>
+            <select id="filterDocStatus" onchange="renderHistory()">
+              <option value="all">Semua Status</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+              <option value="received">Received</option>
+            </select>
+            <input
+              type="text"
+              id="searchHistoryInput"
+              placeholder="Cari Doc No, PIC, Tanggal..."
+              oninput="renderHistory()"
+            />
+            <button type="button" class="btn btn-secondary btn-small" onclick="resetHistoryFilter()">Reset</button>
+          </div>
+          <div style="font-size: 13px; color: #64748b;">
+            Menampilkan <strong id="historyCountLabel">0</strong> dokumen
+          </div>
+        </div>
+
         <table>
           <thead>
             <tr>
@@ -57,6 +235,41 @@
     </div>
   </div>
 
+  <!-- MODAL DETAIL DOKUMEN (IN / SCRAP) -->
+  <div class="detail-modal-overlay" id="docDetailModal" onclick="handleModalBackdrop(event)">
+    <div class="detail-modal-box">
+      <div class="detail-modal-header">
+        <h3 id="detailModalTitle" style="margin: 0;">Detail Dokumen</h3>
+        <button type="button" class="btn btn-secondary btn-small" onclick="tutupDetailModal()">✕ Tutup</button>
+      </div>
+
+      <div class="detail-meta-grid" id="detailMetaGrid"></div>
+
+      <div class="detail-remarks-box">
+        <strong>Remarks / Keterangan:</strong> <span id="detailRemarksText">-</span>
+      </div>
+
+      <h4 id="detailItemsHeading" style="margin: 0 0 10px;">Daftar Barang</h4>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 45px;">No</th>
+            <th>Kategori</th>
+            <th>Part Name</th>
+            <th>Part No</th>
+            <th style="text-align:right;">Qty</th>
+            <th>Unit</th>
+          </tr>
+        </thead>
+        <tbody id="detailItemsBody"></tbody>
+      </table>
+
+      <div class="detail-modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="tutupDetailModal()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const escAttr = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
       '&': '&amp;',
@@ -66,90 +279,220 @@
       "'": '&#39;'
     }[ch]));
 
-    function isScrapOutDoc(r) {
-      return r.type === 'OUT' && (
-        r.out_type === 'scrap' ||
-        (typeof r.request_no === 'string' && r.request_no.startsWith('SCR-'))
-      );
-    }
-
-    // Ambil data terbaru dari LocalStorage
     let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+    let selectedCategoryFilter = '';
 
-    // ================= 1. RENDER STOK =================
-    const stockContainer = document.getElementById('stockContainer');
-    const stockData = {};
+    function getDocNumber(doc) {
+      return doc.request_no || doc.doc_no || doc.doc_number || '';
+    }
 
-    allRequests.forEach(r => {
-      // Hitung IN
-      if (r.type === 'IN' && Array.isArray(r.items)) {
-        r.items.forEach(it => {
-          if (it.category) {
-            stockData[it.category] = (stockData[it.category] || 0) + Number(it.qty || 0);
-          }
-        });
+    function isScrapOutDoc(r) {
+      const docNo = String(getDocNumber(r) || '');
+      return r.type === 'OUT' && (r.out_type === 'scrap' || docNo.startsWith('SCR-'));
+    }
+
+    function getDocTypeBadgeText(r) {
+      if (r.type === 'IN') return 'IN';
+      if (r.type === 'OUT') return isScrapOutDoc(r) ? 'OUT (Scrap)' : 'OUT (Export)';
+      return r.type || '-';
+    }
+
+    function getDocItems(doc) {
+      if (Array.isArray(doc.items) && doc.items.length > 0) {
+        return doc.items.map(it => ({
+          category: it.category || '-',
+          part_name: it.part_name || '-',
+          part_no: it.part_no || '-',
+          qty: doc.type === 'IN' ? Number(it.qty || 0) : Number(it.qty_out ?? it.qty ?? 0),
+          unit: it.unit || '-'
+        }));
       }
-      // Hitung OUT (Hanya yang approved)
-      else if (r.type === 'OUT' && r.status === 'approved' && Array.isArray(r.items)) {
-        r.items.forEach(it => {
-          if (it.category) {
-            stockData[it.category] = (stockData[it.category] || 0) - Number(it.qty_out ?? it.qty ?? 0);
-          }
-        });
+      if (doc.item) {
+        return [{
+          category: doc.item.category || '-',
+          part_name: doc.item.part_name || '-',
+          part_no: doc.item.part_no || '-',
+          qty: Number(doc.item.qty ?? doc.item.qty_out ?? 0),
+          unit: doc.item.unit || '-'
+        }];
       }
-    });
+      return [];
+    }
 
-    if (Object.keys(stockData).length === 0) {
-      stockContainer.innerHTML = '<div class="card" style="grid-column: 1/-1; text-align:center;">Belum ada data stok</div>';
-    } else {
-      for (const [cat, total] of Object.entries(stockData)) {
-        stockContainer.innerHTML += `
-          <div class="card">
-            <div style="font-size: 13px; color: #64748b;">${escAttr(cat)}</div>
-            <div style="font-size: 24px; font-weight: bold; color: #1e3a8a;">${total.toLocaleString('id-ID')}</div>
-          </div>
+    // ================= 1. KPI & STOK PER KATEGORI =================
+    function renderSummaryAndStock() {
+      let saldoApproved = 0;
+      let pendingOutQty = 0;
+      let totalInDocs = 0;
+      let totalOutDocs = 0;
+      const stockData = {};
+
+      allRequests.forEach(r => {
+        if (!r || !r.type) return;
+        const hasDocNo = Boolean(getDocNumber(r));
+        const items = getDocItems(r);
+
+        if (r.type === 'IN') {
+          if (hasDocNo) totalInDocs += 1;
+          items.forEach(it => {
+            const q = Number(it.qty || 0);
+            saldoApproved += q;
+            if (it.category) {
+              stockData[it.category] = (stockData[it.category] || 0) + q;
+            }
+          });
+        } else if (r.type === 'OUT') {
+          if (hasDocNo) totalOutDocs += 1;
+          items.forEach(it => {
+            const q = Number(it.qty || 0);
+            if (r.status === 'approved') {
+              saldoApproved -= q;
+              if (it.category) {
+                stockData[it.category] = (stockData[it.category] || 0) - q;
+              }
+            } else if (r.status === 'pending') {
+              pendingOutQty += q;
+            }
+          });
+        }
+      });
+
+      document.getElementById('kpiSaldoApproved').textContent = saldoApproved.toLocaleString('id-ID');
+      document.getElementById('kpiPendingOut').textContent = pendingOutQty.toLocaleString('id-ID');
+      document.getElementById('kpiTotalInDocs').textContent = totalInDocs.toLocaleString('id-ID');
+      document.getElementById('kpiTotalOutDocs').textContent = totalOutDocs.toLocaleString('id-ID');
+
+      const indicator = document.getElementById('selectedCategoryIndicator');
+      if (selectedCategoryFilter) {
+        indicator.innerHTML = `
+          <span class="active-filter-pill">
+            Filter Kategori: ${escAttr(selectedCategoryFilter)}
+            <button type="button" style="background:none;border:none;color:inherit;font-weight:bold;cursor:pointer;padding:0;" onclick="toggleCategoryFilter('${escAttr(selectedCategoryFilter)}')">✕</button>
+          </span>
         `;
+      } else {
+        indicator.innerHTML = '<span style="font-size:12px; color:#64748b;">Klik kartu kategori untuk memfilter riwayat</span>';
+      }
+
+      const stockContainer = document.getElementById('stockContainer');
+      const entries = Object.entries(stockData);
+      if (entries.length === 0) {
+        stockContainer.innerHTML = '<div class="card" style="grid-column: 1/-1; text-align:center;">Belum ada data stok</div>';
+      } else {
+        stockContainer.innerHTML = entries.map(([cat, total]) => {
+          const isSelected = selectedCategoryFilter === cat;
+          return `
+            <div class="card category-card ${isSelected ? 'selected' : ''}" onclick="toggleCategoryFilter('${escAttr(cat)}')">
+              <div style="font-size: 13px; color: #64748b;">${escAttr(cat)}</div>
+              <div style="font-size: 24px; font-weight: bold; color: #1e3a8a;">${total.toLocaleString('id-ID')}</div>
+            </div>
+          `;
+        }).join('');
       }
     }
 
-    // ================= 2. RENDER RIWAYAT =================
-    // Filter data valid (Hanya yang punya request_no)
-    const validRequests = allRequests.filter(r => r.request_no);
-    const historyBody = document.getElementById('historyBody');
+    function toggleCategoryFilter(cat) {
+      selectedCategoryFilter = selectedCategoryFilter === cat ? '' : cat;
+      renderSummaryAndStock();
+      renderHistory();
+    }
 
-    if (validRequests.length === 0) {
-      historyBody.innerHTML = '<tr><td colspan="6" style="text-align:center">Belum ada riwayat</td></tr>';
-    } else {
-      validRequests.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+    // ================= 2. RIWAYAT DOKUMEN =================
+    function resetHistoryFilter() {
+      selectedCategoryFilter = '';
+      document.getElementById('filterDocType').value = 'all';
+      document.getElementById('filterDocStatus').value = 'all';
+      document.getElementById('searchHistoryInput').value = '';
+      renderSummaryAndStock();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const typeFilter = document.getElementById('filterDocType').value;
+      const statusFilter = document.getElementById('filterDocStatus').value;
+      const keyword = document.getElementById('searchHistoryInput').value.trim().toLowerCase();
+
+      const validRequests = allRequests
+        .filter(r => Boolean(getDocNumber(r)))
+        .filter(r => {
+          const scrap = isScrapOutDoc(r);
+          if (typeFilter === 'IN' && r.type !== 'IN') return false;
+          if (typeFilter === 'OUT_EXPORT' && !(r.type === 'OUT' && !scrap)) return false;
+          if (typeFilter === 'OUT_SCRAP' && !(r.type === 'OUT' && scrap)) return false;
+
+          const effectiveStatus = r.type === 'IN' ? 'received' : (r.status || 'pending');
+          if (statusFilter !== 'all' && effectiveStatus !== statusFilter) return false;
+
+          if (selectedCategoryFilter) {
+            const items = getDocItems(r);
+            const hasCat = items.some(it => it.category === selectedCategoryFilter);
+            if (!hasCat) return false;
+          }
+
+          if (keyword) {
+            const hay = [
+              getDocNumber(r),
+              getDocTypeBadgeText(r),
+              r.tanggal,
+              r.surindo_pic || r.pic,
+              effectiveStatus
+            ].map(v => String(v ?? '').toLowerCase()).join(' | ');
+            if (!hay.includes(keyword)) return false;
+          }
+
+          return true;
+        })
+        .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+
+      document.getElementById('historyCountLabel').textContent = validRequests.length.toLocaleString('id-ID');
+      const historyBody = document.getElementById('historyBody');
+
+      if (validRequests.length === 0) {
+        historyBody.innerHTML = '<tr><td colspan="6" style="text-align:center">Tidak ada riwayat dokumen yang cocok</td></tr>';
+        return;
+      }
 
       historyBody.innerHTML = validRequests.map(r => {
+        const docNo = getDocNumber(r);
+        const scrap = isScrapOutDoc(r);
         let statusBadge = '-';
 
         if (r.type === 'OUT') {
           if (r.status === 'pending') statusBadge = '<span class="badge" style="background:#fef3c7;color:#92400e;">Pending</span>';
           else if (r.status === 'approved') statusBadge = '<span class="badge" style="background:#d1fae5;color:#065f46;">Approved</span>';
+          else if (r.status === 'rejected') statusBadge = '<span class="badge" style="background:#fee2e2;color:#991b1b;">Rejected</span>';
           else statusBadge = `<span class="badge" style="background:#e2e8f0;color:#334155;">${escAttr(r.status || 'Pending')}</span>`;
         } else if (r.type === 'IN') {
           statusBadge = '<span class="badge" style="background:#dbeafe;color:#1e40af;">Received</span>';
         }
 
         const safeId = escAttr(r.id);
-        const showPreview = r.type === 'OUT' && !isScrapOutDoc(r);
-        const previewBtn = showPreview
-          ? `<a href="/preview.html?id=${encodeURIComponent(String(r.id ?? ''))}" class="btn btn-primary btn-small">Preview</a>`
+        let detailOrPreviewBtn = '';
+
+        if (r.type === 'OUT' && !scrap) {
+          detailOrPreviewBtn = `<a href="/preview.html?id=${encodeURIComponent(String(r.id ?? ''))}&from=dashboard" class="btn btn-primary btn-small">Preview TR</a>`;
+        } else if (r.type === 'OUT' && scrap) {
+          detailOrPreviewBtn = `<button type="button" class="btn btn-primary btn-small" onclick="bukaDetailDokumen('${safeId}')">Detail Scrap</button>`;
+        } else if (r.type === 'IN') {
+          detailOrPreviewBtn = `<button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailDokumen('${safeId}')">Detail IN</button>`;
+        }
+
+        const approveBtn = (r.type === 'OUT' && r.status === 'pending')
+          ? `<button type="button" class="btn btn-success btn-small" onclick="ubahStatusOUT('${safeId}', 'approved')">Approve</button>`
           : '';
 
         return `
           <tr>
-            <td><strong>${escAttr(r.request_no)}</strong></td>
-            <td>${escAttr(r.type)}</td>
+            <td><strong>${escAttr(docNo)}</strong></td>
+            <td>${escAttr(getDocTypeBadgeText(r))}</td>
             <td>${escAttr(r.tanggal || '-')}</td>
-            <td>${escAttr(r.surindo_pic || '-')}</td>
+            <td>${escAttr(r.surindo_pic || r.pic || '-')}</td>
             <td>${statusBadge}</td>
             <td>
               <div class="action-group">
-                ${previewBtn}
-                <button class="btn btn-danger btn-small" onclick="hapusDokumen('${safeId}')">Hapus</button>
+                ${detailOrPreviewBtn}
+                ${approveBtn}
+                <button type="button" class="btn btn-danger btn-small" onclick="hapusDokumen('${safeId}')">Hapus</button>
               </div>
             </td>
           </tr>
@@ -157,14 +500,123 @@
       }).join('');
     }
 
-    // ================= 3. FUNGSI HAPUS TERPUSAT =================
+    // ================= 3. MODAL DETAIL SCRAP & INPUT IN =================
+    function bukaDetailDokumen(id) {
+      const doc = allRequests.find(r => String(r.id) === String(id));
+      if (!doc) return alert('Data dokumen tidak ditemukan.');
+
+      const isIN = doc.type === 'IN';
+      const scrap = isScrapOutDoc(doc);
+
+      document.getElementById('detailModalTitle').textContent = isIN
+        ? '📥 Detail Data Barang Masuk (IN)'
+        : (scrap ? '🗑️ Detail Data Scrap / Disposal' : '📤 Detail Data Barang Keluar (OUT)');
+
+      document.getElementById('detailItemsHeading').textContent = isIN
+        ? 'Daftar Barang Masuk (IN)'
+        : 'Daftar Barang Scrap';
+
+      const statusText = isIN ? 'RECEIVED' : String(doc.status || 'pending').toUpperCase();
+      const jenisText = isIN ? 'Input IN' : (scrap ? 'Scrap / Disposal' : 'Export');
+      const remarksVal = (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '')
+        ? doc.remarks
+        : (doc.purpose || '-');
+
+      document.getElementById('detailMetaGrid').innerHTML = `
+        <div><strong>Doc Number:</strong> ${escAttr(getDocNumber(doc) || '-')}</div>
+        <div><strong>Tanggal:</strong> ${escAttr(doc.tanggal || '-')}</div>
+        <div><strong>PIC:</strong> ${escAttr(doc.surindo_pic || doc.pic || '-')}</div>
+        <div><strong>Jenis:</strong> ${escAttr(jenisText)}</div>
+        <div><strong>Factory Code:</strong> ${escAttr(doc.factory_code || 'I')}</div>
+        <div><strong>Status:</strong> ${escAttr(statusText)}</div>
+      `;
+
+      document.getElementById('detailRemarksText').textContent = remarksVal;
+
+      const items = getDocItems(doc);
+      const tbody = document.getElementById('detailItemsBody');
+
+      if (items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Tidak ada rincian barang</td></tr>';
+      } else {
+        let totalQty = 0;
+        const rowsHtml = items.map((it, idx) => {
+          const qtyNum = Number(it.qty || 0);
+          totalQty += qtyNum;
+          return `
+            <tr>
+              <td style="text-align:center;">${idx + 1}</td>
+              <td>${escAttr(it.category)}</td>
+              <td><strong>${escAttr(it.part_name)}</strong></td>
+              <td>${escAttr(it.part_no)}</td>
+              <td style="text-align:right;">${qtyNum.toLocaleString('id-ID')}</td>
+              <td>${escAttr(it.unit)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.innerHTML = rowsHtml + `
+          <tr style="background:#f1f5f9; font-weight:700;">
+            <td colspan="4" style="text-align:right;">TOTAL QTY (${items.length} Item)</td>
+            <td style="text-align:right;">${totalQty.toLocaleString('id-ID')}</td>
+            <td></td>
+          </tr>
+        `;
+      }
+
+      document.getElementById('docDetailModal').classList.add('open');
+    }
+
+    function tutupDetailModal() {
+      document.getElementById('docDetailModal').classList.remove('open');
+    }
+
+    function handleModalBackdrop(e) {
+      if (e.target.id === 'docDetailModal') {
+        tutupDetailModal();
+      }
+    }
+
+    // ================= 4. AKSI APPROVE & HAPUS TERPUSAT =================
+    function ubahStatusOUT(id, newStatus) {
+      const target = allRequests.find(r => String(r.id) === String(id));
+      if (!target) return;
+
+      if (!confirm(`Ubah status dokumen ${getDocNumber(target)} menjadi "${newStatus.toUpperCase()}"?`)) return;
+
+      allRequests = allRequests.map(r =>
+        String(r.id) === String(id) ? { ...r, status: newStatus } : r
+      );
+      localStorage.setItem('requests', JSON.stringify(allRequests));
+      renderSummaryAndStock();
+      renderHistory();
+    }
+
     function hapusDokumen(id) {
       if (!confirm('Yakin ingin menghapus dokumen ini? Data akan hilang dari sistem.')) return;
 
-      allRequests = allRequests.filter(r => r.id !== id);
+      allRequests = allRequests.filter(r => String(r.id) !== String(id));
       localStorage.setItem('requests', JSON.stringify(allRequests));
-      location.reload();
+      renderSummaryAndStock();
+      renderHistory();
     }
+
+    window.addEventListener('pageshow', () => {
+      allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+      renderSummaryAndStock();
+      renderHistory();
+    });
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'requests') {
+        allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+        renderSummaryAndStock();
+        renderHistory();
+      }
+    });
+
+    renderSummaryAndStock();
+    renderHistory();
   </script>
 </body>
 </html>
