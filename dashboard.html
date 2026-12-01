@@ -36,6 +36,27 @@
       border-color: #ddd6fe;
     }
 
+    .badge-gb1 {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #fef3c7;
+      color: #92400e;
+      white-space: nowrap;
+    }
+    .badge-gb2 {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e0e7ff;
+      color: #3730a3;
+      white-space: nowrap;
+    }
+
     /* Executive Overview Banner + Visual Ratio */
     .overview-banner {
       background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
@@ -358,6 +379,7 @@
           <thead>
             <tr>
               <th>Doc Number</th>
+              <th>Factory</th>
               <th>Jenis Output</th>
               <th>Tanggal</th>
               <th>PIC</th>
@@ -374,6 +396,11 @@
       <div class="card">
         <div class="history-toolbar">
           <div class="history-filters">
+            <select id="filterDocFactory" onchange="refreshAllDashboard()">
+              <option value="ALL">Semua Factory (I &amp; II)</option>
+              <option value="GB1">Factory I</option>
+              <option value="GB2">Factory II</option>
+            </select>
             <select id="filterDocType" onchange="renderHistory()">
               <option value="all">Semua Tipe</option>
               <option value="IN">Input IN</option>
@@ -404,6 +431,7 @@
           <thead>
             <tr>
               <th>Doc Number</th>
+              <th id="thHistoryFactory">Factory</th>
               <th>Tipe</th>
               <th>Tanggal</th>
               <th>PIC</th>
@@ -470,6 +498,71 @@
       window.location.href = '/index.html';
     }
 
+    function normalizeFactoryCode(val) {
+      const s = String(val ?? '').trim().toUpperCase();
+      if (
+        s === 'GB2' ||
+        s === 'II' ||
+        s === '2' ||
+        s === 'FACTORY II' ||
+        s === 'FACTORY 2' ||
+        s === 'FACTORY2' ||
+        s === 'FACTORY GOLF BALL 2'
+      ) {
+        return 'GB2';
+      }
+      return 'GB1';
+    }
+
+    function getRoleScopeInfo() {
+      const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
+      const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
+      const username = String(currentUser?.username || '').trim().toLowerCase();
+
+      if (isAtasan || isAdmin) {
+        return { mode: 'multi', lockedFactory: null };
+      }
+      if (subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2') {
+        return { mode: 'single', lockedFactory: 'GB2' };
+      }
+      return { mode: 'single', lockedFactory: 'GB1' };
+    }
+
+    function getDocFactoryKey(doc) {
+      const rawFactory = doc?.factory_key || doc?.factory_code || doc?.factoryCode || doc?.factory;
+      if (rawFactory) {
+        return normalizeFactoryCode(rawFactory);
+      }
+      const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
+      if (docNo.includes('-II-')) {
+        return 'GB2';
+      }
+      return 'GB1';
+    }
+
+    function getFactoryLabel(factoryKey) {
+      return normalizeFactoryCode(factoryKey) === 'GB2' ? 'Factory II' : 'Factory I';
+    }
+
+    function getFactoryBadgeHtml(factoryKey) {
+      return normalizeFactoryCode(factoryKey) === 'GB2'
+        ? '<span class="badge-gb2">Factory II</span>'
+        : '<span class="badge-gb1">Factory I</span>';
+    }
+
+    function getEffectiveFactoryScope() {
+      const scopeInfo = getRoleScopeInfo();
+      if (scopeInfo.mode === 'single') return scopeInfo.lockedFactory;
+      const filterEl = document.getElementById('filterDocFactory');
+      return filterEl ? filterEl.value : 'ALL';
+    }
+
+    function getScopedRequests() {
+      const scope = getEffectiveFactoryScope();
+      if (scope === 'ALL') return allRequests;
+      return allRequests.filter(r => getDocFactoryKey(r) === scope);
+    }
+
     // ================= KONFIGURASI UI BERDASARKAN ROLE =================
     function applyRoleLayout() {
       if (!currentUser) return;
@@ -477,10 +570,14 @@
       const sidebarTitle = document.getElementById('sidebarFactoryTitle');
       const topbarTitle = document.getElementById('topbarPageTitle');
       const roleBadge = document.getElementById('topbarRoleBadge');
+      const scopeInfo = getRoleScopeInfo();
+      const factoryFilterEl = document.getElementById('filterDocFactory');
+      const thHistoryFactory = document.getElementById('thHistoryFactory');
 
       if (isStaff) {
-        sidebarTitle.textContent = currentUser.factory_name || 'Factory Golf Ball';
-        topbarTitle.textContent = `Dashboard Operasional — ${currentUser.factory_name || 'Staff'}`;
+        const defaultName = scopeInfo.lockedFactory === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1';
+        sidebarTitle.textContent = currentUser.factory_name || defaultName;
+        topbarTitle.textContent = `Dashboard Operasional — ${currentUser.factory_name || defaultName}`;
         roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
       } else if (isAtasan) {
         sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
@@ -492,6 +589,17 @@
         topbarTitle.textContent = 'Dashboard Admin';
         roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
         roleBadge.classList.add('admin');
+      }
+
+      if (scopeInfo.mode === 'single') {
+        if (factoryFilterEl) {
+          factoryFilterEl.value = scopeInfo.lockedFactory;
+          factoryFilterEl.style.display = 'none';
+        }
+        if (thHistoryFactory) thHistoryFactory.style.display = 'none';
+      } else {
+        if (factoryFilterEl) factoryFilterEl.style.display = '';
+        if (thHistoryFactory) thHistoryFactory.style.display = '';
       }
 
       // Atur menu sidebar sesuai hak akses masing-masing role
@@ -565,6 +673,8 @@
 
     // ================= 1. PANEL RINGKASAN =================
     function renderSummary() {
+      const scopedDocs = getScopedRequests();
+
       let totalInQty = 0;
       let totalOutAllQty = 0;
       let totalOutApprovedQty = 0;
@@ -573,7 +683,7 @@
       let totalOutPendingDocs = 0;
       let totalOutApprovedDocs = 0;
 
-      allRequests.forEach(r => {
+      scopedDocs.forEach(r => {
         if (!r || !r.type) return;
         const hasDocNo = Boolean(getDocNumber(r));
         const items = getDocItems(r);
@@ -627,7 +737,8 @@
       }
 
       section.style.display = 'block';
-      const pendingOutDocs = allRequests
+      const scopedDocs = getScopedRequests();
+      const pendingOutDocs = scopedDocs
         .filter(r => Boolean(getDocNumber(r)) && r.type === 'OUT' && (r.status || 'pending') === 'pending')
         .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
@@ -635,12 +746,13 @@
       const tbody = document.getElementById('atasanApprovalBody');
 
       if (pendingOutDocs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:14px;">Tidak ada dokumen OUT yang menunggu persetujuan.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:14px;">Tidak ada dokumen OUT yang menunggu persetujuan.</td></tr>';
         return;
       }
 
       tbody.innerHTML = pendingOutDocs.map(r => {
         const docNo = getDocNumber(r);
+        const factoryKey = getDocFactoryKey(r);
         const scrap = isScrapOutDoc(r);
         const safeId = escAttr(r.id);
         const items = getDocItems(r);
@@ -653,6 +765,7 @@
         return `
           <tr>
             <td><strong>${escAttr(docNo)}</strong></td>
+            <td>${getFactoryBadgeHtml(factoryKey)}</td>
             <td>${escAttr(getDocTypeBadgeText(r))}</td>
             <td>${escAttr(r.tanggal || '-')}</td>
             <td>${escAttr(r.surindo_pic || r.pic || '-')}</td>
@@ -697,18 +810,26 @@
 
     // ================= 3. RIWAYAT DOKUMEN =================
     function resetHistoryFilter() {
+      const scopeInfo = getRoleScopeInfo();
+      if (scopeInfo.mode === 'multi') {
+        document.getElementById('filterDocFactory').value = 'ALL';
+      }
       document.getElementById('filterDocType').value = 'all';
       document.getElementById('filterDocStatus').value = 'all';
       document.getElementById('searchHistoryInput').value = '';
-      renderHistory();
+      refreshAllDashboard();
     }
 
     function renderHistory() {
+      const scopeInfo = getRoleScopeInfo();
+      const showFactoryCol = scopeInfo.mode === 'multi';
+      const scopedDocs = getScopedRequests();
+
       const typeFilter = document.getElementById('filterDocType').value;
       const statusFilter = document.getElementById('filterDocStatus').value;
       const keyword = document.getElementById('searchHistoryInput').value.trim().toLowerCase();
 
-      const validRequests = allRequests
+      const validRequests = scopedDocs
         .filter(r => Boolean(getDocNumber(r)))
         .filter(r => {
           const scrap = isScrapOutDoc(r);
@@ -720,8 +841,10 @@
           if (statusFilter !== 'all' && effectiveStatus !== statusFilter) return false;
 
           if (keyword) {
+            const factoryText = getFactoryLabel(getDocFactoryKey(r));
             const hay = [
               getDocNumber(r),
+              factoryText,
               getDocTypeBadgeText(r),
               r.tanggal,
               r.surindo_pic || r.pic,
@@ -736,14 +859,16 @@
 
       document.getElementById('historyCountLabel').textContent = validRequests.length.toLocaleString('id-ID');
       const historyBody = document.getElementById('historyBody');
+      const colSpan = showFactoryCol ? 7 : 6;
 
       if (validRequests.length === 0) {
-        historyBody.innerHTML = '<tr><td colspan="6" style="text-align:center">Tidak ada riwayat dokumen yang cocok</td></tr>';
+        historyBody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center">Tidak ada riwayat dokumen yang cocok</td></tr>`;
         return;
       }
 
       historyBody.innerHTML = validRequests.map(r => {
         const docNo = getDocNumber(r);
+        const factoryKey = getDocFactoryKey(r);
         const scrap = isScrapOutDoc(r);
         const st = r.status || 'pending';
         let statusBadge = '-';
@@ -778,9 +903,12 @@
           `;
         }
 
+        const factoryCell = showFactoryCol ? `<td>${getFactoryBadgeHtml(factoryKey)}</td>` : '';
+
         return `
           <tr>
             <td><strong>${escAttr(docNo)}</strong></td>
+            ${factoryCell}
             <td>${escAttr(getDocTypeBadgeText(r))}</td>
             <td>${escAttr(r.tanggal || '-')}</td>
             <td>${escAttr(r.surindo_pic || r.pic || '-')}</td>
@@ -800,6 +928,12 @@
     function bukaDetailDokumen(id) {
       const doc = allRequests.find(r => String(r.id) === String(id));
       if (!doc) return alert('Data dokumen tidak ditemukan.');
+
+      const scopeInfo = getRoleScopeInfo();
+      const docFactoryKey = getDocFactoryKey(doc);
+      if (scopeInfo.mode === 'single' && docFactoryKey !== scopeInfo.lockedFactory) {
+        return alert('Dokumen ini milik factory lain.');
+      }
 
       const isIN = doc.type === 'IN';
       const scrap = isScrapOutDoc(doc);
@@ -824,7 +958,7 @@
         <div><strong>Tanggal:</strong> ${escAttr(doc.tanggal || '-')}</div>
         <div><strong>PIC:</strong> ${escAttr(doc.surindo_pic || doc.pic || '-')}</div>
         <div><strong>Jenis:</strong> ${escAttr(jenisText)}</div>
-        <div><strong>Factory Code:</strong> ${escAttr(doc.factory_code || 'I')}</div>
+        <div><strong>Factory:</strong> ${escAttr(getFactoryLabel(docFactoryKey))}</div>
         <div><strong>Status:</strong> ${escAttr(statusText)}${doc.approved_by ? ` (${escAttr(doc.approved_by)})` : ''}</div>
       `;
 
@@ -914,9 +1048,18 @@
       }
     }
 
-    // ================= 5. FUNGSI HAPUS (KHUSUS STAFF) =================
+    // ================= 5. FUNGSI HAPUS (KHUSUS STAFF SESUAI FACTORY) =================
     function hapusDokumen(id) {
       if (!isStaff) return alert('Hanya role Staff yang dapat menghapus data input IN/OUT.');
+
+      const scopeInfo = getRoleScopeInfo();
+      const targetDoc = allRequests.find(r => String(r.id) === String(id));
+      if (!targetDoc) return alert('Dokumen tidak ditemukan.');
+
+      if (scopeInfo.mode === 'single' && getDocFactoryKey(targetDoc) !== scopeInfo.lockedFactory) {
+        return alert('Anda tidak memiliki izin menghapus dokumen factory lain.');
+      }
+
       if (!confirm('Yakin ingin menghapus dokumen ini? Data akan hilang dari sistem.')) return;
 
       allRequests = allRequests.filter(r => String(r.id) !== String(id));
