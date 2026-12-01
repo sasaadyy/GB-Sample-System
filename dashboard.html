@@ -11,22 +11,121 @@
       align-items: center;
       flex-wrap: wrap;
     }
-    .kpi-grid-4 {
+
+    /* Executive Overview Banner + Visual Ratio */
+    .overview-banner {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+      margin-bottom: 22px;
+    }
+    .overview-metrics-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 14px;
-      margin-bottom: 18px;
     }
     @media (max-width: 980px) {
-      .kpi-grid-4 {
+      .overview-metrics-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
     @media (max-width: 560px) {
-      .kpi-grid-4 {
+      .overview-metrics-grid {
         grid-template-columns: 1fr;
       }
     }
+    .metric-tile {
+      position: relative;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px 16px 14px 18px;
+      overflow: hidden;
+    }
+    .metric-tile::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--accent, #1e3a8a);
+    }
+    .metric-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .metric-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #64748b;
+    }
+    .metric-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      background: var(--icon-bg, #eff6ff);
+      color: var(--accent, #1e3a8a);
+      flex-shrink: 0;
+    }
+    .metric-value {
+      font-size: 23px;
+      font-weight: 800;
+      color: var(--accent, #0f172a);
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+    .metric-sub {
+      font-size: 11.5px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    /* Visual Ratio Bar IN vs OUT */
+    .flow-ratio-box {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed #cbd5e1;
+    }
+    .flow-ratio-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: #475569;
+      margin-bottom: 8px;
+    }
+    .flow-ratio-track {
+      display: flex;
+      height: 10px;
+      width: 100%;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e2e8f0;
+    }
+    .flow-bar-in {
+      background: #059669;
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+    .flow-bar-out {
+      background: #dc2626;
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+
+    /* Kartu Kategori */
     .category-card {
       cursor: pointer;
       transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
@@ -40,6 +139,8 @@
       border-color: #1e3a8a;
       background-color: #eff6ff;
     }
+
+    /* Filter Riwayat */
     .history-toolbar {
       display: flex;
       justify-content: space-between;
@@ -160,27 +261,59 @@
     </div>
 
     <div class="container">
-      <!-- KPI RINGKASAN CEPAT -->
-      <div class="kpi-grid-4">
-        <div class="card" style="padding: 16px; margin-bottom: 0;">
-          <div style="font-size: 12.5px; color: #64748b;">Saldo Stok Approved</div>
-          <div id="kpiSaldoApproved" style="font-size: 22px; font-weight: bold; color: #1e3a8a;">0</div>
+      <!-- PANEL RINGKASAN VISUAL TERPADU -->
+      <div class="overview-banner">
+        <div class="overview-metrics-grid">
+          <div class="metric-tile" style="--accent: #1e3a8a; --icon-bg: #eff6ff;">
+            <div class="metric-top">
+              <span class="metric-label">Stok Keseluruhan</span>
+              <span class="metric-icon">📦</span>
+            </div>
+            <div id="ovTotalStok" class="metric-value">0</div>
+            <div class="metric-sub">Saldo IN − OUT (Termasuk Pending)</div>
+          </div>
+
+          <div class="metric-tile" style="--accent: #4f46e5; --icon-bg: #eef2ff;">
+            <div class="metric-top">
+              <span class="metric-label">Total Barang</span>
+              <span class="metric-icon">🏷️</span>
+            </div>
+            <div id="ovTotalBarang" class="metric-value">0</div>
+            <div class="metric-sub">Item terdaftar di Master Part</div>
+          </div>
+
+          <div class="metric-tile" style="--accent: #059669; --icon-bg: #ecfdf5;">
+            <div class="metric-top">
+              <span class="metric-label">Total Transaksi IN</span>
+              <span class="metric-icon">📥</span>
+            </div>
+            <div id="ovTotalInQty" class="metric-value">0</div>
+            <div id="ovTotalInDocs" class="metric-sub">0 dokumen masuk</div>
+          </div>
+
+          <div class="metric-tile" style="--accent: #dc2626; --icon-bg: #fef2f2;">
+            <div class="metric-top">
+              <span class="metric-label">Total Transaksi OUT</span>
+              <span class="metric-icon">📤</span>
+            </div>
+            <div id="ovTotalOutQty" class="metric-value">0</div>
+            <div id="ovTotalOutDetail" class="metric-sub">Termasuk pending • 0 dok</div>
+          </div>
         </div>
-        <div class="card" style="padding: 16px; margin-bottom: 0;">
-          <div style="font-size: 12.5px; color: #64748b;">OUT Menunggu Approval</div>
-          <div id="kpiPendingOut" style="font-size: 22px; font-weight: bold; color: #d97706;">0</div>
-        </div>
-        <div class="card" style="padding: 16px; margin-bottom: 0;">
-          <div style="font-size: 12.5px; color: #64748b;">Total Dokumen IN</div>
-          <div id="kpiTotalInDocs" style="font-size: 22px; font-weight: bold; color: #059669;">0</div>
-        </div>
-        <div class="card" style="padding: 16px; margin-bottom: 0;">
-          <div style="font-size: 12.5px; color: #64748b;">Total Dokumen OUT</div>
-          <div id="kpiTotalOutDocs" style="font-size: 22px; font-weight: bold; color: #dc2626;">0</div>
+
+        <div class="flow-ratio-box">
+          <div class="flow-ratio-header">
+            <span><strong>Proporsi Arus Barang (Qty IN vs Qty OUT Termasuk Pending)</strong></span>
+            <span id="ratioCaptionText">IN: 0% • OUT: 0%</span>
+          </div>
+          <div class="flow-ratio-track">
+            <div id="ratioBarIn" class="flow-bar-in" style="width: 0%;"></div>
+            <div id="ratioBarOut" class="flow-bar-out" style="width: 0%;"></div>
+          </div>
         </div>
       </div>
 
-      <!-- TOTAL STOK -->
+      <!-- TOTAL STOK PER KATEGORI -->
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
         <h3 style="margin:0;">Total Stok Barang (Berdasarkan Kategori)</h3>
         <span id="selectedCategoryIndicator"></span>
@@ -240,7 +373,6 @@
     <div class="detail-modal-box">
       <div class="detail-modal-header">
         <h3 id="detailModalTitle" style="margin: 0;">Detail Dokumen</h3>
-        <button type="button" class="btn btn-secondary btn-small" onclick="tutupDetailModal()">✕ Tutup</button>
       </div>
 
       <div class="detail-meta-grid" id="detailMetaGrid"></div>
@@ -270,7 +402,10 @@
     </div>
   </div>
 
+  <script src="/js/masterData.js"></script>
   <script>
+    const MASTER_PARTS_STORAGE_KEY = 'master_parts';
+
     const escAttr = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
       '&': '&amp;',
       '<': '&lt;',
@@ -319,10 +454,33 @@
       return [];
     }
 
-    // ================= 1. KPI & STOK PER KATEGORI =================
+    function getTotalMasterBarangCount() {
+      const defaults = (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS))
+        ? MASTER_PARTS
+        : (Array.isArray(window.MASTER_PARTS) ? window.MASTER_PARTS : []);
+
+      let stored = [];
+      try {
+        const raw = localStorage.getItem(MASTER_PARTS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (Array.isArray(parsed)) stored = parsed;
+      } catch (_) {}
+
+      const uniquePartNos = new Set();
+      defaults.forEach(p => {
+        if (p && p.part_no) uniquePartNos.add(String(p.part_no).trim().toUpperCase());
+      });
+      stored.forEach(p => {
+        if (p && p.part_no) uniquePartNos.add(String(p.part_no).trim().toUpperCase());
+      });
+
+      return uniquePartNos.size;
+    }
+
+    // ================= 1. PANEL RINGKASAN & STOK PER KATEGORI =================
     function renderSummaryAndStock() {
-      let saldoApproved = 0;
-      let pendingOutQty = 0;
+      let totalInQty = 0;
+      let totalOutQtyAll = 0;
       let totalInDocs = 0;
       let totalOutDocs = 0;
       const stockData = {};
@@ -336,7 +494,7 @@
           if (hasDocNo) totalInDocs += 1;
           items.forEach(it => {
             const q = Number(it.qty || 0);
-            saldoApproved += q;
+            totalInQty += q;
             if (it.category) {
               stockData[it.category] = (stockData[it.category] || 0) + q;
             }
@@ -345,22 +503,32 @@
           if (hasDocNo) totalOutDocs += 1;
           items.forEach(it => {
             const q = Number(it.qty || 0);
-            if (r.status === 'approved') {
-              saldoApproved -= q;
+            if (['pending', 'approved', 'completed'].includes(r.status || 'pending')) {
+              totalOutQtyAll += q;
               if (it.category) {
                 stockData[it.category] = (stockData[it.category] || 0) - q;
               }
-            } else if (r.status === 'pending') {
-              pendingOutQty += q;
             }
           });
         }
       });
 
-      document.getElementById('kpiSaldoApproved').textContent = saldoApproved.toLocaleString('id-ID');
-      document.getElementById('kpiPendingOut').textContent = pendingOutQty.toLocaleString('id-ID');
-      document.getElementById('kpiTotalInDocs').textContent = totalInDocs.toLocaleString('id-ID');
-      document.getElementById('kpiTotalOutDocs').textContent = totalOutDocs.toLocaleString('id-ID');
+      const stokKeseluruhan = totalInQty - totalOutQtyAll;
+      const totalBarang = getTotalMasterBarangCount();
+
+      document.getElementById('ovTotalStok').textContent = stokKeseluruhan.toLocaleString('id-ID');
+      document.getElementById('ovTotalBarang').textContent = totalBarang.toLocaleString('id-ID');
+      document.getElementById('ovTotalInQty').textContent = totalInQty.toLocaleString('id-ID');
+      document.getElementById('ovTotalInDocs').textContent = `${totalInDocs.toLocaleString('id-ID')} dokumen masuk`;
+      document.getElementById('ovTotalOutQty').textContent = totalOutQtyAll.toLocaleString('id-ID');
+      document.getElementById('ovTotalOutDetail').textContent = `Termasuk pending • ${totalOutDocs.toLocaleString('id-ID')} dok`;
+
+      const flowSum = totalInQty + totalOutQtyAll;
+      const pctIn = flowSum > 0 ? Math.round((totalInQty / flowSum) * 100) : 0;
+      const pctOut = flowSum > 0 ? (100 - pctIn) : 0;
+      document.getElementById('ratioBarIn').style.width = `${pctIn}%`;
+      document.getElementById('ratioBarOut').style.width = `${pctOut}%`;
+      document.getElementById('ratioCaptionText').textContent = `IN: ${pctIn}% (${totalInQty.toLocaleString('id-ID')}) • OUT: ${pctOut}% (${totalOutQtyAll.toLocaleString('id-ID')})`;
 
       const indicator = document.getElementById('selectedCategoryIndicator');
       if (selectedCategoryFilter) {
@@ -477,10 +645,6 @@
           detailOrPreviewBtn = `<button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailDokumen('${safeId}')">Detail IN</button>`;
         }
 
-        const approveBtn = (r.type === 'OUT' && r.status === 'pending')
-          ? `<button type="button" class="btn btn-success btn-small" onclick="ubahStatusOUT('${safeId}', 'approved')">Approve</button>`
-          : '';
-
         return `
           <tr>
             <td><strong>${escAttr(docNo)}</strong></td>
@@ -491,7 +655,6 @@
             <td>
               <div class="action-group">
                 ${detailOrPreviewBtn}
-                ${approveBtn}
                 <button type="button" class="btn btn-danger btn-small" onclick="hapusDokumen('${safeId}')">Hapus</button>
               </div>
             </td>
@@ -577,21 +740,7 @@
       }
     }
 
-    // ================= 4. AKSI APPROVE & HAPUS TERPUSAT =================
-    function ubahStatusOUT(id, newStatus) {
-      const target = allRequests.find(r => String(r.id) === String(id));
-      if (!target) return;
-
-      if (!confirm(`Ubah status dokumen ${getDocNumber(target)} menjadi "${newStatus.toUpperCase()}"?`)) return;
-
-      allRequests = allRequests.map(r =>
-        String(r.id) === String(id) ? { ...r, status: newStatus } : r
-      );
-      localStorage.setItem('requests', JSON.stringify(allRequests));
-      renderSummaryAndStock();
-      renderHistory();
-    }
-
+    // ================= 4. FUNGSI HAPUS TERPUSAT =================
     function hapusDokumen(id) {
       if (!confirm('Yakin ingin menghapus dokumen ini? Data akan hilang dari sistem.')) return;
 
@@ -608,7 +757,7 @@
     });
 
     window.addEventListener('storage', (e) => {
-      if (e.key === 'requests') {
+      if (e.key === 'requests' || e.key === MASTER_PARTS_STORAGE_KEY) {
         allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
         renderSummaryAndStock();
         renderHistory();
