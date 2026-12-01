@@ -12,6 +12,16 @@
       border: 1px solid #cbd5e1 !important;
     }
 
+    /* Hilangkan spinner panah atas-bawah pada input qty agar tidak terklik tidak sengaja */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
     .role-pill {
       display: inline-flex;
       align-items: center;
@@ -236,7 +246,15 @@
           </div>
           <div class="form-row">
             <label>Qty IN</label>
-            <input type="number" id="inQty" min="1" disabled />
+            <input
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              id="inQty"
+              placeholder="Masukkan jumlah..."
+              autocomplete="off"
+              disabled
+            />
           </div>
         </div>
 
@@ -383,6 +401,31 @@
       factoryBadge.textContent = ACTIVE_FACTORY_LABEL;
       factoryBadge.className = `badge-factory ${ACTIVE_FACTORY_KEY === 'GB2' ? 'badge-gb2' : 'badge-gb1'}`;
     }
+
+    // ================= PROTEKSI INPUT QTY AGAR TIDAK BERUBAH SAAT SCROLL =================
+    const qtyInputEl = document.getElementById('inQty');
+
+    qtyInputEl.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      qtyInputEl.blur();
+    }, { passive: false });
+
+    qtyInputEl.addEventListener('input', () => {
+      const cleaned = qtyInputEl.value.replace(/[^0-9]/g, '');
+      if (qtyInputEl.value !== cleaned) {
+        qtyInputEl.value = cleaned;
+      }
+    });
+
+    qtyInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        tambahBarangKeTabel();
+      }
+    });
 
     let selectedPartObj = null;
     let filteredPartsCache = [];
@@ -609,7 +652,7 @@
       document.getElementById('inCat').disabled = !enabled;
       partSearchInput.disabled = !enabled;
       document.getElementById('inOrigin').disabled = !enabled;
-      document.getElementById('inQty').disabled = !enabled;
+      qtyInputEl.disabled = !enabled;
       document.getElementById('btnTambahBarangIN').disabled = !enabled;
       document.getElementById('btnSimpanIN').disabled = !enabled;
 
@@ -617,6 +660,7 @@
         partDropdownList.classList.remove('open');
         btnClearPart.style.display = 'none';
         document.getElementById('inOrigin').value = '';
+        qtyInputEl.value = '';
       }
     }
 
@@ -723,7 +767,8 @@
       const partData = selectedPartObj;
       const selectedCat = document.getElementById('inCat').value;
       const selectedOrigin = document.getElementById('inOrigin').value;
-      const qty = Number(document.getElementById('inQty').value);
+      const qtyRaw = String(qtyInputEl.value || '').trim();
+      const qty = parseInt(qtyRaw, 10);
 
       if (!partData) {
         return alert('Pilih Part Name dari daftar terlebih dahulu!');
@@ -731,7 +776,7 @@
       if (!selectedOrigin) {
         return alert('Pilih Asal Barang terlebih dahulu!');
       }
-      if (qty <= 0) {
+      if (!qtyRaw || isNaN(qty) || qty <= 0) {
         return alert('Isi Qty IN lebih dari 0!');
       }
 
@@ -766,7 +811,7 @@
       document.getElementById('inPartNo').value = '';
       document.getElementById('inUnit').value = '';
       document.getElementById('inOrigin').value = '';
-      document.getElementById('inQty').value = '';
+      qtyInputEl.value = '';
     }
 
     function renderTabelSementara() {
@@ -781,7 +826,7 @@
           <td>${escHtml(it.part_name)}</td>
           <td>${escHtml(it.part_no)}</td>
           <td>${escHtml(it.origin || '-')}</td>
-          <td>${escHtml(it.qty)}</td>
+          <td>${Number(it.qty).toLocaleString('id-ID')}</td>
           <td>${escHtml(it.unit)}</td>
           <td><button class="btn btn-danger btn-small" onclick="hapusBarangSementara(${index})">Hapus</button></td>
         </tr>
