@@ -126,7 +126,7 @@
             <input
               type="text"
               id="searchMovementInput"
-              placeholder="Part Name / Part Number / Unit..."
+              placeholder="Part Number / Part Name / Unit..."
               oninput="renderMovementTable()"
             />
           </div>
@@ -151,8 +151,8 @@
           <thead>
             <tr>
               <th style="width: 50px;" class="center-col">No</th>
-              <th>Part Name</th>
               <th>Part Number</th>
+              <th>Part Name</th>
               <th class="center-col">Unit</th>
               <th class="num-col">Stock Awal</th>
               <th class="num-col">Qty IN</th>
@@ -424,8 +424,8 @@
 
       filteredMovementRows = keyword
         ? allRows.filter(r =>
-            String(r.part_name || '').toLowerCase().includes(keyword) ||
             String(r.part_no || '').toLowerCase().includes(keyword) ||
+            String(r.part_name || '').toLowerCase().includes(keyword) ||
             String(r.unit || '').toLowerCase().includes(keyword)
           )
         : allRows;
@@ -459,8 +459,8 @@
         return `
           <tr>
             <td class="center-col">${idx + 1}</td>
-            <td><strong>${escHtml(r.part_name)}</strong></td>
             <td>${escHtml(r.part_no)}</td>
+            <td><strong>${escHtml(r.part_name)}</strong></td>
             <td class="center-col">${escHtml(r.unit)}</td>
             <td class="num-col">${Number(r.stock_awal || 0).toLocaleString('id-ID')}</td>
             <td class="num-col">${Number(r.qty_in || 0).toLocaleString('id-ID')}</td>
@@ -503,8 +503,8 @@
         return `
           <tr style="background-color:${bg};">
             <td style="text-align:center;">${i + 1}</td>
-            <td>${escHtml(r.part_name)}</td>
             <td>${escHtml(r.part_no)}</td>
+            <td>${escHtml(r.part_name)}</td>
             <td style="text-align:center;">${escHtml(r.unit)}</td>
             <td style="text-align:right;">${awal.toLocaleString('id-ID')}</td>
             <td style="text-align:right;">${qtyIn.toLocaleString('id-ID')}</td>
@@ -579,8 +579,8 @@
             <thead>
               <tr>
                 <th>No</th>
-                <th>Part Name</th>
                 <th>Part Number</th>
+                <th>Part Name</th>
                 <th>Unit</th>
                 <th>Stock Awal</th>
                 <th>Qty IN</th>
