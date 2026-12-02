@@ -210,6 +210,7 @@
     <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
     <a href="/report.html" data-menu="report">📑 Report</a>
     <a href="/data-movement.html" data-menu="movement">🔄 Data Movement</a>
+    <a href="/stock-opname.html" data-menu="stock-opname">📋 Stock Opname</a>
     <a href="/master-data.html" data-menu="master-data">🗄️ Master Data</a>
     <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
   </div>
@@ -473,6 +474,9 @@
 
       factoryBadge.textContent = ACTIVE_FACTORY_LABEL;
       factoryBadge.className = `badge-factory ${ACTIVE_FACTORY_KEY === 'GB2' ? 'badge-gb2' : 'badge-gb1'}`;
+
+      const menuOpname = document.querySelector('[data-menu="stock-opname"]');
+      if (menuOpname) menuOpname.style.display = '';
     }
 
     // ================= PROTEKSI INPUT QTY AGAR TIDAK BERUBAH SAAT SCROLL =================
