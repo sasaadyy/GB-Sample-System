@@ -113,109 +113,39 @@
       white-space: nowrap;
     }
 
-    .date-lock-banner {
-      padding: 12px 16px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 16px;
-      line-height: 1.5;
+    .opname-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      align-items: end;
     }
-    .date-lock-banner.allowed {
-      background: #ecfdf5;
-      color: #065f46;
-      border: 1px solid #a7f3d0;
+    .opname-filter-grid .form-row {
+      margin-bottom: 0;
     }
-    .date-lock-banner.locked {
-      background: #fef2f2;
-      color: #991b1b;
-      border: 1px solid #fecaca;
+    @media (max-width: 960px) {
+      .opname-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
-    .date-lock-banner.readonly {
-      background: #eff6ff;
-      color: #1e3a8a;
-      border: 1px solid #bfdbfe;
+    @media (max-width: 560px) {
+      .opname-filter-grid {
+        grid-template-columns: 1fr;
+      }
     }
 
-    .searchable-select {
-      position: relative;
-      width: 100%;
-    }
-    .searchable-select-input {
-      width: 100%;
-      padding-right: 34px;
-      box-sizing: border-box;
-    }
-    .searchable-clear-btn {
-      position: absolute;
-      right: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: none;
-      border: none;
-      color: #64748b;
-      font-size: 16px;
-      cursor: pointer;
-      display: none;
-      padding: 0 4px;
-      line-height: 1;
-    }
-    .searchable-dropdown {
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 0;
-      right: 0;
-      max-height: 240px;
-      overflow-y: auto;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
-      z-index: 999;
-      display: none;
-    }
-    .searchable-dropdown.open {
-      display: block;
-    }
-    .searchable-option {
-      padding: 9px 12px;
-      cursor: pointer;
-      border-bottom: 1px solid #f1f5f9;
-      font-size: 13px;
+    .opname-toolbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .opname-actions {
+      display: flex;
       gap: 10px;
-    }
-    .searchable-option:last-child {
-      border-bottom: none;
-    }
-    .searchable-option:hover {
-      background-color: #eff6ff;
-      color: #1e3a8a;
-    }
-    .searchable-option-meta {
-      font-size: 11px;
-      color: #64748b;
-      white-space: nowrap;
-      background: #f1f5f9;
-      padding: 2px 7px;
-      border-radius: 999px;
-    }
-    .searchable-empty {
-      padding: 12px;
-      text-align: center;
-      font-size: 13px;
-      color: #64748b;
-    }
-
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-    input[type="number"] {
-      -moz-appearance: textfield;
+      flex-wrap: wrap;
+      margin-top: 14px;
     }
     .num-col {
       text-align: right;
@@ -224,19 +154,17 @@
     .center-col {
       text-align: center;
     }
-    .history-toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
+    .opname-plus {
+      font-weight: 700;
+      color: #1e3a8a;
     }
-    .history-toolbar-right {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      flex-wrap: wrap;
+    .opname-zero {
+      font-weight: 700;
+      color: #475569;
+    }
+    .opname-minus {
+      font-weight: 700;
+      color: #dc2626;
     }
   </style>
 </head>
@@ -267,127 +195,69 @@
     </div>
 
     <div class="container">
-      <!-- BLOK 1: FORM INPUT STOCK OPNAME (KHUSUS STAFF) -->
-      <div id="opnameInputSection">
-        <div id="dateLockBanner" class="date-lock-banner locked"></div>
-
-        <div class="card" style="margin-bottom: 20px;">
-          <h3 style="margin-top:0;">Form Input Stock Opname (Hanya Tanggal 30 Tiap Bulan)</h3>
-          <div class="grid-2">
-            <div class="form-row">
-              <label for="opnamePic">PIC</label>
-              <select id="opnamePic">
-                <option>Darijok</option><option>Mumuh</option><option>Angga</option>
-                <option>Vera</option><option>Rian</option><option>Ayadi</option><option>Huda</option>
-              </select>
-            </div>
-            <div class="form-row">
-              <label for="opnameDate">Tanggal Opname</label>
-              <input type="date" id="opnameDate" onchange="onOpnameDateChange()" />
-            </div>
+      <div class="card" style="margin-bottom: 16px;">
+        <h3 style="margin-top:0;">Filter Rentang Tanggal Stock Opname</h3>
+        <div class="opname-filter-grid" id="opnameFilterGrid">
+          <div class="form-row" id="wrapperFilterFactoryOpname" style="display:none;">
+            <label for="filterFactoryOpname">Factory</label>
+            <select id="filterFactoryOpname" onchange="renderStockOpnameTable()">
+              <option value="ALL">Semua Factory (I &amp; II)</option>
+              <option value="GB1">Factory I</option>
+              <option value="GB2">Factory II</option>
+            </select>
           </div>
-
           <div class="form-row">
-            <label for="opnamePartSearch">Part Name (Hanya Barang dengan Saldo &gt; 0)</label>
-            <div class="searchable-select" id="opnamePartWrapper">
-              <input
-                type="text"
-                id="opnamePartSearch"
-                class="searchable-select-input"
-                placeholder="-- Ketik atau pilih Part Name / Part No (Saldo &gt; 0) --"
-                autocomplete="off"
-              />
-              <button
-                type="button"
-                id="btnClearOpnamePart"
-                class="searchable-clear-btn"
-                title="Hapus pilihan"
-                onclick="clearSelectedOpnamePart()"
-              >×</button>
-              <div id="opnamePartDropdown" class="searchable-dropdown"></div>
-            </div>
+            <label for="startDate">Dari Tanggal</label>
+            <input type="date" id="startDate" onchange="renderStockOpnameTable()" />
           </div>
-
-          <div class="grid-2">
-            <div class="form-row">
-              <label for="opnamePartNo">Part No</label>
-              <input type="text" id="opnamePartNo" disabled />
-            </div>
-            <div class="form-row">
-              <label for="opnameUnit">Unit</label>
-              <input type="text" id="opnameUnit" disabled />
-            </div>
-            <div class="form-row">
-              <label for="opnameSaldoSistem">Saldo Sistem (Awal + IN - OUT)</label>
-              <input type="text" id="opnameSaldoSistem" disabled style="background:#e2e8f0; font-weight:bold;" />
-            </div>
-            <div class="form-row">
-              <label for="opnameQty">Hasil Stock Opname</label>
-              <input
-                type="text"
-                inputmode="numeric"
-                pattern="[0-9]*"
-                id="opnameQty"
-                placeholder="Masukkan jumlah hasil fisik..."
-                oninput="updateSelisihPreview()"
-                autocomplete="off"
-              />
-            </div>
+          <div class="form-row">
+            <label for="endDate">Sampai Tanggal</label>
+            <input type="date" id="endDate" onchange="renderStockOpnameTable()" />
           </div>
-
-          <div class="grid-2">
-            <div class="form-row">
-              <label for="opnameSelisih">Selisih (Stock Opname - Saldo Sistem)</label>
-              <input type="text" id="opnameSelisih" disabled style="background:#f8fafc; font-weight:bold;" />
-            </div>
-            <div class="form-row">
-              <label for="opnameRemarks">Catatan / Remarks (Opsional)</label>
-              <input type="text" id="opnameRemarks" placeholder="Catatan stock opname..." />
-            </div>
+          <div class="form-row">
+            <label for="searchOpnameInput">Cari Barang</label>
+            <input
+              type="text"
+              id="searchOpnameInput"
+              placeholder="Part Number / Part Name / Unit..."
+              oninput="renderStockOpnameTable()"
+            />
           </div>
+        </div>
 
-          <button type="button" id="btnSimpanOpname" class="btn btn-primary" onclick="simpanStockOpname()">
-            💾 Simpan Stock Opname
-          </button>
+        <div class="opname-actions">
+          <button type="button" class="btn btn-secondary" onclick="resetOpnameFilter()">Reset</button>
+          <button type="button" class="btn btn-success" onclick="exportStockOpnameExcel()">Export ke Excel</button>
         </div>
       </div>
 
-      <!-- BLOK 2: RIWAYAT DATABASE STOCK OPNAME (TERPISAH) -->
-      <div class="card" id="opnameHistorySection">
-        <div class="history-toolbar">
-          <h3 style="margin:0;">Riwayat Database Stock Opname (<span id="opnameHistoryCount">0</span>)</h3>
-          <div class="history-toolbar-right">
-            <input
-              type="text"
-              id="searchOpnameHistory"
-              placeholder="Cari Part No, Part Name, PIC, Tanggal..."
-              oninput="renderOpnameHistory()"
-              style="width:260px; max-width:100%;"
-            />
-            <button type="button" class="btn btn-success" onclick="exportOpnameExcel()">
-              Export ke Excel
-            </button>
+      <div class="card">
+        <div class="opname-toolbar">
+          <h3 style="margin:0;">Rekap Stock Opname (<span id="totalOpnameCount">0</span>)</h3>
+          <div style="font-size: 13px; color: #475569;">
+            <strong>Periode:</strong> <span id="opnamePeriodeBadge">Belum dipilih</span>
           </div>
         </div>
 
         <table>
           <thead>
             <tr>
-              <th class="center-col">No</th>
+              <th style="width: 55px;" class="center-col">No</th>
               <th>Tanggal</th>
-              <th>Factory</th>
-              <th>PIC</th>
+              <th id="thFactoryOpname" style="display:none;">Factory</th>
               <th>Part Number</th>
               <th>Part Name</th>
               <th class="center-col">Unit</th>
-              <th class="num-col">Saldo Sistem</th>
               <th class="num-col">Stock Opname</th>
-              <th class="num-col">Selisih</th>
-              <th>Remarks</th>
-              <th class="center-col" id="thAksiOpname">Aksi</th>
             </tr>
           </thead>
-          <tbody id="opnameHistoryBody"></tbody>
+          <tbody id="stockOpnameBody">
+            <tr>
+              <td colspan="6" style="text-align:center; padding: 20px; color: #64748b;">
+                Silakan pilih rentang tanggal (<strong>Dari Tanggal</strong> dan/atau <strong>Sampai Tanggal</strong>) terlebih dahulu untuk menampilkan data Stock Opname.
+              </td>
+            </tr>
+          </tbody>
         </table>
       </div>
     </div>
@@ -413,7 +283,6 @@
 
     // ================= SESSION & ROLE =================
     const SESSION_STORAGE_KEY = 'current_user';
-    const STOCK_OPNAME_STORAGE_KEY = 'stock_opname_records';
 
     function getCurrentUser() {
       try {
@@ -433,7 +302,7 @@
     const isStaff = userRole === 'staff';
     const isAtasan = userRole === 'atasan';
     const isAdmin = userRole === 'admin';
-    const canManageOpname = isStaff; // Staff bisa input & hapus; Admin & Atasan hanya lihat & export
+    const isMultiFactoryRole = isAtasan || isAdmin;
 
     function handleLogout(e) {
       if (e) e.preventDefault();
@@ -457,7 +326,7 @@
       return 'GB1';
     }
 
-    function resolveActiveFactory() {
+    function resolveStaffFactory() {
       const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
       const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
       const username = String(currentUser?.username || '').trim().toLowerCase();
@@ -468,10 +337,7 @@
       return 'GB1';
     }
 
-    const ACTIVE_FACTORY_KEY = resolveActiveFactory();
-    const ACTIVE_FACTORY_ROMAN = ACTIVE_FACTORY_KEY === 'GB2' ? 'II' : 'I';
-    const ACTIVE_FACTORY_LABEL = `Factory ${ACTIVE_FACTORY_ROMAN}`;
-    const STOCK_AWAL_DEFAULT = 0;
+    const STAFF_FACTORY_KEY = resolveStaffFactory();
 
     function getFactoryLabel(factoryKey) {
       return normalizeFactoryCode(factoryKey) === 'GB2' ? 'Factory II' : 'Factory I';
@@ -483,14 +349,42 @@
         : '<span class="badge-gb1">Factory I</span>';
     }
 
+    function getDocFactoryKey(doc) {
+      const rawFactory = doc?.factory_key || doc?.factory_code || doc?.factoryCode || doc?.factory;
+      if (rawFactory) {
+        return normalizeFactoryCode(rawFactory);
+      }
+      const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
+      if (docNo.includes('-II-')) {
+        return 'GB2';
+      }
+      return 'GB1';
+    }
+
+    function getEffectiveFactoryScopes() {
+      if (!isMultiFactoryRole) {
+        return [STAFF_FACTORY_KEY];
+      }
+      const selected = document.getElementById('filterFactoryOpname')?.value || 'ALL';
+      if (selected === 'ALL') return ['GB1', 'GB2'];
+      return [normalizeFactoryCode(selected)];
+    }
+
     function applyRoleLayout() {
+      if (!currentUser) return;
+
       const sidebarTitle = document.getElementById('sidebarFactoryTitle');
       const topbarTitle = document.getElementById('topbarPageTitle');
       const roleBadge = document.getElementById('topbarRoleBadge');
-      const inputSection = document.getElementById('opnameInputSection');
-      const thAksi = document.getElementById('thAksiOpname');
+      const wrapperFilterFactory = document.getElementById('wrapperFilterFactoryOpname');
+      const thFactory = document.getElementById('thFactoryOpname');
 
-      if (isAtasan) {
+      if (isStaff) {
+        const defaultName = STAFF_FACTORY_KEY === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1';
+        sidebarTitle.textContent = currentUser.factory_name || defaultName;
+        topbarTitle.textContent = `Stock Opname — ${getFactoryLabel(STAFF_FACTORY_KEY)}`;
+        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
+      } else if (isAtasan) {
         sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
         topbarTitle.textContent = 'Stock Opname — Factory I & II';
         roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'}`;
@@ -500,17 +394,13 @@
         topbarTitle.textContent = 'Stock Opname — Factory I & II';
         roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
         roleBadge.classList.add('admin');
-      } else {
-        sidebarTitle.textContent = currentUser.factory_name || (ACTIVE_FACTORY_KEY === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1');
-        topbarTitle.textContent = `Stock Opname — ${ACTIVE_FACTORY_LABEL}`;
-        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label || ACTIVE_FACTORY_LABEL}`;
       }
 
-      if (inputSection) {
-        inputSection.style.display = canManageOpname ? '' : 'none';
+      if (wrapperFilterFactory) {
+        wrapperFilterFactory.style.display = isMultiFactoryRole ? '' : 'none';
       }
-      if (thAksi) {
-        thAksi.style.display = canManageOpname ? '' : 'none';
+      if (thFactory) {
+        thFactory.style.display = isMultiFactoryRole ? '' : 'none';
       }
 
       const menuIn = document.querySelector('[data-menu="input-in"]');
@@ -528,53 +418,7 @@
       }
     }
 
-    // ================= VALIDASI TANGGAL 30 =================
-    function isDate30th(dateStr) {
-      if (!dateStr) return false;
-      const parts = String(dateStr).split('-');
-      if (parts.length !== 3) return false;
-      return parseInt(parts[2], 10) === 30;
-    }
-
-    function onOpnameDateChange() {
-      if (!canManageOpname) return;
-      const dateVal = document.getElementById('opnameDate').value;
-      const banner = document.getElementById('dateLockBanner');
-      const btnSimpan = document.getElementById('btnSimpanOpname');
-      const qtyInput = document.getElementById('opnameQty');
-      const remarksInput = document.getElementById('opnameRemarks');
-
-      const allowed = isDate30th(dateVal);
-
-      if (allowed) {
-        banner.className = 'date-lock-banner allowed';
-        banner.innerHTML = `✅ Tanggal <strong>${dateVal}</strong> adalah tanggal 30. Input Stock Opname dibuka.`;
-        btnSimpan.disabled = false;
-        qtyInput.disabled = false;
-        remarksInput.disabled = false;
-      } else {
-        banner.className = 'date-lock-banner locked';
-        banner.innerHTML = `⛔ Stock Opname hanya dapat diinput pada <strong>tanggal 30 tiap bulan</strong>. Tanggal terpilih (<strong>${dateVal || '-'}</strong>) bukan tanggal 30.`;
-        btnSimpan.disabled = true;
-        qtyInput.disabled = true;
-        remarksInput.disabled = true;
-      }
-    }
-
-    (function initDefaultDate() {
-      const now = new Date();
-      const yyyy = now.getFullYear();
-      const mm = String(now.getMonth() + 1).padStart(2, '0');
-      const dd = String(now.getDate()).padStart(2, '0');
-      const todayStr = `${yyyy}-${mm}-${dd}`;
-      const el = document.getElementById('opnameDate');
-      if (el) {
-        el.value = todayStr;
-        onOpnameDateChange();
-      }
-    })();
-
-    // ================= HITUNG SALDO BARANG (HANYA SALDO > 0) =================
+    // ================= LOGIKA SALDO AKHIR (SINKRON DATA MOVEMENT) =================
     const STORAGE_KEYS = {
       GB1: 'master_parts_GB1',
       GB2: 'master_parts_GB2',
@@ -583,13 +427,24 @@
       LEGACY_PARTS: 'master_parts'
     };
 
+    const STOCK_AWAL_DEFAULT = 0;
+    let filteredOpnameRows = [];
+
     const escHtml = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
     }[ch]));
 
-    function readJsonArray(key) {
+    function normalizePartKey(partNo) {
+      return String(partNo ?? '').trim().toUpperCase();
+    }
+
+    function readJsonArray(storageKey) {
       try {
-        const raw = localStorage.getItem(key);
+        const raw = localStorage.getItem(storageKey);
         const parsed = raw ? JSON.parse(raw) : null;
         return Array.isArray(parsed) ? parsed : [];
       } catch (_) {
@@ -597,353 +452,324 @@
       }
     }
 
-    function normalizePartKey(partNo) {
-      return String(partNo ?? '').trim().toUpperCase();
+    function getDefaultPartsByFactory(factoryKey) {
+      if (factoryKey === 'GB2') {
+        if (typeof MASTER_PARTS2 !== 'undefined' && Array.isArray(MASTER_PARTS2)) return MASTER_PARTS2;
+        if (Array.isArray(window.MASTER_PARTS2)) return window.MASTER_PARTS2;
+        if (typeof master_parts2 !== 'undefined' && Array.isArray(master_parts2)) return master_parts2;
+        if (Array.isArray(window.master_parts2)) return window.master_parts2;
+        return [];
+      }
+
+      if (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS)) return MASTER_PARTS;
+      if (Array.isArray(window.MASTER_PARTS)) return window.MASTER_PARTS;
+      if (typeof master_parts !== 'undefined' && Array.isArray(master_parts)) return master_parts;
+      if (Array.isArray(window.master_parts)) return window.master_parts;
+      return [];
     }
 
-    function getDocFactoryKey(doc) {
-      const rawFactory = doc?.factory_key || doc?.factory_code || doc?.factoryCode || doc?.factory;
-      if (rawFactory) return normalizeFactoryCode(rawFactory);
-      const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
-      return docNo.includes('-II-') ? 'GB2' : 'GB1';
+    function getCustomPartsByFactory(factoryKey) {
+      const storageKey = factoryKey === 'GB2' ? STORAGE_KEYS.GB2 : STORAGE_KEYS.GB1;
+      const direct = readJsonArray(storageKey);
+      if (direct.length > 0) return direct;
+
+      const legacy = readJsonArray(STORAGE_KEYS.LEGACY_PARTS);
+      if (!legacy.length) return [];
+      return legacy.filter(item => {
+        const itemFactory = item.factory_code || item.factoryCode || item.factory_id || item.factory;
+        if (itemFactory) {
+          return normalizeFactoryCode(itemFactory) === factoryKey;
+        }
+        return factoryKey === 'GB1';
+      });
     }
 
-    function getAllMasterPartsForFactory(factoryKey) {
+    function getMasterPartsMapForFactory(factoryKey) {
       const deletedKey = factoryKey === 'GB2' ? STORAGE_KEYS.DELETED_GB2 : STORAGE_KEYS.DELETED_GB1;
       const deletedSet = new Set(readJsonArray(deletedKey).map(k => String(k).trim().toUpperCase()));
 
-      const defaults = factoryKey === 'GB2'
-        ? (typeof MASTER_PARTS2 !== 'undefined' && Array.isArray(MASTER_PARTS2) ? MASTER_PARTS2 : [])
-        : (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS) ? MASTER_PARTS : []);
+      const defaults = getDefaultPartsByFactory(factoryKey);
+      const stored = getCustomPartsByFactory(factoryKey);
+      const mapByPartNo = new Map();
 
-      const storageKey = factoryKey === 'GB2' ? STORAGE_KEYS.GB2 : STORAGE_KEYS.GB1;
-      const stored = readJsonArray(storageKey);
-
-      const mapByNo = new Map();
       [...defaults, ...stored].forEach(p => {
-        if (!p || !p.part_no) return;
-        const key = normalizePartKey(p.part_no);
-        const combinedKey = `${key}__${String(p.part_name ?? '').trim().toUpperCase()}`;
+        const key = normalizePartKey(p?.part_no);
+        if (!key) return;
+        const partName = String(p.part_name ?? '').trim();
+        const combinedKey = `${key}__${partName.toUpperCase()}`;
         if (deletedSet.has(combinedKey)) return;
-        mapByNo.set(key, {
-          part_name: String(p.part_name ?? '').trim() || '-',
+
+        mapByPartNo.set(key, {
+          part_name: partName || '-',
           part_no: String(p.part_no).trim(),
           unit: String(p.unit ?? '').trim() || '-'
         });
       });
-      return mapByNo;
+
+      return mapByPartNo;
     }
 
-    function getPartsWithPositiveSaldo(factoryKey) {
-      const masterMap = getAllMasterPartsForFactory(factoryKey);
-      const balanceMap = new Map();
-
-      masterMap.forEach((info, key) => {
-        balanceMap.set(key, {
-          part_no: info.part_no,
-          part_name: info.part_name,
-          unit: info.unit,
-          stock_awal: STOCK_AWAL_DEFAULT,
-          qty_in: 0,
-          qty_out: 0,
-          saldo: STOCK_AWAL_DEFAULT
-        });
-      });
-
-      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
-      allReqs.forEach(doc => {
-        if (!doc || !doc.type) return;
-        if (getDocFactoryKey(doc) !== factoryKey) return;
-
-        const items = Array.isArray(doc.items) && doc.items.length > 0
-          ? doc.items
-          : (doc.item ? [doc.item] : []);
-
-        items.forEach(it => {
-          const key = normalizePartKey(it.part_no);
-          if (!key) return;
-          if (!balanceMap.has(key)) {
-            balanceMap.set(key, {
-              part_no: String(it.part_no).trim(),
-              part_name: it.part_name || '-',
-              unit: it.unit || '-',
-              stock_awal: STOCK_AWAL_DEFAULT,
-              qty_in: 0,
-              qty_out: 0,
-              saldo: STOCK_AWAL_DEFAULT
-            });
-          }
-          const entry = balanceMap.get(key);
-          if (doc.type === 'IN') {
-            entry.qty_in += Number(it.qty || 0);
-          } else if (doc.type === 'OUT' && (doc.status || 'pending') !== 'rejected') {
-            entry.qty_out += Number(it.qty_out ?? it.qty ?? 0);
-          }
-        });
-      });
-
-      return Array.from(balanceMap.values())
-        .map(item => ({
-          ...item,
-          saldo: Number(item.stock_awal || 0) + Number(item.qty_in || 0) - Number(item.qty_out || 0)
-        }))
-        .filter(item => item.saldo > 0);
+    function getDocNumber(doc) {
+      return doc?.request_no || doc?.doc_no || doc?.doc_number || '';
     }
 
-    // ================= SEARCHABLE PART DROPDOWN =================
-    let selectedOpnamePart = null;
-    let positiveSaldoParts = [];
-    let filteredOpnameHistory = [];
+    function isValidSystemDoc(doc) {
+      if (!doc || !doc.type) return false;
+      const docNo = getDocNumber(doc);
+      if (!docNo) return false;
 
-    const opnameSearchInput = document.getElementById('opnamePartSearch');
-    const opnameDropdown = document.getElementById('opnamePartDropdown');
-    const btnClearOpnamePart = document.getElementById('btnClearOpnamePart');
+      if (doc.type === 'OUT') {
+        const validStatus = ['pending', 'approved', 'rejected', 'completed'].includes(doc.status || 'pending');
+        const validPrefix =
+          docNo.startsWith('OUT-I-') ||
+          docNo.startsWith('SCR-I-') ||
+          docNo.startsWith('MTP-I-') ||
+          docNo.startsWith('OUT-II-') ||
+          docNo.startsWith('SCR-II-') ||
+          docNo.startsWith('MTP-II-') ||
+          docNo.startsWith('OUT-') ||
+          docNo.startsWith('SCR-') ||
+          docNo.startsWith('MTP-');
+        return validStatus && validPrefix;
+      }
 
-    function renderOpnameDropdown(keyword = '') {
-      if (!canManageOpname || !opnameDropdown) return;
-      positiveSaldoParts = getPartsWithPositiveSaldo(ACTIVE_FACTORY_KEY);
-      const q = keyword.trim().toLowerCase();
-      const list = q
-        ? positiveSaldoParts.filter(p =>
-            p.part_name.toLowerCase().includes(q) ||
-            p.part_no.toLowerCase().includes(q)
-          )
-        : positiveSaldoParts;
+      if (doc.type === 'IN') {
+        return true;
+      }
 
-      opnameDropdown.innerHTML = '';
-      if (list.length === 0) {
-        opnameDropdown.innerHTML = '<div class="searchable-empty">Tidak ada barang dengan saldo &gt; 0</div>';
-      } else {
-        list.slice(0, 100).forEach(p => {
-          const div = document.createElement('div');
-          div.className = 'searchable-option';
-          div.innerHTML = `
-            <span><strong>${escHtml(p.part_name)}</strong></span>
-            <span class="searchable-option-meta">${escHtml(p.part_no)} • Saldo: ${p.saldo.toLocaleString('id-ID')} ${escHtml(p.unit)}</span>
-          `;
-          div.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-            pilihOpnamePart(p);
+      return false;
+    }
+
+    function extractDocItems(doc) {
+      if (Array.isArray(doc.items) && doc.items.length > 0) {
+        return doc.items.map(it => ({
+          part_name: it.part_name || '-',
+          part_no: it.part_no || '',
+          unit: it.unit || '-',
+          qty: doc.type === 'IN'
+            ? Number(it.qty || 0)
+            : Number(it.qty_out ?? it.qty ?? 0)
+        }));
+      }
+      if (doc.item) {
+        return [{
+          part_name: doc.item.part_name || '-',
+          part_no: doc.item.part_no || '',
+          unit: doc.item.unit || '-',
+          qty: Number(doc.item.qty ?? doc.item.qty_out ?? 0)
+        }];
+      }
+      return [];
+    }
+
+    function isWithinDateRange(docTanggal, startVal, endVal) {
+      const tgl = String(docTanggal || '').trim();
+      if (!tgl) return false;
+      if (startVal && tgl < startVal) return false;
+      if (endVal && tgl > endVal) return false;
+      return true;
+    }
+
+    function formatRangeLabel(startVal, endVal) {
+      if (!startVal && !endVal) return 'Belum dipilih';
+      if (startVal && endVal) return `${startVal} s/d ${endVal}`;
+      if (startVal) return `Mulai ${startVal} s/d Terbaru`;
+      return `Awal s/d ${endVal}`;
+    }
+
+    function buildStockOpnameFromMovement(factoryScope, startVal, endVal) {
+      const partMap = getMasterPartsMapForFactory(factoryScope);
+      const movementMap = new Map();
+      const allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+
+      allRequests
+        .filter(isValidSystemDoc)
+        .forEach((doc, docIdx) => {
+          if (getDocFactoryKey(doc) !== factoryScope) return;
+          if (!isWithinDateRange(doc.tanggal, startVal, endVal)) return;
+
+          const items = extractDocItems(doc);
+          items.forEach((it, itemIdx) => {
+            const rawPartNo = String(it.part_no ?? '').trim();
+            const key = rawPartNo
+              ? normalizePartKey(rawPartNo)
+              : `NO_PART_${getDocNumber(doc) || docIdx}_${itemIdx}`;
+
+            const qtyVal = Number(it.qty || 0);
+            const isInTx = doc.type === 'IN';
+            const isOutTx = doc.type === 'OUT' && (doc.status || 'pending') !== 'rejected';
+            if (!isInTx && !isOutTx) return;
+
+            const masterInfo = partMap.get(key);
+            if (!movementMap.has(key)) {
+              movementMap.set(key, {
+                tanggal: String(doc.tanggal || '').trim(),
+                factory_key: factoryScope,
+                factory_label: getFactoryLabel(factoryScope),
+                part_no: masterInfo?.part_no || (rawPartNo || '-'),
+                part_name: masterInfo?.part_name || it.part_name || '-',
+                unit: masterInfo?.unit || it.unit || '-',
+                stock_awal: STOCK_AWAL_DEFAULT,
+                qty_in: 0,
+                qty_out: 0
+              });
+            }
+
+            const row = movementMap.get(key);
+            if (it.part_name && (!row.part_name || row.part_name === '-')) {
+              row.part_name = it.part_name;
+            }
+            if (it.unit && (!row.unit || row.unit === '-')) {
+              row.unit = it.unit;
+            }
+            if (doc.tanggal && (!row.tanggal || String(doc.tanggal).trim() > row.tanggal)) {
+              row.tanggal = String(doc.tanggal).trim();
+            }
+
+            if (isInTx) {
+              row.qty_in += qtyVal;
+            } else if (isOutTx) {
+              row.qty_out += qtyVal;
+            }
           });
-          opnameDropdown.appendChild(div);
         });
-      }
-      opnameDropdown.classList.add('open');
-    }
 
-    function pilihOpnamePart(p) {
-      selectedOpnamePart = p;
-      opnameSearchInput.value = p.part_name;
-      document.getElementById('opnamePartNo').value = p.part_no;
-      document.getElementById('opnameUnit').value = p.unit;
-      document.getElementById('opnameSaldoSistem').value = p.saldo.toLocaleString('id-ID');
-      btnClearOpnamePart.style.display = 'block';
-      opnameDropdown.classList.remove('open');
-      updateSelisihPreview();
-    }
+      const tanggalRef = endVal || startVal || '-';
 
-    function clearSelectedOpnamePart(reopen = false) {
-      selectedOpnamePart = null;
-      opnameSearchInput.value = '';
-      document.getElementById('opnamePartNo').value = '';
-      document.getElementById('opnameUnit').value = '';
-      document.getElementById('opnameSaldoSistem').value = '';
-      document.getElementById('opnameSelisih').value = '';
-      btnClearOpnamePart.style.display = 'none';
-      if (reopen) {
-        renderOpnameDropdown('');
-        opnameSearchInput.focus();
-      } else {
-        opnameDropdown.classList.remove('open');
-      }
-    }
-
-    function updateSelisihPreview() {
-      const selisihEl = document.getElementById('opnameSelisih');
-      const qtyRaw = document.getElementById('opnameQty').value.trim();
-      if (!selectedOpnamePart || qtyRaw === '') {
-        selisihEl.value = '';
-        return;
-      }
-      const opnameVal = parseFloat(qtyRaw);
-      if (Number.isNaN(opnameVal)) {
-        selisihEl.value = '';
-        return;
-      }
-      const diff = opnameVal - Number(selectedOpnamePart.saldo || 0);
-      selisihEl.value = diff > 0 ? `+${diff.toLocaleString('id-ID')}` : diff.toLocaleString('id-ID');
-    }
-
-    if (opnameSearchInput) {
-      opnameSearchInput.addEventListener('focus', () => renderOpnameDropdown(selectedOpnamePart ? '' : opnameSearchInput.value));
-      opnameSearchInput.addEventListener('input', () => {
-        const val = opnameSearchInput.value;
-        btnClearOpnamePart.style.display = val.length > 0 ? 'block' : 'none';
-        if (!selectedOpnamePart || selectedOpnamePart.part_name !== val) {
-          selectedOpnamePart = null;
-          document.getElementById('opnamePartNo').value = '';
-          document.getElementById('opnameUnit').value = '';
-          document.getElementById('opnameSaldoSistem').value = '';
-          document.getElementById('opnameSelisih').value = '';
-        }
-        renderOpnameDropdown(val);
-      });
-      document.addEventListener('click', (e) => {
-        const wrapper = document.getElementById('opnamePartWrapper');
-        if (wrapper && !wrapper.contains(e.target) && opnameDropdown) {
-          opnameDropdown.classList.remove('open');
-        }
+      return Array.from(movementMap.values()).map(r => {
+        const saldoAkhir = Number(r.stock_awal || 0) + Number(r.qty_in || 0) - Number(r.qty_out || 0);
+        return {
+          tanggal: startVal && endVal ? `${startVal} s/d ${endVal}` : (r.tanggal || tanggalRef),
+          factory_key: r.factory_key,
+          factory_label: r.factory_label,
+          part_no: r.part_no,
+          part_name: r.part_name,
+          unit: r.unit,
+          stock_opname: saldoAkhir
+        };
       });
     }
 
-    // ================= SIMPAN, HAPUS & RIWAYAT STOCK OPNAME =================
-    function simpanStockOpname() {
-      if (!canManageOpname) {
-        return alert('Hanya role Staff yang dapat menginput data Stock Opname.');
+    function resetOpnameFilter() {
+      if (isMultiFactoryRole) {
+        document.getElementById('filterFactoryOpname').value = 'ALL';
       }
-
-      const dateVal = document.getElementById('opnameDate').value;
-      if (!isDate30th(dateVal)) {
-        return alert('Stock Opname hanya bisa diinput pada tanggal 30 tiap bulan!');
-      }
-      if (!selectedOpnamePart) {
-        return alert('Pilih barang yang memiliki saldo > 0 terlebih dahulu!');
-      }
-      const qtyRaw = document.getElementById('opnameQty').value.trim();
-      const opnameVal = parseFloat(qtyRaw);
-      if (qtyRaw === '' || Number.isNaN(opnameVal) || opnameVal < 0) {
-        return alert('Masukkan nilai Hasil Stock Opname yang valid (>= 0)!');
-      }
-
-      const saldoSistem = Number(selectedOpnamePart.saldo || 0);
-      const selisih = opnameVal - saldoSistem;
-      const picVal = document.getElementById('opnamePic').value;
-      const remarksVal = document.getElementById('opnameRemarks').value.trim();
-      const savedPartName = selectedOpnamePart.part_name;
-
-      const records = readJsonArray(STOCK_OPNAME_STORAGE_KEY);
-      records.push({
-        id: 'opn-' + Date.now(),
-        tanggal: dateVal,
-        factory_code: ACTIVE_FACTORY_ROMAN,
-        factory_key: ACTIVE_FACTORY_KEY,
-        pic: picVal,
-        part_no: selectedOpnamePart.part_no,
-        part_name: savedPartName,
-        unit: selectedOpnamePart.unit,
-        saldo_sistem: saldoSistem,
-        stock_opname: opnameVal,
-        selisih: selisih,
-        remarks: remarksVal || '-',
-        created_at: new Date().toISOString()
-      });
-
-      localStorage.setItem(STOCK_OPNAME_STORAGE_KEY, JSON.stringify(records));
-      document.getElementById('opnameQty').value = '';
-      document.getElementById('opnameRemarks').value = '';
-      clearSelectedOpnamePart(false);
-      renderOpnameHistory();
-      alert(`Stock Opname (${savedPartName}) berhasil disimpan dan tersinkron ke Data Movement!`);
+      document.getElementById('startDate').value = '';
+      document.getElementById('endDate').value = '';
+      document.getElementById('searchOpnameInput').value = '';
+      renderStockOpnameTable();
     }
 
-    function hapusOpname(id) {
-      if (!canManageOpname) {
-        return alert('Hanya role Staff yang dapat menghapus data Stock Opname.');
-      }
-      if (!confirm('Hapus data Stock Opname ini?')) return;
-      const records = readJsonArray(STOCK_OPNAME_STORAGE_KEY).filter(r => r.id !== id);
-      localStorage.setItem(STOCK_OPNAME_STORAGE_KEY, JSON.stringify(records));
-      renderOpnameHistory();
-    }
+    function renderStockOpnameTable() {
+      const startVal = document.getElementById('startDate').value;
+      const endVal = document.getElementById('endDate').value;
+      const keyword = document.getElementById('searchOpnameInput').value.trim().toLowerCase();
+      const tbody = document.getElementById('stockOpnameBody');
+      const colSpan = isMultiFactoryRole ? 7 : 6;
 
-    function renderOpnameHistory() {
-      const keyword = (document.getElementById('searchOpnameHistory')?.value || '').trim().toLowerCase();
-      filteredOpnameHistory = readJsonArray(STOCK_OPNAME_STORAGE_KEY)
-        .filter(r => canManageOpname ? getDocFactoryKey(r) === ACTIVE_FACTORY_KEY : true)
-        .filter(r => {
-          if (!keyword) return true;
-          return [r.tanggal, r.pic, r.part_no, r.part_name, r.remarks, getFactoryLabel(getDocFactoryKey(r))]
-            .some(v => String(v ?? '').toLowerCase().includes(keyword));
-        })
-        .sort((a, b) => new Date(b.created_at || b.tanggal || 0) - new Date(a.created_at || a.tanggal || 0));
+      document.getElementById('opnamePeriodeBadge').textContent = formatRangeLabel(startVal, endVal);
 
-      document.getElementById('opnameHistoryCount').textContent = filteredOpnameHistory.length;
-      const tbody = document.getElementById('opnameHistoryBody');
-      const colSpan = canManageOpname ? 12 : 11;
-
-      if (filteredOpnameHistory.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding:16px;">Belum ada riwayat Stock Opname.</td></tr>`;
+      // Data hanya muncul setelah user memilih rentang tanggal
+      if (!startVal && !endVal) {
+        filteredOpnameRows = [];
+        document.getElementById('totalOpnameCount').textContent = '0';
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="${colSpan}" style="text-align:center; padding: 20px; color: #64748b;">
+              Silakan pilih rentang tanggal (<strong>Dari Tanggal</strong> dan/atau <strong>Sampai Tanggal</strong>) terlebih dahulu untuk menampilkan data Stock Opname.
+            </td>
+          </tr>
+        `;
         return;
       }
 
-      tbody.innerHTML = filteredOpnameHistory.map((r, idx) => {
-        const sel = Number(r.selisih || 0);
-        const selText = sel > 0 ? `+${sel.toLocaleString('id-ID')}` : sel.toLocaleString('id-ID');
-        const aksiCell = canManageOpname
-          ? `<td class="center-col"><button type="button" class="btn btn-danger btn-small" onclick="hapusOpname('${escHtml(r.id)}')">Hapus</button></td>`
-          : '';
+      const scopes = getEffectiveFactoryScopes();
+      let combined = [];
+      scopes.forEach(scopeKey => {
+        combined = combined.concat(buildStockOpnameFromMovement(scopeKey, startVal, endVal));
+      });
 
+      filteredOpnameRows = keyword
+        ? combined.filter(r =>
+            String(r.part_no || '').toLowerCase().includes(keyword) ||
+            String(r.part_name || '').toLowerCase().includes(keyword) ||
+            String(r.unit || '').toLowerCase().includes(keyword) ||
+            String(r.tanggal || '').toLowerCase().includes(keyword)
+          )
+        : combined;
+
+      document.getElementById('totalOpnameCount').textContent = filteredOpnameRows.length;
+
+      if (filteredOpnameRows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="${colSpan}" style="text-align:center; padding: 18px;">
+              Tidak ada data pergerakan barang pada rentang tanggal yang dipilih.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filteredOpnameRows.map((r, idx) => {
+        const val = Number(r.stock_opname || 0);
+        const cls = val > 0 ? 'opname-plus' : (val < 0 ? 'opname-minus' : 'opname-zero');
         return `
           <tr>
             <td class="center-col">${idx + 1}</td>
-            <td>${escHtml(r.tanggal || '-')}</td>
-            <td>${getFactoryBadgeHtml(getDocFactoryKey(r))}</td>
-            <td>${escHtml(r.pic || '-')}</td>
-            <td>${escHtml(r.part_no || '-')}</td>
-            <td><strong>${escHtml(r.part_name || '-')}</strong></td>
-            <td class="center-col">${escHtml(r.unit || '-')}</td>
-            <td class="num-col">${Number(r.saldo_sistem || 0).toLocaleString('id-ID')}</td>
-            <td class="num-col">${Number(r.stock_opname || 0).toLocaleString('id-ID')}</td>
-            <td class="num-col" style="font-weight:bold; color:${sel < 0 ? '#dc2626' : (sel > 0 ? '#059669' : '#475569')};">${selText}</td>
-            <td>${escHtml(r.remarks || '-')}</td>
-            ${aksiCell}
+            <td>${escHtml(r.tanggal)}</td>
+            ${isMultiFactoryRole ? `<td>${getFactoryBadgeHtml(r.factory_key)}</td>` : ''}
+            <td>${escHtml(r.part_no)}</td>
+            <td><strong>${escHtml(r.part_name)}</strong></td>
+            <td class="center-col">${escHtml(r.unit)}</td>
+            <td class="num-col ${cls}">${val.toLocaleString('id-ID')}</td>
           </tr>
         `;
       }).join('');
     }
 
-    function exportOpnameExcel() {
-      if (filteredOpnameHistory.length === 0) {
-        return alert('Tidak ada data riwayat Stock Opname untuk di-export.');
+    function exportStockOpnameExcel() {
+      const startVal = document.getElementById('startDate')?.value || '';
+      const endVal = document.getElementById('endDate')?.value || '';
+      if (!startVal && !endVal) {
+        return alert('Silakan pilih rentang tanggal terlebih dahulu sebelum melakukan export.');
+      }
+      if (filteredOpnameRows.length === 0) {
+        return alert('Tidak ada data Stock Opname untuk di-export.');
       }
 
-      const keywordVal = (document.getElementById('searchOpnameHistory')?.value || '').trim();
+      const keywordVal = document.getElementById('searchOpnameInput')?.value.trim() || '';
+      const periodeText = formatRangeLabel(startVal, endVal);
       const printedAt = new Date().toLocaleString('id-ID');
-      const scopeLabel = canManageOpname
-        ? (currentUser.factory_name || ACTIVE_FACTORY_LABEL)
-        : 'Factory Golf Ball 1 & 2';
 
-      let sumSaldo = 0;
-      let sumOpname = 0;
-      let sumSelisih = 0;
+      const scopeLabel = !isMultiFactoryRole
+        ? (currentUser.factory_name || getFactoryLabel(STAFF_FACTORY_KEY))
+        : (document.getElementById('filterFactoryOpname')?.value === 'ALL'
+            ? 'Factory Golf Ball 1 & 2'
+            : getFactoryLabel(document.getElementById('filterFactoryOpname')?.value));
 
-      const rowsHtml = filteredOpnameHistory.map((r, idx) => {
-        const saldoVal = Number(r.saldo_sistem || 0);
+      let totalOpname = 0;
+
+      const rowsHtml = filteredOpnameRows.map((r, idx) => {
         const opnameVal = Number(r.stock_opname || 0);
-        const selisihVal = Number(r.selisih || 0);
-        const factoryLabel = getFactoryLabel(getDocFactoryKey(r));
-
-        sumSaldo += saldoVal;
-        sumOpname += opnameVal;
-        sumSelisih += selisihVal;
-
+        totalOpname += opnameVal;
         const bg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+
         return `
           <tr style="background-color:${bg};">
             <td style="text-align:center;">${idx + 1}</td>
-            <td style="text-align:center;">${escHtml(r.tanggal || '-')}</td>
-            <td style="text-align:center;">${escHtml(factoryLabel)}</td>
-            <td>${escHtml(r.pic || '-')}</td>
-            <td>${escHtml(r.part_no || '-')}</td>
-            <td>${escHtml(r.part_name || '-')}</td>
-            <td style="text-align:center;">${escHtml(r.unit || '-')}</td>
-            <td style="text-align:right;">${saldoVal.toLocaleString('id-ID')}</td>
-            <td style="text-align:right;">${opnameVal.toLocaleString('id-ID')}</td>
-            <td style="text-align:right; font-weight:bold;">${selisihVal.toLocaleString('id-ID')}</td>
-            <td>${escHtml(r.remarks || '-')}</td>
+            <td style="text-align:center;">${escHtml(r.tanggal)}</td>
+            ${isMultiFactoryRole ? `<td style="text-align:center;">${escHtml(r.factory_label)}</td>` : ''}
+            <td>${escHtml(r.part_no)}</td>
+            <td>${escHtml(r.part_name)}</td>
+            <td style="text-align:center;">${escHtml(r.unit)}</td>
+            <td style="text-align:right; font-weight:bold;">${opnameVal.toLocaleString('id-ID')}</td>
           </tr>
         `;
       }).join('');
+
+      const colCount = isMultiFactoryRole ? 7 : 6;
+      const totalLabelColspan = isMultiFactoryRole ? 6 : 5;
 
       const excelHtml = `
         <html xmlns:o="urn:schemas-microsoft-com:office:office"
@@ -981,25 +807,29 @@
         <body>
           <table>
             <tr>
-              <td colspan="11" class="doc-title">RIWAYAT STOCK OPNAME - ${escHtml(scopeLabel.toUpperCase())}</td>
+              <td colspan="${colCount}" class="doc-title">LAPORAN STOCK OPNAME (SALDO AKHIR DATA MOVEMENT)</td>
             </tr>
             <tr>
-              <td colspan="11" class="doc-subtitle">Diekspor oleh: ${escHtml(currentUser.display_name || userRole)}</td>
+              <td colspan="${colCount}" class="doc-subtitle">Periode / Rentang Tanggal: ${escHtml(periodeText)}</td>
             </tr>
-            <tr><td colspan="11"></td></tr>
+            <tr><td colspan="${colCount}"></td></tr>
             <tr>
-              <td class="meta-label">Cakupan Factory</td>
-              <td colspan="10">: ${escHtml(scopeLabel)}</td>
+              <td class="meta-label">Factory</td>
+              <td colspan="${colCount - 1}">: ${escHtml(scopeLabel)}</td>
+            </tr>
+            <tr>
+              <td class="meta-label">Rentang Tanggal</td>
+              <td colspan="${colCount - 1}">: ${escHtml(periodeText)}</td>
             </tr>
             <tr>
               <td class="meta-label">Filter Pencarian</td>
-              <td colspan="10">: ${escHtml(keywordVal || 'Semua Data')}</td>
+              <td colspan="${colCount - 1}">: ${escHtml(keywordVal || 'Semua Barang')}</td>
             </tr>
             <tr>
               <td class="meta-label">Tanggal Cetak</td>
-              <td colspan="10">: ${escHtml(printedAt)}</td>
+              <td colspan="${colCount - 1}">: ${escHtml(printedAt)}</td>
             </tr>
-            <tr><td colspan="11"></td></tr>
+            <tr><td colspan="${colCount}"></td></tr>
           </table>
 
           <table class="opn-table" border="1">
@@ -1007,25 +837,18 @@
               <tr>
                 <th>No</th>
                 <th>Tanggal</th>
-                <th>Factory</th>
-                <th>PIC</th>
+                ${isMultiFactoryRole ? '<th>Factory</th>' : ''}
                 <th>Part Number</th>
                 <th>Part Name</th>
                 <th>Unit</th>
-                <th>Saldo Sistem</th>
                 <th>Stock Opname</th>
-                <th>Selisih</th>
-                <th>Remarks</th>
               </tr>
             </thead>
             <tbody>
               ${rowsHtml}
               <tr class="total-row">
-                <td colspan="7" style="text-align:right;">TOTAL (${filteredOpnameHistory.length} Data)</td>
-                <td style="text-align:right;">${sumSaldo.toLocaleString('id-ID')}</td>
-                <td style="text-align:right;">${sumOpname.toLocaleString('id-ID')}</td>
-                <td style="text-align:right;">${sumSelisih.toLocaleString('id-ID')}</td>
-                <td></td>
+                <td colspan="${totalLabelColspan}" style="text-align:right;">TOTAL STOCK OPNAME (${filteredOpnameRows.length} Item)</td>
+                <td style="text-align:right;">${totalOpname.toLocaleString('id-ID')}</td>
               </tr>
             </tbody>
           </table>
@@ -1033,8 +856,9 @@
         </html>
       `;
 
-      const fileSuffix = canManageOpname ? ACTIVE_FACTORY_KEY : 'ALL';
-      const fileName = `Riwayat_Stock_Opname_${fileSuffix}.xls`;
+      const safePeriode = periodeText.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+      const fileSuffix = !isMultiFactoryRole ? STAFF_FACTORY_KEY : (document.getElementById('filterFactoryOpname')?.value || 'ALL');
+      const fileName = `Stock_Opname_${fileSuffix}_${safePeriode || 'Periode'}.xls`;
 
       const blob = new Blob(['\uFEFF' + excelHtml], {
         type: 'application/vnd.ms-excel;charset=utf-8;'
@@ -1051,16 +875,25 @@
 
     window.addEventListener('pageshow', () => {
       applySidebarState();
-      renderOpnameHistory();
+      renderStockOpnameTable();
     });
     window.addEventListener('storage', (e) => {
       if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
-      if (e.key === STOCK_OPNAME_STORAGE_KEY || e.key === 'requests') renderOpnameHistory();
+      if (
+        e.key === 'requests' ||
+        e.key === STORAGE_KEYS.GB1 ||
+        e.key === STORAGE_KEYS.GB2 ||
+        e.key === STORAGE_KEYS.DELETED_GB1 ||
+        e.key === STORAGE_KEYS.DELETED_GB2 ||
+        e.key === STORAGE_KEYS.LEGACY_PARTS
+      ) {
+        renderStockOpnameTable();
+      }
       if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
     });
 
     applyRoleLayout();
-    renderOpnameHistory();
+    renderStockOpnameTable();
   </script>
 </body>
 </html>
