@@ -5,6 +5,61 @@
   <title>Form Input IN</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
+    /* ================= SIDEBAR TOGGLE ================= */
+    .sidebar {
+      transition: transform 0.25s ease, width 0.25s ease;
+      width: 250px;
+      min-width: 250px;
+      position: relative;
+    }
+    body.sidebar-hidden .sidebar {
+      transform: translateX(-100%);
+      width: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* Tombol Burger di dalam Sidebar */
+    .burger-btn-sidebar {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px;
+      border-radius: 4px;
+      transition: background 0.15s;
+    }
+    .burger-btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Tombol melayang untuk buka sidebar jika sedang tertutup */
+    .floating-burger-btn {
+      display: none;
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 1000;
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      align-items: center;
+      justify-content: center;
+    }
+    body.sidebar-hidden .floating-burger-btn {
+      display: flex;
+    }
+
     input:disabled, select:disabled {
       background-color: #e2e8f0 !important;
       color: #64748b !important;
@@ -144,8 +199,12 @@
   </style>
 </head>
 <body>
-  <div class="sidebar">
-    <h2 id="sidebarFactoryTitle">Factory Golf Ball</h2>
+  <!-- TOMBOL MELAYANG (Muncul saat sidebar tertutup) -->
+  <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
+
+  <div class="sidebar" id="sidebarNav">
+    <button type="button" class="burger-btn-sidebar" onclick="toggleSidebar()" title="Tutup Sidebar">✕</button>
+    <h2 id="sidebarFactoryTitle" style="padding-right: 30px;">Factory Golf Ball</h2>
     <a href="/dashboard.html">📊 Dashboard</a>
     <a href="/input-in.html" class="active" data-menu="input-in">📥 Input IN</a>
     <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
@@ -157,7 +216,9 @@
   
   <div class="main-content">
     <div class="topbar">
-      <h3 style="margin:0;">Form Tambah Data IN</h3>
+      <div class="topbar-left">
+        <h3 style="margin:0;">Form Tambah Data IN</h3>
+      </div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <span id="topbarRoleBadge" class="role-pill">Role: -</span>
         <a href="/input-in.html" class="btn btn-secondary btn-small">← Kembali ke Tabel</a>
@@ -287,6 +348,18 @@
 
   <script src="/js/masterData.js"></script>
   <script>
+    // ================= SIDEBAR TOGGLE =================
+    function toggleSidebar() {
+      document.body.classList.toggle('sidebar-hidden');
+      const isHidden = document.body.classList.contains('sidebar-hidden');
+      localStorage.setItem('sidebar_hidden', isHidden ? 'true' : 'false');
+    }
+
+    if (localStorage.getItem('sidebar_hidden') === 'true') {
+      document.body.classList.add('sidebar-hidden');
+    }
+
+    // ================= USER SESSION & ROLE =================
     const SESSION_STORAGE_KEY = 'current_user';
 
     function getCurrentUser() {
@@ -679,18 +752,8 @@
       }
     }
 
-    function isSameFactoryDoc(doc, targetFactoryKey) {
-      const rawFactory = doc.factory_key || doc.factory_code || doc.factoryCode || doc.factory;
-      if (rawFactory) {
-        return normalizeFactoryCode(rawFactory) === targetFactoryKey;
-      }
-      if (typeof doc.request_no === 'string' && doc.request_no.includes('-II-')) {
-        return targetFactoryKey === 'GB2';
-      }
-      return targetFactoryKey === 'GB1';
-    }
-
     // ================= GENERATE REQUEST NUMBER IN (FORMAT IN-I-26-XXX / IN-II-26-XXX) =================
+    // PIC diperbolehkan generate lebih dari 1 dokumen IN dalam sehari
     function generateRequestNoIN() {
       const dateVal = document.getElementById('inDate').value;
       const picVal = document.getElementById('inPic').value;
@@ -699,19 +762,7 @@
       if (!dateVal) return alert('Tanggal wajib diisi!');
       if (currentDocIN.request_no !== '') return alert('Request Number sudah di-generate!');
 
-      let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-
-      const existingDoc = allRequests.find(r =>
-        r.type === 'IN' &&
-        isSameFactoryDoc(r, ACTIVE_FACTORY_KEY) &&
-        r.surindo_pic === picVal &&
-        r.tanggal === dateVal
-      );
-
-      if (existingDoc) {
-        alert(`Gagal Generate!\nPIC '${picVal}' sudah pernah menginput dokumen IN di ${ACTIVE_FACTORY_LABEL} pada tanggal ${dateVal}.\nRequest No: ${existingDoc.request_no}`);
-        return;
-      }
+      const allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
 
       const year = new Date(dateVal).getFullYear().toString().slice(-2);
       const prefix = `IN-${ACTIVE_FACTORY_ROMAN}-${year}-`;
@@ -848,19 +899,26 @@
 
       currentDocIN.purpose = document.getElementById('inPurpose').value.trim();
 
-      let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+      const allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
 
-      const duplicateCheck = allRequests.find(r =>
-        r.type === 'IN' &&
-        isSameFactoryDoc(r, ACTIVE_FACTORY_KEY) &&
-        r.surindo_pic === currentDocIN.surindo_pic &&
-        r.tanggal === currentDocIN.tanggal &&
-        r.id !== currentDocIN.id
+      // Pastikan nomor dokumen tetap unik jika ada tab lain yang menyimpan di saat bersamaan
+      const isReqNoTaken = allRequests.some(
+        r => r.type === 'IN' && r.request_no === currentDocIN.request_no && r.id !== currentDocIN.id
       );
-
-      if (duplicateCheck) {
-        alert(`Gagal Simpan!\nPIC '${currentDocIN.surindo_pic}' sudah memiliki dokumen IN di ${ACTIVE_FACTORY_LABEL} pada tanggal ${currentDocIN.tanggal}.`);
-        return;
+      if (isReqNoTaken) {
+        const year = new Date(currentDocIN.tanggal).getFullYear().toString().slice(-2);
+        const prefix = `IN-${ACTIVE_FACTORY_ROMAN}-${year}-`;
+        let maxSeq = 0;
+        allRequests.forEach(r => {
+          if (r.type === 'IN' && r.request_no && r.request_no.startsWith(prefix)) {
+            const parts = r.request_no.split('-');
+            if (parts.length === 4) {
+              const seq = parseInt(parts[3], 10);
+              if (!isNaN(seq) && seq > maxSeq) maxSeq = seq;
+            }
+          }
+        });
+        currentDocIN.request_no = `${prefix}${String(maxSeq + 1).padStart(3, '0')}`;
       }
 
       allRequests.push(currentDocIN);
