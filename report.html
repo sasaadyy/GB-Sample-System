@@ -117,17 +117,57 @@
 
     .filter-grid-5 {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(12, minmax(0, 1fr));
       gap: 14px;
+      align-items: end;
     }
+    .filter-grid-5 .form-row {
+      margin-bottom: 0;
+    }
+    .filter-grid-5 .form-row input,
+    .filter-grid-5 .form-row select {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .filter-col-factory {
+      grid-column: span 2;
+    }
+    .filter-col-type {
+      grid-column: span 3;
+    }
+    .filter-col-date {
+      grid-column: span 2;
+    }
+    .filter-col-search {
+      grid-column: span 5;
+    }
+    .filter-grid-5.multi-factory .filter-col-type {
+      grid-column: span 2;
+    }
+    .filter-grid-5.multi-factory .filter-col-search {
+      grid-column: span 4;
+    }
+
     @media (max-width: 1100px) {
-      .filter-grid-5 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+      .filter-col-factory,
+      .filter-col-type,
+      .filter-col-date,
+      .filter-grid-5.multi-factory .filter-col-type {
+        grid-column: span 6;
+      }
+      .filter-col-search,
+      .filter-grid-5.multi-factory .filter-col-search {
+        grid-column: span 12;
       }
     }
     @media (max-width: 560px) {
-      .filter-grid-5 {
-        grid-template-columns: 1fr;
+      .filter-col-factory,
+      .filter-col-type,
+      .filter-col-date,
+      .filter-col-search,
+      .filter-grid-5.multi-factory .filter-col-type,
+      .filter-grid-5.multi-factory .filter-col-search {
+        grid-column: span 12;
       }
     }
   </style>
@@ -175,8 +215,8 @@
       </div>
 
       <div class="card">
-        <div class="filter-grid-5">
-          <div class="form-row" id="wrapperFilterFactory">
+        <div class="filter-grid-5" id="filterGridReport">
+          <div class="form-row filter-col-factory" id="wrapperFilterFactory">
             <label for="filterFactory">Filter Factory</label>
             <select id="filterFactory" onchange="renderReport()">
               <option value="ALL">Semua Factory (I &amp; II)</option>
@@ -184,7 +224,7 @@
               <option value="GB2">Factory II</option>
             </select>
           </div>
-          <div class="form-row">
+          <div class="form-row filter-col-type">
             <label for="filterType">Filter Tipe</label>
             <select id="filterType" onchange="renderReport()">
               <option value="all">Semua Tipe</option>
@@ -194,15 +234,15 @@
               <option value="OUT_MOVE_PRODUKSI">OUT Move to Produksi</option>
             </select>
           </div>
-          <div class="form-row">
+          <div class="form-row filter-col-date">
             <label for="startDate">Dari Tanggal</label>
             <input type="date" id="startDate" onchange="renderReport()" />
           </div>
-          <div class="form-row">
+          <div class="form-row filter-col-date">
             <label for="endDate">Sampai Tanggal</label>
             <input type="date" id="endDate" onchange="renderReport()" />
           </div>
-          <div class="form-row">
+          <div class="form-row filter-col-search">
             <label for="searchPart">Cari Semua Kolom</label>
             <input
               type="text"
@@ -212,9 +252,10 @@
             />
           </div>
         </div>
-        <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;">
+        <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
           <button type="button" class="btn btn-secondary" onclick="resetFilter()">Reset</button>
           <button type="button" class="btn btn-success" onclick="exportExcel()">Export ke Excel</button>
+        </div>
       </div>
 
       <div class="card">
@@ -354,6 +395,7 @@
       const wrapperFilterFactory = document.getElementById('wrapperFilterFactory');
       const filterFactoryEl = document.getElementById('filterFactory');
       const thFactoryReport = document.getElementById('thFactoryReport');
+      const filterGridReport = document.getElementById('filterGridReport');
 
       if (isStaff) {
         const defaultName = scopeInfo.lockedFactory === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1';
@@ -374,9 +416,11 @@
         if (filterFactoryEl) filterFactoryEl.value = scopeInfo.lockedFactory;
         if (wrapperFilterFactory) wrapperFilterFactory.style.display = 'none';
         if (thFactoryReport) thFactoryReport.style.display = 'none';
+        if (filterGridReport) filterGridReport.classList.remove('multi-factory');
       } else {
         if (wrapperFilterFactory) wrapperFilterFactory.style.display = '';
         if (thFactoryReport) thFactoryReport.style.display = '';
+        if (filterGridReport) filterGridReport.classList.add('multi-factory');
       }
 
       const menuIn = document.querySelector('[data-menu="input-in"]');
