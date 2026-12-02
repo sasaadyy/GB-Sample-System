@@ -5,6 +5,70 @@
   <title>Database OUT</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
+    /* ================= SIDEBAR TOGGLE ================= */
+    .sidebar {
+      transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
+      width: 250px;
+      min-width: 250px;
+      position: relative;
+    }
+    .main-content {
+      transition: margin-left 0.25s ease, width 0.25s ease;
+    }
+    body.sidebar-hidden .sidebar {
+      transform: translateX(-100%);
+      width: 0;
+      min-width: 0;
+      overflow: hidden;
+      padding: 0;
+    }
+    body.sidebar-hidden .main-content {
+      margin-left: 0;
+      width: 100%;
+    }
+    body.sidebar-hidden .topbar {
+      padding-left: 64px;
+    }
+
+    .burger-btn-sidebar {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px;
+      border-radius: 4px;
+      transition: background 0.15s;
+    }
+    .burger-btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .floating-burger-btn {
+      display: none;
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 1000;
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      align-items: center;
+      justify-content: center;
+    }
+    body.sidebar-hidden .floating-burger-btn {
+      display: flex;
+    }
+
     .role-pill {
       display: inline-flex;
       align-items: center;
@@ -49,6 +113,27 @@
       white-space: nowrap;
     }
 
+    .purpose-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .purpose-badge.export {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .purpose-badge.scrap {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .purpose-badge.move_produksi {
+      background: #ccfbf1;
+      color: #115e59;
+    }
+
     .filter-row {
       display: flex;
       justify-content: space-between;
@@ -72,7 +157,7 @@
       background: #ffffff;
     }
     .filter-controls input {
-      width: 220px;
+      width: 240px;
       max-width: 100%;
     }
 
@@ -142,8 +227,11 @@
   </style>
 </head>
 <body>
-  <div class="sidebar">
-    <h2 id="sidebarFactoryTitle">Factory Golf Ball</h2>
+  <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
+
+  <div class="sidebar" id="sidebarNav">
+    <button type="button" class="burger-btn-sidebar" onclick="toggleSidebar()" title="Tutup Sidebar">✕</button>
+    <h2 id="sidebarFactoryTitle" style="padding-right: 30px;">Factory Golf Ball</h2>
     <a href="/dashboard.html">📊 Dashboard</a>
     <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
     <a href="/input-out.html" class="active" data-menu="input-out">📤 Input OUT</a>
@@ -160,12 +248,11 @@
         <span id="topbarRoleBadge" class="role-pill">Role: -</span>
       </div>
     </div>
-    
+
     <div class="container">
       <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; flex-wrap: wrap;">
           <h3 style="margin: 0;">Riwayat Data OUT</h3>
-          <!-- Tombol Tambah: mengirim parameter ?new=true untuk memastikan form kosong -->
           <a href="/form-out.html?new=true" id="btnTambahOut" class="btn btn-primary">+ Tambah Input OUT</a>
         </div>
 
@@ -179,7 +266,7 @@
             <input
               type="text"
               id="searchOutInput"
-              placeholder="Cari Doc No, PIC, Purpose, Status..."
+              placeholder="Cari Doc No, PIC, Purpose, Waiting Approval..."
               oninput="renderTable()"
             />
             <button type="button" class="btn btn-secondary btn-small" onclick="resetFilterOut()">Reset</button>
@@ -207,20 +294,20 @@
     </div>
   </div>
 
-  <!-- MODAL DETAIL DATA SCRAP -->
-  <div class="detail-modal-overlay" id="scrapDetailModal" onclick="handleBackdropClick(event)">
+  <!-- MODAL DETAIL DATA SCRAP / MOVE TO PRODUKSI -->
+  <div class="detail-modal-overlay" id="nonExportDetailModal" onclick="handleBackdropClick(event)">
     <div class="detail-modal-box">
       <div class="detail-modal-header">
-        <h3 style="margin: 0;">🗑️ Detail Data Scrap / Disposal</h3>
+        <h3 id="detailModalTitle" style="margin: 0;">Detail Data</h3>
       </div>
 
-      <div class="detail-meta-grid" id="scrapMetaGrid"></div>
+      <div class="detail-meta-grid" id="detailMetaGrid"></div>
 
       <div class="detail-remarks-box">
-        <strong>Remarks:</strong> <span id="scrapRemarksText">-</span>
+        <strong>Remarks:</strong> <span id="detailRemarksText">-</span>
       </div>
 
-      <h4 style="margin: 0 0 10px;">Daftar Barang Scrap</h4>
+      <h4 id="detailItemsHeading" style="margin: 0 0 10px;">Daftar Barang</h4>
       <table>
         <thead>
           <tr>
@@ -232,16 +319,33 @@
             <th>Unit</th>
           </tr>
         </thead>
-        <tbody id="scrapItemsBody"></tbody>
+        <tbody id="detailItemsBody"></tbody>
       </table>
 
       <div class="detail-modal-footer">
-        <button type="button" class="btn btn-secondary" onclick="tutupDetailScrap()">Tutup</button>
+        <button type="button" class="btn btn-secondary" onclick="tutupDetailNonExport()">Tutup</button>
       </div>
     </div>
   </div>
 
   <script>
+    // ================= SIDEBAR TOGGLE =================
+    const SIDEBAR_STATE_KEY = 'sidebar_hidden';
+
+    function applySidebarState() {
+      const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
+      document.body.classList.toggle('sidebar-hidden', isHidden);
+    }
+
+    function toggleSidebar() {
+      const nextHidden = !document.body.classList.contains('sidebar-hidden');
+      localStorage.setItem(SIDEBAR_STATE_KEY, nextHidden ? 'true' : 'false');
+      applySidebarState();
+    }
+
+    applySidebarState();
+
+    // ================= SESSION & ROLE =================
     const SESSION_STORAGE_KEY = 'current_user';
 
     function getCurrentUser() {
@@ -394,14 +498,50 @@
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
     }[c]));
 
-    function isScrapDoc(r) {
-      const reqNo = String(r.request_no || '');
-      return r.out_type === 'scrap' || reqNo.startsWith('SCR-I-') || reqNo.startsWith('SCR-II-') || reqNo.startsWith('SCR-');
+    function getOutKind(r) {
+      if (r.out_type === 'scrap') return 'scrap';
+      if (r.out_type === 'move_produksi') return 'move_produksi';
+      const reqNo = String(r.request_no || '').toUpperCase();
+      if (reqNo.startsWith('SCR-')) return 'scrap';
+      if (reqNo.startsWith('MTP-')) return 'move_produksi';
+      return 'export';
     }
 
-    function isExportDoc(r) {
-      const reqNo = String(r.request_no || '');
-      return !isScrapDoc(r) && (reqNo.startsWith('OUT-I-') || reqNo.startsWith('OUT-II-') || reqNo.startsWith('OUT-'));
+    function getPurposeLabel(kind) {
+      if (kind === 'scrap') return 'Scrap / Disposal';
+      if (kind === 'move_produksi') return 'Move to Produksi';
+      return 'Export';
+    }
+
+    function getPurposeBadgeHtml(kind) {
+      return `<span class="purpose-badge ${kind}">${esc(getPurposeLabel(kind))}</span>`;
+    }
+
+    // Status di data tetap 'pending', tampilan label 'Waiting Approval'
+    function getStatusDisplayLabel(status) {
+      const norm = String(status || 'pending').toLowerCase();
+      if (norm === 'pending') return 'Waiting Approval';
+      if (norm === 'approved') return 'Approved';
+      if (norm === 'completed') return 'Completed';
+      if (norm === 'rejected') return 'Rejected';
+      return String(status || 'Waiting Approval');
+    }
+
+    function resolveDocRemarks(doc, kind) {
+      const rawRemarks = (doc?.remarks !== undefined && doc?.remarks !== null)
+        ? String(doc.remarks).trim()
+        : '';
+
+      if (kind === 'move_produksi') {
+        const dest = String(doc?.production_destination || '').trim();
+        if (rawRemarks) {
+          return /^move\s+to\b/i.test(rawRemarks) ? rawRemarks : `Move to ${rawRemarks}`;
+        }
+        return dest ? `Move to ${dest}` : 'Move to Produksi';
+      }
+
+      if (rawRemarks) return rawRemarks;
+      return doc?.purpose || '-';
     }
 
     function getFilteredOUT(list) {
@@ -410,20 +550,25 @@
 
       return list.filter(r => {
         if (!r || r.type !== 'OUT') return false;
-        if (!['pending', 'approved', 'completed'].includes(r.status)) return false;
-        if (!r.request_no || !(isExportDoc(r) || isScrapDoc(r))) return false;
+        const statusKey = String(r.status || 'pending').toLowerCase();
+        if (!['pending', 'approved', 'completed'].includes(statusKey)) return false;
+        if (!r.request_no) return false;
         if (scope !== 'ALL' && getDocFactoryKey(r) !== scope) return false;
 
         if (keyword) {
-          const scrap = isScrapDoc(r);
-          const purposeLabel = scrap ? 'Scrap / Disposal' : 'Export';
+          const kind = getOutKind(r);
+          const purposeLabel = getPurposeLabel(kind);
+          const statusLabel = getStatusDisplayLabel(statusKey);
+          const remarksText = resolveDocRemarks(r, kind);
           const hay = [
             r.request_no,
             getFactoryLabel(getDocFactoryKey(r)),
             r.tanggal,
             r.surindo_pic,
             purposeLabel,
-            r.status
+            remarksText,
+            statusKey,
+            statusLabel
           ].map(v => String(v ?? '').toLowerCase()).join(' | ');
           if (!hay.includes(keyword)) return false;
         }
@@ -462,17 +607,23 @@
 
       tbody.innerHTML = dataOUT.map(r => {
         const factoryKey = getDocFactoryKey(r);
-        const scrap = isScrapDoc(r);
-        const purposeLabel = scrap ? 'Scrap / Disposal' : 'Export';
+        const kind = getOutKind(r);
+        const statusKey = String(r.status || 'pending').toLowerCase();
+        const statusLabel = getStatusDisplayLabel(statusKey);
 
         let badge = '';
-        if (r.status === 'pending') badge = '<span class="badge" style="background:#fef3c7;color:#92400e;">Pending</span>';
-        else if (r.status === 'approved') badge = '<span class="badge" style="background:#d1fae5;color:#065f46;">Approved</span>';
-        else if (r.status === 'completed') badge = '<span class="badge" style="background:#dbeafe;color:#1e40af;">Completed</span>';
+        if (statusKey === 'pending') badge = `<span class="badge" style="background:#fef3c7;color:#92400e;">${esc(statusLabel)}</span>`;
+        else if (statusKey === 'approved') badge = `<span class="badge" style="background:#d1fae5;color:#065f46;">${esc(statusLabel)}</span>`;
+        else if (statusKey === 'completed') badge = `<span class="badge" style="background:#dbeafe;color:#1e40af;">${esc(statusLabel)}</span>`;
 
-        const aksiDetail = scrap
-          ? `<button type="button" class="btn btn-primary btn-small" onclick="lihatDetailScrap('${esc(r.id)}')">Detail Scrap</button>`
-          : `<a href="/preview.html?id=${encodeURIComponent(String(r.id ?? ''))}&from=input-out" class="btn btn-primary btn-small">Preview TR</a>`;
+        let aksiDetail = '';
+        if (kind === 'scrap') {
+          aksiDetail = `<button type="button" class="btn btn-primary btn-small" onclick="lihatDetailNonExport('${esc(r.id)}', 'scrap')">Detail Scrap</button>`;
+        } else if (kind === 'move_produksi') {
+          aksiDetail = `<button type="button" class="btn btn-primary btn-small" onclick="lihatDetailNonExport('${esc(r.id)}', 'move_produksi')">Detail Move to Produksi</button>`;
+        } else {
+          aksiDetail = `<a href="/preview.html?id=${encodeURIComponent(String(r.id ?? ''))}&from=input-out" class="btn btn-primary btn-small">Preview TR</a>`;
+        }
 
         const deleteBtn = isStaff
           ? `<button type="button" class="btn btn-danger btn-small" onclick="hapusOUT('${esc(r.id)}')">Hapus</button>`
@@ -486,7 +637,7 @@
             ${factoryTd}
             <td>${esc(r.tanggal)}</td>
             <td>${esc(r.surindo_pic)}</td>
-            <td>${purposeLabel}</td>
+            <td>${getPurposeBadgeHtml(kind)}</td>
             <td>${badge}</td>
             <td>
               ${aksiDetail}
@@ -497,9 +648,9 @@
       }).join('');
     }
 
-    function lihatDetailScrap(id) {
+    function lihatDetailNonExport(id, forcedKind) {
       const doc = allRequests.find(r => String(r.id) === String(id));
-      if (!doc) return alert('Data Scrap tidak ditemukan.');
+      if (!doc) return alert('Data tidak ditemukan.');
 
       const scopeInfo = getRoleScopeInfo();
       const factoryKey = getDocFactoryKey(doc);
@@ -507,24 +658,32 @@
         return alert('Dokumen ini milik factory lain.');
       }
 
-      const statusText = String(doc.status || 'pending').toUpperCase();
-      const remarksVal = (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '')
-        ? doc.remarks
-        : (doc.purpose || '-');
+      const kind = forcedKind || getOutKind(doc);
+      const isMoveProd = kind === 'move_produksi';
+      const statusText = getStatusDisplayLabel(doc.status || 'pending');
+      const remarksVal = resolveDocRemarks(doc, kind);
 
-      document.getElementById('scrapMetaGrid').innerHTML = `
+      document.getElementById('detailModalTitle').textContent = isMoveProd
+        ? '🏭 Detail Data Move to Produksi'
+        : '🗑️ Detail Data Scrap / Disposal';
+
+      document.getElementById('detailItemsHeading').textContent = isMoveProd
+        ? 'Daftar Barang Move to Produksi'
+        : 'Daftar Barang Scrap';
+
+      document.getElementById('detailMetaGrid').innerHTML = `
         <div class="detail-meta-item"><strong>Doc Number:</strong> ${esc(doc.request_no || '-')}</div>
         <div class="detail-meta-item"><strong>Tanggal:</strong> ${esc(doc.tanggal || '-')}</div>
         <div class="detail-meta-item"><strong>PIC:</strong> ${esc(doc.surindo_pic || '-')}</div>
-        <div class="detail-meta-item"><strong>Jenis OUT:</strong> Scrap / Disposal</div>
+        <div class="detail-meta-item"><strong>Jenis OUT:</strong> ${esc(getPurposeLabel(kind))}</div>
         <div class="detail-meta-item"><strong>Factory:</strong> ${esc(getFactoryLabel(factoryKey))}</div>
         <div class="detail-meta-item"><strong>Status:</strong> ${esc(statusText)}</div>
       `;
 
-      document.getElementById('scrapRemarksText').textContent = remarksVal;
+      document.getElementById('detailRemarksText').textContent = remarksVal;
 
       const items = Array.isArray(doc.items) ? doc.items : (doc.item ? [doc.item] : []);
-      const itemsBody = document.getElementById('scrapItemsBody');
+      const itemsBody = document.getElementById('detailItemsBody');
 
       if (items.length === 0) {
         itemsBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Tidak ada rincian barang</td></tr>';
@@ -547,23 +706,23 @@
 
         itemsBody.innerHTML = rowsHtml + `
           <tr style="background:#f1f5f9; font-weight:700;">
-            <td colspan="4" style="text-align:right;">TOTAL QTY SCRAP (${items.length} Item)</td>
+            <td colspan="4" style="text-align:right;">TOTAL QTY (${items.length} Item)</td>
             <td style="text-align:right;">${totalQty.toLocaleString('id-ID')}</td>
             <td></td>
           </tr>
         `;
       }
 
-      document.getElementById('scrapDetailModal').classList.add('open');
+      document.getElementById('nonExportDetailModal').classList.add('open');
     }
 
-    function tutupDetailScrap() {
-      document.getElementById('scrapDetailModal').classList.remove('open');
+    function tutupDetailNonExport() {
+      document.getElementById('nonExportDetailModal').classList.remove('open');
     }
 
     function handleBackdropClick(e) {
-      if (e.target.id === 'scrapDetailModal') {
-        tutupDetailScrap();
+      if (e.target.id === 'nonExportDetailModal') {
+        tutupDetailNonExport();
       }
     }
 
@@ -584,9 +743,13 @@
       renderTable();
     }
 
-    window.addEventListener('pageshow', renderTable);
+    window.addEventListener('pageshow', () => {
+      applySidebarState();
+      renderTable();
+    });
     window.addEventListener('storage', (e) => {
-      if (e.key === 'requests') renderTable();
+      if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
+      else if (e.key === 'requests') renderTable();
       else if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
     });
 
