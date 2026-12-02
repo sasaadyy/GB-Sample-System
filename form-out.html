@@ -1415,44 +1415,56 @@
       refreshBoxButtons();
     }
 
-    // ================= KIRIM EMAIL REMINDER OTOMATIS KE ATASAN =================
+    // ================= KIRIM EMAIL REMINDER HEADER ATASAN =================
     async function kirimEmailReminderAtasan(doc) {
       const jenisText = JENIS_LABEL[doc.out_type] || 'Export';
-      const totalQty = (doc.items || []).reduce((sum, it) => sum + Number(it.qty_out || 0), 0);
-      const itemsSummary = (doc.items || [])
-        .map((it, idx) => `${idx + 1}. ${it.part_name} (${it.part_no}) - ${Number(it.qty_out || 0).toLocaleString('id-ID')} ${it.unit}`)
-        .join('\n');
+      const departemenText = `WTGB - ${ACTIVE_FACTORY_LABEL}`;
+      const tglAju = doc.tanggal || '-';
+      const picText = doc.surindo_pic || '-';
 
-      let destinationInfo = 'Scrap / Disposal Internal';
-      if (doc.out_type === 'export') {
-        destinationInfo = `${doc.supplier_name || '-'} (PIC Supplier: ${doc.supplier_pic || '-'})`;
-      } else if (doc.out_type === 'move_produksi') {
-        destinationInfo = `Move to ${doc.production_destination || '-'}`;
-      }
-
-      const subject = `[Reminder Approval OUT] ${doc.request_no} - WTGB ${ACTIVE_FACTORY_LABEL} (${jenisText})`;
-
-      const body = [
-        'Yth. Bapak/Ibu Atasan (Approval WTGB),',
+      const plainBody = [
+        'Yth. Bapak/Ibu Atasan,',
         '',
-        'Reminder pengajuan transaksi barang keluar (OUT) baru yang menunggu approval pada sistem Inventory Golf Ball:',
+        'Berikut pengajuan dokumen OUT yang menunggu approval:',
+        `Doc Number : ${doc.request_no}`,
+        `PIC        : ${picText}`,
+        `Tgl Aju    : ${tglAju}`,
+        `Jenis Doc  : ${jenisText}`,
+        `Departemen : ${departemenText}`,
         '',
-        `- Doc Number       : ${doc.request_no}`,
-        `- Departemen       : WTGB - ${ACTIVE_FACTORY_LABEL} (${ACTIVE_FACTORY_SECTION})`,
-        `- Jenis Transaksi  : ${jenisText}`,
-        `- Tanggal Pengajuan: ${doc.tanggal || '-'}`,
-        `- PIC Pengaju      : ${doc.surindo_pic || '-'}`,
-        `- Tujuan / Supplier: ${destinationInfo}`,
-        `- Ringkasan Barang :`,
-        itemsSummary || '-',
-        `- Total Qty        : ${totalQty.toLocaleString('id-ID')} (${(doc.items || []).length} Item)`,
-        `- Remarks          : ${doc.remarks || '-'}`,
-        '',
-        'Mohon dicek dan diproses (Approve / Reject) melalui Dashboard Approval.',
-        '',
-        'Terima kasih,',
-        `Departemen WTGB - ${ACTIVE_FACTORY_LABEL}`
+        'Mohon diproses melalui Dashboard Approval.'
       ].join('\n');
+
+      const htmlBody = `
+        <div style="font-family: Arial, sans-serif; font-size: 13.5px; color: #0f172a; line-height: 1.5;">
+          <p style="margin: 0 0 12px;">Yth. Bapak/Ibu Atasan, berikut pengajuan dokumen OUT yang menunggu approval:</p>
+          <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; border-color: #cbd5e1; min-width: 360px;">
+            <tbody>
+              <tr>
+                <td style="background:#f8fafc; font-weight:700; width:130px;">Doc Number</td>
+                <td><strong>${escHtml(doc.request_no)}</strong></td>
+              </tr>
+              <tr>
+                <td style="background:#f8fafc; font-weight:700;">PIC</td>
+                <td>${escHtml(picText)}</td>
+              </tr>
+              <tr>
+                <td style="background:#f8fafc; font-weight:700;">Tgl Aju</td>
+                <td>${escHtml(tglAju)}</td>
+              </tr>
+              <tr>
+                <td style="background:#f8fafc; font-weight:700;">Jenis Doc</td>
+                <td>${escHtml(jenisText)}</td>
+              </tr>
+              <tr>
+                <td style="background:#f8fafc; font-weight:700;">Departemen</td>
+                <td>${escHtml(departemenText)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p style="margin: 12px 0 0; font-size: 12px; color: #64748b;">Reminder ini akan dikirim setiap pagi selama status dokumen masih Pending.</p>
+        </div>
+      `;
 
       if (!EMAIL_REMINDER_CONFIG.apps_script_url) {
         return { sent: false, reason: 'Web App URL Google Apps Script belum diisi.' };
@@ -1464,10 +1476,19 @@
           mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
+            action: 'upsert_pending',
             to_email: EMAIL_REMINDER_CONFIG.to_email,
-            subject,
-            body,
-            doc_number: doc.request_no
+            subject: `[Approval Pending] ${doc.request_no} - ${departemenText}`,
+            body: plainBody,
+            htmlBody: htmlBody,
+            doc: {
+              doc_number: doc.request_no,
+              pic: picText,
+              tgl_aju: tglAju,
+              jenis_doc: jenisText,
+              departemen: departemenText,
+              status: 'pending'
+            }
           })
         });
         return { sent: true };
