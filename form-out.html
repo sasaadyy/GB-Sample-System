@@ -1177,18 +1177,6 @@
 
       let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
 
-      const existingDoc = allRequests.find(r =>
-        r.type === 'OUT' &&
-        isSameFactoryDoc(r, ACTIVE_FACTORY_KEY) &&
-        outTypeOf(r) === outType &&
-        r.surindo_pic === picVal &&
-        r.tanggal === dateVal
-      );
-      if (existingDoc) {
-        alert(`Gagal Generate!\nPIC '${picVal}' sudah pernah menginput dokumen OUT ${JENIS_LABEL[outType]} di ${ACTIVE_FACTORY_LABEL} pada tanggal ${dateVal} (${existingDoc.request_no}).`);
-        return;
-      }
-
       const year = dateVal.slice(2, 4);
       const docCode = outType === 'scrap'
         ? 'SCR'
@@ -1415,7 +1403,7 @@
       refreshBoxButtons();
     }
 
-    // ================= KIRIM EMAIL REMINDER HEADER ATASAN =================
+    // ================= KIRIM EMAIL REMINDER HEADER ATASAN (ENGLISH) =================
     async function kirimEmailReminderAtasan(doc) {
       const jenisText = JENIS_LABEL[doc.out_type] || 'Export';
       const departemenText = `WTGB - ${ACTIVE_FACTORY_LABEL}`;
@@ -1423,25 +1411,29 @@
       const picText = doc.surindo_pic || '-';
 
       const plainBody = [
-        'Yth. Bapak/Ibu Atasan,',
+        'Dear Sir/Madam,',
         '',
-        'Berikut pengajuan dokumen OUT yang menunggu approval:',
-        `Doc Number : ${doc.request_no}`,
-        `PIC        : ${picText}`,
-        `Tgl Aju    : ${tglAju}`,
-        `Jenis Doc  : ${jenisText}`,
-        `Departemen : ${departemenText}`,
+        'Please find below a new OUT document submission awaiting your approval:',
+        `Doc Number      : ${doc.request_no}`,
+        `PIC             : ${picText}`,
+        `Submission Date : ${tglAju}`,
+        `Document Type   : ${jenisText}`,
+        `Department      : ${departemenText}`,
         '',
-        'Mohon diproses melalui Dashboard Approval.'
+        'Kindly review and process it via the Approval Dashboard.',
+        '',
+        'Best regards,',
+        departemenText
       ].join('\n');
 
       const htmlBody = `
         <div style="font-family: Arial, sans-serif; font-size: 13.5px; color: #0f172a; line-height: 1.5;">
-          <p style="margin: 0 0 12px;">Yth. Bapak/Ibu Atasan, berikut pengajuan dokumen OUT yang menunggu approval:</p>
-          <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; border-color: #cbd5e1; min-width: 360px;">
+          <p style="margin: 0 0 12px;">Dear Sir/Madam,</p>
+          <p style="margin: 0 0 12px;">Please find below a new OUT document submission awaiting your approval:</p>
+          <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; border-color: #cbd5e1; min-width: 380px;">
             <tbody>
               <tr>
-                <td style="background:#f8fafc; font-weight:700; width:130px;">Doc Number</td>
+                <td style="background:#f8fafc; font-weight:700; width:150px;">Doc Number</td>
                 <td><strong>${escHtml(doc.request_no)}</strong></td>
               </tr>
               <tr>
@@ -1449,20 +1441,21 @@
                 <td>${escHtml(picText)}</td>
               </tr>
               <tr>
-                <td style="background:#f8fafc; font-weight:700;">Tgl Aju</td>
+                <td style="background:#f8fafc; font-weight:700;">Submission Date</td>
                 <td>${escHtml(tglAju)}</td>
               </tr>
               <tr>
-                <td style="background:#f8fafc; font-weight:700;">Jenis Doc</td>
+                <td style="background:#f8fafc; font-weight:700;">Document Type</td>
                 <td>${escHtml(jenisText)}</td>
               </tr>
               <tr>
-                <td style="background:#f8fafc; font-weight:700;">Departemen</td>
+                <td style="background:#f8fafc; font-weight:700;">Department</td>
                 <td>${escHtml(departemenText)}</td>
               </tr>
             </tbody>
           </table>
-          <p style="margin: 12px 0 0; font-size: 12px; color: #64748b;">Reminder ini akan dikirim setiap pagi selama status dokumen masih Pending.</p>
+          <p style="margin: 12px 0 6px;">Kindly review and process it via the Approval Dashboard.</p>
+          <p style="margin: 0; font-size: 12px; color: #64748b;">Note: An automated reminder will be sent every morning while this document remains in Pending status.</p>
         </div>
       `;
 
