@@ -5,94 +5,43 @@
   <title>Dashboard</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    /* ================= COLLAPSIBLE SIDEBAR (ALA GEMINI) ================= */
+    /* ================= SIDEBAR TOGGLE ================= */
     .sidebar {
-      width: 240px !important;
-      transition: width 0.25s ease, padding 0.25s ease !important;
-      overflow-x: hidden !important;
-      z-index: 900;
+      transition: transform 0.25s ease, width 0.25s ease;
+      width: 250px;
+      min-width: 250px;
     }
-    .main-content {
-      margin-left: 240px !important;
-      width: calc(100% - 240px) !important;
-      transition: margin-left 0.25s ease, width 0.25s ease !important;
+    body.sidebar-hidden .sidebar {
+      transform: translateX(-100%);
+      width: 0;
+      min-width: 0;
+      overflow: hidden;
     }
-
-    .sidebar-top-row {
-      display: flex;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-    .sidebar-toggle-btn {
+    .burger-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       width: 38px;
       height: 38px;
-      border-radius: 999px;
-      border: none;
-      background: rgba(255, 255, 255, 0.12);
-      color: #ffffff;
-      font-size: 18px;
-      font-weight: 700;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e3a8a;
       cursor: pointer;
+      font-size: 18px;
+      margin-right: 12px;
       transition: background 0.15s ease;
-      flex-shrink: 0;
     }
-    .sidebar-toggle-btn:hover {
-      background: rgba(255, 255, 255, 0.24);
+    .burger-btn:hover {
+      background: #f1f5f9;
     }
-
-    .sidebar a {
-      display: flex !important;
+    .topbar-left {
+      display: flex;
       align-items: center;
-      gap: 12px;
-      white-space: nowrap;
-      overflow: hidden;
-    }
-    .sidebar .nav-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 22px;
-      font-size: 17px;
-      flex-shrink: 0;
-    }
-    .sidebar .nav-label {
-      transition: opacity 0.18s ease;
+      gap: 4px;
     }
 
-    /* State saat sidebar di-collapse (menyempit jadi rail ikon) */
-    body.sidebar-hidden .sidebar {
-      width: 64px !important;
-      padding-left: 10px !important;
-      padding-right: 10px !important;
-    }
-    body.sidebar-hidden .main-content {
-      margin-left: 64px !important;
-      width: calc(100% - 64px) !important;
-    }
-    body.sidebar-hidden .sidebar-top-row {
-      justify-content: center;
-    }
-    body.sidebar-hidden #sidebarFactoryTitle,
-    body.sidebar-hidden .sidebar .nav-label {
-      display: none !important;
-    }
-    body.sidebar-hidden .sidebar a {
-      justify-content: center;
-      padding-left: 0 !important;
-      padding-right: 0 !important;
-      gap: 0;
-    }
-
-    @media (max-width: 768px) {
-      .main-content {
-        margin-left: 64px !important;
-        width: calc(100% - 64px) !important;
-      }
-    }
-
+    /* ================= CUSTOM UI ================= */
     .action-group {
       display: flex;
       gap: 6px;
@@ -404,30 +353,25 @@
   </style>
 </head>
 <body>
+  <!-- ================= SIDEBAR ================= -->
   <div class="sidebar" id="sidebarNav">
-    <div class="sidebar-top-row">
-      <button
-        type="button"
-        id="btnToggleSidebar"
-        class="sidebar-toggle-btn"
-        onclick="toggleSidebar()"
-        title="Sembunyikan Sidebar"
-        aria-label="Toggle Sidebar"
-      >☰</button>
-    </div>
     <h2 id="sidebarFactoryTitle">Factory Golf Ball</h2>
-    <a href="/dashboard.html" class="active" title="Dashboard"><span class="nav-icon">📊</span><span class="nav-label">Dashboard</span></a>
-    <a href="/input-in.html" data-menu="input-in" title="Input IN"><span class="nav-icon">📥</span><span class="nav-label">Input IN</span></a>
-    <a href="/input-out.html" data-menu="input-out" title="Input OUT"><span class="nav-icon">📤</span><span class="nav-label">Input OUT</span></a>
-    <a href="/report.html" data-menu="report" title="Report"><span class="nav-icon">📑</span><span class="nav-label">Report</span></a>
-    <a href="/data-movement.html" data-menu="movement" title="Data Movement"><span class="nav-icon">🔄</span><span class="nav-label">Data Movement</span></a>
-    <a href="/master-data.html" data-menu="master-data" title="Master Data"><span class="nav-icon">🗄️</span><span class="nav-label">Master Data</span></a>
-    <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)" title="Logout"><span class="nav-icon">🚪</span><span class="nav-label">Logout</span></a>
+    <a href="/dashboard.html" class="active">📊 Dashboard</a>
+    <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
+    <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
+    <a href="/report.html" data-menu="report">📑 Report</a>
+    <a href="/data-movement.html" data-menu="movement">🔄 Data Movement</a>
+    <a href="/master-data.html" data-menu="master-data">🗄️ Master Data</a>
+    <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
   </div>
 
   <div class="main-content">
+    <!-- ================= TOPBAR (DENGAN BURGER) ================= -->
     <div class="topbar">
-      <h3 id="topbarPageTitle" style="margin:0;">Dashboard Overview</h3>
+      <div class="topbar-left">
+        <button type="button" class="burger-btn" id="burgerBtn" onclick="toggleSidebar()" title="Buka/Tutup Sidebar">☰</button>
+        <h3 id="topbarPageTitle" style="margin:0;">Dashboard Overview</h3>
+      </div>
       <div>
         <span id="topbarRoleBadge" class="role-pill">Role: -</span>
       </div>
@@ -618,26 +562,26 @@
   </div>
 
   <script>
-    const SESSION_STORAGE_KEY = 'current_user';
-    const SIDEBAR_STATE_KEY = 'sidebar_hidden';
-
-    function applySidebarState() {
-      const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
-      document.body.classList.toggle('sidebar-hidden', isHidden);
-      const btn = document.getElementById('btnToggleSidebar');
-      if (btn) {
-        btn.title = isHidden ? 'Perluas Sidebar' : 'Ciutkan Sidebar';
-        btn.setAttribute('aria-expanded', String(!isHidden));
-      }
-    }
-
+    // ================= SIDEBAR TOGGLE =================
     function toggleSidebar() {
-      const nextHidden = !document.body.classList.contains('sidebar-hidden');
-      localStorage.setItem(SIDEBAR_STATE_KEY, String(nextHidden));
-      applySidebarState();
+      document.body.classList.toggle('sidebar-hidden');
+    }
+    // Simpan preferensi sidebar (opsional)
+    document.addEventListener('DOMContentLoaded', function () {
+      if (localStorage.getItem('sidebar_hidden') === 'true') {
+        document.body.classList.add('sidebar-hidden');
+      }
+    });
+    const burger = document.getElementById('burgerBtn');
+    if (burger) {
+      burger.addEventListener('click', function () {
+        const isHidden = document.body.classList.contains('sidebar-hidden');
+        localStorage.setItem('sidebar_hidden', isHidden ? 'true' : 'false');
+      });
     }
 
-    applySidebarState();
+    // ================= USER SESSION & ROLE =================
+    const SESSION_STORAGE_KEY = 'current_user';
 
     function getCurrentUser() {
       try {
@@ -1318,8 +1262,6 @@
     window.addEventListener('storage', (e) => {
       if (e.key === 'requests') {
         refreshAllDashboard();
-      } else if (e.key === SIDEBAR_STATE_KEY) {
-        applySidebarState();
       } else if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
         window.location.href = '/index.html';
       }
