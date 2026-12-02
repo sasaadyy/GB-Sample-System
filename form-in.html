@@ -263,7 +263,7 @@
         <table id="tabelBarangSementara">
           <thead>
             <tr>
-              <th>Kategori</th>
+              <th>Item</th>
               <th>Part Name</th>
               <th>Part Number</th>
               <th>Asal Barang</th>
@@ -780,7 +780,7 @@
         return alert('Isi Qty IN lebih dari 0!');
       }
 
-      // Validasi duplikat berdasarkan kombinasi Part Name, Part No, Kategori, dan Asal Barang
+      // Validasi duplikat berdasarkan kombinasi Part Name, Part No, Item, dan Asal Barang
       const isDuplicateItem = currentDocIN.items.some(
         item =>
           item.part_name === partData.part_name &&
@@ -790,7 +790,7 @@
       );
       
       if (isDuplicateItem) {
-        alert(`Barang "${partData.part_name}" (Kategori: ${selectedCat}, Asal: ${selectedOrigin}) sudah ada di dalam daftar!\nHapus baris yang lama terlebih dahulu jika ingin mengubah jumlahnya.`);
+        alert(`Barang "${partData.part_name}" (Item: ${selectedCat}, Asal: ${selectedOrigin}) sudah ada di dalam daftar!\nHapus baris yang lama terlebih dahulu jika ingin mengubah jumlahnya.`);
         return;
       }
 
