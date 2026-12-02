@@ -135,7 +135,7 @@
             <input
               type="text"
               id="searchPart"
-              placeholder="Doc No, PIC, Part, Remarks, Status..."
+              placeholder="Doc No, PIC, Item, Part, Remarks..."
               oninput="renderReport()"
             />
           </div>
@@ -156,6 +156,7 @@
               <th>Tipe</th>
               <th>Tanggal</th>
               <th>PIC</th>
+              <th>Item</th>
               <th>Part Name</th>
               <th>Part Number</th>
               <th>Qty</th>
@@ -372,7 +373,7 @@
     function normalizeDocItems(doc) {
       if (Array.isArray(doc.items) && doc.items.length > 0) {
         return doc.items.map(it => ({
-          category: it.category || '-',
+          item: it.category || it.item || '-',
           part_name: it.part_name || '-',
           part_no: it.part_no || '-',
           unit: it.unit || '',
@@ -381,7 +382,7 @@
       }
       if (doc.item) {
         return [{
-          category: doc.item.category || '-',
+          item: doc.item.category || doc.item.item || '-',
           part_name: doc.item.part_name || '-',
           part_no: doc.item.part_no || '-',
           unit: doc.item.unit || '',
@@ -430,6 +431,7 @@
         row.type,
         row.tanggal,
         row.pic,
+        row.item,
         row.part_name,
         row.part_no,
         row.qty,
@@ -493,6 +495,7 @@
             type: typeLabel,
             tanggal: r.tanggal || '-',
             pic,
+            item: '-',
             part_name: '-',
             part_no: '-',
             qty: 0,
@@ -509,6 +512,7 @@
               type: typeLabel,
               tanggal: r.tanggal || '-',
               pic,
+              item: it.item || '-',
               part_name: it.part_name || '-',
               part_no: it.part_no || '-',
               qty: Number(it.qty || 0),
@@ -525,7 +529,7 @@
         : rawRows;
 
       const tbody = document.getElementById('reportBody');
-      const colSpan = showFactoryCol ? 10 : 9;
+      const colSpan = showFactoryCol ? 11 : 10;
 
       if (filteredRows.length === 0) {
         tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center">Tidak ada data transaksi yang cocok</td></tr>`;
@@ -539,6 +543,7 @@
           <td>${escHtml(row.type)}</td>
           <td>${escHtml(row.tanggal)}</td>
           <td>${escHtml(row.pic)}</td>
+          <td>${escHtml(row.item)}</td>
           <td>${escHtml(row.part_name)}</td>
           <td>${escHtml(row.part_no)}</td>
           <td>${row.qty.toLocaleString('id-ID')} ${escHtml(row.unit)}</td>
@@ -601,6 +606,7 @@
             <td style="text-align:center;">${escHtml(row.type)}</td>
             <td style="text-align:center;">${escHtml(row.tanggal)}</td>
             <td>${escHtml(row.pic)}</td>
+            <td>${escHtml(row.item)}</td>
             <td>${escHtml(row.part_name)}</td>
             <td>${escHtml(row.part_no)}</td>
             <td style="text-align:right;">${qtyNum.toLocaleString('id-ID')}</td>
@@ -647,33 +653,33 @@
         <body>
           <table>
             <tr>
-              <td colspan="12" class="report-title">LAPORAN MUTASI BARANG (IN / OUT) - ${escHtml(factoryLabel.toUpperCase())}</td>
+              <td colspan="13" class="report-title">LAPORAN MUTASI BARANG (IN / OUT) - ${escHtml(factoryLabel.toUpperCase())}</td>
             </tr>
             <tr>
-              <td colspan="12" class="report-subtitle">Periode / Rentang Tanggal: ${escHtml(periodeText)}</td>
+              <td colspan="13" class="report-subtitle">Periode / Rentang Tanggal: ${escHtml(periodeText)}</td>
             </tr>
-            <tr><td colspan="12"></td></tr>
+            <tr><td colspan="13"></td></tr>
             <tr>
               <td class="meta-label">Factory</td>
-              <td colspan="11">: ${escHtml(factoryLabel)}</td>
+              <td colspan="12">: ${escHtml(factoryLabel)}</td>
             </tr>
             <tr>
               <td class="meta-label">Rentang Tanggal</td>
-              <td colspan="11">: ${escHtml(periodeText)}</td>
+              <td colspan="12">: ${escHtml(periodeText)}</td>
             </tr>
             <tr>
               <td class="meta-label">Filter Tipe</td>
-              <td colspan="11">: ${escHtml(typeLabel)}</td>
+              <td colspan="12">: ${escHtml(typeLabel)}</td>
             </tr>
             <tr>
               <td class="meta-label">Pencarian Semua Kolom</td>
-              <td colspan="11">: ${escHtml(keywordVal || 'Semua')}</td>
+              <td colspan="12">: ${escHtml(keywordVal || 'Semua')}</td>
             </tr>
             <tr>
               <td class="meta-label">Tanggal Cetak</td>
-              <td colspan="11">: ${escHtml(printedAt)}</td>
+              <td colspan="12">: ${escHtml(printedAt)}</td>
             </tr>
-            <tr><td colspan="12"></td></tr>
+            <tr><td colspan="13"></td></tr>
           </table>
 
           <table class="data-table" border="1">
@@ -685,6 +691,7 @@
                 <th>Tipe</th>
                 <th>Tanggal</th>
                 <th>PIC</th>
+                <th>Item</th>
                 <th>Part Name</th>
                 <th>Part Number</th>
                 <th>Qty</th>
@@ -696,7 +703,7 @@
             <tbody>
               ${bodyRowsHtml}
               <tr class="total-row">
-                <td colspan="8" style="text-align:right;">TOTAL QTY (${filteredRows.length} Baris)</td>
+                <td colspan="9" style="text-align:right;">TOTAL QTY (${filteredRows.length} Baris)</td>
                 <td style="text-align:right;">${totalQtyExport.toLocaleString('id-ID')}</td>
                 <td colspan="3"></td>
               </tr>
