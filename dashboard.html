@@ -5,47 +5,92 @@
   <title>Dashboard</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    /* ================= SIDEBAR HIDE / UNHIDE ================= */
+    /* ================= COLLAPSIBLE SIDEBAR (ALA GEMINI) ================= */
     .sidebar {
-      transition: transform 0.25s ease, width 0.25s ease !important;
+      width: 240px !important;
+      transition: width 0.25s ease, padding 0.25s ease !important;
+      overflow-x: hidden !important;
       z-index: 900;
     }
     .main-content {
+      margin-left: 240px !important;
+      width: calc(100% - 240px) !important;
       transition: margin-left 0.25s ease, width 0.25s ease !important;
     }
-    body.sidebar-hidden .sidebar {
-      transform: translateX(-100%) !important;
-      pointer-events: none;
-    }
-    body.sidebar-hidden .main-content {
-      margin-left: 0 !important;
-      width: 100% !important;
-      max-width: 100% !important;
-    }
-    .topbar-left {
+
+    .sidebar-top-row {
       display: flex;
       align-items: center;
-      gap: 12px;
+      margin-bottom: 10px;
     }
     .sidebar-toggle-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      color: #1e293b;
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
       font-size: 18px;
       font-weight: 700;
       cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: background 0.15s ease;
       flex-shrink: 0;
     }
     .sidebar-toggle-btn:hover {
-      background: #f1f5f9;
-      border-color: #94a3b8;
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .sidebar a {
+      display: flex !important;
+      align-items: center;
+      gap: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .sidebar .nav-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+    .sidebar .nav-label {
+      transition: opacity 0.18s ease;
+    }
+
+    /* State saat sidebar di-collapse (menyempit jadi rail ikon) */
+    body.sidebar-hidden .sidebar {
+      width: 64px !important;
+      padding-left: 10px !important;
+      padding-right: 10px !important;
+    }
+    body.sidebar-hidden .main-content {
+      margin-left: 64px !important;
+      width: calc(100% - 64px) !important;
+    }
+    body.sidebar-hidden .sidebar-top-row {
+      justify-content: center;
+    }
+    body.sidebar-hidden #sidebarFactoryTitle,
+    body.sidebar-hidden .sidebar .nav-label {
+      display: none !important;
+    }
+    body.sidebar-hidden .sidebar a {
+      justify-content: center;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+      gap: 0;
+    }
+
+    @media (max-width: 768px) {
+      .main-content {
+        margin-left: 64px !important;
+        width: calc(100% - 64px) !important;
+      }
     }
 
     .action-group {
@@ -360,29 +405,29 @@
 </head>
 <body>
   <div class="sidebar" id="sidebarNav">
+    <div class="sidebar-top-row">
+      <button
+        type="button"
+        id="btnToggleSidebar"
+        class="sidebar-toggle-btn"
+        onclick="toggleSidebar()"
+        title="Sembunyikan Sidebar"
+        aria-label="Toggle Sidebar"
+      >☰</button>
+    </div>
     <h2 id="sidebarFactoryTitle">Factory Golf Ball</h2>
-    <a href="/dashboard.html" class="active">📊 Dashboard</a>
-    <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
-    <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
-    <a href="/report.html" data-menu="report">📑 Report</a>
-    <a href="/data-movement.html" data-menu="movement">🔄 Data Movement</a>
-    <a href="/master-data.html" data-menu="master-data">🗄️ Master Data</a>
-    <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
+    <a href="/dashboard.html" class="active" title="Dashboard"><span class="nav-icon">📊</span><span class="nav-label">Dashboard</span></a>
+    <a href="/input-in.html" data-menu="input-in" title="Input IN"><span class="nav-icon">📥</span><span class="nav-label">Input IN</span></a>
+    <a href="/input-out.html" data-menu="input-out" title="Input OUT"><span class="nav-icon">📤</span><span class="nav-label">Input OUT</span></a>
+    <a href="/report.html" data-menu="report" title="Report"><span class="nav-icon">📑</span><span class="nav-label">Report</span></a>
+    <a href="/data-movement.html" data-menu="movement" title="Data Movement"><span class="nav-icon">🔄</span><span class="nav-label">Data Movement</span></a>
+    <a href="/master-data.html" data-menu="master-data" title="Master Data"><span class="nav-icon">🗄️</span><span class="nav-label">Master Data</span></a>
+    <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)" title="Logout"><span class="nav-icon">🚪</span><span class="nav-label">Logout</span></a>
   </div>
 
   <div class="main-content">
     <div class="topbar">
-      <div class="topbar-left">
-        <button
-          type="button"
-          id="btnToggleSidebar"
-          class="sidebar-toggle-btn"
-          onclick="toggleSidebar()"
-          title="Sembunyikan / Tampilkan Sidebar"
-          aria-label="Toggle Sidebar"
-        >☰</button>
-        <h3 id="topbarPageTitle" style="margin:0;">Dashboard Overview</h3>
-      </div>
+      <h3 id="topbarPageTitle" style="margin:0;">Dashboard Overview</h3>
       <div>
         <span id="topbarRoleBadge" class="role-pill">Role: -</span>
       </div>
@@ -581,7 +626,7 @@
       document.body.classList.toggle('sidebar-hidden', isHidden);
       const btn = document.getElementById('btnToggleSidebar');
       if (btn) {
-        btn.title = isHidden ? 'Tampilkan Sidebar' : 'Sembunyikan Sidebar';
+        btn.title = isHidden ? 'Perluas Sidebar' : 'Ciutkan Sidebar';
         btn.setAttribute('aria-expanded', String(!isHidden));
       }
     }
