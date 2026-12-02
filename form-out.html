@@ -350,7 +350,7 @@
     // ================= KONFIGURASI EMAIL REMINDER ATASAN =================
     const EMAIL_REMINDER_CONFIG = {
       to_email: 'sadiyyahsalsa283@gmail.com',
-      apps_script_url: 'https://script.google.com/macros/s/AKfycbwzOAmOjTrOT5UmChyW0kSmaRfG_Y39K2NuIJsc03z4eYB32bWkOSfMqR--cmDk2mb3cw/exec'
+      apps_script_url: 'https://script.google.com/macros/s/AKfycbxXFqCsxf0sp9uZ_FnJrGZhMCh5HgDdpVYxQiP5PPx67AQ8zO83BmXg-BUTl6KvGhKOsw/exec'
     };
 
     const SESSION_STORAGE_KEY = 'current_user';
@@ -1391,6 +1391,7 @@
       localStorage.setItem('requests', JSON.stringify(allRequests));
 
       const emailRes = await kirimEmailReminderAtasan(currentDoc);
+      await new Promise(resolve => setTimeout(resolve, 500));
 
       if (emailRes.sent) {
         alert(
