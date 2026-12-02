@@ -5,6 +5,70 @@
   <title>Master Data</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
+    /* ================= SIDEBAR TOGGLE ================= */
+    .sidebar {
+      transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
+      width: 250px;
+      min-width: 250px;
+      position: relative;
+    }
+    .main-content {
+      transition: margin-left 0.25s ease, width 0.25s ease;
+    }
+    body.sidebar-hidden .sidebar {
+      transform: translateX(-100%);
+      width: 0;
+      min-width: 0;
+      overflow: hidden;
+      padding: 0;
+    }
+    body.sidebar-hidden .main-content {
+      margin-left: 0;
+      width: 100%;
+    }
+    body.sidebar-hidden .topbar {
+      padding-left: 64px;
+    }
+
+    .burger-btn-sidebar {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px;
+      border-radius: 4px;
+      transition: background 0.15s;
+    }
+    .burger-btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .floating-burger-btn {
+      display: none;
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 1000;
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      align-items: center;
+      justify-content: center;
+    }
+    body.sidebar-hidden .floating-burger-btn {
+      display: flex;
+    }
+
     .role-pill {
       display: inline-flex;
       align-items: center;
@@ -233,13 +297,18 @@
   </style>
 </head>
 <body>
-  <div class="sidebar">
-    <h2 id="sidebarFactoryTitle">Factory Golf Ball</h2>
+  <!-- TOMBOL MELAYANG (Muncul saat sidebar tertutup) -->
+  <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
+
+  <div class="sidebar" id="sidebarNav">
+    <button type="button" class="burger-btn-sidebar" onclick="toggleSidebar()" title="Tutup Sidebar">✕</button>
+    <h2 id="sidebarFactoryTitle" style="padding-right: 30px;">Factory Golf Ball</h2>
     <a href="/dashboard.html">📊 Dashboard</a>
     <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
     <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
     <a href="/report.html" data-menu="report">📑 Report</a>
     <a href="/data-movement.html" data-menu="movement">🔄 Data Movement</a>
+    <a href="/stock-opname.html" data-menu="stock-opname">📋 Stock Opname</a>
     <a href="/master-data.html" class="active" data-menu="master-data">🗄️ Master Data</a>
     <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
   </div>
@@ -454,6 +523,23 @@
 
   <script src="/js/masterData.js"></script>
   <script>
+    // ================= SIDEBAR TOGGLE =================
+    const SIDEBAR_STATE_KEY = 'sidebar_hidden';
+
+    function applySidebarState() {
+      const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
+      document.body.classList.toggle('sidebar-hidden', isHidden);
+    }
+
+    function toggleSidebar() {
+      const nextHidden = !document.body.classList.contains('sidebar-hidden');
+      localStorage.setItem(SIDEBAR_STATE_KEY, nextHidden ? 'true' : 'false');
+      applySidebarState();
+    }
+
+    applySidebarState();
+
+    // ================= SESSION & ROLE =================
     const SESSION_STORAGE_KEY = 'current_user';
     const ATASAN_MASTER_FACTORY_KEY = 'atasan_master_factory_tab';
 
@@ -582,19 +668,23 @@
 
       const menuIn = document.querySelector('[data-menu="input-in"]');
       const menuOut = document.querySelector('[data-menu="input-out"]');
+      const menuOpname = document.querySelector('[data-menu="stock-opname"]');
       const menuMaster = document.querySelector('[data-menu="master-data"]');
 
       if (isAtasan) {
         if (menuIn) menuIn.style.display = 'none';
         if (menuOut) menuOut.style.display = 'none';
+        if (menuOpname) menuOpname.style.display = '';
         if (menuMaster) menuMaster.style.display = '';
       } else if (isAdmin) {
         if (menuIn) menuIn.style.display = 'none';
         if (menuOut) menuOut.style.display = 'none';
+        if (menuOpname) menuOpname.style.display = '';
         if (menuMaster) menuMaster.style.display = '';
       } else if (isStaff) {
         if (menuIn) menuIn.style.display = '';
         if (menuOut) menuOut.style.display = '';
+        if (menuOpname) menuOpname.style.display = '';
         if (menuMaster) menuMaster.style.display = '';
       }
     }
@@ -944,388 +1034,4 @@
       let scopedParts = [];
       if (scope === 'ALL') {
         scopedParts = [
-          ...getPartsForSingleFactory('GB1'),
-          ...getPartsForSingleFactory('GB2')
-        ];
-      } else {
-        scopedParts = getPartsForSingleFactory(scope);
-      }
-
-      const totalOverall = scopedParts.length;
-      const totalDefault = scopedParts.filter(p => p.source !== 'custom').length;
-      const totalCustom = scopedParts.filter(p => p.source === 'custom').length;
-
-      totalOverallPartsCount = totalOverall;
-      document.getElementById('sumTotalMaster').textContent = totalOverall.toLocaleString('id-ID');
-      document.getElementById('sumDefaultMaster').textContent = totalDefault.toLocaleString('id-ID');
-      document.getElementById('sumCustomMaster').textContent = totalCustom.toLocaleString('id-ID');
-      document.getElementById('totalPartCountHeader').textContent = totalOverall.toLocaleString('id-ID');
-
-      filteredPartsCache = scopedParts.filter(p => {
-        if (!keyword) return true;
-        const roman = getFactoryRoman(p.factory_code).toLowerCase();
-        const factoryText = getFactoryLabel(p.factory_code).toLowerCase();
-        const sourceText = p.source === 'custom' ? 'tambahan admin' : 'master awal';
-        return (
-          String(p.part_no || '').toLowerCase().includes(keyword) ||
-          String(p.part_name || '').toLowerCase().includes(keyword) ||
-          String(p.unit || '').toLowerCase().includes(keyword) ||
-          factoryText.includes(keyword) ||
-          roman === keyword ||
-          sourceText.includes(keyword)
-        );
-      });
-
-      document.getElementById('filteredPartCount').textContent = filteredPartsCache.length.toLocaleString('id-ID');
-      const tbody = document.getElementById('masterPartsBody');
-      const colSpan = isAdmin ? 7 : 6;
-
-      if (filteredPartsCache.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding:18px;">Tidak ada data barang yang cocok.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filteredPartsCache.map((p, idx) => {
-        const isCustom = p.source === 'custom';
-        const sourceBadge = isCustom
-          ? '<span class="badge-custom">Tambahan Admin</span>'
-          : '<span class="badge-default">Master Awal</span>';
-
-        const isGb2 = normalizeFactoryCode(p.factory_code) === 'GB2';
-        const factoryBadge = isGb2
-          ? '<span class="badge-gb2">Factory II</span>'
-          : '<span class="badge-gb1">Factory I</span>';
-
-        const actionCell = isAdmin
-          ? `<td style="text-align:center;"><button type="button" class="btn btn-danger btn-small" onclick="handleDeletePart(${idx})">Hapus</button></td>`
-          : '';
-
-        return `
-          <tr>
-            <td style="text-align:center;">${idx + 1}</td>
-            <td style="text-align:center;">${factoryBadge}</td>
-            <td>${escHtml(p.part_no)}</td>
-            <td><strong>${escHtml(p.part_name)}</strong></td>
-            <td>${escHtml(p.unit)}</td>
-            <td>${sourceBadge}</td>
-            ${actionCell}
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function exportMasterExcel() {
-      if (filteredPartsCache.length === 0) {
-        return alert('Tidak ada data master barang untuk di-export.');
-      }
-
-      const scope = getEffectiveFactoryScope();
-      const factoryHeaderText =
-        scope === 'ALL' ? 'FACTORY I & II' : getFactoryLabel(scope).toUpperCase();
-      const fileFactorySlug =
-        scope === 'ALL' ? 'Factory_I_II' : `Factory_${getFactoryRoman(scope)}`;
-
-      const keywordVal = document.getElementById('searchPartInput').value.trim();
-      const printedAt = new Date().toLocaleString('id-ID');
-      const todayIso = new Date().toISOString().slice(0, 10);
-
-      const rowsHtml = filteredPartsCache.map((p, idx) => {
-        const sumberText = p.source === 'custom' ? 'Tambahan Admin' : 'Master Awal';
-        const factoryText = getFactoryLabel(p.factory_code);
-        const bg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
-
-        return `
-          <tr style="background-color:${bg};">
-            <td style="text-align:center;">${idx + 1}</td>
-            <td style="text-align:center;">${escHtml(factoryText)}</td>
-            <td>${escHtml(p.part_no || '-')}</td>
-            <td>${escHtml(p.part_name || '-')}</td>
-            <td style="text-align:center;">${escHtml(p.unit || '-')}</td>
-            <td style="text-align:center;">${escHtml(sumberText)}</td>
-          </tr>
-        `;
-      }).join('');
-
-      const excelHtml = `
-        <html xmlns:o="urn:schemas-microsoft-com:office:office"
-              xmlns:x="urn:schemas-microsoft-com:office:excel"
-              xmlns="http://www.w3.org/TR/REC-html40">
-        <head>
-          <meta charset="UTF-8" />
-          <style>
-            body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #0f172a; }
-            .doc-title { font-size: 15pt; font-weight: bold; color: #1e3a8a; }
-            .doc-subtitle { font-size: 11pt; font-weight: bold; color: #334155; }
-            .meta-label { font-weight: bold; color: #1e293b; width: 170px; }
-            table.master-table { border-collapse: collapse; width: 100%; }
-            table.master-table th {
-              background-color: #1e3a8a;
-              color: #ffffff;
-              font-weight: bold;
-              border: 1px solid #0f172a;
-              padding: 8px;
-              text-align: center;
-            }
-            table.master-table td {
-              border: 1px solid #cbd5e1;
-              padding: 6px 8px;
-              vertical-align: middle;
-            }
-            tr.total-row td {
-              background-color: #e2e8f0;
-              font-weight: bold;
-              border: 1px solid #0f172a;
-              padding: 8px;
-            }
-          </style>
-        </head>
-        <body>
-          <table>
-            <tr>
-              <td colspan="6" class="doc-title">MASTER DATA BARANG - ${escHtml(factoryHeaderText)}</td>
-            </tr>
-            <tr>
-              <td colspan="6" class="doc-subtitle">Tanggal Cetak: ${escHtml(printedAt)}</td>
-            </tr>
-            <tr><td colspan="6"></td></tr>
-            <tr>
-              <td class="meta-label">Total Keseluruhan Barang</td>
-              <td colspan="5">: ${totalOverallPartsCount.toLocaleString('id-ID')} Item</td>
-            </tr>
-            <tr>
-              <td class="meta-label">Filter Pencarian</td>
-              <td colspan="5">: ${escHtml(keywordVal || 'Semua Barang')}</td>
-            </tr>
-            <tr><td colspan="6"></td></tr>
-          </table>
-
-          <table class="master-table" border="1">
-            <thead>
-              <tr>
-                <th>No</th>
-                <th>Factory</th>
-                <th>Part No</th>
-                <th>Part Name</th>
-                <th>Unit</th>
-                <th>Sumber</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHtml}
-              <tr class="total-row">
-                <td colspan="5" style="text-align:right;">TOTAL BARANG DI-EXPORT</td>
-                <td style="text-align:center;">${filteredPartsCache.length.toLocaleString('id-ID')} Item</td>
-              </tr>
-            </tbody>
-          </table>
-        </body>
-        </html>
-      `;
-
-      const blob = new Blob(['\uFEFF' + excelHtml], {
-        type: 'application/vnd.ms-excel;charset=utf-8;'
-      });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `Master_Data_Barang_${fileFactorySlug}_${todayIso}.xls`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    }
-
-    function getDefaultSuppliers() {
-      if (typeof MASTER_SUPPLIERS !== 'undefined' && Array.isArray(MASTER_SUPPLIERS)) {
-        return MASTER_SUPPLIERS;
-      }
-      if (Array.isArray(window.MASTER_SUPPLIERS)) {
-        return window.MASTER_SUPPLIERS;
-      }
-      return FALLBACK_MASTER_SUPPLIERS;
-    }
-
-    function makeSupplierKey(id, name, address) {
-      return `${String(id ?? '').trim().toUpperCase()}__${String(name ?? '').trim().toUpperCase()}__${String(address ?? '').trim().toUpperCase()}`;
-    }
-
-    function getAllMergedSuppliers() {
-      const deletedSet = new Set(
-        readJsonArray(STORAGE_KEYS.DELETED_SUPPLIERS).map(k => String(k).trim().toUpperCase())
-      );
-
-      const defaults = getDefaultSuppliers().map(s => ({
-        id: String(s.id ?? '').trim(),
-        name: String(s.name ?? '').trim(),
-        address: String(s.address ?? '').trim(),
-        source: 'default'
-      }));
-
-      const custom = readJsonArray(STORAGE_KEYS.CUSTOM_SUPPLIERS).map(s => ({
-        id: String(s.id ?? '').trim(),
-        name: String(s.name ?? '').trim(),
-        address: String(s.address ?? '').trim(),
-        source: 'custom'
-      }));
-
-      const mapByKey = new Map();
-      defaults.forEach(item => {
-        const key = makeSupplierKey(item.id, item.name, item.address);
-        if (!key || deletedSet.has(key)) return;
-        mapByKey.set(key, item);
-      });
-
-      custom.forEach(item => {
-        const key = makeSupplierKey(item.id, item.name, item.address);
-        if (!key || deletedSet.has(key)) return;
-        mapByKey.set(key, item);
-      });
-
-      return Array.from(mapByKey.values());
-    }
-
-    function handleAddSupplier(event) {
-      event.preventDefault();
-      if (!isAdmin) {
-        return alert('Hanya Admin yang dapat menambah master data supplier.');
-      }
-
-      const id = document.getElementById('newSupplierId').value.trim();
-      const name = document.getElementById('newSupplierName').value.trim();
-      const address = document.getElementById('newSupplierAddress').value.trim();
-
-      if (!id || !name || !address) {
-        return alert('ID, Nama, dan Alamat wajib diisi.');
-      }
-
-      const key = makeSupplierKey(id, name, address);
-      const exists = getAllMergedSuppliers().some(s => makeSupplierKey(s.id, s.name, s.address) === key);
-      if (exists) {
-        return alert(`Data supplier dengan ID "${id}", Nama, dan Alamat tersebut sudah ada.`);
-      }
-
-      const remainingDeleted = readJsonArray(STORAGE_KEYS.DELETED_SUPPLIERS).filter(
-        k => String(k).trim().toUpperCase() !== key
-      );
-      writeJsonArray(STORAGE_KEYS.DELETED_SUPPLIERS, remainingDeleted);
-
-      const currentCustom = readJsonArray(STORAGE_KEYS.CUSTOM_SUPPLIERS);
-      currentCustom.push({ id, name, address });
-      writeJsonArray(STORAGE_KEYS.CUSTOM_SUPPLIERS, currentCustom);
-
-      document.getElementById('addSupplierForm').reset();
-      renderSuppliersTable();
-      alert('Berhasil menambahkan data supplier baru.');
-    }
-
-    function handleDeleteSupplier(index) {
-      if (!isAdmin) return;
-
-      const target = filteredSuppliersCache[index];
-      if (!target) return;
-
-      const confirmed = confirm(
-        `Hapus data supplier berikut?\n\n` +
-        `ID     : ${target.id}\n` +
-        `Nama   : ${target.name}\n` +
-        `Alamat : ${target.address}`
-      );
-      if (!confirmed) return;
-
-      const key = makeSupplierKey(target.id, target.name, target.address);
-      const remainingCustom = readJsonArray(STORAGE_KEYS.CUSTOM_SUPPLIERS).filter(
-        s => makeSupplierKey(s.id, s.name, s.address) !== key
-      );
-      writeJsonArray(STORAGE_KEYS.CUSTOM_SUPPLIERS, remainingCustom);
-
-      const deletedSet = new Set(
-        readJsonArray(STORAGE_KEYS.DELETED_SUPPLIERS).map(k => String(k).trim().toUpperCase())
-      );
-      deletedSet.add(key);
-      writeJsonArray(STORAGE_KEYS.DELETED_SUPPLIERS, Array.from(deletedSet));
-
-      renderSuppliersTable();
-    }
-
-    function resetSearchSupplier() {
-      document.getElementById('searchSupplierInput').value = '';
-      renderSuppliersTable();
-    }
-
-    function renderSuppliersTable() {
-      const allSuppliers = getAllMergedSuppliers();
-      const keyword = (document.getElementById('searchSupplierInput')?.value || '').trim().toLowerCase();
-
-      const totalDefault = allSuppliers.filter(s => s.source !== 'custom').length;
-      const totalCustom = allSuppliers.filter(s => s.source === 'custom').length;
-
-      document.getElementById('sumTotalSupplier').textContent = allSuppliers.length.toLocaleString('id-ID');
-      document.getElementById('sumDefaultSupplier').textContent = totalDefault.toLocaleString('id-ID');
-      document.getElementById('sumCustomSupplier').textContent = totalCustom.toLocaleString('id-ID');
-      document.getElementById('totalSupplierCountHeader').textContent = allSuppliers.length.toLocaleString('id-ID');
-
-      filteredSuppliersCache = allSuppliers.filter(s => {
-        if (!keyword) return true;
-        const sourceText = s.source === 'custom' ? 'tambahan admin' : 'master awal';
-        return (
-          String(s.id || '').toLowerCase().includes(keyword) ||
-          String(s.name || '').toLowerCase().includes(keyword) ||
-          String(s.address || '').toLowerCase().includes(keyword) ||
-          sourceText.includes(keyword)
-        );
-      });
-
-      document.getElementById('filteredSupplierCount').textContent = filteredSuppliersCache.length.toLocaleString('id-ID');
-      const tbody = document.getElementById('masterSuppliersBody');
-
-      if (filteredSuppliersCache.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:18px;">Tidak ada data supplier yang cocok.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = filteredSuppliersCache.map((s, idx) => {
-        const isCustom = s.source === 'custom';
-        const sourceBadge = isCustom
-          ? '<span class="badge-custom">Tambahan Admin</span>'
-          : '<span class="badge-default">Master Awal</span>';
-
-        return `
-          <tr>
-            <td style="text-align:center;">${idx + 1}</td>
-            <td><strong>${escHtml(s.id)}</strong></td>
-            <td>${escHtml(s.name)}</td>
-            <td>${escHtml(s.address)}</td>
-            <td>${sourceBadge}</td>
-            <td style="text-align:center;">
-              <button type="button" class="btn btn-danger btn-small" onclick="handleDeleteSupplier(${idx})">Hapus</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    window.addEventListener('pageshow', () => {
-      if (activeMasterTab === 'supplier') {
-        renderSuppliersTable();
-      } else {
-        renderPartsTable();
-      }
-    });
-
-    window.addEventListener('storage', (e) => {
-      if (Object.values(STORAGE_KEYS).includes(e.key)) {
-        if (activeMasterTab === 'supplier') {
-          renderSuppliersTable();
-        } else {
-          renderPartsTable();
-        }
-      } else if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
-        window.location.href = '/index.html';
-      }
-    });
-
-    applyRoleLayout();
-    renderPartsTable();
-  </script>
-</body>
-</html>
+          ...getPartsForSingleFactory
