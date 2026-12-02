@@ -5,11 +5,12 @@
   <title>Dashboard</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    /* ================= SIDEBAR TOGGLE ================= */
+    /* ================= SIDEBAR TOGGLE (REVISI) ================= */
     .sidebar {
       transition: transform 0.25s ease, width 0.25s ease;
       width: 250px;
       min-width: 250px;
+      position: relative;
     }
     body.sidebar-hidden .sidebar {
       transform: translateX(-100%);
@@ -17,28 +18,47 @@
       min-width: 0;
       overflow: hidden;
     }
-    .burger-btn {
-      display: inline-flex;
+
+    /* Tombol Burger di dalam Sidebar */
+    .burger-btn-sidebar {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px;
+      border-radius: 4px;
+      transition: background 0.15s;
+    }
+    .burger-btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Tombol melayang untuk buka sidebar jika sedang tertutup */
+    .floating-burger-btn {
+      display: none;
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 1000;
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
       align-items: center;
       justify-content: center;
-      width: 38px;
-      height: 38px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      color: #1e3a8a;
-      cursor: pointer;
-      font-size: 18px;
-      margin-right: 12px;
-      transition: background 0.15s ease;
     }
-    .burger-btn:hover {
-      background: #f1f5f9;
-    }
-    .topbar-left {
+    
+    body.sidebar-hidden .floating-burger-btn {
       display: flex;
-      align-items: center;
-      gap: 4px;
     }
 
     /* ================= CUSTOM UI ================= */
@@ -353,9 +373,13 @@
   </style>
 </head>
 <body>
+  <!-- TOMBOL MELAYANG (Muncul saat sidebar tertutup) -->
+  <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
+
   <!-- ================= SIDEBAR ================= -->
   <div class="sidebar" id="sidebarNav">
-    <h2 id="sidebarFactoryTitle">Factory Golf Ball</h2>
+    <button type="button" class="burger-btn-sidebar" onclick="toggleSidebar()" title="Tutup Sidebar">✕</button>
+    <h2 id="sidebarFactoryTitle" style="padding-right: 30px;">Factory Golf Ball</h2>
     <a href="/dashboard.html" class="active">📊 Dashboard</a>
     <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
     <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
@@ -366,10 +390,9 @@
   </div>
 
   <div class="main-content">
-    <!-- ================= TOPBAR (DENGAN BURGER) ================= -->
+    <!-- ================= TOPBAR ================= -->
     <div class="topbar">
       <div class="topbar-left">
-        <button type="button" class="burger-btn" id="burgerBtn" onclick="toggleSidebar()" title="Buka/Tutup Sidebar">☰</button>
         <h3 id="topbarPageTitle" style="margin:0;">Dashboard Overview</h3>
       </div>
       <div>
@@ -565,19 +588,13 @@
     // ================= SIDEBAR TOGGLE =================
     function toggleSidebar() {
       document.body.classList.toggle('sidebar-hidden');
+      const isHidden = document.body.classList.contains('sidebar-hidden');
+      localStorage.setItem('sidebar_hidden', isHidden ? 'true' : 'false');
     }
-    // Simpan preferensi sidebar (opsional)
-    document.addEventListener('DOMContentLoaded', function () {
-      if (localStorage.getItem('sidebar_hidden') === 'true') {
-        document.body.classList.add('sidebar-hidden');
-      }
-    });
-    const burger = document.getElementById('burgerBtn');
-    if (burger) {
-      burger.addEventListener('click', function () {
-        const isHidden = document.body.classList.contains('sidebar-hidden');
-        localStorage.setItem('sidebar_hidden', isHidden ? 'true' : 'false');
-      });
+
+    // Load preferensi sidebar saat halaman dimuat
+    if (localStorage.getItem('sidebar_hidden') === 'true') {
+      document.body.classList.add('sidebar-hidden');
     }
 
     // ================= USER SESSION & ROLE =================
