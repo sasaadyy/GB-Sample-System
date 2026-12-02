@@ -207,7 +207,7 @@
             <input
               type="text"
               id="searchMovementInput"
-              placeholder="Part Number / Part Name / Unit..."
+              placeholder="Part Number / Part Name / Item / Unit..."
               oninput="renderMovementTable()"
             />
           </div>
@@ -235,6 +235,7 @@
               <th style="width: 50px;" class="center-col">No</th>
               <th>Part Number</th>
               <th>Part Name</th>
+              <th>Item</th>
               <th class="center-col">Unit</th>
               <th class="num-col">Stock Awal</th>
               <th class="num-col">Qty IN</th>
@@ -454,6 +455,15 @@
       return String(partNo ?? '').trim().toUpperCase();
     }
 
+    function normalizeItemKey(itemVal) {
+      const cleaned = String(itemVal ?? '').trim().toUpperCase();
+      return cleaned || '-';
+    }
+
+    function makeMovementKey(partNo, itemVal) {
+      return `${normalizePartKey(partNo)}__${normalizeItemKey(itemVal)}`;
+    }
+
     function readJsonArray(storageKey) {
       try {
         const raw = localStorage.getItem(storageKey);
@@ -538,6 +548,7 @@
     function extractDocItems(doc) {
       if (Array.isArray(doc.items) && doc.items.length > 0) {
         return doc.items.map(it => ({
+          item: String(it.category ?? it.item ?? '').trim() || '-',
           part_name: it.part_name || '-',
           part_no: it.part_no || '',
           unit: it.unit || '-',
@@ -548,6 +559,7 @@
       }
       if (doc.item) {
         return [{
+          item: String(doc.item.category ?? doc.item.item ?? '').trim() || '-',
           part_name: doc.item.part_name || '-',
           part_no: doc.item.part_no || '',
           unit: doc.item.unit || '-',
@@ -604,8 +616,11 @@
         let docHasTx = false;
 
         items.forEach(it => {
-          const key = normalizePartKey(it.part_no);
-          if (!key) return;
+          const partKey = normalizePartKey(it.part_no);
+          if (!partKey) return;
+
+          const itemLabel = it.item || '-';
+          const moveKey = makeMovementKey(partKey, itemLabel);
 
           const qtyVal = Number(it.qty || 0);
           const isInTx = doc.type === 'IN';
@@ -613,13 +628,14 @@
           if (!isInTx && !isOutTx) return;
 
           docHasTx = true;
-          const masterInfo = partMap.get(key);
+          const masterInfo = partMap.get(partKey);
 
-          if (!movementMap.has(key)) {
-            movementMap.set(key, {
+          if (!movementMap.has(moveKey)) {
+            movementMap.set(moveKey, {
               factory_key: docFactory,
               part_name: masterInfo?.part_name || it.part_name || '-',
               part_no: masterInfo?.part_no || String(it.part_no).trim(),
+              item: itemLabel,
               unit: masterInfo?.unit || it.unit || '-',
               stock_awal: STOCK_AWAL_DEFAULT,
               qty_in: 0,
@@ -628,7 +644,7 @@
             });
           }
 
-          const row = movementMap.get(key);
+          const row = movementMap.get(moveKey);
           if (it.part_name && (!row.part_name || row.part_name === '-')) {
             row.part_name = it.part_name;
           }
@@ -681,6 +697,7 @@
         ? allRows.filter(r =>
             String(r.part_no || '').toLowerCase().includes(keyword) ||
             String(r.part_name || '').toLowerCase().includes(keyword) ||
+            String(r.item || '').toLowerCase().includes(keyword) ||
             String(r.unit || '').toLowerCase().includes(keyword)
           )
         : allRows;
@@ -702,7 +719,7 @@
 
       const tbody = document.getElementById('movementTableBody');
       if (filteredMovementRows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px;">Belum ada item yang memiliki transaksi IN/OUT pada periode ini.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:18px;">Belum ada item yang memiliki transaksi IN/OUT pada periode ini.</td></tr>';
         return;
       }
 
@@ -716,6 +733,7 @@
             <td class="center-col">${idx + 1}</td>
             <td>${escHtml(r.part_no)}</td>
             <td><strong>${escHtml(r.part_name)}</strong></td>
+            <td>${escHtml(r.item)}</td>
             <td class="center-col">${escHtml(r.unit)}</td>
             <td class="num-col">${Number(r.stock_awal || 0).toLocaleString('id-ID')}</td>
             <td class="num-col">${Number(r.qty_in || 0).toLocaleString('id-ID')}</td>
@@ -764,6 +782,7 @@
             <td style="text-align:center;">${i + 1}</td>
             <td>${escHtml(r.part_no)}</td>
             <td>${escHtml(r.part_name)}</td>
+            <td>${escHtml(r.item)}</td>
             <td style="text-align:center;">${escHtml(r.unit)}</td>
             <td style="text-align:right;">${awal.toLocaleString('id-ID')}</td>
             <td style="text-align:right;">${qtyIn.toLocaleString('id-ID')}</td>
@@ -809,33 +828,33 @@
         <body>
           <table>
             <tr>
-              <td colspan="8" class="doc-title">DATA MOVEMENT BARANG - ${escHtml(factoryLabel.toUpperCase())}</td>
+              <td colspan="9" class="doc-title">DATA MOVEMENT BARANG - ${escHtml(factoryLabel.toUpperCase())}</td>
             </tr>
             <tr>
-              <td colspan="8" class="doc-subtitle">Periode / Rentang Tanggal: ${escHtml(periodeText)}</td>
+              <td colspan="9" class="doc-subtitle">Periode / Rentang Tanggal: ${escHtml(periodeText)}</td>
             </tr>
-            <tr><td colspan="8"></td></tr>
+            <tr><td colspan="9"></td></tr>
             <tr>
               <td class="meta-label">Factory</td>
-              <td colspan="7">: ${escHtml(factoryLabel)}</td>
+              <td colspan="8">: ${escHtml(factoryLabel)}</td>
             </tr>
             <tr>
               <td class="meta-label">Rentang Tanggal</td>
-              <td colspan="7">: ${escHtml(periodeText)}</td>
+              <td colspan="8">: ${escHtml(periodeText)}</td>
             </tr>
             <tr>
               <td class="meta-label">Perhitungan Qty OUT</td>
-              <td colspan="7">: Semua OUT (Termasuk Pending)</td>
+              <td colspan="8">: Semua OUT (Termasuk Pending)</td>
             </tr>
             <tr>
               <td class="meta-label">Filter Pencarian</td>
-              <td colspan="7">: ${escHtml(keywordVal || 'Semua Item')}</td>
+              <td colspan="8">: ${escHtml(keywordVal || 'Semua Item')}</td>
             </tr>
             <tr>
               <td class="meta-label">Tanggal Cetak</td>
-              <td colspan="7">: ${escHtml(printedAt)}</td>
+              <td colspan="8">: ${escHtml(printedAt)}</td>
             </tr>
-            <tr><td colspan="8"></td></tr>
+            <tr><td colspan="9"></td></tr>
           </table>
 
           <table class="move-table" border="1">
@@ -844,6 +863,7 @@
                 <th>No</th>
                 <th>Part Number</th>
                 <th>Part Name</th>
+                <th>Item</th>
                 <th>Unit</th>
                 <th>Stock Awal</th>
                 <th>Qty IN</th>
@@ -854,7 +874,7 @@
             <tbody>
               ${rowsHtml}
               <tr class="total-row">
-                <td colspan="4" style="text-align:right;">TOTAL (${filteredMovementRows.length} Item)</td>
+                <td colspan="5" style="text-align:right;">TOTAL (${filteredMovementRows.length} Item)</td>
                 <td style="text-align:right;">${sumAwal.toLocaleString('id-ID')}</td>
                 <td style="text-align:right;">${sumIn.toLocaleString('id-ID')}</td>
                 <td style="text-align:right;">${sumOut.toLocaleString('id-ID')}</td>
