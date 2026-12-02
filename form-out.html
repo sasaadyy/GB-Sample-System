@@ -76,7 +76,6 @@
     .packing-row { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 14px; }
     .packing-row .form-row { flex: 1; min-width: 130px; margin-bottom: 0; }
     .packing-row .btnCancelBox { margin-top: 26px; }
-    .field-hint { display: block; font-size: 11px; color: #64748b; margin-top: 4px; }
 
     /* Hilangkan spinner panah atas-bawah pada input number */
     input[type="number"]::-webkit-inner-spin-button,
@@ -232,7 +231,6 @@
   <div class="type-overlay" id="typeOverlay">
     <div class="type-box">
       <h3 style="margin-top:0;">Pilih Jenis OUT</h3>
-      <p style="color:#64748b; font-size:13px;">Tentukan tujuan barang keluar terlebih dahulu.</p>
       <button class="btn btn-primary" onclick="pilihJenis('export')">📦 Export</button>
       <button class="btn btn-secondary" onclick="pilihJenis('scrap')">🗑️ Scrap / Disposal</button>
       <button class="btn btn-produksi" onclick="pilihJenis('move_produksi')">🏭 Move to Produksi</button>
@@ -306,7 +304,6 @@
               placeholder="Contoh: GEN-26-055"
               autocomplete="off"
             />
-            <small class="field-hint">Khusus dokumen Export — isi keterangan atau nomor/jenis dokumen terkait (opsional).</small>
           </div>
           <div class="grid-2">
             <div class="form-row">
@@ -335,14 +332,15 @@
             <select id="outProdDest">
               <option value="">-- Pilih Tujuan Produksi --</option>
             </select>
-            <small class="field-hint">Otomatis tercatat di kolom Remarks Report sebagai: <strong>Move to [Tujuan Produksi]</strong>.</small>
           </div>
         </div>
 
-        <div class="form-row">
-          <label id="lblOutRemarks">Remarks (Opsional)</label>
+        <!-- Remarks untuk Export & Scrap (disembunyikan pada Move to Produksi) -->
+        <div class="form-row" id="remarksFieldRow">
+          <label>Remarks (Opsional)</label>
           <input type="text" id="outRemarks" placeholder="Keterangan tujuan barang keluar (opsional)..." />
         </div>
+
         <button class="btn btn-primary" onclick="generateRequestNo()" id="btnGenerate">💾 Generate Doc Number</button>
         <p id="msgGenerate" style="color: #059669; font-size: 13px; display: none; margin-top:10px;">✅ Doc Number berhasil di-generate!</p>
       </div>
@@ -362,7 +360,7 @@
           </select>
         </div>
         <div class="form-row">
-          <label>Part Name (Hanya barang dengan stok &gt; 0)</label>
+          <label>Part Name</label>
           <div class="searchable-select" id="outPartSearchWrapper">
             <input
               type="text"
@@ -398,7 +396,6 @@
           </div>
         </div>
 
-        <!-- Info otomatis jika item terpilih sedang memiliki antrean Pending -->
         <div id="pendingStockNotice" class="pending-info-box"></div>
 
         <button class="btn btn-primary" onclick="tambahBarang()">+ Tambah Barang</button>
@@ -625,7 +622,6 @@
     const urlParams = new URLSearchParams(window.location.search);
     let isNew = urlParams.get('new') === 'true';
 
-    // Jenis OUT: dari ?type=export|scrap|move_produksi
     const typeParam = urlParams.get('type');
     let outType = VALID_OUT_TYPES.includes(typeParam) ? typeParam : 'export';
     let jenisSudahDipilih = !(isNew && !VALID_OUT_TYPES.includes(typeParam));
@@ -646,14 +642,12 @@
       return 'export';
     }
 
-    function buildFormattedRemarks(type, prodDest, extraNote) {
-      const note = String(extraNote ?? '').trim();
+    function buildFormattedRemarks(type, prodDest, rawRemarks) {
       if (type === 'move_produksi') {
         const dest = String(prodDest ?? '').trim();
-        const base = dest ? `Move to ${dest}` : 'Move to Produksi';
-        return note ? `${base} - ${note}` : base;
+        return dest ? `Move to ${dest}` : 'Move to Produksi';
       }
-      return note;
+      return String(rawRemarks ?? '').trim();
     }
 
     function escHtml(val) {
@@ -694,7 +688,6 @@
         doc.packing = [];
       } else if (outType === 'move_produksi') {
         doc.production_destination = '';
-        doc.remarks_note = '';
       }
       return doc;
     }
@@ -838,16 +831,10 @@
 
       document.getElementById('exportFields').style.display = isExport ? 'block' : 'none';
       document.getElementById('produksiFields').style.display = isMoveProd ? 'block' : 'none';
+      document.getElementById('remarksFieldRow').style.display = isMoveProd ? 'none' : 'block';
       document.getElementById('btnTab3').style.display = isExport ? '' : 'none';
       document.getElementById('boxLanjutPacking').style.display = isExport ? 'block' : 'none';
       document.getElementById('boxSimpanDirect').style.display = isExport ? 'none' : 'block';
-
-      document.getElementById('lblOutRemarks').textContent = isMoveProd
-        ? 'Catatan Tambahan Remarks (Opsional)'
-        : 'Remarks (Opsional)';
-      document.getElementById('outRemarks').placeholder = isMoveProd
-        ? 'Opsional — akan digabung otomatis dengan Tujuan Produksi (cth: Move to MIXING - rework)...'
-        : 'Keterangan tujuan barang keluar (opsional)...';
 
       document.getElementById('linkGantiJenis').style.display = currentDoc.request_no === '' ? 'inline' : 'none';
     }
@@ -923,10 +910,6 @@
         sisaSetelahPending,
         pendingDocs
       };
-    }
-
-    function hitungSaldoPart(partNo) {
-      return getPartStockDetail(partNo).saldoApproved;
     }
 
     function updatePendingNotice(partObj) {
@@ -1181,7 +1164,7 @@
       const suppVal = document.getElementById('suppId').value;
       const suppPicVal = document.getElementById('suppPic').value.trim();
       const prodDestVal = document.getElementById('outProdDest').value.trim();
-      const remarksNoteVal = document.getElementById('outRemarks').value.trim();
+      const remarksRawVal = document.getElementById('outRemarks').value.trim();
 
       if (!dateVal) return alert('Tanggal wajib diisi!');
       if (outType === 'export') {
@@ -1228,8 +1211,7 @@
       currentDoc.factory_code = ACTIVE_FACTORY_ROMAN;
       currentDoc.factory_key = ACTIVE_FACTORY_KEY;
       currentDoc.tanggal = dateVal;
-      currentDoc.remarks_note = remarksNoteVal;
-      currentDoc.remarks = buildFormattedRemarks(outType, prodDestVal, remarksNoteVal);
+      currentDoc.remarks = buildFormattedRemarks(outType, prodDestVal, remarksRawVal);
       currentDoc.created_at = new Date().toISOString();
 
       if (outType === 'export') {
@@ -1385,7 +1367,6 @@
         <div class="form-row">
           <label>Dimensi (cm)</label>
           <input type="text" class="packDim" value="${escHtml(data.dimensi || '')}" placeholder="L x W x H cm (cth: 40 x 30 x 25 cm)" />
-          <small class="field-hint">Isi dengan format: L x W x H cm (Panjang x Lebar x Tinggi)</small>
         </div>
         <div class="form-row">
           <label>Gross (Kg)</label>
@@ -1446,7 +1427,7 @@
       if (doc.out_type === 'export') {
         destinationInfo = `${doc.supplier_name || '-'} (PIC Supplier: ${doc.supplier_pic || '-'})`;
       } else if (doc.out_type === 'move_produksi') {
-        destinationInfo = `Move to Produksi (${doc.production_destination || '-'})`;
+        destinationInfo = `Move to ${doc.production_destination || '-'}`;
       }
 
       const subject = `[Reminder Approval OUT] ${doc.request_no} - WTGB ${ACTIVE_FACTORY_LABEL} (${jenisText})`;
@@ -1500,13 +1481,12 @@
       if (currentDoc.request_no === '') return alert('Klik "Generate Doc Number" di Tab 1 terlebih dahulu!');
 
       const prodDestVal = document.getElementById('outProdDest').value.trim();
-      const remarksNoteVal = document.getElementById('outRemarks').value.trim();
+      const remarksRawVal = document.getElementById('outRemarks').value.trim();
 
       currentDoc.out_type = outType;
       currentDoc.factory_code = ACTIVE_FACTORY_ROMAN;
       currentDoc.factory_key = ACTIVE_FACTORY_KEY;
-      currentDoc.remarks_note = remarksNoteVal;
-      currentDoc.remarks = buildFormattedRemarks(outType, prodDestVal, remarksNoteVal);
+      currentDoc.remarks = buildFormattedRemarks(outType, prodDestVal, remarksRawVal);
       delete currentDoc.purpose;
 
       if (outType === 'export') {
