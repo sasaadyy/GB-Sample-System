@@ -633,6 +633,37 @@
       return mapByPartNo;
     }
 
+    function getDocNumber(doc) {
+      return doc?.request_no || doc?.doc_no || doc?.doc_number || '';
+    }
+
+    function isValidSystemDoc(doc) {
+      if (!doc || !doc.type) return false;
+      const docNo = getDocNumber(doc);
+      if (!docNo) return false;
+
+      if (doc.type === 'OUT') {
+        const validStatus = ['pending', 'approved', 'rejected', 'completed'].includes(doc.status || 'pending');
+        const validPrefix =
+          docNo.startsWith('OUT-I-') ||
+          docNo.startsWith('SCR-I-') ||
+          docNo.startsWith('MTP-I-') ||
+          docNo.startsWith('OUT-II-') ||
+          docNo.startsWith('SCR-II-') ||
+          docNo.startsWith('MTP-II-') ||
+          docNo.startsWith('OUT-') ||
+          docNo.startsWith('SCR-') ||
+          docNo.startsWith('MTP-');
+        return validStatus && validPrefix;
+      }
+
+      if (doc.type === 'IN') {
+        return true;
+      }
+
+      return false;
+    }
+
     function extractDocItems(doc) {
       if (Array.isArray(doc.items) && doc.items.length > 0) {
         return doc.items.map(it => ({
@@ -686,7 +717,6 @@
       return minDate === maxDate ? minDate : `${minDate} s/d ${maxDate}`;
     }
 
-    // Ambil Stock Opname terbaru per Part Number pada factory & rentang tanggal aktif
     function getStockOpnameMap(factoryScope, startVal, endVal) {
       const records = readJsonArray(STOCK_OPNAME_STORAGE_KEY);
       const opnameMap = new Map();
@@ -728,63 +758,65 @@
       const matchedDates = new Set();
       const allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
 
-      allRequests.forEach(doc => {
-        if (!doc || !doc.type) return;
-        const docFactory = getDocFactoryKey(doc);
-        if (docFactory !== factoryScope) return;
-        if (!isWithinDateRange(doc.tanggal, startVal, endVal)) return;
+      allRequests
+        .filter(isValidSystemDoc)
+        .forEach((doc, docIdx) => {
+          const docFactory = getDocFactoryKey(doc);
+          if (docFactory !== factoryScope) return;
+          if (!isWithinDateRange(doc.tanggal, startVal, endVal)) return;
 
-        const items = extractDocItems(doc);
-        let docHasTx = false;
+          const items = extractDocItems(doc);
+          let docHasTx = false;
 
-        items.forEach(it => {
-          const key = normalizePartKey(it.part_no);
-          if (!key) return;
+          items.forEach((it, itemIdx) => {
+            const rawPartNo = String(it.part_no ?? '').trim();
+            const key = rawPartNo
+              ? normalizePartKey(rawPartNo)
+              : `NO_PART_${getDocNumber(doc) || docIdx}_${itemIdx}`;
 
-          const qtyVal = Number(it.qty || 0);
-          const isInTx = doc.type === 'IN';
-          const isOutTx = doc.type === 'OUT' && ['pending', 'approved', 'completed'].includes(doc.status || 'pending');
-          if (!isInTx && !isOutTx) return;
+            const qtyVal = Number(it.qty || 0);
+            const isInTx = doc.type === 'IN';
+            const isOutTx = doc.type === 'OUT';
+            if (!isInTx && !isOutTx) return;
 
-          docHasTx = true;
-          const masterInfo = partMap.get(key);
+            docHasTx = true;
+            const masterInfo = partMap.get(key);
 
-          if (!movementMap.has(key)) {
-            movementMap.set(key, {
-              factory_key: docFactory,
-              part_name: masterInfo?.part_name || it.part_name || '-',
-              part_no: masterInfo?.part_no || String(it.part_no).trim(),
-              unit: masterInfo?.unit || it.unit || '-',
-              stock_awal: STOCK_AWAL_DEFAULT,
-              qty_in: 0,
-              qty_out: 0,
-              saldo_akhir: STOCK_AWAL_DEFAULT,
-              stock_opname: null,
-              selisih: null
-            });
-          }
+            if (!movementMap.has(key)) {
+              movementMap.set(key, {
+                factory_key: docFactory,
+                part_name: masterInfo?.part_name || it.part_name || '-',
+                part_no: masterInfo?.part_no || (rawPartNo || '-'),
+                unit: masterInfo?.unit || it.unit || '-',
+                stock_awal: STOCK_AWAL_DEFAULT,
+                qty_in: 0,
+                qty_out: 0,
+                saldo_akhir: STOCK_AWAL_DEFAULT,
+                stock_opname: null,
+                selisih: null
+              });
+            }
 
-          const row = movementMap.get(key);
-          if (it.part_name && (!row.part_name || row.part_name === '-')) {
-            row.part_name = it.part_name;
-          }
-          if (it.unit && (!row.unit || row.unit === '-')) {
-            row.unit = it.unit;
-          }
+            const row = movementMap.get(key);
+            if (it.part_name && (!row.part_name || row.part_name === '-')) {
+              row.part_name = it.part_name;
+            }
+            if (it.unit && (!row.unit || row.unit === '-')) {
+              row.unit = it.unit;
+            }
 
-          if (isInTx) {
-            row.qty_in += qtyVal;
-          } else if (isOutTx) {
-            row.qty_out += qtyVal;
+            if (isInTx) {
+              row.qty_in += qtyVal;
+            } else if (isOutTx) {
+              row.qty_out += qtyVal;
+            }
+          });
+
+          if (docHasTx && doc.tanggal) {
+            matchedDates.add(String(doc.tanggal).trim());
           }
         });
 
-        if (docHasTx && doc.tanggal) {
-          matchedDates.add(String(doc.tanggal).trim());
-        }
-      });
-
-      // Sertakan juga item yang sudah memiliki input Stock Opname pada periode ini
       opnameMap.forEach((opInfo, key) => {
         if (!movementMap.has(key)) {
           const masterInfo = partMap.get(key);
@@ -811,7 +843,7 @@
       return Array.from(movementMap.values()).map(r => {
         const saldoAkhir = Number(r.stock_awal || 0) + Number(r.qty_in || 0) - Number(r.qty_out || 0);
         const key = normalizePartKey(r.part_no);
-        const opInfo = opnameMap.get(key);
+        const opInfo = key ? opnameMap.get(key) : null;
         const stockOpname = opInfo ? Number(opInfo.value) : null;
         const selisih = stockOpname !== null ? (stockOpname - saldoAkhir) : null;
 
