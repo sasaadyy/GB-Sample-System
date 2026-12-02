@@ -237,6 +237,7 @@
     <a href="/input-out.html" class="active" data-menu="input-out">📤 Input OUT</a>
     <a href="/report.html" data-menu="report">📑 Report</a>
     <a href="/data-movement.html" data-menu="movement">🔄 Data Movement</a>
+    <a href="/stock-opname.html" data-menu="stock-opname">📋 Stock Opname</a>
     <a href="/master-data.html" data-menu="master-data">🗄️ Master Data</a>
     <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
   </div>
@@ -471,19 +472,23 @@
 
       const menuIn = document.querySelector('[data-menu="input-in"]');
       const menuOut = document.querySelector('[data-menu="input-out"]');
+      const menuOpname = document.querySelector('[data-menu="stock-opname"]');
       const menuMaster = document.querySelector('[data-menu="master-data"]');
 
       if (isAtasan) {
         if (menuIn) menuIn.style.display = 'none';
         if (menuOut) menuOut.style.display = 'none';
+        if (menuOpname) menuOpname.style.display = '';
         if (menuMaster) menuMaster.style.display = 'none';
       } else if (isAdmin) {
         if (menuIn) menuIn.style.display = 'none';
         if (menuOut) menuOut.style.display = 'none';
+        if (menuOpname) menuOpname.style.display = '';
         if (menuMaster) menuMaster.style.display = '';
       } else if (isStaff) {
         if (menuIn) menuIn.style.display = '';
         if (menuOut) menuOut.style.display = '';
+        if (menuOpname) menuOpname.style.display = '';
         if (menuMaster) menuMaster.style.display = '';
       }
 
