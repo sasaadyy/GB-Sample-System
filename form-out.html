@@ -71,6 +71,27 @@
       display: flex;
     }
 
+    /* Pastikan semua form-row penuh lebar dan konsisten di Export, Scrap, maupun Move to Produksi */
+    #tab-dokumen .form-row {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+      margin-bottom: 16px;
+    }
+    #tab-dokumen .form-row label {
+      display: block;
+      width: 100%;
+      margin-bottom: 6px;
+    }
+    #tab-dokumen .form-row input,
+    #tab-dokumen .form-row select,
+    #tab-dokumen .form-row textarea {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
     input:disabled, textarea:disabled, input[readonly] { background-color: #e2e8f0 !important; color: #64748b !important; cursor: not-allowed !important; }
     .tabnav button:disabled { background-color: #e2e8f0 !important; color: #94a3b8 !important; cursor: not-allowed !important; border: 1px solid #cbd5e1; }
     .packing-row { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 14px; }
@@ -336,9 +357,14 @@
         </div>
 
         <!-- Remarks untuk Export & Scrap (disembunyikan pada Move to Produksi) -->
-        <div class="form-row" id="remarksFieldRow">
-          <label>Remarks (Opsional)</label>
-          <input type="text" id="outRemarks" placeholder="Keterangan tujuan barang keluar (opsional)..." />
+        <div class="form-row" id="remarksFieldRow" style="display:flex; flex-direction:column; width:100%;">
+          <label style="display:block; width:100%;">Remarks (Opsional)</label>
+          <input
+            type="text"
+            id="outRemarks"
+            placeholder="Keterangan tujuan barang keluar (opsional)..."
+            style="width:100%; box-sizing:border-box;"
+          />
         </div>
 
         <button class="btn btn-primary" onclick="generateRequestNo()" id="btnGenerate">💾 Generate Doc Number</button>
@@ -831,7 +857,7 @@
 
       document.getElementById('exportFields').style.display = isExport ? 'block' : 'none';
       document.getElementById('produksiFields').style.display = isMoveProd ? 'block' : 'none';
-      document.getElementById('remarksFieldRow').style.display = isMoveProd ? 'none' : 'block';
+      document.getElementById('remarksFieldRow').style.display = isMoveProd ? 'none' : 'flex';
       document.getElementById('btnTab3').style.display = isExport ? '' : 'none';
       document.getElementById('boxLanjutPacking').style.display = isExport ? 'block' : 'none';
       document.getElementById('boxSimpanDirect').style.display = isExport ? 'none' : 'block';
