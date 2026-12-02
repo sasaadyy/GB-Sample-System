@@ -131,6 +131,11 @@
       color: #991b1b;
       border: 1px solid #fecaca;
     }
+    .date-lock-banner.readonly {
+      background: #eff6ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+    }
 
     .searchable-select {
       position: relative;
@@ -219,6 +224,20 @@
     .center-col {
       text-align: center;
     }
+    .history-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .history-toolbar-right {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
   </style>
 </head>
 <body>
@@ -229,10 +248,10 @@
     <h2 id="sidebarFactoryTitle" style="padding-right: 30px;">Factory Golf Ball</h2>
     <a href="/dashboard.html">📊 Dashboard</a>
     <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
-    <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>    
+    <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
     <a href="/report.html" data-menu="report">📑 Report</a>
     <a href="/data-movement.html" data-menu="movement">🔄 Data Movement</a>
-      <a href="/stock-opname.html" class="active" data-menu="stock-opname">📋 Stock Opname</a>
+    <a href="/stock-opname.html" class="active" data-menu="stock-opname">📋 Stock Opname</a>
     <a href="/master-data.html" data-menu="master-data">🗄️ Master Data</a>
     <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
   </div>
@@ -248,99 +267,107 @@
     </div>
 
     <div class="container">
-      <div id="dateLockBanner" class="date-lock-banner locked"></div>
+      <!-- BLOK 1: FORM INPUT STOCK OPNAME (KHUSUS STAFF) -->
+      <div id="opnameInputSection">
+        <div id="dateLockBanner" class="date-lock-banner locked"></div>
 
-      <div class="card" style="margin-bottom: 20px;">
-        <h3 style="margin-top:0;">Form Input Stock Opname (Hanya Tanggal 30 Tiap Bulan)</h3>
-        <div class="grid-2">
-          <div class="form-row">
-            <label for="opnamePic">PIC</label>
-            <select id="opnamePic">
-              <option>Darijok</option><option>Mumuh</option><option>Angga</option>
-              <option>Vera</option><option>Rian</option><option>Ayadi</option><option>Huda</option>
-            </select>
+        <div class="card" style="margin-bottom: 20px;">
+          <h3 style="margin-top:0;">Form Input Stock Opname (Hanya Tanggal 30 Tiap Bulan)</h3>
+          <div class="grid-2">
+            <div class="form-row">
+              <label for="opnamePic">PIC</label>
+              <select id="opnamePic">
+                <option>Darijok</option><option>Mumuh</option><option>Angga</option>
+                <option>Vera</option><option>Rian</option><option>Ayadi</option><option>Huda</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="opnameDate">Tanggal Opname</label>
+              <input type="date" id="opnameDate" onchange="onOpnameDateChange()" />
+            </div>
           </div>
+
           <div class="form-row">
-            <label for="opnameDate">Tanggal Opname</label>
-            <input type="date" id="opnameDate" onchange="onOpnameDateChange()" />
+            <label for="opnamePartSearch">Part Name (Hanya Barang dengan Saldo &gt; 0)</label>
+            <div class="searchable-select" id="opnamePartWrapper">
+              <input
+                type="text"
+                id="opnamePartSearch"
+                class="searchable-select-input"
+                placeholder="-- Ketik atau pilih Part Name / Part No (Saldo &gt; 0) --"
+                autocomplete="off"
+              />
+              <button
+                type="button"
+                id="btnClearOpnamePart"
+                class="searchable-clear-btn"
+                title="Hapus pilihan"
+                onclick="clearSelectedOpnamePart()"
+              >×</button>
+              <div id="opnamePartDropdown" class="searchable-dropdown"></div>
+            </div>
           </div>
+
+          <div class="grid-2">
+            <div class="form-row">
+              <label for="opnamePartNo">Part No</label>
+              <input type="text" id="opnamePartNo" disabled />
+            </div>
+            <div class="form-row">
+              <label for="opnameUnit">Unit</label>
+              <input type="text" id="opnameUnit" disabled />
+            </div>
+            <div class="form-row">
+              <label for="opnameSaldoSistem">Saldo Sistem (Awal + IN - OUT)</label>
+              <input type="text" id="opnameSaldoSistem" disabled style="background:#e2e8f0; font-weight:bold;" />
+            </div>
+            <div class="form-row">
+              <label for="opnameQty">Hasil Stock Opname</label>
+              <input
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                id="opnameQty"
+                placeholder="Masukkan jumlah hasil fisik..."
+                oninput="updateSelisihPreview()"
+                autocomplete="off"
+              />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-row">
+              <label for="opnameSelisih">Selisih (Stock Opname - Saldo Sistem)</label>
+              <input type="text" id="opnameSelisih" disabled style="background:#f8fafc; font-weight:bold;" />
+            </div>
+            <div class="form-row">
+              <label for="opnameRemarks">Catatan / Remarks (Opsional)</label>
+              <input type="text" id="opnameRemarks" placeholder="Catatan stock opname..." />
+            </div>
+          </div>
+
+          <button type="button" id="btnSimpanOpname" class="btn btn-primary" onclick="simpanStockOpname()">
+            💾 Simpan Stock Opname
+          </button>
         </div>
-
-        <div class="form-row">
-          <label for="opnamePartSearch">Part Name (Hanya Barang dengan Saldo &gt; 0)</label>
-          <div class="searchable-select" id="opnamePartWrapper">
-            <input
-              type="text"
-              id="opnamePartSearch"
-              class="searchable-select-input"
-              placeholder="-- Ketik atau pilih Part Name / Part No (Saldo &gt; 0) --"
-              autocomplete="off"
-            />
-            <button
-              type="button"
-              id="btnClearOpnamePart"
-              class="searchable-clear-btn"
-              title="Hapus pilihan"
-              onclick="clearSelectedOpnamePart()"
-            >×</button>
-            <div id="opnamePartDropdown" class="searchable-dropdown"></div>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="form-row">
-            <label for="opnamePartNo">Part No</label>
-            <input type="text" id="opnamePartNo" disabled />
-          </div>
-          <div class="form-row">
-            <label for="opnameUnit">Unit</label>
-            <input type="text" id="opnameUnit" disabled />
-          </div>
-          <div class="form-row">
-            <label for="opnameSaldoSistem">Saldo Sistem (Awal + IN - OUT)</label>
-            <input type="text" id="opnameSaldoSistem" disabled style="background:#e2e8f0; font-weight:bold;" />
-          </div>
-          <div class="form-row">
-            <label for="opnameQty">Hasil Stock Opname</label>
-            <input
-              type="text"
-              inputmode="numeric"
-              pattern="[0-9]*"
-              id="opnameQty"
-              placeholder="Masukkan jumlah hasil fisik..."
-              oninput="updateSelisihPreview()"
-              autocomplete="off"
-            />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="form-row">
-            <label for="opnameSelisih">Selisih (Stock Opname - Saldo Sistem)</label>
-            <input type="text" id="opnameSelisih" disabled style="background:#f8fafc; font-weight:bold;" />
-          </div>
-          <div class="form-row">
-            <label for="opnameRemarks">Catatan / Remarks (Opsional)</label>
-            <input type="text" id="opnameRemarks" placeholder="Catatan stock opname..." />
-          </div>
-        </div>
-
-        <button type="button" id="btnSimpanOpname" class="btn btn-primary" onclick="simpanStockOpname()">
-          💾 Simpan Stock Opname
-        </button>
       </div>
 
-      <!-- RIWAYAT DATABASE STOCK OPNAME -->
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+      <!-- BLOK 2: RIWAYAT DATABASE STOCK OPNAME (TERPISAH) -->
+      <div class="card" id="opnameHistorySection">
+        <div class="history-toolbar">
           <h3 style="margin:0;">Riwayat Database Stock Opname (<span id="opnameHistoryCount">0</span>)</h3>
-          <input
-            type="text"
-            id="searchOpnameHistory"
-            placeholder="Cari Part No, Part Name, PIC, Tanggal..."
-            oninput="renderOpnameHistory()"
-            style="max-width:280px; width:100%;"
-          />
+          <div class="history-toolbar-right">
+            <input
+              type="text"
+              id="searchOpnameHistory"
+              placeholder="Cari Part No, Part Name, PIC, Tanggal..."
+              oninput="renderOpnameHistory()"
+              style="width:260px; max-width:100%;"
+            />
+            <button type="button" class="btn btn-success" onclick="exportOpnameExcel()">
+              Export ke Excel
+            </button>
+          </div>
         </div>
 
         <table>
@@ -357,7 +384,7 @@
               <th class="num-col">Stock Opname</th>
               <th class="num-col">Selisih</th>
               <th>Remarks</th>
-              <th class="center-col">Aksi</th>
+              <th class="center-col" id="thAksiOpname">Aksi</th>
             </tr>
           </thead>
           <tbody id="opnameHistoryBody"></tbody>
@@ -384,7 +411,7 @@
 
     applySidebarState();
 
-    // ================= SESSION & FACTORY =================
+    // ================= SESSION & ROLE =================
     const SESSION_STORAGE_KEY = 'current_user';
     const STOCK_OPNAME_STORAGE_KEY = 'stock_opname_records';
 
@@ -403,8 +430,10 @@
     }
 
     const userRole = currentUser?.role || '';
+    const isStaff = userRole === 'staff';
     const isAtasan = userRole === 'atasan';
     const isAdmin = userRole === 'admin';
+    const canManageOpname = isStaff; // Staff bisa input & hapus; Admin & Atasan hanya lihat & export
 
     function handleLogout(e) {
       if (e) e.preventDefault();
@@ -458,19 +487,44 @@
       const sidebarTitle = document.getElementById('sidebarFactoryTitle');
       const topbarTitle = document.getElementById('topbarPageTitle');
       const roleBadge = document.getElementById('topbarRoleBadge');
+      const inputSection = document.getElementById('opnameInputSection');
+      const thAksi = document.getElementById('thAksiOpname');
 
       if (isAtasan) {
         sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        topbarTitle.textContent = 'Stock Opname — Factory I & II';
         roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'}`;
         roleBadge.classList.add('atasan');
       } else if (isAdmin) {
         sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        topbarTitle.textContent = 'Stock Opname — Factory I & II';
         roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
         roleBadge.classList.add('admin');
       } else {
         sidebarTitle.textContent = currentUser.factory_name || (ACTIVE_FACTORY_KEY === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1');
         topbarTitle.textContent = `Stock Opname — ${ACTIVE_FACTORY_LABEL}`;
         roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label || ACTIVE_FACTORY_LABEL}`;
+      }
+
+      if (inputSection) {
+        inputSection.style.display = canManageOpname ? '' : 'none';
+      }
+      if (thAksi) {
+        thAksi.style.display = canManageOpname ? '' : 'none';
+      }
+
+      const menuIn = document.querySelector('[data-menu="input-in"]');
+      const menuOut = document.querySelector('[data-menu="input-out"]');
+      const menuMaster = document.querySelector('[data-menu="master-data"]');
+
+      if (!isStaff) {
+        if (menuIn) menuIn.style.display = 'none';
+        if (menuOut) menuOut.style.display = 'none';
+        if (menuMaster) menuMaster.style.display = '';
+      } else {
+        if (menuIn) menuIn.style.display = '';
+        if (menuOut) menuOut.style.display = '';
+        if (menuMaster) menuMaster.style.display = '';
       }
     }
 
@@ -483,6 +537,7 @@
     }
 
     function onOpnameDateChange() {
+      if (!canManageOpname) return;
       const dateVal = document.getElementById('opnameDate').value;
       const banner = document.getElementById('dateLockBanner');
       const btnSimpan = document.getElementById('btnSimpanOpname');
@@ -506,7 +561,6 @@
       }
     }
 
-    // Set default tanggal ke tanggal 30 bulan berjalan (atau hari ini jika tgl 30)
     (function initDefaultDate() {
       const now = new Date();
       const yyyy = now.getFullYear();
@@ -514,8 +568,10 @@
       const dd = String(now.getDate()).padStart(2, '0');
       const todayStr = `${yyyy}-${mm}-${dd}`;
       const el = document.getElementById('opnameDate');
-      el.value = todayStr;
-      onOpnameDateChange();
+      if (el) {
+        el.value = todayStr;
+        onOpnameDateChange();
+      }
     })();
 
     // ================= HITUNG SALDO BARANG (HANYA SALDO > 0) =================
@@ -620,7 +676,7 @@
           const entry = balanceMap.get(key);
           if (doc.type === 'IN') {
             entry.qty_in += Number(it.qty || 0);
-          } else if (doc.type === 'OUT' && ['pending', 'approved', 'completed'].includes(doc.status || 'pending')) {
+          } else if (doc.type === 'OUT' && (doc.status || 'pending') !== 'rejected') {
             entry.qty_out += Number(it.qty_out ?? it.qty ?? 0);
           }
         });
@@ -637,12 +693,14 @@
     // ================= SEARCHABLE PART DROPDOWN =================
     let selectedOpnamePart = null;
     let positiveSaldoParts = [];
+    let filteredOpnameHistory = [];
 
     const opnameSearchInput = document.getElementById('opnamePartSearch');
     const opnameDropdown = document.getElementById('opnamePartDropdown');
     const btnClearOpnamePart = document.getElementById('btnClearOpnamePart');
 
     function renderOpnameDropdown(keyword = '') {
+      if (!canManageOpname || !opnameDropdown) return;
       positiveSaldoParts = getPartsWithPositiveSaldo(ACTIVE_FACTORY_KEY);
       const q = keyword.trim().toLowerCase();
       const list = q
@@ -716,27 +774,34 @@
       selisihEl.value = diff > 0 ? `+${diff.toLocaleString('id-ID')}` : diff.toLocaleString('id-ID');
     }
 
-    opnameSearchInput.addEventListener('focus', () => renderOpnameDropdown(selectedOpnamePart ? '' : opnameSearchInput.value));
-    opnameSearchInput.addEventListener('input', () => {
-      const val = opnameSearchInput.value;
-      btnClearOpnamePart.style.display = val.length > 0 ? 'block' : 'none';
-      if (!selectedOpnamePart || selectedOpnamePart.part_name !== val) {
-        selectedOpnamePart = null;
-        document.getElementById('opnamePartNo').value = '';
-        document.getElementById('opnameUnit').value = '';
-        document.getElementById('opnameSaldoSistem').value = '';
-        document.getElementById('opnameSelisih').value = '';
-      }
-      renderOpnameDropdown(val);
-    });
-    document.addEventListener('click', (e) => {
-      if (!document.getElementById('opnamePartWrapper').contains(e.target)) {
-        opnameDropdown.classList.remove('open');
-      }
-    });
+    if (opnameSearchInput) {
+      opnameSearchInput.addEventListener('focus', () => renderOpnameDropdown(selectedOpnamePart ? '' : opnameSearchInput.value));
+      opnameSearchInput.addEventListener('input', () => {
+        const val = opnameSearchInput.value;
+        btnClearOpnamePart.style.display = val.length > 0 ? 'block' : 'none';
+        if (!selectedOpnamePart || selectedOpnamePart.part_name !== val) {
+          selectedOpnamePart = null;
+          document.getElementById('opnamePartNo').value = '';
+          document.getElementById('opnameUnit').value = '';
+          document.getElementById('opnameSaldoSistem').value = '';
+          document.getElementById('opnameSelisih').value = '';
+        }
+        renderOpnameDropdown(val);
+      });
+      document.addEventListener('click', (e) => {
+        const wrapper = document.getElementById('opnamePartWrapper');
+        if (wrapper && !wrapper.contains(e.target) && opnameDropdown) {
+          opnameDropdown.classList.remove('open');
+        }
+      });
+    }
 
-    // ================= SIMPAN & RIWAYAT STOCK OPNAME =================
+    // ================= SIMPAN, HAPUS & RIWAYAT STOCK OPNAME =================
     function simpanStockOpname() {
+      if (!canManageOpname) {
+        return alert('Hanya role Staff yang dapat menginput data Stock Opname.');
+      }
+
       const dateVal = document.getElementById('opnameDate').value;
       if (!isDate30th(dateVal)) {
         return alert('Stock Opname hanya bisa diinput pada tanggal 30 tiap bulan!');
@@ -754,6 +819,7 @@
       const selisih = opnameVal - saldoSistem;
       const picVal = document.getElementById('opnamePic').value;
       const remarksVal = document.getElementById('opnameRemarks').value.trim();
+      const savedPartName = selectedOpnamePart.part_name;
 
       const records = readJsonArray(STOCK_OPNAME_STORAGE_KEY);
       records.push({
@@ -763,7 +829,7 @@
         factory_key: ACTIVE_FACTORY_KEY,
         pic: picVal,
         part_no: selectedOpnamePart.part_no,
-        part_name: selectedOpnamePart.part_name,
+        part_name: savedPartName,
         unit: selectedOpnamePart.unit,
         saldo_sistem: saldoSistem,
         stock_opname: opnameVal,
@@ -777,10 +843,13 @@
       document.getElementById('opnameRemarks').value = '';
       clearSelectedOpnamePart(false);
       renderOpnameHistory();
-      alert(`Stock Opname (${selectedOpnamePart ? '' : 'tersimpan'}) berhasil disimpan dan tersinkron ke Data Movement!`);
+      alert(`Stock Opname (${savedPartName}) berhasil disimpan dan tersinkron ke Data Movement!`);
     }
 
     function hapusOpname(id) {
+      if (!canManageOpname) {
+        return alert('Hanya role Staff yang dapat menghapus data Stock Opname.');
+      }
       if (!confirm('Hapus data Stock Opname ini?')) return;
       const records = readJsonArray(STOCK_OPNAME_STORAGE_KEY).filter(r => r.id !== id);
       localStorage.setItem(STOCK_OPNAME_STORAGE_KEY, JSON.stringify(records));
@@ -789,8 +858,8 @@
 
     function renderOpnameHistory() {
       const keyword = (document.getElementById('searchOpnameHistory')?.value || '').trim().toLowerCase();
-      const records = readJsonArray(STOCK_OPNAME_STORAGE_KEY)
-        .filter(r => (isAtasan || isAdmin) ? true : getDocFactoryKey(r) === ACTIVE_FACTORY_KEY)
+      filteredOpnameHistory = readJsonArray(STOCK_OPNAME_STORAGE_KEY)
+        .filter(r => canManageOpname ? getDocFactoryKey(r) === ACTIVE_FACTORY_KEY : true)
         .filter(r => {
           if (!keyword) return true;
           return [r.tanggal, r.pic, r.part_no, r.part_name, r.remarks, getFactoryLabel(getDocFactoryKey(r))]
@@ -798,17 +867,22 @@
         })
         .sort((a, b) => new Date(b.created_at || b.tanggal || 0) - new Date(a.created_at || a.tanggal || 0));
 
-      document.getElementById('opnameHistoryCount').textContent = records.length;
+      document.getElementById('opnameHistoryCount').textContent = filteredOpnameHistory.length;
       const tbody = document.getElementById('opnameHistoryBody');
+      const colSpan = canManageOpname ? 12 : 11;
 
-      if (records.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding:16px;">Belum ada riwayat Stock Opname.</td></tr>';
+      if (filteredOpnameHistory.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding:16px;">Belum ada riwayat Stock Opname.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = records.map((r, idx) => {
+      tbody.innerHTML = filteredOpnameHistory.map((r, idx) => {
         const sel = Number(r.selisih || 0);
         const selText = sel > 0 ? `+${sel.toLocaleString('id-ID')}` : sel.toLocaleString('id-ID');
+        const aksiCell = canManageOpname
+          ? `<td class="center-col"><button type="button" class="btn btn-danger btn-small" onclick="hapusOpname('${escHtml(r.id)}')">Hapus</button></td>`
+          : '';
+
         return `
           <tr>
             <td class="center-col">${idx + 1}</td>
@@ -822,12 +896,157 @@
             <td class="num-col">${Number(r.stock_opname || 0).toLocaleString('id-ID')}</td>
             <td class="num-col" style="font-weight:bold; color:${sel < 0 ? '#dc2626' : (sel > 0 ? '#059669' : '#475569')};">${selText}</td>
             <td>${escHtml(r.remarks || '-')}</td>
-            <td class="center-col">
-              <button type="button" class="btn btn-danger btn-small" onclick="hapusOpname('${escHtml(r.id)}')">Hapus</button>
-            </td>
+            ${aksiCell}
           </tr>
         `;
       }).join('');
+    }
+
+    function exportOpnameExcel() {
+      if (filteredOpnameHistory.length === 0) {
+        return alert('Tidak ada data riwayat Stock Opname untuk di-export.');
+      }
+
+      const keywordVal = (document.getElementById('searchOpnameHistory')?.value || '').trim();
+      const printedAt = new Date().toLocaleString('id-ID');
+      const scopeLabel = canManageOpname
+        ? (currentUser.factory_name || ACTIVE_FACTORY_LABEL)
+        : 'Factory Golf Ball 1 & 2';
+
+      let sumSaldo = 0;
+      let sumOpname = 0;
+      let sumSelisih = 0;
+
+      const rowsHtml = filteredOpnameHistory.map((r, idx) => {
+        const saldoVal = Number(r.saldo_sistem || 0);
+        const opnameVal = Number(r.stock_opname || 0);
+        const selisihVal = Number(r.selisih || 0);
+        const factoryLabel = getFactoryLabel(getDocFactoryKey(r));
+
+        sumSaldo += saldoVal;
+        sumOpname += opnameVal;
+        sumSelisih += selisihVal;
+
+        const bg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+        return `
+          <tr style="background-color:${bg};">
+            <td style="text-align:center;">${idx + 1}</td>
+            <td style="text-align:center;">${escHtml(r.tanggal || '-')}</td>
+            <td style="text-align:center;">${escHtml(factoryLabel)}</td>
+            <td>${escHtml(r.pic || '-')}</td>
+            <td>${escHtml(r.part_no || '-')}</td>
+            <td>${escHtml(r.part_name || '-')}</td>
+            <td style="text-align:center;">${escHtml(r.unit || '-')}</td>
+            <td style="text-align:right;">${saldoVal.toLocaleString('id-ID')}</td>
+            <td style="text-align:right;">${opnameVal.toLocaleString('id-ID')}</td>
+            <td style="text-align:right; font-weight:bold;">${selisihVal.toLocaleString('id-ID')}</td>
+            <td>${escHtml(r.remarks || '-')}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const excelHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="UTF-8" />
+          <style>
+            body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #0f172a; }
+            .doc-title { font-size: 15pt; font-weight: bold; color: #1e3a8a; }
+            .doc-subtitle { font-size: 11pt; font-weight: bold; color: #334155; }
+            .meta-label { font-weight: bold; color: #1e293b; width: 165px; }
+            table.opn-table { border-collapse: collapse; width: 100%; }
+            table.opn-table th {
+              background-color: #1e3a8a;
+              color: #ffffff;
+              font-weight: bold;
+              border: 1px solid #0f172a;
+              padding: 8px;
+              text-align: center;
+            }
+            table.opn-table td {
+              border: 1px solid #cbd5e1;
+              padding: 6px 8px;
+              vertical-align: middle;
+            }
+            tr.total-row td {
+              background-color: #e2e8f0;
+              font-weight: bold;
+              border: 1px solid #0f172a;
+              padding: 8px;
+            }
+          </style>
+        </head>
+        <body>
+          <table>
+            <tr>
+              <td colspan="11" class="doc-title">RIWAYAT STOCK OPNAME - ${escHtml(scopeLabel.toUpperCase())}</td>
+            </tr>
+            <tr>
+              <td colspan="11" class="doc-subtitle">Diekspor oleh: ${escHtml(currentUser.display_name || userRole)}</td>
+            </tr>
+            <tr><td colspan="11"></td></tr>
+            <tr>
+              <td class="meta-label">Cakupan Factory</td>
+              <td colspan="10">: ${escHtml(scopeLabel)}</td>
+            </tr>
+            <tr>
+              <td class="meta-label">Filter Pencarian</td>
+              <td colspan="10">: ${escHtml(keywordVal || 'Semua Data')}</td>
+            </tr>
+            <tr>
+              <td class="meta-label">Tanggal Cetak</td>
+              <td colspan="10">: ${escHtml(printedAt)}</td>
+            </tr>
+            <tr><td colspan="11"></td></tr>
+          </table>
+
+          <table class="opn-table" border="1">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Tanggal</th>
+                <th>Factory</th>
+                <th>PIC</th>
+                <th>Part Number</th>
+                <th>Part Name</th>
+                <th>Unit</th>
+                <th>Saldo Sistem</th>
+                <th>Stock Opname</th>
+                <th>Selisih</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+              <tr class="total-row">
+                <td colspan="7" style="text-align:right;">TOTAL (${filteredOpnameHistory.length} Data)</td>
+                <td style="text-align:right;">${sumSaldo.toLocaleString('id-ID')}</td>
+                <td style="text-align:right;">${sumOpname.toLocaleString('id-ID')}</td>
+                <td style="text-align:right;">${sumSelisih.toLocaleString('id-ID')}</td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+        </body>
+        </html>
+      `;
+
+      const fileSuffix = canManageOpname ? ACTIVE_FACTORY_KEY : 'ALL';
+      const fileName = `Riwayat_Stock_Opname_${fileSuffix}.xls`;
+
+      const blob = new Blob(['\uFEFF' + excelHtml], {
+        type: 'application/vnd.ms-excel;charset=utf-8;'
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
     }
 
     window.addEventListener('pageshow', () => {
