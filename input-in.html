@@ -5,6 +5,61 @@
   <title>Database IN</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
+    /* ================= SIDEBAR TOGGLE ================= */
+    .sidebar {
+      transition: transform 0.25s ease, width 0.25s ease;
+      width: 250px;
+      min-width: 250px;
+      position: relative;
+    }
+    body.sidebar-hidden .sidebar {
+      transform: translateX(-100%);
+      width: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* Tombol Burger di dalam Sidebar */
+    .burger-btn-sidebar {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px;
+      border-radius: 4px;
+      transition: background 0.15s;
+    }
+    .burger-btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Tombol melayang untuk buka sidebar jika sedang tertutup */
+    .floating-burger-btn {
+      display: none;
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 1000;
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      align-items: center;
+      justify-content: center;
+    }
+    body.sidebar-hidden .floating-burger-btn {
+      display: flex;
+    }
+
     .action-group {
       display: flex;
       gap: 6px;
@@ -79,11 +134,11 @@
       background: #ffffff;
     }
     .filter-controls input {
-      width: 220px;
+      width: 240px;
       max-width: 100%;
     }
 
-    /* Modal Detail IN (Samakan dengan Dashboard) */
+    /* Modal Detail IN */
     .detail-modal-overlay {
       position: fixed;
       inset: 0;
@@ -147,8 +202,12 @@
   </style>
 </head>
 <body>
-  <div class="sidebar">
-    <h2 id="sidebarFactoryTitle">Factory Golf Ball</h2>
+  <!-- TOMBOL MELAYANG (Muncul saat sidebar tertutup) -->
+  <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
+
+  <div class="sidebar" id="sidebarNav">
+    <button type="button" class="burger-btn-sidebar" onclick="toggleSidebar()" title="Tutup Sidebar">✕</button>
+    <h2 id="sidebarFactoryTitle" style="padding-right: 30px;">Factory Golf Ball</h2>
     <a href="/dashboard.html">📊 Dashboard</a>
     <a href="/input-in.html" class="active" data-menu="input-in">📥 Input IN</a>
     <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
@@ -160,7 +219,9 @@
 
   <div class="main-content">
     <div class="topbar">
-      <h3 id="topbarPageTitle" style="margin:0;">Database Barang Masuk (IN)</h3>
+      <div class="topbar-left">
+        <h3 id="topbarPageTitle" style="margin:0;">Database Barang Masuk (IN)</h3>
+      </div>
       <div>
         <span id="topbarRoleBadge" class="role-pill">Role: -</span>
       </div>
@@ -183,7 +244,7 @@
             <input
               type="text"
               id="searchInInput"
-              placeholder="Cari Doc No, PIC, Item, Part..."
+              placeholder="Cari Doc No, PIC, Tanggal, Status..."
               oninput="renderTabel()"
             />
             <button type="button" class="btn btn-secondary btn-small" onclick="resetFilterIn()">Reset</button>
@@ -200,11 +261,7 @@
               <th id="thFactoryIn">Factory</th>
               <th>Tanggal</th>
               <th>PIC</th>
-              <th>Part Name</th>
-              <th>Part Number</th>
-              <th>Asal Barang</th>
-              <th>Jumlah</th>
-              <th>Unit</th>
+              <th>Status</th>
               <th>Aksi</th>
             </tr>
           </thead>
@@ -250,6 +307,18 @@
   </div>
 
   <script>
+    // ================= SIDEBAR TOGGLE =================
+    function toggleSidebar() {
+      document.body.classList.toggle('sidebar-hidden');
+      const isHidden = document.body.classList.contains('sidebar-hidden');
+      localStorage.setItem('sidebar_hidden', isHidden ? 'true' : 'false');
+    }
+
+    if (localStorage.getItem('sidebar_hidden') === 'true') {
+      document.body.classList.add('sidebar-hidden');
+    }
+
+    // ================= SESSION & ROLE =================
     const SESSION_STORAGE_KEY = 'current_user';
 
     function getCurrentUser() {
@@ -447,14 +516,12 @@
         .filter(r => scope === 'ALL' || getDocFactoryKey(r) === scope)
         .filter(r => {
           if (!keyword) return true;
-          const items = normalizeINItems(r);
-          const itemHay = items.map(it => `${it.part_name} ${it.part_no} ${it.origin} ${it.item}`).join(' ');
           const hay = [
             getDocNumber(r),
             getFactoryLabel(getDocFactoryKey(r)),
             r.tanggal,
             r.surindo_pic || r.pic,
-            itemHay
+            'received'
           ].map(v => String(v ?? '').toLowerCase()).join(' | ');
           return hay.includes(keyword);
         })
@@ -462,7 +529,7 @@
 
       document.getElementById('inDocCountLabel').textContent = docs.length.toLocaleString('id-ID');
       const tbody = document.getElementById('tbodyIN');
-      const colSpan = showFactoryCol ? 10 : 9;
+      const colSpan = showFactoryCol ? 6 : 5;
 
       if (docs.length === 0) {
         tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center">Belum ada data IN</td></tr>`;
@@ -471,54 +538,26 @@
 
       tbody.innerHTML = docs.map(r => {
         const factoryKey = getDocFactoryKey(r);
-        const items = normalizeINItems(r);
-        const span = Math.max(items.length, 1);
-        const topBorder = 'border-top: 2px solid #e2e8f0;';
         const deleteBtn = isStaff
           ? `<button type="button" class="btn btn-danger btn-small" onclick="hapusDokumen('${esc(r.id)}')">Hapus</button>`
           : '';
-        const aksiCell = `
-          <div class="action-group">
-            <button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailIN('${esc(r.id)}')">Detail IN</button>
-            ${deleteBtn}
-          </div>
-        `;
-        const factoryTd = showFactoryCol
-          ? `<td rowspan="${span}" style="${topBorder} vertical-align: top;">${getFactoryBadgeHtml(factoryKey)}</td>`
-          : '';
+        const statusBadge = '<span class="badge" style="background:#dbeafe;color:#1e40af;">Received</span>';
 
-        if (items.length === 0) {
-          return `
-            <tr>
-              <td style="${topBorder}"><strong>${esc(getDocNumber(r))}</strong></td>
-              ${showFactoryCol ? `<td style="${topBorder}">${getFactoryBadgeHtml(factoryKey)}</td>` : ''}
-              <td style="${topBorder}">${esc(r.tanggal || '-')}</td>
-              <td style="${topBorder}">${esc(r.surindo_pic || r.pic || '-')}</td>
-              <td colspan="5" style="${topBorder} text-align:center">-</td>
-              <td style="${topBorder}">${aksiCell}</td>
-            </tr>`;
-        }
-
-        return items.map((it, i) => `
+        return `
           <tr>
-            ${i === 0 ? `
-              <td rowspan="${span}" style="${topBorder} vertical-align: top;"><strong>${esc(getDocNumber(r))}</strong></td>
-              ${factoryTd}
-              <td rowspan="${span}" style="${topBorder} vertical-align: top;">${esc(r.tanggal || '-')}</td>
-              <td rowspan="${span}" style="${topBorder} vertical-align: top;">${esc(r.surindo_pic || r.pic || '-')}</td>
-            ` : ''}
-            <td style="${i === 0 ? topBorder : ''}">${esc(it.part_name)}</td>
-            <td style="${i === 0 ? topBorder : ''}">${esc(it.part_no)}</td>
-            <td style="${i === 0 ? topBorder : ''}">${esc(it.origin)}</td>
-            <td style="${i === 0 ? topBorder : ''}">${Number(it.qty || 0).toLocaleString('id-ID')}</td>
-            <td style="${i === 0 ? topBorder : ''}">${esc(it.unit)}</td>
-            ${i === 0 ? `
-              <td rowspan="${span}" style="${topBorder} vertical-align: top;">
-                ${aksiCell}
-              </td>
-            ` : ''}
+            <td><strong>${esc(getDocNumber(r))}</strong></td>
+            ${showFactoryCol ? `<td>${getFactoryBadgeHtml(factoryKey)}</td>` : ''}
+            <td>${esc(r.tanggal || '-')}</td>
+            <td>${esc(r.surindo_pic || r.pic || '-')}</td>
+            <td>${statusBadge}</td>
+            <td>
+              <div class="action-group">
+                <button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailIN('${esc(r.id)}')">Detail IN</button>
+                ${deleteBtn}
+              </div>
+            </td>
           </tr>
-        `).join('');
+        `;
       }).join('');
     }
 
