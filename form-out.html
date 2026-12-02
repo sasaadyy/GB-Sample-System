@@ -5,6 +5,72 @@
   <title>Form Input OUT</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
+    /* ================= SIDEBAR TOGGLE ================= */
+    .sidebar {
+      transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
+      width: 250px;
+      min-width: 250px;
+      position: relative;
+    }
+    .main-content {
+      transition: margin-left 0.25s ease, width 0.25s ease;
+    }
+    body.sidebar-hidden .sidebar {
+      transform: translateX(-100%);
+      width: 0;
+      min-width: 0;
+      overflow: hidden;
+      padding: 0;
+    }
+    body.sidebar-hidden .main-content {
+      margin-left: 0;
+      width: 100%;
+    }
+    body.sidebar-hidden .topbar {
+      padding-left: 64px;
+    }
+
+    /* Tombol Close di dalam Sidebar */
+    .burger-btn-sidebar {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px;
+      border-radius: 4px;
+      transition: background 0.15s;
+    }
+    .burger-btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Tombol melayang untuk buka sidebar jika sedang tertutup */
+    .floating-burger-btn {
+      display: none;
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 1000;
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      align-items: center;
+      justify-content: center;
+    }
+    body.sidebar-hidden .floating-burger-btn {
+      display: flex;
+    }
+
     input:disabled, textarea:disabled, input[readonly] { background-color: #e2e8f0 !important; color: #64748b !important; cursor: not-allowed !important; }
     .tabnav button:disabled { background-color: #e2e8f0 !important; color: #94a3b8 !important; cursor: not-allowed !important; border: 1px solid #cbd5e1; }
     .packing-row { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 14px; }
@@ -55,9 +121,13 @@
     .type-overlay { position: fixed; inset: 0; background: rgba(15,23,42,.6); display: none; align-items: center; justify-content: center; z-index: 1000; }
     .type-box { background: #fff; border-radius: 12px; padding: 32px; width: min(480px, 92vw); text-align: center; }
     .type-box .btn { display: block; width: 100%; padding: 16px; font-size: 16px; margin-top: 12px; box-sizing: border-box; }
+    .btn-produksi { background: #0d9488; color: #ffffff; border: none; }
+    .btn-produksi:hover { background: #0f766e; }
+
     .type-badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
     .type-badge.export { background: #fef3c7; color: #92400e; }
-    .type-badge.scrap { background: #fef3c7; color: #92400e; }
+    .type-badge.scrap { background: #fee2e2; color: #991b1b; }
+    .type-badge.move_produksi { background: #ccfbf1; color: #115e59; }
 
     /* Searchable Dropdown Part Name */
     .searchable-select {
@@ -155,6 +225,9 @@
   </style>
 </head>
 <body>
+  <!-- TOMBOL MELAYANG (Muncul saat sidebar tertutup) -->
+  <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
+
   <!-- PILIHAN JENIS OUT -->
   <div class="type-overlay" id="typeOverlay">
     <div class="type-box">
@@ -162,12 +235,14 @@
       <p style="color:#64748b; font-size:13px;">Tentukan tujuan barang keluar terlebih dahulu.</p>
       <button class="btn btn-primary" onclick="pilihJenis('export')">📦 Export</button>
       <button class="btn btn-secondary" onclick="pilihJenis('scrap')">🗑️ Scrap / Disposal</button>
+      <button class="btn btn-produksi" onclick="pilihJenis('move_produksi')">🏭 Move to Produksi</button>
       <button type="button" style="margin-top:16px; background:none; border:none; color:#64748b; font-size:13px; cursor:pointer; text-decoration:underline;" onclick="batalPilihJenis()">Batal</button>
     </div>
   </div>
 
-  <div class="sidebar">
-    <h2 id="sidebarFactoryTitle">Factory Golf Ball</h2>
+  <div class="sidebar" id="sidebarNav">
+    <button type="button" class="burger-btn-sidebar" onclick="toggleSidebar()" title="Tutup Sidebar">✕</button>
+    <h2 id="sidebarFactoryTitle" style="padding-right: 30px;">Factory Golf Ball</h2>
     <a href="/dashboard.html">📊 Dashboard</a>
     <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
     <a href="/input-out.html" class="active" data-menu="input-out">📤 Input OUT</a>
@@ -253,15 +328,26 @@
           </div>
         </div>
 
+        <!-- Hanya untuk Move to Produksi -->
+        <div id="produksiFields" style="display:none;">
+          <div class="form-row">
+            <label>Tujuan Produksi <span style="color:#dc2626;">*</span></label>
+            <select id="outProdDest">
+              <option value="">-- Pilih Tujuan Produksi --</option>
+            </select>
+            <small class="field-hint">Otomatis tercatat di kolom Remarks Report sebagai: <strong>Move to [Tujuan Produksi]</strong>.</small>
+          </div>
+        </div>
+
         <div class="form-row">
-          <label>Remarks (Opsional)</label>
+          <label id="lblOutRemarks">Remarks (Opsional)</label>
           <input type="text" id="outRemarks" placeholder="Keterangan tujuan barang keluar (opsional)..." />
         </div>
         <button class="btn btn-primary" onclick="generateRequestNo()" id="btnGenerate">💾 Generate Doc Number</button>
         <p id="msgGenerate" style="color: #059669; font-size: 13px; display: none; margin-top:10px;">✅ Doc Number berhasil di-generate!</p>
       </div>
 
-      <!-- TAB 2: BARANG (EXPORT & SCRAP) -->
+      <!-- TAB 2: BARANG (EXPORT, SCRAP & MOVE TO PRODUKSI) -->
       <div class="card tab-content" id="tab-barang">
         <h3>Data Barang</h3>
         <div class="form-row">
@@ -326,10 +412,10 @@
           <button class="btn btn-secondary" onclick="lanjutKePacking()">Lanjut ke Packing List →</button>
         </div>
 
-        <!-- Scrap: langsung simpan -->
-        <div id="boxSimpanScrap" style="display:none;">
+        <!-- Scrap & Move to Produksi: langsung simpan -->
+        <div id="boxSimpanDirect" style="display:none;">
           <hr style="margin: 20px 0;">
-          <button type="button" id="btnKirimScrap" class="btn btn-success" style="width: 100%; padding: 15px; font-size: 16px;" onclick="kirimKeAtasan()">Simpan Semua & Kirim ke Atasan</button>
+          <button type="button" id="btnKirimDirect" class="btn btn-success" style="width: 100%; padding: 15px; font-size: 16px;" onclick="kirimKeAtasan()">Simpan Semua & Kirim ke Atasan</button>
         </div>
       </div>
 
@@ -347,10 +433,47 @@
 
   <script src="/js/masterData.js"></script>
   <script>
+    // ================= SIDEBAR TOGGLE =================
+    const SIDEBAR_STATE_KEY = 'sidebar_hidden';
+
+    function applySidebarState() {
+      const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
+      document.body.classList.toggle('sidebar-hidden', isHidden);
+    }
+
+    function toggleSidebar() {
+      const nextHidden = !document.body.classList.contains('sidebar-hidden');
+      localStorage.setItem(SIDEBAR_STATE_KEY, nextHidden ? 'true' : 'false');
+      applySidebarState();
+    }
+
+    applySidebarState();
+
     // ================= KONFIGURASI EMAIL REMINDER ATASAN =================
     const EMAIL_REMINDER_CONFIG = {
       to_email: 'sadiyyahsalsa283@gmail.com',
       apps_script_url: 'https://script.google.com/macros/s/AKfycbxXFqCsxf0sp9uZ_FnJrGZhMCh5HgDdpVYxQiP5PPx67AQ8zO83BmXg-BUTl6KvGhKOsw/exec'
+    };
+
+    const ORIGIN_OPTIONS_BY_FACTORY = {
+      GB1: [
+        'MIXING',
+        'CORE',
+        'BUFFING RECYCLE',
+        'INJECTION',
+        'INJECTION RECYCLE',
+        'FINISHING',
+        'STAMPING',
+        'PACKING'
+      ],
+      GB2: [
+        'MIXING',
+        'CORE',
+        'INJECTION',
+        'FINISHING',
+        'STAMPING',
+        'PACKING'
+      ]
     };
 
     const SESSION_STORAGE_KEY = 'current_user';
@@ -427,6 +550,16 @@
       DELETED_SUPPLIERS: 'deleted_master_suppliers'
     };
 
+    function populateProductionDestinationOptions() {
+      const selectEl = document.getElementById('outProdDest');
+      if (!selectEl) return;
+      const list = ORIGIN_OPTIONS_BY_FACTORY[ACTIVE_FACTORY_KEY] || ORIGIN_OPTIONS_BY_FACTORY.GB1;
+      selectEl.innerHTML = '<option value="">-- Pilih Tujuan Produksi --</option>';
+      list.forEach(opt => {
+        selectEl.add(new Option(opt, opt));
+      });
+    }
+
     function applyRoleLayout() {
       if (!currentUser) return;
 
@@ -439,6 +572,8 @@
 
       factoryBadge.textContent = ACTIVE_FACTORY_LABEL;
       factoryBadge.className = `badge-factory ${ACTIVE_FACTORY_KEY === 'GB2' ? 'badge-gb2' : 'badge-gb1'}`;
+
+      populateProductionDestinationOptions();
     }
 
     // ================= PROTEKSI INPUT ANGKA AGAR TIDAK BERUBAH SAAT SCROLL =================
@@ -480,14 +615,20 @@
     const outQtyInputEl = document.getElementById('outQty');
     bindSafeNumericInput(outQtyInputEl, false, () => tambahBarang());
 
-    const JENIS_LABEL = { export: 'Export', scrap: 'Scrap / Disposal' };
+    const JENIS_LABEL = {
+      export: 'Export',
+      scrap: 'Scrap / Disposal',
+      move_produksi: 'Move to Produksi'
+    };
+    const VALID_OUT_TYPES = ['export', 'scrap', 'move_produksi'];
+
     const urlParams = new URLSearchParams(window.location.search);
     let isNew = urlParams.get('new') === 'true';
 
-    // Jenis OUT: dari ?type=export|scrap, kalau tidak ada dianggap export
+    // Jenis OUT: dari ?type=export|scrap|move_produksi
     const typeParam = urlParams.get('type');
-    let outType = (typeParam === 'scrap') ? 'scrap' : 'export';
-    let jenisSudahDipilih = !(isNew && typeParam !== 'export' && typeParam !== 'scrap');
+    let outType = VALID_OUT_TYPES.includes(typeParam) ? typeParam : 'export';
+    let jenisSudahDipilih = !(isNew && !VALID_OUT_TYPES.includes(typeParam));
 
     // State searchable dropdown Part Name
     let selectedOutPartObj = null;
@@ -496,8 +637,24 @@
     let renderedOutCount = 0;
     const RENDER_BATCH_SIZE = 100;
 
-    // Dokumen lama (tanpa out_type) dianggap Export
-    function outTypeOf(r) { return r.out_type === 'scrap' ? 'scrap' : 'export'; }
+    function outTypeOf(r) {
+      if (r.out_type === 'scrap') return 'scrap';
+      if (r.out_type === 'move_produksi') return 'move_produksi';
+      const docNo = String(r.request_no || '').toUpperCase();
+      if (docNo.startsWith('SCR-')) return 'scrap';
+      if (docNo.startsWith('MTP-')) return 'move_produksi';
+      return 'export';
+    }
+
+    function buildFormattedRemarks(type, prodDest, extraNote) {
+      const note = String(extraNote ?? '').trim();
+      if (type === 'move_produksi') {
+        const dest = String(prodDest ?? '').trim();
+        const base = dest ? `Move to ${dest}` : 'Move to Produksi';
+        return note ? `${base} - ${note}` : base;
+      }
+      return note;
+    }
 
     function escHtml(val) {
       return String(val ?? '').replace(/[&<>"']/g, ch => ({
@@ -535,6 +692,9 @@
         doc.indicate_document = '';
         doc.supplier_pic = '';
         doc.packing = [];
+      } else if (outType === 'move_produksi') {
+        doc.production_destination = '';
+        doc.remarks_note = '';
       }
       return doc;
     }
@@ -658,23 +818,36 @@
     const suppSel = document.getElementById('suppId');
     ALL_SUPPLIERS.forEach(s => suppSel.add(new Option(`${s.id} - ${s.name}`, s.id)));
 
-    // ================= JENIS OUT (EXPORT / SCRAP) =================
+    // ================= JENIS OUT (EXPORT / SCRAP / MOVE TO PRODUKSI) =================
     function applyOutTypeUI() {
       const isExport = outType === 'export';
+      const isMoveProd = outType === 'move_produksi';
       currentDoc.out_type = outType;
 
-      document.getElementById('pageTitle').textContent = isExport
-        ? `Input Movement GB Sample EXPORT (OUT) — ${ACTIVE_FACTORY_LABEL}`
-        : `Input Movement GB Sample SCRAP / DISPOSAL (OUT) — ${ACTIVE_FACTORY_LABEL}`;
+      if (isExport) {
+        document.getElementById('pageTitle').textContent = `Input Movement GB Sample EXPORT (OUT) — ${ACTIVE_FACTORY_LABEL}`;
+      } else if (isMoveProd) {
+        document.getElementById('pageTitle').textContent = `Input Movement GB Sample MOVE TO PRODUKSI (OUT) — ${ACTIVE_FACTORY_LABEL}`;
+      } else {
+        document.getElementById('pageTitle').textContent = `Input Movement GB Sample SCRAP / DISPOSAL (OUT) — ${ACTIVE_FACTORY_LABEL}`;
+      }
 
       const badge = document.getElementById('typeBadge');
       badge.textContent = JENIS_LABEL[outType];
       badge.className = 'type-badge ' + outType;
 
       document.getElementById('exportFields').style.display = isExport ? 'block' : 'none';
+      document.getElementById('produksiFields').style.display = isMoveProd ? 'block' : 'none';
       document.getElementById('btnTab3').style.display = isExport ? '' : 'none';
       document.getElementById('boxLanjutPacking').style.display = isExport ? 'block' : 'none';
-      document.getElementById('boxSimpanScrap').style.display = isExport ? 'none' : 'block';
+      document.getElementById('boxSimpanDirect').style.display = isExport ? 'none' : 'block';
+
+      document.getElementById('lblOutRemarks').textContent = isMoveProd
+        ? 'Catatan Tambahan Remarks (Opsional)'
+        : 'Remarks (Opsional)';
+      document.getElementById('outRemarks').placeholder = isMoveProd
+        ? 'Opsional — akan digabung otomatis dengan Tujuan Produksi (cth: Move to MIXING - rework)...'
+        : 'Keterangan tujuan barang keluar (opsional)...';
 
       document.getElementById('linkGantiJenis').style.display = currentDoc.request_no === '' ? 'inline' : 'none';
     }
@@ -963,6 +1136,7 @@
       document.getElementById('suppName').value = '';
       document.getElementById('suppAddress').value = '';
       document.getElementById('suppPic').value = '';
+      document.getElementById('outProdDest').value = '';
       document.getElementById('outRemarks').value = '';
       outQtyInputEl.value = '';
       document.getElementById('btnTab2').disabled = true;
@@ -999,19 +1173,22 @@
       }
     }
 
-    // ================= GENERATE DOC NUMBER (OUT-I-26-XXX / OUT-II-26-XXX & SCR-I-26-XXX / SCR-II-26-XXX) =================
+    // ================= GENERATE DOC NUMBER =================
     function generateRequestNo() {
       const dateVal = document.getElementById('outDate').value;
       const picVal = document.getElementById('outPic').value;
       const indicateDocVal = document.getElementById('outIndicateDoc').value.trim();
       const suppVal = document.getElementById('suppId').value;
       const suppPicVal = document.getElementById('suppPic').value.trim();
-      const remarksVal = document.getElementById('outRemarks').value.trim();
+      const prodDestVal = document.getElementById('outProdDest').value.trim();
+      const remarksNoteVal = document.getElementById('outRemarks').value.trim();
 
       if (!dateVal) return alert('Tanggal wajib diisi!');
       if (outType === 'export') {
         if (!suppVal) return alert('Supplier wajib diisi!');
         if (!suppPicVal) return alert('PIC Supplier wajib diisi!');
+      } else if (outType === 'move_produksi') {
+        if (!prodDestVal) return alert('Tujuan Produksi wajib dipilih!');
       }
       if (currentDoc.request_no !== '') return alert('Doc Number sudah di-generate!');
 
@@ -1030,7 +1207,9 @@
       }
 
       const year = dateVal.slice(2, 4);
-      const docCode = outType === 'scrap' ? 'SCR' : 'OUT';
+      const docCode = outType === 'scrap'
+        ? 'SCR'
+        : (outType === 'move_produksi' ? 'MTP' : 'OUT');
       const prefix = `${docCode}-${ACTIVE_FACTORY_ROMAN}-${year}-`;
       let maxSeq = 0;
 
@@ -1049,16 +1228,23 @@
       currentDoc.factory_code = ACTIVE_FACTORY_ROMAN;
       currentDoc.factory_key = ACTIVE_FACTORY_KEY;
       currentDoc.tanggal = dateVal;
-      currentDoc.remarks = remarksVal;
+      currentDoc.remarks_note = remarksNoteVal;
+      currentDoc.remarks = buildFormattedRemarks(outType, prodDestVal, remarksNoteVal);
       currentDoc.created_at = new Date().toISOString();
+
       if (outType === 'export') {
         currentDoc.indicate_document = indicateDocVal;
         currentDoc.supplier_id = suppVal;
         currentDoc.supplier_name = document.getElementById('suppName').value;
         currentDoc.supplier_address = document.getElementById('suppAddress').value;
         currentDoc.supplier_pic = suppPicVal;
+        delete currentDoc.production_destination;
+      } else if (outType === 'move_produksi') {
+        currentDoc.production_destination = prodDestVal;
+        delete currentDoc.indicate_document;
       } else {
         delete currentDoc.indicate_document;
+        delete currentDoc.production_destination;
       }
 
       document.getElementById('reqNo').textContent = newReqNo;
@@ -1256,9 +1442,12 @@
         .map((it, idx) => `${idx + 1}. ${it.part_name} (${it.part_no}) - ${Number(it.qty_out || 0).toLocaleString('id-ID')} ${it.unit}`)
         .join('\n');
 
-      const destinationInfo = doc.out_type === 'export'
-        ? `${doc.supplier_name || '-'} (PIC Supplier: ${doc.supplier_pic || '-'})`
-        : 'Scrap / Disposal Internal';
+      let destinationInfo = 'Scrap / Disposal Internal';
+      if (doc.out_type === 'export') {
+        destinationInfo = `${doc.supplier_name || '-'} (PIC Supplier: ${doc.supplier_pic || '-'})`;
+      } else if (doc.out_type === 'move_produksi') {
+        destinationInfo = `Move to Produksi (${doc.production_destination || '-'})`;
+      }
 
       const subject = `[Reminder Approval OUT] ${doc.request_no} - WTGB ${ACTIVE_FACTORY_LABEL} (${jenisText})`;
 
@@ -1310,10 +1499,14 @@
     async function kirimKeAtasan() {
       if (currentDoc.request_no === '') return alert('Klik "Generate Doc Number" di Tab 1 terlebih dahulu!');
 
+      const prodDestVal = document.getElementById('outProdDest').value.trim();
+      const remarksNoteVal = document.getElementById('outRemarks').value.trim();
+
       currentDoc.out_type = outType;
       currentDoc.factory_code = ACTIVE_FACTORY_ROMAN;
       currentDoc.factory_key = ACTIVE_FACTORY_KEY;
-      currentDoc.remarks = document.getElementById('outRemarks').value.trim();
+      currentDoc.remarks_note = remarksNoteVal;
+      currentDoc.remarks = buildFormattedRemarks(outType, prodDestVal, remarksNoteVal);
       delete currentDoc.purpose;
 
       if (outType === 'export') {
@@ -1360,8 +1553,19 @@
         }
 
         currentDoc.packing = validatedPacking;
+        delete currentDoc.production_destination;
       } else {
+        if (outType === 'move_produksi' && !prodDestVal) {
+          return alert('Tujuan Produksi wajib dipilih pada Tab 1 Dokumen!');
+        }
         if (currentDoc.items.length === 0) return alert('Barang belum diisi!');
+
+        if (outType === 'move_produksi') {
+          currentDoc.production_destination = prodDestVal;
+        } else {
+          delete currentDoc.production_destination;
+        }
+
         delete currentDoc.indicate_document;
         delete currentDoc.supplier_id;
         delete currentDoc.supplier_name;
@@ -1372,7 +1576,7 @@
 
       const activeBtn = outType === 'export'
         ? document.getElementById('btnKirimExport')
-        : document.getElementById('btnKirimScrap');
+        : document.getElementById('btnKirimDirect');
 
       if (activeBtn) {
         activeBtn.disabled = true;
@@ -1408,8 +1612,11 @@
       window.location.href = '/input-out.html';
     }
 
+    window.addEventListener('pageshow', applySidebarState);
     window.addEventListener('storage', (e) => {
-      if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
+      if (e.key === SIDEBAR_STATE_KEY) {
+        applySidebarState();
+      } else if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
         window.location.href = '/index.html';
       }
     });
