@@ -5,6 +5,72 @@
   <title>Report</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
+    /* ================= SIDEBAR TOGGLE ================= */
+    .sidebar {
+      transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
+      width: 250px;
+      min-width: 250px;
+      position: relative;
+    }
+    .main-content {
+      transition: margin-left 0.25s ease, width 0.25s ease;
+    }
+    body.sidebar-hidden .sidebar {
+      transform: translateX(-100%);
+      width: 0;
+      min-width: 0;
+      overflow: hidden;
+      padding: 0;
+    }
+    body.sidebar-hidden .main-content {
+      margin-left: 0;
+      width: 100%;
+    }
+    body.sidebar-hidden .topbar {
+      padding-left: 64px;
+    }
+
+    /* Tombol Close di dalam Sidebar */
+    .burger-btn-sidebar {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px;
+      border-radius: 4px;
+      transition: background 0.15s;
+    }
+    .burger-btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Tombol melayang untuk buka sidebar jika sedang tertutup */
+    .floating-burger-btn {
+      display: none;
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 1000;
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      align-items: center;
+      justify-content: center;
+    }
+    body.sidebar-hidden .floating-burger-btn {
+      display: flex;
+    }
+
     .role-pill {
       display: inline-flex;
       align-items: center;
@@ -67,8 +133,12 @@
   </style>
 </head>
 <body>
-  <div class="sidebar">
-    <h2 id="sidebarFactoryTitle">Factory Golf Ball</h2>
+  <!-- TOMBOL MELAYANG (Muncul saat sidebar tertutup) -->
+  <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
+
+  <div class="sidebar" id="sidebarNav">
+    <button type="button" class="burger-btn-sidebar" onclick="toggleSidebar()" title="Tutup Sidebar">✕</button>
+    <h2 id="sidebarFactoryTitle" style="padding-right: 30px;">Factory Golf Ball</h2>
     <a href="/dashboard.html">📊 Dashboard</a>
     <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
     <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
@@ -80,7 +150,9 @@
 
   <div class="main-content">
     <div class="topbar">
-      <h3 id="topbarPageTitle" style="margin:0;">Report Data</h3>
+      <div class="topbar-left">
+        <h3 id="topbarPageTitle" style="margin:0;">Report Data</h3>
+      </div>
       <div>
         <span id="topbarRoleBadge" class="role-pill">Role: -</span>
       </div>
@@ -120,6 +192,7 @@
               <option value="OUT">Keluar — Semua (OUT)</option>
               <option value="OUT_EXPORT">Keluar — Export</option>
               <option value="OUT_SCRAP">Keluar — Scrap / Disposal</option>
+              <option value="OUT_MOVE_PRODUKSI">Keluar — Move to Produksi</option>
             </select>
           </div>
           <div class="form-row">
@@ -171,6 +244,23 @@
   </div>
 
   <script>
+    // ================= SIDEBAR TOGGLE =================
+    const SIDEBAR_STATE_KEY = 'sidebar_hidden';
+
+    function applySidebarState() {
+      const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
+      document.body.classList.toggle('sidebar-hidden', isHidden);
+    }
+
+    function toggleSidebar() {
+      const nextHidden = !document.body.classList.contains('sidebar-hidden');
+      localStorage.setItem(SIDEBAR_STATE_KEY, nextHidden ? 'true' : 'false');
+      applySidebarState();
+    }
+
+    applySidebarState();
+
+    // ================= SESSION & ROLE =================
     const SESSION_STORAGE_KEY = 'current_user';
 
     function getCurrentUser() {
@@ -325,24 +415,51 @@
       return doc.request_no || doc.doc_no || doc.doc_number || '';
     }
 
-    function isScrapDoc(doc) {
-      const docNo = String(getDocNumber(doc) || '');
-      return doc.type === 'OUT' && (doc.out_type === 'scrap' || docNo.startsWith('SCR-'));
+    function getOutSubType(doc) {
+      if (!doc || doc.type !== 'OUT') return null;
+      if (doc.out_type === 'scrap') return 'scrap';
+      if (doc.out_type === 'move_produksi') return 'move_produksi';
+      const docNo = String(getDocNumber(doc) || '').toUpperCase();
+      if (docNo.startsWith('SCR-')) return 'scrap';
+      if (docNo.startsWith('MTP-')) return 'move_produksi';
+      return 'export';
     }
 
     function getTypeDisplayLabel(doc) {
       if (doc.type === 'OUT') {
-        return isScrapDoc(doc) ? 'OUT (Scrap)' : 'OUT (Export)';
+        const sub = getOutSubType(doc);
+        if (sub === 'scrap') return 'OUT (Scrap)';
+        if (sub === 'move_produksi') return 'OUT (Move to Produksi)';
+        return 'OUT (Export)';
       }
       return doc.type || '-';
+    }
+
+    function getDocRemarksText(doc) {
+      if (getOutSubType(doc) === 'move_produksi') {
+        const dest = String(doc.production_destination ?? '').trim();
+        if (dest) {
+          return dest.toLowerCase().startsWith('move to ') ? dest : `Move to ${dest}`;
+        }
+        if (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '') {
+          return String(doc.remarks).trim();
+        }
+        return 'Move to Produksi';
+      }
+      if (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '') {
+        return String(doc.remarks).trim();
+      }
+      return doc.purpose || '-';
     }
 
     function matchesTypeFilter(doc, filterType) {
       if (filterType === 'all') return true;
       if (filterType === 'IN') return doc.type === 'IN';
       if (filterType === 'OUT') return doc.type === 'OUT';
-      if (filterType === 'OUT_SCRAP') return doc.type === 'OUT' && isScrapDoc(doc);
-      if (filterType === 'OUT_EXPORT') return doc.type === 'OUT' && !isScrapDoc(doc);
+      const sub = getOutSubType(doc);
+      if (filterType === 'OUT_SCRAP') return doc.type === 'OUT' && sub === 'scrap';
+      if (filterType === 'OUT_MOVE_PRODUKSI') return doc.type === 'OUT' && sub === 'move_produksi';
+      if (filterType === 'OUT_EXPORT') return doc.type === 'OUT' && sub === 'export';
       return true;
     }
 
@@ -352,14 +469,17 @@
       if (!docNo) return false;
 
       if (doc.type === 'OUT') {
-        const validStatus = ['pending', 'approved', 'completed'].includes(doc.status);
+        const validStatus = ['pending', 'approved', 'rejected', 'completed'].includes(doc.status || 'pending');
         const validPrefix =
           docNo.startsWith('OUT-I-') ||
           docNo.startsWith('SCR-I-') ||
+          docNo.startsWith('MTP-I-') ||
           docNo.startsWith('OUT-II-') ||
           docNo.startsWith('SCR-II-') ||
+          docNo.startsWith('MTP-II-') ||
           docNo.startsWith('OUT-') ||
-          docNo.startsWith('SCR-');
+          docNo.startsWith('SCR-') ||
+          docNo.startsWith('MTP-');
         return validStatus && validPrefix;
       }
 
@@ -482,9 +602,7 @@
         const factoryLabel = getFactoryLabel(factoryKey);
         const typeLabel = getTypeDisplayLabel(r);
         const pic = r.surindo_pic || r.pic || '-';
-        const remarks = (r.remarks !== undefined && r.remarks !== null && String(r.remarks).trim() !== '')
-          ? r.remarks
-          : (r.purpose || '-');
+        const remarks = getDocRemarksText(r);
         const status = r.type === 'OUT' ? (r.status || 'pending') : 'received';
 
         if (items.length === 0) {
@@ -732,6 +850,7 @@
     }
 
     window.addEventListener('pageshow', () => {
+      applySidebarState();
       renderReport();
     });
 
@@ -742,7 +861,9 @@
     });
 
     window.addEventListener('storage', (e) => {
-      if (e.key === 'requests') {
+      if (e.key === SIDEBAR_STATE_KEY) {
+        applySidebarState();
+      } else if (e.key === 'requests') {
         renderReport();
       } else if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
         window.location.href = '/index.html';
