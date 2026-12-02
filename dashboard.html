@@ -5,6 +5,49 @@
   <title>Dashboard</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
+    /* ================= SIDEBAR HIDE / UNHIDE ================= */
+    .sidebar {
+      transition: transform 0.25s ease, width 0.25s ease !important;
+      z-index: 900;
+    }
+    .main-content {
+      transition: margin-left 0.25s ease, width 0.25s ease !important;
+    }
+    body.sidebar-hidden .sidebar {
+      transform: translateX(-100%) !important;
+      pointer-events: none;
+    }
+    body.sidebar-hidden .main-content {
+      margin-left: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sidebar-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      flex-shrink: 0;
+    }
+    .sidebar-toggle-btn:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
     .action-group {
       display: flex;
       gap: 6px;
@@ -329,7 +372,17 @@
 
   <div class="main-content">
     <div class="topbar">
-      <h3 id="topbarPageTitle" style="margin:0;">Dashboard Overview</h3>
+      <div class="topbar-left">
+        <button
+          type="button"
+          id="btnToggleSidebar"
+          class="sidebar-toggle-btn"
+          onclick="toggleSidebar()"
+          title="Sembunyikan / Tampilkan Sidebar"
+          aria-label="Toggle Sidebar"
+        >☰</button>
+        <h3 id="topbarPageTitle" style="margin:0;">Dashboard Overview</h3>
+      </div>
       <div>
         <span id="topbarRoleBadge" class="role-pill">Role: -</span>
       </div>
@@ -521,6 +574,25 @@
 
   <script>
     const SESSION_STORAGE_KEY = 'current_user';
+    const SIDEBAR_STATE_KEY = 'sidebar_hidden';
+
+    function applySidebarState() {
+      const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
+      document.body.classList.toggle('sidebar-hidden', isHidden);
+      const btn = document.getElementById('btnToggleSidebar');
+      if (btn) {
+        btn.title = isHidden ? 'Tampilkan Sidebar' : 'Sembunyikan Sidebar';
+        btn.setAttribute('aria-expanded', String(!isHidden));
+      }
+    }
+
+    function toggleSidebar() {
+      const nextHidden = !document.body.classList.contains('sidebar-hidden');
+      localStorage.setItem(SIDEBAR_STATE_KEY, String(nextHidden));
+      applySidebarState();
+    }
+
+    applySidebarState();
 
     function getCurrentUser() {
       try {
@@ -1201,6 +1273,8 @@
     window.addEventListener('storage', (e) => {
       if (e.key === 'requests') {
         refreshAllDashboard();
+      } else if (e.key === SIDEBAR_STATE_KEY) {
+        applySidebarState();
       } else if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
         window.location.href = '/index.html';
       }
