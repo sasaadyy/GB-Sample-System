@@ -2,14 +2,24 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Database IN</title>
+  <title>Form Input IN</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    .action-group {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-wrap: wrap;
+    input:disabled, select:disabled {
+      background-color: #e2e8f0 !important;
+      color: #64748b !important;
+      cursor: not-allowed !important;
+      border: 1px solid #cbd5e1 !important;
+    }
+
+    /* Hilangkan spinner panah atas-bawah pada input qty agar tidak terklik tidak sengaja */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
     }
 
     .role-pill {
@@ -35,114 +45,101 @@
       border-color: #ddd6fe;
     }
 
-    .badge-gb1 {
+    .badge-factory {
       display: inline-block;
-      padding: 3px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
+    }
+    .badge-gb1 {
       background: #fef3c7;
       color: #92400e;
-      white-space: nowrap;
     }
     .badge-gb2 {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
       background: #e0e7ff;
       color: #3730a3;
-      white-space: nowrap;
     }
 
-    .filter-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
+    /* Searchable Dropdown Part Name */
+    .searchable-select {
+      position: relative;
+      width: 100%;
     }
-    .filter-controls {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      flex-wrap: wrap;
+    .searchable-select-input {
+      width: 100%;
+      padding-right: 34px;
+      box-sizing: border-box;
     }
-    .filter-controls select,
-    .filter-controls input {
-      padding: 8px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-size: 13px;
-      background: #ffffff;
-    }
-    .filter-controls input {
-      width: 220px;
-      max-width: 100%;
-    }
-
-    /* Modal Detail IN (Samakan dengan Dashboard) */
-    .detail-modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
+    .searchable-clear-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #64748b;
+      font-size: 16px;
+      cursor: pointer;
       display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 1000;
-      padding: 16px;
+      padding: 0 4px;
+      line-height: 1;
     }
-    .detail-modal-overlay.open {
-      display: flex;
+    .searchable-clear-btn:hover {
+      color: #0f172a;
     }
-    .detail-modal-box {
-      background: #ffffff;
-      border-radius: 12px;
-      width: min(780px, 95vw);
-      max-height: 88vh;
+    .searchable-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      max-height: 240px;
       overflow-y: auto;
-      padding: 24px 28px;
-      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+      z-index: 999;
+      display: none;
     }
-    .detail-modal-header {
+    .searchable-dropdown.open {
+      display: block;
+    }
+    .searchable-option {
+      padding: 9px 12px;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid #e2e8f0;
-      padding-bottom: 12px;
-      margin-bottom: 16px;
-    }
-    .detail-meta-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px 18px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 14px 16px;
-      margin-bottom: 16px;
-      font-size: 13px;
-    }
-    @media (max-width: 600px) {
-      .detail-meta-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    .detail-remarks-box {
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 13px;
-      margin-bottom: 16px;
-    }
-    .detail-modal-footer {
-      display: flex;
-      justify-content: flex-end;
       gap: 10px;
-      margin-top: 18px;
+    }
+    .searchable-option:last-child {
+      border-bottom: none;
+    }
+    .searchable-option:hover,
+    .searchable-option.active {
+      background-color: #eff6ff;
+      color: #1e3a8a;
+    }
+    .searchable-option-name {
+      font-weight: 600;
+      color: #0f172a;
+    }
+    .searchable-option-meta {
+      font-size: 11px;
+      color: #64748b;
+      white-space: nowrap;
+      background: #f1f5f9;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .searchable-empty {
+      padding: 12px;
+      text-align: center;
+      font-size: 13px;
+      color: #64748b;
     }
   </style>
 </head>
@@ -157,98 +154,138 @@
     <a href="/master-data.html" data-menu="master-data">🗄️ Master Data</a>
     <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
   </div>
-
+  
   <div class="main-content">
     <div class="topbar">
-      <h3 id="topbarPageTitle" style="margin:0;">Database Barang Masuk (IN)</h3>
-      <div>
+      <h3 style="margin:0;">Form Tambah Data IN</h3>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <span id="topbarRoleBadge" class="role-pill">Role: -</span>
+        <a href="/input-in.html" class="btn btn-secondary btn-small">← Kembali ke Tabel</a>
       </div>
     </div>
-
+    
     <div class="container">
+      <!-- BANNER REQUEST NO & FACTORY -->
+      <div class="card" style="padding: 15px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 16px; background:#e0e7ff;">
+        <div><strong>Request No:</strong> <span id="reqNo">(Belum di-generate)</span></div>
+        <div><strong>Factory Aktif:</strong> <span id="bannerFactoryBadge" class="badge-factory badge-gb1">Factory I</span></div>
+      </div>
+
       <div class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; flex-wrap: wrap;">
-          <h3 style="margin: 0;">Riwayat Data IN</h3>
-          <a href="/form-in.html" id="btnTambahIn" class="btn btn-primary">+ Tambah Input IN</a>
+        <h3>1. Data Dokumen IN</h3>
+        
+        <div class="grid-2">
+          <div class="form-row">
+            <label>PIC</label>
+            <select id="inPic" onchange="resetGenerateIN()">
+              <option>Darijok</option><option>Mumuh</option><option>Angga</option>
+              <option>Vera</option><option>Rian</option><option>Ayadi</option><option>Huda</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Tanggal</label>
+            <input type="date" id="inDate" onchange="resetGenerateIN()" />
+          </div>
         </div>
 
-        <div class="filter-row">
-          <div class="filter-controls">
-            <select id="filterFactoryIn" onchange="renderTabel()">
-              <option value="ALL">Semua Factory (I &amp; II)</option>
-              <option value="GB1">Factory I</option>
-              <option value="GB2">Factory II</option>
+        <div class="form-row">
+          <label>Purpose (Opsional)</label>
+          <input type="text" id="inPurpose" placeholder="Opsional - keterangan tujuan masuk barang..." />
+        </div>
+
+        <button class="btn btn-primary" onclick="generateRequestNoIN()" id="btnGenerateIN">💾 Generate Request No</button>
+        <p id="msgGenerateIN" style="color: #059669; font-size: 13px; display: none; margin-top:10px;">✅ Request Number berhasil di-generate! Silakan tambahkan barang di bawah.</p>
+
+        <hr style="margin: 24px 0; border: 1px dashed #cbd5e1;">
+
+        <h3>2. Data Barang IN</h3>
+        <div class="grid-2">
+          <div class="form-row">
+            <label>Item</label>
+            <select id="inCat" disabled>
+              <option value="Final Ball">Final Ball</option>
+              <option value="Finish Ball">Finish Ball</option>
+              <option value="Core Ball">Core Ball</option>
+              <option value="Packaging">Packaging</option>
+              <option value="Equipment">Equipment</option>
+              <option value="Material">Material</option>
             </select>
+          </div>
+          <div class="form-row">
+            <label>Part Name</label>
+            <div class="searchable-select" id="partSearchWrapper">
+              <input
+                type="text"
+                id="inPartSearch"
+                class="searchable-select-input"
+                placeholder="-- Ketik atau pilih Part Name / Part No --"
+                autocomplete="off"
+                disabled
+              />
+              <button type="button" id="btnClearPart" class="searchable-clear-btn" title="Hapus pilihan" onclick="clearSelectedPart()">×</button>
+              <div id="partDropdownList" class="searchable-dropdown"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-row">
+            <label>Part Number</label>
+            <input type="text" id="inPartNo" disabled placeholder="Otomatis..." />
+          </div>
+          <div class="form-row">
+            <label>Unit</label>
+            <input type="text" id="inUnit" disabled placeholder="Otomatis..." />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-row">
+            <label>Asal Barang</label>
+            <select id="inOrigin" disabled></select>
+          </div>
+          <div class="form-row">
+            <label>Qty IN</label>
             <input
               type="text"
-              id="searchInInput"
-              placeholder="Cari Doc No, PIC, Part Name, Part No..."
-              oninput="renderTabel()"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              id="inQty"
+              placeholder="Masukkan jumlah..."
+              autocomplete="off"
+              disabled
             />
-            <button type="button" class="btn btn-secondary btn-small" onclick="resetFilterIn()">Reset</button>
-          </div>
-          <div style="font-size: 13px; color: #64748b;">
-            Menampilkan <strong id="inDocCountLabel">0</strong> dokumen
           </div>
         </div>
 
-        <table>
+        <button class="btn btn-secondary" id="btnTambahBarangIN" onclick="tambahBarangKeTabel()" style="margin-bottom: 20px;" disabled>+ Tambah ke Daftar</button>
+
+        <table id="tabelBarangSementara">
           <thead>
             <tr>
-              <th>Doc Number</th>
-              <th id="thFactoryIn">Factory</th>
-              <th>Tanggal</th>
-              <th>PIC</th>
+              <th>Item</th>
               <th>Part Name</th>
               <th>Part Number</th>
               <th>Asal Barang</th>
-              <th>Jumlah</th>
+              <th>Qty IN</th>
               <th>Unit</th>
               <th>Aksi</th>
             </tr>
           </thead>
-          <tbody id="tbodyIN"></tbody>
+          <tbody id="listBarangBody">
+            <tr><td colspan="7" style="text-align:center">Belum ada barang ditambahkan</td></tr>
+          </tbody>
         </table>
+
+        <hr style="margin: 20px 0; border: 1px solid #e2e8f0;">
+        <button class="btn btn-success" id="btnSimpanIN" style="width: 100%; padding: 15px; font-size: 16px;" onclick="simpanSemuaIN()" disabled>
+          💾 Simpan Semua Data IN
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL DETAIL DOKUMEN IN -->
-  <div class="detail-modal-overlay" id="inDetailModal" onclick="handleModalBackdrop(event)">
-    <div class="detail-modal-box">
-      <div class="detail-modal-header">
-        <h3 style="margin: 0;">📥 Detail Data Barang Masuk (IN)</h3>
-      </div>
-
-      <div class="detail-meta-grid" id="inDetailMetaGrid"></div>
-
-      <div class="detail-remarks-box">
-        <strong>Remarks / Keterangan:</strong> <span id="inDetailRemarksText">-</span>
-      </div>
-
-      <h4 style="margin: 0 0 10px;">Daftar Barang Masuk (IN)</h4>
-      <table>
-        <thead>
-          <tr>
-            <th style="width: 45px;">No</th>
-            <th>Kategori</th>
-            <th>Part Name</th>
-            <th>Part No</th>
-            <th>Asal Barang</th>
-            <th style="text-align:right;">Qty</th>
-            <th>Unit</th>
-          </tr>
-        </thead>
-        <tbody id="inDetailItemsBody"></tbody>
-      </table>
-
-      <div class="detail-modal-footer">
-        <button type="button" class="btn btn-secondary" onclick="tutupDetailIN()">Tutup</button>
-      </div>
-    </div>
-  </div>
-
+  <script src="/js/masterData.js"></script>
   <script>
     const SESSION_STORAGE_KEY = 'current_user';
 
@@ -270,6 +307,10 @@
     const isAtasan = userRole === 'atasan';
     const isStaff = userRole === 'staff';
     const isAdmin = userRole === 'admin';
+
+    if (isAtasan || isAdmin) {
+      window.location.href = '/input-in.html';
+    }
 
     function handleLogout(e) {
       if (e) e.preventDefault();
@@ -293,332 +334,550 @@
       return 'GB1';
     }
 
-    function getRoleScopeInfo() {
+    function resolveActiveFactory() {
       const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
       const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
       const username = String(currentUser?.username || '').trim().toLowerCase();
 
-      if (isAtasan || isAdmin) {
-        return { mode: 'multi', lockedFactory: null };
-      }
       if (subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2') {
-        return { mode: 'single', lockedFactory: 'GB2' };
-      }
-      return { mode: 'single', lockedFactory: 'GB1' };
-    }
-
-    function getDocFactoryKey(doc) {
-      const rawFactory = doc?.factory_key || doc?.factory_code || doc?.factoryCode || doc?.factory;
-      if (rawFactory) {
-        return normalizeFactoryCode(rawFactory);
-      }
-      const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
-      if (docNo.includes('-II-')) {
         return 'GB2';
       }
       return 'GB1';
     }
 
-    function getFactoryLabel(factoryKey) {
-      return normalizeFactoryCode(factoryKey) === 'GB2' ? 'Factory II' : 'Factory I';
+    const ACTIVE_FACTORY_KEY = resolveActiveFactory(); // 'GB1' atau 'GB2'
+    const ACTIVE_FACTORY_ROMAN = ACTIVE_FACTORY_KEY === 'GB2' ? 'II' : 'I'; // 'I' atau 'II'
+    const ACTIVE_FACTORY_LABEL = `Factory ${ACTIVE_FACTORY_ROMAN}`;
+
+    const ORIGIN_OPTIONS_BY_FACTORY = {
+      GB1: [
+        'MIXING',
+        'CORE',
+        'BUFFING RECYCLE',
+        'INJECTION',
+        'INJECTION RECYCLE',
+        'FINISHING',
+        'STAMPING',
+        'PACKING'
+      ],
+      GB2: [
+        'MIXING',
+        'CORE',
+        'INJECTION',
+        'FINISHING',
+        'STAMPING',
+        'PACKING'
+      ]
+    };
+
+    function populateOriginOptions() {
+      const originSelect = document.getElementById('inOrigin');
+      if (!originSelect) return;
+      const options = ORIGIN_OPTIONS_BY_FACTORY[ACTIVE_FACTORY_KEY] || ORIGIN_OPTIONS_BY_FACTORY.GB1;
+      originSelect.innerHTML = [
+        '<option value="">-- Pilih Asal Barang --</option>',
+        ...options.map(opt => `<option value="${escHtml(opt)}">${escHtml(opt)}</option>`)
+      ].join('');
     }
 
-    function getFactoryBadgeHtml(factoryKey) {
-      return normalizeFactoryCode(factoryKey) === 'GB2'
-        ? '<span class="badge-gb2">Factory II</span>'
-        : '<span class="badge-gb1">Factory I</span>';
-    }
-
-    function getEffectiveFactoryScope() {
-      const scopeInfo = getRoleScopeInfo();
-      if (scopeInfo.mode === 'single') return scopeInfo.lockedFactory;
-      const filterEl = document.getElementById('filterFactoryIn');
-      return filterEl ? filterEl.value : 'ALL';
-    }
+    const STORAGE_KEYS = {
+      GB1: 'master_parts_GB1',
+      GB2: 'master_parts_GB2',
+      DELETED_GB1: 'deleted_master_parts_GB1',
+      DELETED_GB2: 'deleted_master_parts_GB2',
+      LEGACY_PARTS: 'master_parts'
+    };
 
     function applyRoleLayout() {
       if (!currentUser) return;
 
       const sidebarTitle = document.getElementById('sidebarFactoryTitle');
-      const topbarTitle = document.getElementById('topbarPageTitle');
       const roleBadge = document.getElementById('topbarRoleBadge');
-      const btnTambahIn = document.getElementById('btnTambahIn');
-      const scopeInfo = getRoleScopeInfo();
-      const filterEl = document.getElementById('filterFactoryIn');
-      const thFactory = document.getElementById('thFactoryIn');
+      const factoryBadge = document.getElementById('bannerFactoryBadge');
 
-      if (isStaff) {
-        const defaultName = scopeInfo.lockedFactory === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1';
-        sidebarTitle.textContent = currentUser.factory_name || defaultName;
-        topbarTitle.textContent = `Database Barang Masuk (IN) — ${getFactoryLabel(scopeInfo.lockedFactory)}`;
-        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
-      } else if (isAtasan) {
-        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
-        roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'}`;
-        roleBadge.classList.add('atasan');
-      } else if (isAdmin) {
-        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
-        roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
-        roleBadge.classList.add('admin');
+      sidebarTitle.textContent = currentUser.factory_name || (ACTIVE_FACTORY_KEY === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1');
+      roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label || ACTIVE_FACTORY_LABEL}`;
+
+      factoryBadge.textContent = ACTIVE_FACTORY_LABEL;
+      factoryBadge.className = `badge-factory ${ACTIVE_FACTORY_KEY === 'GB2' ? 'badge-gb2' : 'badge-gb1'}`;
+    }
+
+    // ================= PROTEKSI INPUT QTY AGAR TIDAK BERUBAH SAAT SCROLL =================
+    const qtyInputEl = document.getElementById('inQty');
+
+    qtyInputEl.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      qtyInputEl.blur();
+    }, { passive: false });
+
+    qtyInputEl.addEventListener('input', () => {
+      const cleaned = qtyInputEl.value.replace(/[^0-9]/g, '');
+      if (qtyInputEl.value !== cleaned) {
+        qtyInputEl.value = cleaned;
       }
+    });
 
-      if (scopeInfo.mode === 'single') {
-        if (filterEl) {
-          filterEl.value = scopeInfo.lockedFactory;
-          filterEl.style.display = 'none';
-        }
-        if (thFactory) thFactory.style.display = 'none';
-      } else {
-        if (filterEl) filterEl.style.display = '';
-        if (thFactory) thFactory.style.display = '';
+    qtyInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
       }
-
-      const menuIn = document.querySelector('[data-menu="input-in"]');
-      const menuOut = document.querySelector('[data-menu="input-out"]');
-      const menuMaster = document.querySelector('[data-menu="master-data"]');
-
-      if (isAtasan) {
-        if (menuIn) menuIn.style.display = 'none';
-        if (menuOut) menuOut.style.display = 'none';
-        if (menuMaster) menuMaster.style.display = 'none';
-      } else if (isAdmin) {
-        if (menuIn) menuIn.style.display = 'none';
-        if (menuOut) menuOut.style.display = 'none';
-        if (menuMaster) menuMaster.style.display = '';
-      } else if (isStaff) {
-        if (menuIn) menuIn.style.display = '';
-        if (menuOut) menuOut.style.display = '';
-        if (menuMaster) menuMaster.style.display = '';
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        tambahBarangKeTabel();
       }
+    });
 
-      if (btnTambahIn) {
-        btnTambahIn.style.display = isStaff ? '' : 'none';
+    let selectedPartObj = null;
+    let filteredPartsCache = [];
+    let renderedCount = 0;
+    const RENDER_BATCH_SIZE = 100;
+
+    let currentDocIN = {
+      id: 'req-' + Date.now(),
+      request_no: '',
+      type: 'IN',
+      tanggal: new Date().toISOString().slice(0, 10),
+      surindo_pic: 'Darijok',
+      factory_code: ACTIVE_FACTORY_ROMAN,
+      factory_key: ACTIVE_FACTORY_KEY,
+      purpose: '',
+      items: []
+    };
+
+    document.getElementById('inDate').value = currentDocIN.tanggal;
+
+    // ================= HELPER MASTER PARTS SESUAI FACTORY (GB1 / GB2) =================
+    function readJsonArray(storageKey) {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
       }
     }
 
-    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-
-    function getDocNumber(doc) {
-      return doc.request_no || doc.doc_no || doc.doc_number || '-';
+    function makePartKey(partNo, partName) {
+      const no = String(partNo ?? '').trim().toUpperCase();
+      const name = String(partName ?? '').trim().toUpperCase();
+      return `${no}__${name}`;
     }
 
-    function normalizeINItems(doc) {
-      if (Array.isArray(doc.items) && doc.items.length > 0) {
-        return doc.items.map(it => ({
-          category: it.category || '-',
-          part_name: it.part_name || '-',
-          part_no: it.part_no || '-',
-          origin: it.origin || '-',
-          qty: Number(it.qty || 0),
-          unit: it.unit || '-'
-        }));
+    function getDefaultPartsByFactory(factoryKey) {
+      if (factoryKey === 'GB2') {
+        if (typeof MASTER_PARTS2 !== 'undefined' && Array.isArray(MASTER_PARTS2)) return MASTER_PARTS2;
+        if (Array.isArray(window.MASTER_PARTS2)) return window.MASTER_PARTS2;
+        if (typeof master_parts2 !== 'undefined' && Array.isArray(master_parts2)) return master_parts2;
+        if (Array.isArray(window.master_parts2)) return window.master_parts2;
+        return [];
       }
-      if (doc.item) {
-        return [{
-          category: doc.item.category || '-',
-          part_name: doc.item.part_name || '-',
-          part_no: doc.item.part_no || '-',
-          origin: doc.item.origin || '-',
-          qty: Number(doc.item.qty || 0),
-          unit: doc.item.unit || '-'
-        }];
-      }
+
+      if (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS)) return MASTER_PARTS;
+      if (Array.isArray(window.MASTER_PARTS)) return window.MASTER_PARTS;
+      if (typeof master_parts !== 'undefined' && Array.isArray(master_parts)) return master_parts;
+      if (Array.isArray(window.master_parts)) return window.master_parts;
       return [];
     }
 
-    function resetFilterIn() {
-      const scopeInfo = getRoleScopeInfo();
-      if (scopeInfo.mode === 'multi') {
-        document.getElementById('filterFactoryIn').value = 'ALL';
-      }
-      document.getElementById('searchInInput').value = '';
-      renderTabel();
+    function getCustomPartsByFactory(factoryKey) {
+      const storageKey = factoryKey === 'GB2' ? STORAGE_KEYS.GB2 : STORAGE_KEYS.GB1;
+      const direct = readJsonArray(storageKey);
+      if (direct.length > 0) return direct;
+
+      const legacy = readJsonArray(STORAGE_KEYS.LEGACY_PARTS);
+      if (!legacy.length) return [];
+      return legacy.filter(item => {
+        const itemFactory = item.factory_code || item.factoryCode || item.factory_id || item.factory;
+        if (itemFactory) {
+          return normalizeFactoryCode(itemFactory) === factoryKey;
+        }
+        return factoryKey === 'GB1';
+      });
     }
 
-    function renderTabel() {
-      const scopeInfo = getRoleScopeInfo();
-      const showFactoryCol = scopeInfo.mode === 'multi';
-      const scope = getEffectiveFactoryScope();
-      const keyword = (document.getElementById('searchInInput')?.value || '').trim().toLowerCase();
+    function getAllMasterParts() {
+      const deletedKey = ACTIVE_FACTORY_KEY === 'GB2' ? STORAGE_KEYS.DELETED_GB2 : STORAGE_KEYS.DELETED_GB1;
+      const deletedSet = new Set(readJsonArray(deletedKey).map(k => String(k).trim().toUpperCase()));
 
-      const all = JSON.parse(localStorage.getItem('requests') || '[]');
-      const docs = all
-        .filter(r => r && r.type === 'IN')
-        .filter(r => scope === 'ALL' || getDocFactoryKey(r) === scope)
-        .filter(r => {
-          if (!keyword) return true;
-          const items = normalizeINItems(r);
-          const itemHay = items.map(it => `${it.part_name} ${it.part_no} ${it.origin} ${it.category}`).join(' ');
-          const hay = [
-            getDocNumber(r),
-            getFactoryLabel(getDocFactoryKey(r)),
-            r.tanggal,
-            r.surindo_pic || r.pic,
-            itemHay
-          ].map(v => String(v ?? '').toLowerCase()).join(' | ');
-          return hay.includes(keyword);
-        })
-        .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '') || (b.request_no || '').localeCompare(a.request_no || ''));
+      const defaults = getDefaultPartsByFactory(ACTIVE_FACTORY_KEY);
+      const stored = getCustomPartsByFactory(ACTIVE_FACTORY_KEY);
 
-      document.getElementById('inDocCountLabel').textContent = docs.length.toLocaleString('id-ID');
-      const tbody = document.getElementById('tbodyIN');
-      const colSpan = showFactoryCol ? 10 : 9;
+      const mapByKey = new Map();
 
-      if (docs.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center">Belum ada data IN</td></tr>`;
+      defaults.forEach(p => {
+        if (!p || !p.part_no) return;
+        const key = makePartKey(p.part_no, p.part_name);
+        if (!key || deletedSet.has(key)) return;
+        mapByKey.set(key, {
+          part_name: String(p.part_name ?? '').trim(),
+          part_no: String(p.part_no ?? '').trim(),
+          unit: String(p.unit ?? '').trim()
+        });
+      });
+
+      stored.forEach(p => {
+        if (!p || !p.part_no) return;
+        const key = makePartKey(p.part_no, p.part_name);
+        if (!key || deletedSet.has(key)) return;
+        mapByKey.set(key, {
+          part_name: String(p.part_name ?? '').trim(),
+          part_no: String(p.part_no ?? '').trim(),
+          unit: String(p.unit ?? '').trim()
+        });
+      });
+
+      return Array.from(mapByKey.values());
+    }
+
+    // ================= SEARCHABLE DROPDOWN PART NAME =================
+    const partSearchInput = document.getElementById('inPartSearch');
+    const partDropdownList = document.getElementById('partDropdownList');
+    const btnClearPart = document.getElementById('btnClearPart');
+
+    function escHtml(val) {
+      return String(val ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function appendDropdownBatch() {
+      if (renderedCount >= filteredPartsCache.length) return;
+      const slice = filteredPartsCache.slice(renderedCount, renderedCount + RENDER_BATCH_SIZE);
+      const frag = document.createDocumentFragment();
+
+      slice.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'searchable-option';
+        if (selectedPartObj && selectedPartObj.part_no === p.part_no && selectedPartObj.part_name === p.part_name) {
+          div.classList.add('active');
+        }
+        div.innerHTML = `
+          <span class="searchable-option-name">${escHtml(p.part_name)}</span>
+          <span class="searchable-option-meta">${escHtml(p.part_no)} • ${escHtml(p.unit)}</span>
+        `;
+        div.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          pilihPart(p);
+        });
+        frag.appendChild(div);
+      });
+
+      partDropdownList.appendChild(frag);
+      renderedCount += slice.length;
+    }
+
+    function renderPartDropdown(keyword = '') {
+      const allParts = getAllMasterParts();
+      const q = keyword.trim().toLowerCase();
+
+      filteredPartsCache = q === ''
+        ? allParts
+        : allParts.filter(p =>
+            String(p.part_name || '').toLowerCase().includes(q) ||
+            String(p.part_no || '').toLowerCase().includes(q)
+          );
+
+      partDropdownList.innerHTML = '';
+      renderedCount = 0;
+
+      if (filteredPartsCache.length === 0) {
+        partDropdownList.innerHTML = `<div class="searchable-empty">Barang tidak ditemukan di ${ACTIVE_FACTORY_LABEL}</div>`;
+      } else {
+        appendDropdownBatch();
+      }
+
+      partDropdownList.classList.add('open');
+    }
+
+    function pilihPart(partObj) {
+      selectedPartObj = partObj;
+      partSearchInput.value = partObj.part_name;
+      document.getElementById('inPartNo').value = partObj.part_no;
+      document.getElementById('inUnit').value = partObj.unit;
+      btnClearPart.style.display = 'block';
+      partDropdownList.classList.remove('open');
+    }
+
+    function clearSelectedPart() {
+      selectedPartObj = null;
+      partSearchInput.value = '';
+      document.getElementById('inPartNo').value = '';
+      document.getElementById('inUnit').value = '';
+      btnClearPart.style.display = 'none';
+      if (!partSearchInput.disabled) {
+        renderPartDropdown('');
+        partSearchInput.focus();
+      }
+    }
+
+    partSearchInput.addEventListener('focus', () => {
+      if (partSearchInput.disabled) return;
+      renderPartDropdown(selectedPartObj ? '' : partSearchInput.value);
+    });
+
+    partSearchInput.addEventListener('click', () => {
+      if (partSearchInput.disabled) return;
+      if (!partDropdownList.classList.contains('open')) {
+        renderPartDropdown(selectedPartObj ? '' : partSearchInput.value);
+      }
+    });
+
+    partSearchInput.addEventListener('input', () => {
+      const val = partSearchInput.value;
+      btnClearPart.style.display = val.length > 0 ? 'block' : 'none';
+
+      if (!selectedPartObj || selectedPartObj.part_name !== val) {
+        selectedPartObj = null;
+        document.getElementById('inPartNo').value = '';
+        document.getElementById('inUnit').value = '';
+      }
+
+      renderPartDropdown(val);
+    });
+
+    partDropdownList.addEventListener('scroll', () => {
+      if (partDropdownList.scrollTop + partDropdownList.clientHeight >= partDropdownList.scrollHeight - 40) {
+        appendDropdownBatch();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!document.getElementById('partSearchWrapper').contains(e.target)) {
+        partDropdownList.classList.remove('open');
+      }
+    });
+
+    // ================= TOGGLE & RESET FORM =================
+    function toggleFormBarangIN(enabled) {
+      document.getElementById('inCat').disabled = !enabled;
+      partSearchInput.disabled = !enabled;
+      document.getElementById('inOrigin').disabled = !enabled;
+      qtyInputEl.disabled = !enabled;
+      document.getElementById('btnTambahBarangIN').disabled = !enabled;
+      document.getElementById('btnSimpanIN').disabled = !enabled;
+
+      if (!enabled) {
+        partDropdownList.classList.remove('open');
+        btnClearPart.style.display = 'none';
+        document.getElementById('inOrigin').value = '';
+        qtyInputEl.value = '';
+      }
+    }
+
+    function resetGenerateIN() {
+      if (currentDocIN.request_no !== '') {
+        currentDocIN.request_no = '';
+        currentDocIN.items = [];
+        document.getElementById('reqNo').textContent = '(Belum di-generate)';
+        document.getElementById('btnGenerateIN').disabled = false;
+        document.getElementById('btnGenerateIN').textContent = '💾 Generate Request No';
+        document.getElementById('btnGenerateIN').style.background = '';
+        document.getElementById('msgGenerateIN').style.display = 'none';
+        clearSelectedPart();
+        toggleFormBarangIN(false);
+        renderTabelSementara();
+      }
+    }
+
+    function isSameFactoryDoc(doc, targetFactoryKey) {
+      const rawFactory = doc.factory_key || doc.factory_code || doc.factoryCode || doc.factory;
+      if (rawFactory) {
+        return normalizeFactoryCode(rawFactory) === targetFactoryKey;
+      }
+      if (typeof doc.request_no === 'string' && doc.request_no.includes('-II-')) {
+        return targetFactoryKey === 'GB2';
+      }
+      return targetFactoryKey === 'GB1';
+    }
+
+    // ================= GENERATE REQUEST NUMBER IN (FORMAT IN-I-26-XXX / IN-II-26-XXX) =================
+    function generateRequestNoIN() {
+      const dateVal = document.getElementById('inDate').value;
+      const picVal = document.getElementById('inPic').value;
+      const purposeVal = document.getElementById('inPurpose').value.trim();
+
+      if (!dateVal) return alert('Tanggal wajib diisi!');
+      if (currentDocIN.request_no !== '') return alert('Request Number sudah di-generate!');
+
+      let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+
+      const existingDoc = allRequests.find(r =>
+        r.type === 'IN' &&
+        isSameFactoryDoc(r, ACTIVE_FACTORY_KEY) &&
+        r.surindo_pic === picVal &&
+        r.tanggal === dateVal
+      );
+
+      if (existingDoc) {
+        alert(`Gagal Generate!\nPIC '${picVal}' sudah pernah menginput dokumen IN di ${ACTIVE_FACTORY_LABEL} pada tanggal ${dateVal}.\nRequest No: ${existingDoc.request_no}`);
         return;
       }
 
-      tbody.innerHTML = docs.map(r => {
-        const factoryKey = getDocFactoryKey(r);
-        const items = normalizeINItems(r);
-        const span = Math.max(items.length, 1);
-        const topBorder = 'border-top: 2px solid #e2e8f0;';
-        const deleteBtn = isStaff
-          ? `<button type="button" class="btn btn-danger btn-small" onclick="hapusDokumen('${esc(r.id)}')">Hapus</button>`
-          : '';
-        const aksiCell = `
-          <div class="action-group">
-            <button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailIN('${esc(r.id)}')">Detail IN</button>
-            ${deleteBtn}
-          </div>
-        `;
-        const factoryTd = showFactoryCol
-          ? `<td rowspan="${span}" style="${topBorder} vertical-align: top;">${getFactoryBadgeHtml(factoryKey)}</td>`
-          : '';
+      const year = new Date(dateVal).getFullYear().toString().slice(-2);
+      const prefix = `IN-${ACTIVE_FACTORY_ROMAN}-${year}-`;
+      let maxSeq = 0;
 
-        if (items.length === 0) {
-          return `
-            <tr>
-              <td style="${topBorder}"><strong>${esc(getDocNumber(r))}</strong></td>
-              ${showFactoryCol ? `<td style="${topBorder}">${getFactoryBadgeHtml(factoryKey)}</td>` : ''}
-              <td style="${topBorder}">${esc(r.tanggal || '-')}</td>
-              <td style="${topBorder}">${esc(r.surindo_pic || r.pic || '-')}</td>
-              <td colspan="5" style="${topBorder} text-align:center">-</td>
-              <td style="${topBorder}">${aksiCell}</td>
-            </tr>`;
+      allRequests.forEach(r => {
+        if (r.type === 'IN' && r.request_no && r.request_no.startsWith(prefix)) {
+          const parts = r.request_no.split('-');
+          if (parts.length === 4) {
+            const seq = parseInt(parts[3], 10);
+            if (!isNaN(seq) && seq > maxSeq) maxSeq = seq;
+          }
         }
+      });
 
-        return items.map((it, i) => `
-          <tr>
-            ${i === 0 ? `
-              <td rowspan="${span}" style="${topBorder} vertical-align: top;"><strong>${esc(getDocNumber(r))}</strong></td>
-              ${factoryTd}
-              <td rowspan="${span}" style="${topBorder} vertical-align: top;">${esc(r.tanggal || '-')}</td>
-              <td rowspan="${span}" style="${topBorder} vertical-align: top;">${esc(r.surindo_pic || r.pic || '-')}</td>
-            ` : ''}
-            <td style="${i === 0 ? topBorder : ''}">${esc(it.part_name)}</td>
-            <td style="${i === 0 ? topBorder : ''}">${esc(it.part_no)}</td>
-            <td style="${i === 0 ? topBorder : ''}">${esc(it.origin)}</td>
-            <td style="${i === 0 ? topBorder : ''}">${Number(it.qty || 0).toLocaleString('id-ID')}</td>
-            <td style="${i === 0 ? topBorder : ''}">${esc(it.unit)}</td>
-            ${i === 0 ? `
-              <td rowspan="${span}" style="${topBorder} vertical-align: top;">
-                ${aksiCell}
-              </td>
-            ` : ''}
-          </tr>
-        `).join('');
-      }).join('');
+      const nextSeq = String(maxSeq + 1).padStart(3, '0');
+      const newReqNo = `${prefix}${nextSeq}`;
+
+      currentDocIN.id = 'req-' + Date.now();
+      currentDocIN.request_no = newReqNo;
+      currentDocIN.tanggal = dateVal;
+      currentDocIN.surindo_pic = picVal;
+      currentDocIN.factory_code = ACTIVE_FACTORY_ROMAN;
+      currentDocIN.factory_key = ACTIVE_FACTORY_KEY;
+      currentDocIN.purpose = purposeVal;
+      currentDocIN.created_at = new Date().toISOString();
+
+      document.getElementById('reqNo').textContent = newReqNo;
+      document.getElementById('msgGenerateIN').style.display = 'block';
+      document.getElementById('btnGenerateIN').disabled = true;
+      document.getElementById('btnGenerateIN').textContent = '✅ Request No Aktif';
+      document.getElementById('btnGenerateIN').style.background = '#64748b';
+
+      toggleFormBarangIN(true);
     }
 
-    function bukaDetailIN(id) {
-      const all = JSON.parse(localStorage.getItem('requests') || '[]');
-      const doc = all.find(r => String(r.id) === String(id));
-      if (!doc) return alert('Data dokumen IN tidak ditemukan.');
-
-      const scopeInfo = getRoleScopeInfo();
-      const factoryKey = getDocFactoryKey(doc);
-      if (scopeInfo.mode === 'single' && factoryKey !== scopeInfo.lockedFactory) {
-        return alert('Dokumen ini milik factory lain.');
+    // ================= TAMBAH & SIMPAN BARANG =================
+    function tambahBarangKeTabel() {
+      if (currentDocIN.request_no === '') {
+        return alert('Klik "Generate Request No" terlebih dahulu!');
       }
 
-      const remarksVal = (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '')
-        ? doc.remarks
-        : (doc.purpose || '-');
-
-      document.getElementById('inDetailMetaGrid').innerHTML = `
-        <div><strong>Doc Number:</strong> ${esc(getDocNumber(doc))}</div>
-        <div><strong>Tanggal:</strong> ${esc(doc.tanggal || '-')}</div>
-        <div><strong>PIC:</strong> ${esc(doc.surindo_pic || doc.pic || '-')}</div>
-        <div><strong>Jenis:</strong> Input IN</div>
-        <div><strong>Factory:</strong> ${esc(getFactoryLabel(factoryKey))}</div>
-        <div><strong>Status:</strong> RECEIVED</div>
-      `;
-
-      document.getElementById('inDetailRemarksText').textContent = remarksVal;
-
-      const items = normalizeINItems(doc);
-      const itemsBody = document.getElementById('inDetailItemsBody');
-
-      if (items.length === 0) {
-        itemsBody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Tidak ada rincian barang</td></tr>';
-      } else {
-        let totalQty = 0;
-        const rowsHtml = items.map((it, idx) => {
-          const qtyNum = Number(it.qty || 0);
-          totalQty += qtyNum;
-          return `
-            <tr>
-              <td style="text-align:center;">${idx + 1}</td>
-              <td>${esc(it.category)}</td>
-              <td><strong>${esc(it.part_name)}</strong></td>
-              <td>${esc(it.part_no)}</td>
-              <td>${esc(it.origin)}</td>
-              <td style="text-align:right;">${qtyNum.toLocaleString('id-ID')}</td>
-              <td>${esc(it.unit)}</td>
-            </tr>
-          `;
-        }).join('');
-
-        itemsBody.innerHTML = rowsHtml + `
-          <tr style="background:#f1f5f9; font-weight:700;">
-            <td colspan="5" style="text-align:right;">TOTAL QTY (${items.length} Item)</td>
-            <td style="text-align:right;">${totalQty.toLocaleString('id-ID')}</td>
-            <td></td>
-          </tr>
-        `;
+      if (!selectedPartObj) {
+        const typed = partSearchInput.value.trim().toLowerCase();
+        if (typed) {
+          const exactMatch = getAllMasterParts().find(
+            p => String(p.part_name || '').toLowerCase() === typed || String(p.part_no || '').toLowerCase() === typed
+          );
+          if (exactMatch) pilihPart(exactMatch);
+        }
       }
 
-      document.getElementById('inDetailModal').classList.add('open');
-    }
+      const partData = selectedPartObj;
+      const selectedCat = document.getElementById('inCat').value;
+      const selectedOrigin = document.getElementById('inOrigin').value;
+      const qtyRaw = String(qtyInputEl.value || '').trim();
+      const qty = parseInt(qtyRaw, 10);
 
-    function tutupDetailIN() {
-      document.getElementById('inDetailModal').classList.remove('open');
-    }
-
-    function handleModalBackdrop(e) {
-      if (e.target.id === 'inDetailModal') {
-        tutupDetailIN();
+      if (!partData) {
+        return alert('Pilih Part Name dari daftar terlebih dahulu!');
       }
-    }
-
-    function hapusDokumen(id) {
-      if (!isStaff) return alert('Hanya role Staff yang dapat menghapus data input IN.');
-
-      const scopeInfo = getRoleScopeInfo();
-      let all = JSON.parse(localStorage.getItem('requests') || '[]');
-      const targetDoc = all.find(r => String(r.id) === String(id));
-      if (!targetDoc) return alert('Dokumen tidak ditemukan.');
-
-      if (scopeInfo.mode === 'single' && getDocFactoryKey(targetDoc) !== scopeInfo.lockedFactory) {
-        return alert('Anda tidak memiliki izin menghapus dokumen factory lain.');
+      if (!selectedOrigin) {
+        return alert('Pilih Asal Barang terlebih dahulu!');
+      }
+      if (!qtyRaw || isNaN(qty) || qty <= 0) {
+        return alert('Isi Qty IN lebih dari 0!');
       }
 
-      if (!confirm('Hapus dokumen ini? Saldo stok akan ikut berkurang.')) return;
-      all = all.filter(r => String(r.id) !== String(id));
-      localStorage.setItem('requests', JSON.stringify(all));
-      renderTabel();
+      // Validasi duplikat berdasarkan kombinasi Part Name, Part No, Item, dan Asal Barang
+      const isDuplicateItem = currentDocIN.items.some(
+        item =>
+          item.part_name === partData.part_name &&
+          item.part_no === partData.part_no &&
+          item.category === selectedCat &&
+          (item.origin || '') === selectedOrigin
+      );
+      
+      if (isDuplicateItem) {
+        alert(`Barang "${partData.part_name}" (Item: ${selectedCat}, Asal: ${selectedOrigin}) sudah ada di dalam daftar!\nHapus baris yang lama terlebih dahulu jika ingin mengubah jumlahnya.`);
+        return;
+      }
+
+      currentDocIN.items.push({
+        category: selectedCat,
+        part_name: partData.part_name,
+        part_no: partData.part_no,
+        origin: selectedOrigin,
+        unit: partData.unit,
+        qty: qty
+      });
+
+      renderTabelSementara();
+
+      selectedPartObj = null;
+      partSearchInput.value = '';
+      btnClearPart.style.display = 'none';
+      document.getElementById('inPartNo').value = '';
+      document.getElementById('inUnit').value = '';
+      document.getElementById('inOrigin').value = '';
+      qtyInputEl.value = '';
     }
 
-    window.addEventListener('pageshow', renderTabel);
+    function renderTabelSementara() {
+      const tbody = document.getElementById('listBarangBody');
+      if (currentDocIN.items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center">Belum ada barang ditambahkan</td></tr>';
+        return;
+      }
+      tbody.innerHTML = currentDocIN.items.map((it, index) => `
+        <tr>
+          <td>${escHtml(it.category)}</td>
+          <td>${escHtml(it.part_name)}</td>
+          <td>${escHtml(it.part_no)}</td>
+          <td>${escHtml(it.origin || '-')}</td>
+          <td>${Number(it.qty).toLocaleString('id-ID')}</td>
+          <td>${escHtml(it.unit)}</td>
+          <td><button class="btn btn-danger btn-small" onclick="hapusBarangSementara(${index})">Hapus</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function hapusBarangSementara(index) {
+      currentDocIN.items.splice(index, 1);
+      renderTabelSementara();
+    }
+
+    function simpanSemuaIN() {
+      if (currentDocIN.request_no === '') {
+        return alert('Generate Request No terlebih dahulu!');
+      }
+      if (currentDocIN.items.length === 0) {
+        return alert('Minimal tambahkan 1 barang ke daftar!');
+      }
+
+      currentDocIN.purpose = document.getElementById('inPurpose').value.trim();
+
+      let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+
+      const duplicateCheck = allRequests.find(r =>
+        r.type === 'IN' &&
+        isSameFactoryDoc(r, ACTIVE_FACTORY_KEY) &&
+        r.surindo_pic === currentDocIN.surindo_pic &&
+        r.tanggal === currentDocIN.tanggal &&
+        r.id !== currentDocIN.id
+      );
+
+      if (duplicateCheck) {
+        alert(`Gagal Simpan!\nPIC '${currentDocIN.surindo_pic}' sudah memiliki dokumen IN di ${ACTIVE_FACTORY_LABEL} pada tanggal ${currentDocIN.tanggal}.`);
+        return;
+      }
+
+      allRequests.push(currentDocIN);
+      localStorage.setItem('requests', JSON.stringify(allRequests));
+
+      alert(`Data IN (${ACTIVE_FACTORY_LABEL}) berhasil disimpan dengan No: ${currentDocIN.request_no}`);
+      window.location.href = '/input-in.html';
+    }
+
     window.addEventListener('storage', (e) => {
-      if (e.key === 'requests') renderTabel();
-      else if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
+      if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
+        window.location.href = '/index.html';
+      }
     });
 
+    populateOriginOptions();
     applyRoleLayout();
-    renderTabel();
   </script>
 </body>
 </html>
