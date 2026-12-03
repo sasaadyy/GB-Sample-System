@@ -276,11 +276,11 @@
         <div class="movement-filter-grid" id="movementFilterGrid">
           <div class="form-row">
             <label for="startDate">Dari Tanggal</label>
-            <input type="date" id="startDate" onchange="renderMovementTable()" />
+            <input type="date" id="startDate" />
           </div>
           <div class="form-row">
             <label for="endDate">Sampai Tanggal</label>
-            <input type="date" id="endDate" onchange="renderMovementTable()" />
+            <input type="date" id="endDate" />
           </div>
           <div class="form-row">
             <label for="searchMovementInput">Cari Barang</label>
@@ -294,6 +294,7 @@
         </div>
 
         <div class="toolbar-actions">
+          <button type="button" class="btn btn-primary" onclick="applyMovementFilter()">Terapkan</button>
           <button type="button" class="btn btn-secondary" onclick="resetMovementFilter()">Reset</button>
           <button type="button" class="btn btn-success" onclick="exportMovementExcel()">Export ke Excel</button>
         </div>
@@ -453,6 +454,11 @@
         window.history.replaceState({}, '', url.toString());
       } catch (_) {}
 
+      appliedDateFilter = {
+        start: document.getElementById('startDate')?.value || '',
+        end: document.getElementById('endDate')?.value || ''
+      };
+
       applyRoleLayout();
       renderMovementTable();
     }
@@ -537,6 +543,7 @@
     };
 
     const STOCK_AWAL_DEFAULT = 0;
+    let appliedDateFilter = { start: '', end: '' };
     let filteredMovementRows = [];
     let activeDocDates = [];
 
@@ -856,17 +863,26 @@
       });
     }
 
+    function applyMovementFilter() {
+      appliedDateFilter = {
+        start: document.getElementById('startDate')?.value || '',
+        end: document.getElementById('endDate')?.value || ''
+      };
+      renderMovementTable();
+    }
+
     function resetMovementFilter() {
       document.getElementById('startDate').value = '';
       document.getElementById('endDate').value = '';
       document.getElementById('searchMovementInput').value = '';
+      appliedDateFilter = { start: '', end: '' };
       renderMovementTable();
     }
 
     function renderMovementTable() {
       const factoryScope = getEffectiveFactoryScope();
-      const startVal = document.getElementById('startDate').value;
-      const endVal = document.getElementById('endDate').value;
+      const startVal = appliedDateFilter.start;
+      const endVal = appliedDateFilter.end;
       const keyword = document.getElementById('searchMovementInput').value.trim().toLowerCase();
 
       const scopeBadgeEl = document.getElementById('factoryScopeBadge');
@@ -949,8 +965,8 @@
       }
 
       const factoryScope = getEffectiveFactoryScope();
-      const startVal = document.getElementById('startDate')?.value || '';
-      const endVal = document.getElementById('endDate')?.value || '';
+      const startVal = appliedDateFilter.start;
+      const endVal = appliedDateFilter.end;
       const keywordVal = document.getElementById('searchMovementInput').value.trim();
       const periodeText = formatPeriodeLabel(startVal, endVal, activeDocDates);
       const printedAt = new Date().toLocaleString('id-ID');
