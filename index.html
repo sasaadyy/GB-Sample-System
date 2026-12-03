@@ -3,35 +3,111 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Login Sistem — Factory Golf Ball</title>
+  <title>Portal 3 Sistem — Factory Golf Ball</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     body {
       margin: 0;
       min-height: 100vh;
+      background: #f1f5f9;
+      font-family: Arial, sans-serif;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #f1f5f9;
-      font-family: Arial, sans-serif;
+      padding: 24px;
+      box-sizing: border-box;
     }
-    .login-box {
+    .portal-wrapper {
       width: 100%;
-      max-width: 460px;
-      background: #ffffff;
-      border-radius: 12px;
-      padding: 28px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
-      border: 1px solid #e2e8f0;
+      max-width: 980px;
     }
-    .login-box h2 {
+    .portal-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .portal-header h1 {
       margin: 0 0 6px;
       color: #1e3a8a;
+      font-size: 26px;
     }
-    .login-sub {
-      margin: 0 0 20px;
-      font-size: 13.5px;
+    .portal-header p {
+      margin: 0;
       color: #64748b;
+      font-size: 14px;
+    }
+    .portal-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 820px) {
+      .portal-cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .system-card {
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 22px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+    }
+    .system-card:hover {
+      border-color: #1e3a8a;
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px rgba(30, 58, 138, 0.12);
+    }
+    .system-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: #eff6ff;
+      color: #1e3a8a;
+      margin-bottom: 12px;
+      width: fit-content;
+    }
+    .system-card h3 {
+      margin: 0 0 8px;
+      color: #0f172a;
+      font-size: 18px;
+    }
+    .system-card p {
+      margin: 0 0 16px;
+      color: #475569;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .btn-select-portal {
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #1e3a8a;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+
+    .role-login-card {
+      display: none;
+      max-width: 440px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 26px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+    }
+    .role-login-card.active {
+      display: block;
     }
     .form-row {
       margin-bottom: 14px;
@@ -52,167 +128,176 @@
       font-size: 14px;
       box-sizing: border-box;
     }
-    .info-chip {
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      color: #1e3a8a;
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 12.5px;
-      margin-bottom: 16px;
+    .top-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
     }
-    .btn-login {
-      width: 100%;
-      padding: 11px 14px;
-      background: #1e3a8a;
-      color: #ffffff;
-      border: none;
-      border-radius: 8px;
-      font-size: 14.5px;
+    .btn-back {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
-    }
-    .btn-login:hover {
-      background: #1d4ed8;
-    }
-    .err-msg {
-      color: #dc2626;
-      font-size: 13px;
-      margin-top: 10px;
-      min-height: 18px;
     }
   </style>
 </head>
 <body>
-  <div class="login-box">
-    <h2>Portal Sistem Inventory</h2>
-    <p class="login-sub">Pilih sistem terlebih dahulu, lalu login sesuai role &amp; factory.</p>
-
-    <form id="loginForm" onsubmit="handleLogin(event)">
-      <div class="form-row">
-        <label for="systemSelect">1. Pilih Sistem</label>
-        <select id="systemSelect" onchange="onSystemChange()">
-          <option value="FINISHED_GOODS">1. Finished Goods (Golf Ball Sample) — PIC: WTGB Dept.</option>
-          <option value="RAW_MATERIAL">2. Raw Material Sample — PIC: WTGB Dept.</option>
-          <option value="SPARE_PART_MOLD">3. Spare Part &amp; Mold — PIC: PPC Dept.</option>
-        </select>
+  <div class="portal-wrapper">
+    <!-- LANGKAH 1: PILIH 1 DARI 3 PORTAL (BENTUK CARD) -->
+    <div id="portalSelectionView">
+      <div class="portal-header">
+        <h1>Pilih Portal Sistem</h1>
+        <p>Silakan pilih salah satu sistem terlebih dahulu untuk melanjutkan ke login role.</p>
       </div>
 
-      <div class="info-chip" id="systemInfoBox"></div>
+      <div class="portal-cards-grid">
+        <div class="system-card" onclick="openRoleLogin('FINISHED_GOODS')">
+          <div>
+            <span class="system-badge">PIC: WTGB Dept.</span>
+            <h3>1. Finished Goods</h3>
+            <p>Sistem Golf Ball Sample — pencatatan IN/OUT, report, data movement, dan stock opname sample.</p>
+          </div>
+          <button type="button" class="btn-select-portal">Pilih Finished Goods →</button>
+        </div>
 
-      <div class="form-row">
-        <label for="roleSelect">2. Pilih Role &amp; Factory</label>
-        <select id="roleSelect">
-          <option value="staff_gb1">Staff — Factory I (GB1)</option>
-          <option value="staff_gb2">Staff — Factory II (GB2)</option>
-          <option value="atasan">Atasan (Asst. Manager)</option>
-          <option value="admin">Admin</option>
-        </select>
+        <div class="system-card" onclick="openRoleLogin('RAW_MATERIAL')">
+          <div>
+            <span class="system-badge">PIC: WTGB Dept.</span>
+            <h3>2. Raw Material Sample</h3>
+            <p>Input manual IN/OUT raw material sample + remarks, RR &amp; Consumption Report (Ira Sugiawati &amp; Dinar Panji).</p>
+          </div>
+          <button type="button" class="btn-select-portal">Pilih Raw Material →</button>
+        </div>
+
+        <div class="system-card" onclick="openRoleLogin('SPARE_PART_MOLD')">
+          <div>
+            <span class="system-badge">PIC: PPC Dept.</span>
+            <h3>3. Spare Part &amp; Mold</h3>
+            <p>Database SPARE_PART1/2 &amp; MOLD1/2, generate RR (J31EQ / J32EQ), approval Budi Hartoko.</p>
+          </div>
+          <button type="button" class="btn-select-portal">Pilih Spare Part &amp; Mold →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LANGKAH 2: LOGIN ROLE SESUAI SISTEM YANG DIPILIH -->
+    <div class="role-login-card" id="roleLoginView">
+      <div class="top-actions">
+        <button type="button" class="btn-back" onclick="backToPortalCards()">← Ganti Sistem</button>
+        <span id="selectedSystemTag" class="system-badge" style="margin:0;">-</span>
       </div>
 
-      <div class="form-row">
-        <label for="usernameInput">Username</label>
-        <input type="text" id="usernameInput" placeholder="Contoh: staff_gb1 / budi.hartoko" required />
-      </div>
+      <h2 id="loginSystemTitle" style="margin:0 0 6px;color:#1e3a8a;">Login Role</h2>
+      <p id="loginSystemDesc" style="margin:0 0 18px;font-size:13px;color:#64748b;">-</p>
 
-      <div class="form-row">
-        <label for="passwordInput">Password</label>
-        <input type="password" id="passwordInput" placeholder="Masukkan password" required />
-      </div>
+      <form onsubmit="handleRoleLogin(event)">
+        <div class="form-row">
+          <label for="roleSelect">Pilih Role &amp; Factory</label>
+          <select id="roleSelect">
+            <option value="staff_gb1">Staff — Factory I (GB1)</option>
+            <option value="staff_gb2">Staff — Factory II (GB2)</option>
+            <option value="atasan">Atasan (Asst. Manager)</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
 
-      <button type="submit" class="btn-login">Masuk ke Sistem</button>
-      <div class="err-msg" id="loginError"></div>
-    </form>
+        <div class="form-row">
+          <label for="usernameInput">Username</label>
+          <input type="text" id="usernameInput" placeholder="Masukkan username" required />
+        </div>
+
+        <div class="form-row">
+          <label for="passwordInput">Password</label>
+          <input type="password" id="passwordInput" placeholder="Masukkan password" required />
+        </div>
+
+        <button type="submit" class="btn-select-portal">Masuk ke Sistem</button>
+      </form>
+    </div>
   </div>
 
+  <script src="/js/masterData.js"></script>
   <script src="/js/systemConfig.js"></script>
   <script>
-    const ROLE_PRESETS = {
+    let chosenSystemKey = 'FINISHED_GOODS';
+
+    const ROLE_MAP = {
       staff_gb1: {
-        role: 'staff',
-        sub_role: 'gb1',
-        factory_code: 'GB1',
-        factory_name: 'Factory Golf Ball 1',
-        role_label: 'Staff GB1',
-        display_name: 'Staff GB1'
+        role: 'staff', sub_role: 'gb1', factory_code: 'GB1',
+        factory_name: 'Factory Golf Ball 1', role_label: 'Staff GB1', display_name: 'Staff GB1'
       },
       staff_gb2: {
-        role: 'staff',
-        sub_role: 'gb2',
-        factory_code: 'GB2',
-        factory_name: 'Factory Golf Ball 2',
-        role_label: 'Staff GB2',
-        display_name: 'Staff GB2'
+        role: 'staff', sub_role: 'gb2', factory_code: 'GB2',
+        factory_name: 'Factory Golf Ball 2', role_label: 'Staff GB2', display_name: 'Staff GB2'
       },
       atasan: {
-        role: 'atasan',
-        sub_role: 'all',
-        factory_code: 'ALL',
-        factory_name: 'Factory Golf Ball 1 & 2',
-        role_label: 'Atasan',
-        display_name: 'Atasan'
+        role: 'atasan', sub_role: 'all', factory_code: 'ALL',
+        factory_name: 'Factory Golf Ball 1 & 2', role_label: 'Atasan', display_name: 'Atasan'
       },
       admin: {
-        role: 'admin',
-        sub_role: 'all',
-        factory_code: 'ALL',
-        factory_name: 'Factory Golf Ball 1 & 2',
-        role_label: 'Admin',
-        display_name: 'Admin'
+        role: 'admin', sub_role: 'all', factory_code: 'ALL',
+        factory_name: 'Factory Golf Ball 1 & 2', role_label: 'Admin', display_name: 'Admin'
       }
     };
 
-    function onSystemChange() {
-      const sysKey = document.getElementById('systemSelect').value;
+    function openRoleLogin(sysKey) {
+      chosenSystemKey = sysKey;
       const cfg = SYSTEM_CONFIGS[sysKey];
-      document.getElementById('systemInfoBox').innerHTML =
-        `<strong>PIC Dept:</strong> ${cfg.picDept} &nbsp;|&nbsp; ` +
-        `<strong>Factory Code:</strong> GB1 (${cfg.factoryCodes.GB1}) &amp; GB2 (${cfg.factoryCodes.GB2})`;
+      document.getElementById('portalSelectionView').style.display = 'none';
+      const loginCard = document.getElementById('roleLoginView');
+      loginCard.classList.add('active');
+
+      document.getElementById('selectedSystemTag').textContent = `PIC: ${cfg.picDept}`;
+      document.getElementById('loginSystemTitle').textContent = `Login — ${cfg.name}`;
+      document.getElementById('loginSystemDesc').textContent =
+        `Sistem ${cfg.name} (${cfg.picDept}). Silakan login sesuai role Anda.`;
     }
 
-    function handleLogin(e) {
+    function backToPortalCards() {
+      document.getElementById('roleLoginView').classList.remove('active');
+      document.getElementById('portalSelectionView').style.display = 'block';
+    }
+
+    function handleRoleLogin(e) {
       e.preventDefault();
-      const sysKey = document.getElementById('systemSelect').value;
       const roleKey = document.getElementById('roleSelect').value;
       const username = document.getElementById('usernameInput').value.trim();
       const password = document.getElementById('passwordInput').value.trim();
-      const errEl = document.getElementById('loginError');
+      if (!username || !password) return;
 
-      if (!username || !password) {
-        errEl.textContent = 'Username dan password wajib diisi.';
-        return;
-      }
+      const roleData = ROLE_MAP[roleKey];
+      const cfg = SYSTEM_CONFIGS[chosenSystemKey];
 
-      const preset = ROLE_PRESETS[roleKey];
-      const sysCfg = SYSTEM_CONFIGS[sysKey];
-
-      let approverName = sysCfg.defaultApprover;
-      let staffName = username;
-      if (sysKey === 'SPARE_PART_MOLD') {
+      let approverName = cfg.defaultApprover;
+      let staffDocName = username;
+      if (chosenSystemKey === 'SPARE_PART_MOLD') {
         approverName = 'Budi Hartoko';
-        staffName = roleKey === 'staff_gb2' ? 'Bella Sri Wahyuni' : 'Linda Apriyani';
-      } else if (sysKey === 'RAW_MATERIAL') {
+        staffDocName = roleKey === 'staff_gb2' ? 'Bella Sri Wahyuni' : 'Linda Apriyani';
+      } else if (chosenSystemKey === 'RAW_MATERIAL') {
         approverName = 'Dinar Panji';
-        staffName = 'Ira Sugiawati';
+        staffDocName = 'Ira Sugiawati';
       }
 
-      const userSession = {
-        ...preset,
+      const sessionObj = {
+        ...roleData,
         username,
-        system_key: sysKey,
-        system_name: sysCfg.name,
-        pic_dept: sysCfg.picDept,
-        staff_doc_name: staffName,
+        system_key: chosenSystemKey,
+        system_name: cfg.name,
+        pic_dept: cfg.picDept,
+        staff_doc_name: staffDocName,
         approver_name: approverName,
         login_at: new Date().toISOString()
       };
 
-      localStorage.setItem('active_system', sysKey);
-      localStorage.setItem('current_user', JSON.stringify(userSession));
-      window.location.href = sysCfg.landingPage;
+      localStorage.setItem('active_system', chosenSystemKey);
+      localStorage.setItem('current_user', JSON.stringify(sessionObj));
+      window.location.href = cfg.landingPage;
     }
-
-    onSystemChange();
   </script>
 </body>
 </html>
