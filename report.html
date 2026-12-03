@@ -115,60 +115,77 @@
       white-space: nowrap;
     }
 
-    .filter-grid-5 {
+    .filter-grid-4 {
       display: grid;
       grid-template-columns: repeat(12, minmax(0, 1fr));
       gap: 14px;
       align-items: end;
     }
-    .filter-grid-5 .form-row {
+    .filter-grid-4 .form-row {
       margin-bottom: 0;
     }
-    .filter-grid-5 .form-row input,
-    .filter-grid-5 .form-row select {
+    .filter-grid-4 .form-row input,
+    .filter-grid-4 .form-row select {
       width: 100%;
       box-sizing: border-box;
     }
     .filter-col-factory {
-      grid-column: span 2;
+      grid-column: span 3;
     }
     .filter-col-type {
       grid-column: span 3;
     }
     .filter-col-date {
-      grid-column: span 2;
+      grid-column: span 3;
     }
-    .filter-col-search {
-      grid-column: span 5;
+    .filter-grid-4.single-factory .filter-col-type {
+      grid-column: span 4;
     }
-    .filter-grid-5.multi-factory .filter-col-type {
-      grid-column: span 2;
-    }
-    .filter-grid-5.multi-factory .filter-col-search {
+    .filter-grid-4.single-factory .filter-col-date {
       grid-column: span 4;
     }
 
-    @media (max-width: 1100px) {
+    @media (max-width: 900px) {
       .filter-col-factory,
       .filter-col-type,
       .filter-col-date,
-      .filter-grid-5.multi-factory .filter-col-type {
+      .filter-grid-4.single-factory .filter-col-type,
+      .filter-grid-4.single-factory .filter-col-date {
         grid-column: span 6;
-      }
-      .filter-col-search,
-      .filter-grid-5.multi-factory .filter-col-search {
-        grid-column: span 12;
       }
     }
     @media (max-width: 560px) {
       .filter-col-factory,
       .filter-col-type,
       .filter-col-date,
-      .filter-col-search,
-      .filter-grid-5.multi-factory .filter-col-type,
-      .filter-grid-5.multi-factory .filter-col-search {
+      .filter-grid-4.single-factory .filter-col-type,
+      .filter-grid-4.single-factory .filter-col-date {
         grid-column: span 12;
       }
+    }
+
+    .result-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .result-search-input {
+      width: 280px;
+      max-width: 100%;
+      padding: 8px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13.5px;
+      background: #ffffff;
+    }
+    .empty-filter-hint {
+      text-align: center;
+      padding: 24px 16px;
+      color: #64748b;
+      font-size: 13.5px;
     }
   </style>
 </head>
@@ -198,6 +215,7 @@
         <span id="topbarRoleBadge" class="role-pill">Role: -</span>
       </div>
     </div>
+
     <div class="container">
       <!-- RINGKASAN REPORT (TERMASUK PENDING) -->
       <div class="grid-3" style="margin-bottom: 16px;">
@@ -215,11 +233,12 @@
         </div>
       </div>
 
+      <!-- PANEL FILTER -->
       <div class="card">
-        <div class="filter-grid-5" id="filterGridReport">
+        <div class="filter-grid-4" id="filterGridReport">
           <div class="form-row filter-col-factory" id="wrapperFilterFactory">
             <label for="filterFactory">Filter Factory</label>
-            <select id="filterFactory" onchange="renderReport()">
+            <select id="filterFactory">
               <option value="ALL">Semua Factory (I &amp; II)</option>
               <option value="GB1">Factory I</option>
               <option value="GB2">Factory II</option>
@@ -227,7 +246,7 @@
           </div>
           <div class="form-row filter-col-type">
             <label for="filterType">Filter Tipe</label>
-            <select id="filterType" onchange="renderReport()">
+            <select id="filterType">
               <option value="all">Semua Tipe</option>
               <option value="IN">IN</option>
               <option value="OUT_EXPORT">OUT Export</option>
@@ -237,29 +256,44 @@
           </div>
           <div class="form-row filter-col-date">
             <label for="startDate">Dari Tanggal</label>
-            <input type="date" id="startDate" onchange="renderReport()" />
+            <input type="date" id="startDate" />
           </div>
           <div class="form-row filter-col-date">
             <label for="endDate">Sampai Tanggal</label>
-            <input type="date" id="endDate" onchange="renderReport()" />
-          </div>
-          <div class="form-row filter-col-search">
-            <label for="searchPart">Cari Semua Kolom</label>
-            <input
-              type="text"
-              id="searchPart"
-              placeholder="Doc No, PIC, Item, Part, Remarks..."
-              oninput="renderReport()"
-            />
+            <input type="date" id="endDate" />
           </div>
         </div>
+
         <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" onclick="applyFilter()">Terapkan</button>
           <button type="button" class="btn btn-secondary" onclick="resetFilter()">Reset</button>
-          <button type="button" class="btn btn-success" onclick="exportExcel()">Export ke Excel</button>
         </div>
       </div>
 
-      <div class="card">
+      <!-- PESAN SEBELUM FILTER DITERAPKAN -->
+      <div class="card" id="preApplyHintCard">
+        <div class="empty-filter-hint">
+          Silakan atur filter lalu tekan tombol <strong>Terapkan</strong> untuk menampilkan hasil data report, pencarian, dan export Excel.
+        </div>
+      </div>
+
+      <!-- HASIL DATA, SEARCH & EXPORT EXCEL (MUNCUL SETELAH TERAPKAN) -->
+      <div class="card" id="reportResultCard" style="display: none;">
+        <div class="result-toolbar">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <input
+              type="text"
+              id="searchPart"
+              class="result-search-input"
+              placeholder="Cari Doc No, PIC, Item, Part, Remarks..."
+              oninput="renderFilteredTableRows()"
+            />
+            <button type="button" class="btn btn-secondary btn-small" onclick="resetSearchOnly()">Hapus Cari</button>
+          </div>
+
+          <button type="button" class="btn btn-success" onclick="exportExcel()">Export ke Excel</button>
+        </div>
+
         <table>
           <thead>
             <tr>
@@ -417,11 +451,11 @@
         if (filterFactoryEl) filterFactoryEl.value = scopeInfo.lockedFactory;
         if (wrapperFilterFactory) wrapperFilterFactory.style.display = 'none';
         if (thFactoryReport) thFactoryReport.style.display = 'none';
-        if (filterGridReport) filterGridReport.classList.remove('multi-factory');
+        if (filterGridReport) filterGridReport.classList.add('single-factory');
       } else {
         if (wrapperFilterFactory) wrapperFilterFactory.style.display = '';
         if (thFactoryReport) thFactoryReport.style.display = '';
-        if (filterGridReport) filterGridReport.classList.add('multi-factory');
+        if (filterGridReport) filterGridReport.classList.remove('single-factory');
       }
 
       const menuIn = document.querySelector('[data-menu="input-in"]');
@@ -442,6 +476,14 @@
       }
     }
 
+    let isFilterApplied = false;
+    let appliedFilterState = {
+      factory: 'ALL',
+      type: 'all',
+      start: '',
+      end: ''
+    };
+    let baseFilteredRows = [];
     let filteredRows = [];
 
     const escHtml = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -571,6 +613,26 @@
       document.getElementById('sumSaldo').textContent = (totalIn - totalOutAll).toLocaleString('id-ID');
     }
 
+    function syncResultVisibility() {
+      const hintCard = document.getElementById('preApplyHintCard');
+      const resultCard = document.getElementById('reportResultCard');
+      if (hintCard) hintCard.style.display = isFilterApplied ? 'none' : '';
+      if (resultCard) resultCard.style.display = isFilterApplied ? '' : 'none';
+    }
+
+    function applyFilter() {
+      appliedFilterState = {
+        factory: getEffectiveFactoryScope(),
+        type: document.getElementById('filterType').value,
+        start: document.getElementById('startDate').value,
+        end: document.getElementById('endDate').value
+      };
+      isFilterApplied = true;
+      syncResultVisibility();
+      computeAppliedReportData();
+      renderFilteredTableRows();
+    }
+
     function resetFilter() {
       const scopeInfo = getRoleScopeInfo();
       if (scopeInfo.mode === 'multi') {
@@ -579,8 +641,20 @@
       document.getElementById('filterType').value = 'all';
       document.getElementById('startDate').value = '';
       document.getElementById('endDate').value = '';
-      document.getElementById('searchPart').value = '';
-      renderReport();
+      const searchEl = document.getElementById('searchPart');
+      if (searchEl) searchEl.value = '';
+
+      isFilterApplied = false;
+      baseFilteredRows = [];
+      filteredRows = [];
+      syncResultVisibility();
+      updateSummaryFromCurrentScope();
+    }
+
+    function resetSearchOnly() {
+      const searchEl = document.getElementById('searchPart');
+      if (searchEl) searchEl.value = '';
+      renderFilteredTableRows();
     }
 
     function matchesAllColumns(row, keyword) {
@@ -607,16 +681,17 @@
       return searchableText.includes(keyword);
     }
 
-    function renderReport() {
-      const scopeInfo = getRoleScopeInfo();
-      const showFactoryCol = scopeInfo.mode === 'multi';
-      const factoryScope = getEffectiveFactoryScope();
+    function updateSummaryFromCurrentScope() {
+      const factoryScope = isFilterApplied ? appliedFilterState.factory : getEffectiveFactoryScope();
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const validReqs = allReqs
+        .filter(isValidSystemDoc)
+        .filter(r => factoryScope === 'ALL' || getDocFactoryKey(r) === factoryScope);
+      hitungRingkasanSinkron(validReqs);
+    }
 
-      const type = document.getElementById('filterType').value;
-      const start = document.getElementById('startDate').value;
-      const end = document.getElementById('endDate').value;
-      const keyword = document.getElementById('searchPart').value.trim().toLowerCase();
-
+    function computeAppliedReportData() {
+      const { factory: factoryScope, type, start, end } = appliedFilterState;
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       const validReqs = allReqs
         .filter(isValidSystemDoc)
@@ -683,9 +758,19 @@
         }
       });
 
+      baseFilteredRows = rawRows;
+    }
+
+    function renderFilteredTableRows() {
+      if (!isFilterApplied) return;
+
+      const scopeInfo = getRoleScopeInfo();
+      const showFactoryCol = scopeInfo.mode === 'multi';
+      const keyword = (document.getElementById('searchPart')?.value || '').trim().toLowerCase();
+
       filteredRows = keyword
-        ? rawRows.filter(row => matchesAllColumns(row, keyword))
-        : rawRows;
+        ? baseFilteredRows.filter(row => matchesAllColumns(row, keyword))
+        : [...baseFilteredRows];
 
       const tbody = document.getElementById('reportBody');
       const colSpan = showFactoryCol ? 11 : 10;
@@ -735,15 +820,17 @@
     }
 
     function exportExcel() {
-      if (filteredRows.length === 0) return alert('Tidak ada data untuk di-export');
+      if (!isFilterApplied || filteredRows.length === 0) {
+        return alert('Tidak ada data untuk di-export');
+      }
 
       const scopeInfo = getRoleScopeInfo();
-      const factoryScope = getEffectiveFactoryScope();
+      const factoryScope = appliedFilterState.factory;
       const typeSelect = document.getElementById('filterType');
       const typeLabel = typeSelect ? typeSelect.options[typeSelect.selectedIndex].text : 'Semua Data';
-      const startVal = document.getElementById('startDate')?.value || '';
-      const endVal = document.getElementById('endDate')?.value || '';
-      const keywordVal = document.getElementById('searchPart')?.value.trim() || '';
+      const startVal = appliedFilterState.start || '';
+      const endVal = appliedFilterState.end || '';
+      const keywordVal = (document.getElementById('searchPart')?.value || '').trim();
       const periodeText = formatPeriodeLabel(startVal, endVal, filteredRows);
       const printedAt = new Date().toLocaleString('id-ID');
 
@@ -892,12 +979,23 @@
 
     window.addEventListener('pageshow', () => {
       applySidebarState();
-      renderReport();
+      syncResultVisibility();
+      if (isFilterApplied) {
+        computeAppliedReportData();
+        renderFilteredTableRows();
+      } else {
+        updateSummaryFromCurrentScope();
+      }
     });
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
-        renderReport();
+        if (isFilterApplied) {
+          computeAppliedReportData();
+          renderFilteredTableRows();
+        } else {
+          updateSummaryFromCurrentScope();
+        }
       }
     });
 
@@ -905,14 +1003,20 @@
       if (e.key === SIDEBAR_STATE_KEY) {
         applySidebarState();
       } else if (e.key === 'requests') {
-        renderReport();
+        if (isFilterApplied) {
+          computeAppliedReportData();
+          renderFilteredTableRows();
+        } else {
+          updateSummaryFromCurrentScope();
+        }
       } else if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
         window.location.href = '/index.html';
       }
     });
 
     applyRoleLayout();
-    renderReport();
+    syncResultVisibility();
+    updateSummaryFromCurrentScope();
   </script>
 </body>
 </html>
