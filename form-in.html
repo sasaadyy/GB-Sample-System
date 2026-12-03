@@ -747,7 +747,7 @@
         currentDocIN.items = [];
         document.getElementById('reqNo').textContent = '(Belum di-generate)';
         document.getElementById('btnGenerateIN').disabled = false;
-        document.getElementById('btnGenerateIN').textContent = '💾 Generate Request No';
+        document.getElementById('btnGenerateIN').textContent = '💾 Generate Doc No';
         document.getElementById('btnGenerateIN').style.background = '';
         document.getElementById('msgGenerateIN').style.display = 'none';
         clearSelectedPart();
@@ -764,7 +764,7 @@
       const purposeVal = document.getElementById('inPurpose').value.trim();
 
       if (!dateVal) return alert('Tanggal wajib diisi!');
-      if (currentDocIN.request_no !== '') return alert('Request Number sudah di-generate!');
+      if (currentDocIN.request_no !== '') return alert('Doc Number sudah di-generate!');
 
       const allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
 
@@ -797,7 +797,7 @@
       document.getElementById('reqNo').textContent = newReqNo;
       document.getElementById('msgGenerateIN').style.display = 'block';
       document.getElementById('btnGenerateIN').disabled = true;
-      document.getElementById('btnGenerateIN').textContent = '✅ Request No Aktif';
+      document.getElementById('btnGenerateIN').textContent = '✅ Doc No Aktif';
       document.getElementById('btnGenerateIN').style.background = '#64748b';
 
       toggleFormBarangIN(true);
@@ -806,7 +806,7 @@
     // ================= TAMBAH & SIMPAN BARANG =================
     function tambahBarangKeTabel() {
       if (currentDocIN.request_no === '') {
-        return alert('Klik "Generate Request No" terlebih dahulu!');
+        return alert('Klik "Generate Doc No" terlebih dahulu!');
       }
 
       if (!selectedPartObj) {
@@ -895,7 +895,7 @@
 
     function simpanSemuaIN() {
       if (currentDocIN.request_no === '') {
-        return alert('Generate Request No terlebih dahulu!');
+        return alert('Generate Doc No terlebih dahulu!');
       }
       if (currentDocIN.items.length === 0) {
         return alert('Minimal tambahkan 1 barang ke daftar!');
