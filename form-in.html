@@ -641,4 +641,96 @@
       } else {
         clearSelectedPart();
       }
-     
+      document.getElementById('inQty').value = '';
+      document.getElementById('inOrigin').value = '';
+    }
+
+    function renderTabelBarang() {
+      const tbody = document.getElementById('listBarangBody');
+      if (!barangList.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center">Belum ada barang ditambahkan</td></tr>';
+        return;
+      }
+      tbody.innerHTML = barangList.map((b, i) => `
+        <tr>
+          <td>${escHtml(b.category)}</td>
+          <td><strong>${escHtml(b.part_name)}</strong></td>
+          <td>${escHtml(b.part_no)}</td>
+          <td>${escHtml(b.origin)}</td>
+          <td style="text-align:right">${Number(b.qty).toLocaleString('id-ID')}</td>
+          <td>${escHtml(b.unit)}</td>
+          <td><button class="btn-small btn-danger" onclick="hapusBarang(${i})">🗑</button></td>
+        </tr>`).join('');
+    }
+
+    window.hapusBarang = (i) => {
+      barangList.splice(i, 1);
+      renderTabelBarang();
+    };
+
+    // ================================================================
+    // 14. SIMPAN SEMUA
+    // ================================================================
+    function simpanSemuaIN() {
+      if (!generatedDocNo) return alert('Generate Doc No terlebih dahulu.');
+      if (!barangList.length) return alert('Tambahkan minimal 1 barang.');
+      if (ACTIVE_SYSTEM === 'raw_material') {
+        const rmk = document.getElementById('inRemarks').value.trim();
+        if (!rmk) return alert('Remarks wajib diisi.');
+      }
+
+      const all = JSON.parse(localStorage.getItem('requests') || '[]');
+
+      const receivedBy = ACTIVE_FACTORY_CFG.staff || currentUser.display_name || '-';
+      const atasanName = ACTIVE_FACTORY_CFG.atasan || currentUser.atasan_name || '-';
+
+      const newReq = {
+        id: 'req_' + Date.now(),
+        system_key: ACTIVE_SYSTEM,
+        system_label: SYS.label,
+        factory_key: ACTIVE_FACTORY_KEY,
+        factory_label: ACTIVE_FACTORY_LABEL,
+        request_no: generatedDocNo,
+        type: 'IN',
+        status: ACTIVE_SYSTEM === 'finished_goods' ? 'received' : 'pending_approval',
+        tanggal: document.getElementById('inDate').value,
+        surindo_pic: document.getElementById('inPic').value,
+        invoice_no: document.getElementById('inInvoice')?.value.trim() || '',
+        supplier_name: document.getElementById('inSupplier')?.value.trim() || '',
+        remarks: document.getElementById('inRemarks')?.value.trim() || document.getElementById('inPurpose')?.value.trim() || '',
+        received_by: receivedBy,
+        atasan_name: atasanName,
+        approved_by: ACTIVE_SYSTEM === 'finished_goods' ? '-' : null,
+        items: barangList,
+        created_at: new Date().toISOString(),
+        submitted_at: new Date().toISOString()
+      };
+
+      all.push(newReq);
+      localStorage.setItem('requests', JSON.stringify(all));
+
+      alert(`✅ Dokumen IN ${generatedDocNo} berhasil disimpan.` +
+        (ACTIVE_SYSTEM !== 'finished_goods' ? '\n\nDokumen menunggu approval atasan.' : ''));
+
+      // reset form
+      barangList = [];
+      generatedDocNo = '';
+      document.getElementById('reqNo').textContent = '(Belum di-generate)';
+      document.getElementById('msgGenerateIN').style.display = 'none';
+      renderTabelBarang();
+      resetGenerateIN();
+
+      // redirect ke tabel
+      window.location.href = '/input-in.html';
+    }
+
+    // ================================================================
+    // 15. INIT
+    // ================================================================
+    applySystemLayout();
+    populateOriginOptions();
+    document.getElementById('inDate').value = new Date().toISOString().slice(0,10);
+    renderTabelBarang();
+  </script>
+</body>
+</html>
