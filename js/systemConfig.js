@@ -4,18 +4,9 @@ const SYSTEM_CONFIGS = {
     name: 'Finished Goods (Golf Ball Sample)',
     picDept: 'WTGB Dept.',
     landingPage: '/dashboard.html',
-    factoryCodes: {
-      GB1: 'GB1',
-      GB2: 'GB2'
-    },
-    defaultSupplier: {
-      GB1: 'Customer / Sample GB1',
-      GB2: 'Customer / Sample GB2'
-    },
-    staffName: {
-      GB1: 'Staff WTGB GB1',
-      GB2: 'Staff WTGB GB2'
-    },
+    factoryCodes: { GB1: 'GB1', GB2: 'GB2' },
+    defaultSupplier: { GB1: 'Customer / Sample GB1', GB2: 'Customer / Sample GB2' },
+    staffName: { GB1: 'Staff WTGB GB1', GB2: 'Staff WTGB GB2' },
     defaultApprover: 'Asst. Manager WTGB'
   },
   SPARE_PART_MOLD: {
@@ -23,18 +14,9 @@ const SYSTEM_CONFIGS = {
     name: 'Spare Part & Mold',
     picDept: 'PPC Dept.',
     landingPage: '/input-in-sparepart-mold.html',
-    factoryCodes: {
-      GB1: 'J31EQ',
-      GB2: 'J32EQ'
-    },
-    defaultSupplier: {
-      GB1: 'HIG Supplier GB1',
-      GB2: 'HIG Supplier GB2'
-    },
-    staffName: {
-      GB1: 'Linda Apriyani',
-      GB2: 'Bella Sri Wahyuni'
-    },
+    factoryCodes: { GB1: 'J31EQ', GB2: 'J32EQ' },
+    defaultSupplier: { GB1: 'HIG Supplier GB1', GB2: 'HIG Supplier GB2' },
+    staffName: { GB1: 'Linda Apriyani', GB2: 'Bella Sri Wahyuni' },
     defaultApprover: 'Budi Hartoko'
   },
   RAW_MATERIAL: {
@@ -42,18 +24,9 @@ const SYSTEM_CONFIGS = {
     name: 'Raw Material Sample',
     picDept: 'WTGB Dept.',
     landingPage: '/raw-material-sample.html',
-    factoryCodes: {
-      GB1: 'WTGB1',
-      GB2: 'WTGB2'
-    },
-    defaultSupplier: {
-      GB1: 'Raw Material Supplier GB1',
-      GB2: 'Raw Material Supplier GB2'
-    },
-    staffName: {
-      GB1: 'Ira Sugiawati',
-      GB2: 'Ira Sugiawati'
-    },
+    factoryCodes: { GB1: 'WTGB1', GB2: 'WTGB2' },
+    defaultSupplier: { GB1: 'Raw Material Supplier GB1', GB2: 'Raw Material Supplier GB2' },
+    staffName: { GB1: 'Ira Sugiawati', GB2: 'Ira Sugiawati' },
     defaultApprover: 'Dinar Panji'
   }
 };
@@ -61,15 +34,52 @@ const SYSTEM_CONFIGS = {
 function getActiveSystemKey() {
   try {
     const u = JSON.parse(localStorage.getItem('current_user') || 'null');
-    return u?.system_key || localStorage.getItem('active_system') || 'SPARE_PART_MOLD';
+    return u?.system_key || localStorage.getItem('active_system') || 'FINISHED_GOODS';
   } catch (_) {
-    return 'SPARE_PART_MOLD';
+    return 'FINISHED_GOODS';
   }
 }
 
 function getActiveSystemConfig() {
-  const key = getActiveSystemKey();
-  return SYSTEM_CONFIGS[key] || SYSTEM_CONFIGS.SPARE_PART_MOLD;
+  return SYSTEM_CONFIGS[getActiveSystemKey()] || SYSTEM_CONFIGS.FINISHED_GOODS;
+}
+
+/**
+ * Mengambil catalog array dari masterData.js:
+ * - GB1 + 'Spare Part' -> SPARE_PART1
+ * - GB2 + 'Spare Part' -> SPARE_PART2
+ * - GB1 + 'Mold' -> MOLD1
+ * - GB2 + 'Mold' -> MOLD2
+ */
+function getSparePartMoldCatalog(factoryKey, category) {
+  const isGB2 = String(factoryKey || '').toUpperCase() === 'GB2';
+  const isMold = String(category || '').toLowerCase() === 'mold';
+
+  let list = [];
+  if (isMold) {
+    list = isGB2
+      ? (typeof MOLD2 !== 'undefined' ? MOLD2 : (window.MOLD2 || []))
+      : (typeof MOLD1 !== 'undefined' ? MOLD1 : (window.MOLD1 || []));
+  } else {
+    list = isGB2
+      ? (typeof SPARE_PART2 !== 'undefined' ? SPARE_PART2 : (window.SPARE_PART2 || []))
+      : (typeof SPARE_PART1 !== 'undefined' ? SPARE_PART1 : (window.SPARE_PART1 || []));
+  }
+
+  return Array.isArray(list) ? list : [];
+}
+
+function getInitialSaldoByPartNo(factoryKey, partNo) {
+  const target = String(partNo || '').trim().toUpperCase();
+  if (!target) return 0;
+
+  const allLists = [
+    ...getSparePartMoldCatalog(factoryKey, 'Spare Part'),
+    ...getSparePartMoldCatalog(factoryKey, 'Mold')
+  ];
+
+  const found = allLists.find(x => String(x.part_no || '').trim().toUpperCase() === target);
+  return found ? Number(found.saldo_awal || 0) : 0;
 }
 
 function formatYYMM(dateStr) {
@@ -88,7 +98,7 @@ function formatYYMMDD(dateStr) {
 }
 
 /**
- * Sequence sinkron antar IN & OUT per sistem + factory, namun tetap dibedakan suffix -IN / -OUT
+ * Sequence sinkron antar IN & OUT per sistem + factory, namun ditambah pembeda -IN / -OUT
  */
 function getNextSyncedSequence(systemKey, factoryKey, existingDocs = []) {
   let maxSeq = 0;
@@ -96,30 +106,20 @@ function getNextSyncedSequence(systemKey, factoryKey, existingDocs = []) {
     if ((doc.system_key || 'FINISHED_GOODS') !== systemKey) return;
     if ((doc.factory_key || 'GB1') !== factoryKey) return;
     const seq = Number(doc.seq_number || 0);
-    if (!Number.isNaN(seq) && seq > maxSeq) {
-      maxSeq = seq;
-    }
+    if (!Number.isNaN(seq) && seq > maxSeq) maxSeq = seq;
   });
   return String(maxSeq + 1).padStart(3, '0');
 }
 
-/**
- * Format RR Spare Part & Mold:
- * Contoh: J31EQ2610-002-HIG1201 (atau + -IN / -OUT jika diperlukan pembeda sequence sinkron)
- */
 function buildSparePartDocNumber({ factoryKey, dateStr, seqStr, invoiceNo, direction }) {
   const cfg = SYSTEM_CONFIGS.SPARE_PART_MOLD;
   const facCode = cfg.factoryCodes[factoryKey] || 'J31EQ';
   const yymm = formatYYMM(dateStr);
-  const cleanInv = String(invoiceNo || 'INV001').trim().toUpperCase().replace(/\s+/g, '');
+  const cleanInv = String(invoiceNo || 'HIG1201').trim().toUpperCase().replace(/\s+/g, '');
   const dirTag = direction === 'OUT' ? '-OUT' : '-IN';
   return `${facCode}${yymm}-${seqStr}-${cleanInv}${dirTag}`;
 }
 
-/**
- * Format Raw Material Sample:
- * Contoh: WTGB1261010-002-TEST-01-IN / WTGB1261010-002-TEST-01-OUT
- */
 function buildRawMaterialDocNumber({ factoryKey, dateStr, seqStr, invoiceNo, direction }) {
   const cfg = SYSTEM_CONFIGS.RAW_MATERIAL;
   const facCode = cfg.factoryCodes[factoryKey] || 'WTGB1';
@@ -129,9 +129,6 @@ function buildRawMaterialDocNumber({ factoryKey, dateStr, seqStr, invoiceNo, dir
   return `${facCode}${yymmdd}-${seqStr}-${cleanInv}-${dirTag}`;
 }
 
-/**
- * Template RR / Consumption Report fleksibel mengikuti jumlah barang (items)
- */
 function openFlexibleReportModal({
   title,
   docNo,
@@ -146,7 +143,7 @@ function openFlexibleReportModal({
   const rowsHtml = (items || []).map((it, idx) => `
     <tr>
       <td style="border:1px solid #334155;padding:6px;text-align:center;">${idx + 1}</td>
-      <td style="border:1px solid #334155;padding:6px;">${it.item_type || '-'}</td>
+      <td style="border:1px solid #334155;padding:6px;">${it.item_type || it.item || '-'}</td>
       <td style="border:1px solid #334155;padding:6px;">${it.part_no || '-'}</td>
       <td style="border:1px solid #334155;padding:6px;">${it.part_name || '-'}</td>
       <td style="border:1px solid #334155;padding:6px;text-align:center;">${it.unit || '-'}</td>
@@ -188,13 +185,8 @@ function openFlexibleReportModal({
       <table>
         <thead>
           <tr>
-            <th>No</th>
-            <th>Kategori</th>
-            <th>Part Number</th>
-            <th>Part Name</th>
-            <th>Unit</th>
-            <th>Qty</th>
-            <th>Remarks</th>
+            <th>No</th><th>Kategori</th><th>Part Number</th><th>Part Name</th>
+            <th>Unit</th><th>Qty</th><th>Remarks</th>
           </tr>
         </thead>
         <tbody>
