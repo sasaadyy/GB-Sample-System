@@ -30,7 +30,6 @@
       padding-left: 64px;
     }
 
-    /* Tombol Close di dalam Sidebar */
     .burger-btn-sidebar {
       position: absolute;
       top: 15px;
@@ -48,7 +47,6 @@
       background: rgba(255, 255, 255, 0.1);
     }
 
-    /* Tombol melayang untuk buka sidebar jika sedang tertutup */
     .floating-burger-btn {
       display: none;
       position: fixed;
@@ -190,7 +188,6 @@
   </style>
 </head>
 <body>
-  <!-- TOMBOL MELAYANG (Muncul saat sidebar tertutup) -->
   <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
 
   <div class="sidebar" id="sidebarNav">
@@ -199,6 +196,9 @@
     <a href="/dashboard.html">📊 Dashboard</a>
     <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
     <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
+    <a href="/input-in-sparepart-mold.html" data-menu="spm-in">🔧 IN Spare Part &amp; Mold</a>
+    <a href="/input-out-sparepart-mold.html" data-menu="spm-out">⚙️ OUT Spare Part &amp; Mold</a>
+    <a href="/raw-material-sample.html" data-menu="raw-material">🧪 Raw Material Sample</a>
     <a href="/report.html" class="active" data-menu="report">📑 Report</a>
     <a href="/data-movement.html" data-menu="movement">🔄 Data Movement</a>
     <a href="/stock-opname.html" data-menu="stock-opname">📋 Stock Opname</a>
@@ -217,7 +217,6 @@
     </div>
 
     <div class="container">
-      <!-- RINGKASAN REPORT (TERMASUK PENDING) -->
       <div class="grid-3" style="margin-bottom: 16px;">
         <div class="card" style="padding: 16px;">
           <div style="font-size: 13px; color: #64748b;">Total Qty IN</div>
@@ -233,7 +232,6 @@
         </div>
       </div>
 
-      <!-- PANEL FILTER -->
       <div class="card">
         <div class="filter-grid-4" id="filterGridReport">
           <div class="form-row filter-col-factory" id="wrapperFilterFactory">
@@ -270,14 +268,12 @@
         </div>
       </div>
 
-      <!-- PESAN SEBELUM FILTER DITERAPKAN -->
       <div class="card" id="preApplyHintCard">
         <div class="empty-filter-hint">
           Silakan atur filter lalu tekan tombol <strong>Terapkan</strong> untuk menampilkan hasil data report, pencarian, dan export Excel.
         </div>
       </div>
 
-      <!-- HASIL DATA, SEARCH & EXPORT EXCEL (MUNCUL SETELAH TERAPKAN) -->
       <div class="card" id="reportResultCard" style="display: none;">
         <div class="result-toolbar">
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -316,9 +312,10 @@
     </div>
   </div>
 
+  <script src="/js/systemConfig.js"></script>
   <script>
-    // ================= SIDEBAR TOGGLE =================
     const SIDEBAR_STATE_KEY = 'sidebar_hidden';
+    const SESSION_STORAGE_KEY = 'current_user';
 
     function applySidebarState() {
       const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
@@ -333,9 +330,6 @@
 
     applySidebarState();
 
-    // ================= SESSION & ROLE =================
-    const SESSION_STORAGE_KEY = 'current_user';
-
     function getCurrentUser() {
       try {
         const raw = localStorage.getItem(SESSION_STORAGE_KEY);
@@ -349,6 +343,9 @@
     if (!currentUser || !currentUser.role) {
       window.location.href = '/index.html';
     }
+
+    const activeSystemCfg = getActiveSystemConfig();
+    const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
 
     const userRole = currentUser?.role || '';
     const isAtasan = userRole === 'atasan';
@@ -367,6 +364,8 @@
         s === 'GB2' ||
         s === 'II' ||
         s === '2' ||
+        s === 'J32EQ' ||
+        s === 'WTGB2' ||
         s === 'FACTORY II' ||
         s === 'FACTORY 2' ||
         s === 'FACTORY2' ||
@@ -393,24 +392,26 @@
 
     function getDocFactoryKey(doc) {
       const rawFactory = doc?.factory_key || doc?.factory_code || doc?.factoryCode || doc?.factory;
-      if (rawFactory) {
-        return normalizeFactoryCode(rawFactory);
-      }
+      if (rawFactory) return normalizeFactoryCode(rawFactory);
       const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
-      if (docNo.includes('-II-')) {
+      if (docNo.includes('-II-') || docNo.startsWith('J32EQ') || docNo.startsWith('WTGB2')) {
         return 'GB2';
       }
       return 'GB1';
     }
 
     function getFactoryLabel(factoryKey) {
-      return normalizeFactoryCode(factoryKey) === 'GB2' ? 'Factory II' : 'Factory I';
+      const code = normalizeFactoryCode(factoryKey);
+      const facCode = activeSystemCfg.factoryCodes?.[code] || code;
+      return code === 'GB2' ? `Factory II (${facCode})` : `Factory I (${facCode})`;
     }
 
     function getFactoryBadgeHtml(factoryKey) {
-      return normalizeFactoryCode(factoryKey) === 'GB2'
-        ? '<span class="badge-gb2">Factory II</span>'
-        : '<span class="badge-gb1">Factory I</span>';
+      const code = normalizeFactoryCode(factoryKey);
+      const label = getFactoryLabel(code);
+      return code === 'GB2'
+        ? `<span class="badge-gb2">${label}</span>`
+        : `<span class="badge-gb1">${label}</span>`;
     }
 
     function getEffectiveFactoryScope() {
@@ -432,18 +433,16 @@
       const thFactoryReport = document.getElementById('thFactoryReport');
       const filterGridReport = document.getElementById('filterGridReport');
 
+      sidebarTitle.textContent = `${activeSystemCfg.name} — ${activeSystemCfg.picDept}`;
+      topbarTitle.textContent = `Report ${activeSystemCfg.name} (${activeSystemCfg.picDept})`;
+
       if (isStaff) {
-        const defaultName = scopeInfo.lockedFactory === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1';
-        sidebarTitle.textContent = currentUser.factory_name || defaultName;
-        topbarTitle.textContent = `Report Data — ${getFactoryLabel(scopeInfo.lockedFactory)}`;
-        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
+        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label} | ${activeSystemCfg.picDept}`;
       } else if (isAtasan) {
-        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
-        roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'}`;
+        roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'} | ${activeSystemCfg.picDept}`;
         roleBadge.classList.add('atasan');
       } else if (isAdmin) {
-        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
-        roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
+        roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'} | ${activeSystemCfg.picDept}`;
         roleBadge.classList.add('admin');
       }
 
@@ -457,41 +456,15 @@
         if (thFactoryReport) thFactoryReport.style.display = '';
         if (filterGridReport) filterGridReport.classList.remove('single-factory');
       }
-
-      const menuIn = document.querySelector('[data-menu="input-in"]');
-      const menuOut = document.querySelector('[data-menu="input-out"]');
-      const menuOpname = document.querySelector('[data-menu="stock-opname"]');
-      const menuMaster = document.querySelector('[data-menu="master-data"]');
-
-      if (isAtasan || isAdmin) {
-        if (menuIn) menuIn.style.display = 'none';
-        if (menuOut) menuOut.style.display = 'none';
-        if (menuOpname) menuOpname.style.display = '';
-        if (menuMaster) menuMaster.style.display = '';
-      } else if (isStaff) {
-        if (menuIn) menuIn.style.display = '';
-        if (menuOut) menuOut.style.display = '';
-        if (menuOpname) menuOpname.style.display = '';
-        if (menuMaster) menuMaster.style.display = '';
-      }
     }
 
     let isFilterApplied = false;
-    let appliedFilterState = {
-      factory: 'ALL',
-      type: 'all',
-      start: '',
-      end: ''
-    };
+    let appliedFilterState = { factory: 'ALL', type: 'all', start: '', end: '' };
     let baseFilteredRows = [];
     let filteredRows = [];
 
     const escHtml = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[ch]));
 
     function getDocNumber(doc) {
@@ -510,6 +483,8 @@
 
     function getTypeDisplayLabel(doc) {
       if (doc.type === 'OUT') {
+        if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') return 'OUT (Consumption)';
+        if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') return 'OUT (Spare Part / Mold)';
         const sub = getOutSubType(doc);
         if (sub === 'scrap') return 'OUT (Scrap)';
         if (sub === 'move_produksi') return 'OUT (Move to Produksi)';
@@ -519,18 +494,11 @@
     }
 
     function getDocRemarksText(doc) {
-      if (getOutSubType(doc) === 'move_produksi') {
-        const dest = String(doc.production_destination ?? '').trim();
-        if (dest) {
-          return dest.toLowerCase().startsWith('move to ') ? dest : `Move to ${dest}`;
-        }
-        if (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '') {
-          return String(doc.remarks).trim();
-        }
-        return 'Move to Produksi';
-      }
       if (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '') {
         return String(doc.remarks).trim();
+      }
+      if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') {
+        return doc.supplier_name ? `Supplier: ${doc.supplier_name}` : (doc.invoice_no || '-');
       }
       return doc.purpose || '-';
     }
@@ -539,6 +507,9 @@
       if (filterType === 'all') return true;
       if (filterType === 'IN') return doc.type === 'IN';
       if (filterType === 'OUT') return doc.type === 'OUT';
+      if (ACTIVE_SYSTEM_KEY !== 'FINISHED_GOODS') {
+        return doc.type === 'OUT';
+      }
       const sub = getOutSubType(doc);
       if (filterType === 'OUT_SCRAP') return doc.type === 'OUT' && sub === 'scrap';
       if (filterType === 'OUT_MOVE_PRODUKSI') return doc.type === 'OUT' && sub === 'move_produksi';
@@ -546,51 +517,22 @@
       return true;
     }
 
-    function isValidSystemDoc(doc) {
-      if (!doc || !doc.type) return false;
-      const docNo = getDocNumber(doc);
-      if (!docNo) return false;
-
-      if (doc.type === 'OUT') {
-        const validStatus = ['pending', 'approved', 'rejected', 'completed'].includes(doc.status || 'pending');
-        const validPrefix =
-          docNo.startsWith('OUT-I-') ||
-          docNo.startsWith('SCR-I-') ||
-          docNo.startsWith('MTP-I-') ||
-          docNo.startsWith('OUT-II-') ||
-          docNo.startsWith('SCR-II-') ||
-          docNo.startsWith('MTP-II-') ||
-          docNo.startsWith('OUT-') ||
-          docNo.startsWith('SCR-') ||
-          docNo.startsWith('MTP-');
-        return validStatus && validPrefix;
-      }
-
-      if (doc.type === 'IN') {
-        return true;
-      }
-
-      return false;
+    function isDocInActiveSystem(doc) {
+      if (!doc || !doc.type || !getDocNumber(doc)) return false;
+      const docSys = doc.system_key || 'FINISHED_GOODS';
+      return docSys === ACTIVE_SYSTEM_KEY;
     }
 
     function normalizeDocItems(doc) {
       if (Array.isArray(doc.items) && doc.items.length > 0) {
         return doc.items.map(it => ({
-          item: it.category || it.item || '-',
+          item: it.item_type || it.category || it.item || activeSystemCfg.name,
           part_name: it.part_name || '-',
           part_no: it.part_no || '-',
           unit: it.unit || '',
-          qty: doc.type === 'IN' ? Number(it.qty || 0) : Number(it.qty_out ?? it.qty ?? 0)
+          qty: doc.type === 'IN' ? Number(it.qty || 0) : Number(it.qty_out ?? it.qty ?? 0),
+          remarks: it.remarks || ''
         }));
-      }
-      if (doc.item) {
-        return [{
-          item: doc.item.category || doc.item.item || '-',
-          part_name: doc.item.part_name || '-',
-          part_no: doc.item.part_no || '-',
-          unit: doc.item.unit || '',
-          qty: Number(doc.item.qty ?? doc.item.qty_out ?? 0)
-        }];
       }
       return [];
     }
@@ -598,16 +540,14 @@
     function hitungRingkasanSinkron(validReqs) {
       let totalIn = 0;
       let totalOutAll = 0;
-
       validReqs.forEach(r => {
         const items = normalizeDocItems(r);
-        if (r.type === 'IN') {
+        if (r.type === 'IN' && (r.status || 'approved') !== 'rejected') {
           items.forEach(it => { totalIn += Number(it.qty || 0); });
         } else if (r.type === 'OUT' && (r.status || 'pending') !== 'rejected') {
           items.forEach(it => { totalOutAll += Number(it.qty || 0); });
         }
       });
-
       document.getElementById('sumQtyIn').textContent = totalIn.toLocaleString('id-ID');
       document.getElementById('sumQtyOut').textContent = totalOutAll.toLocaleString('id-ID');
       document.getElementById('sumSaldo').textContent = (totalIn - totalOutAll).toLocaleString('id-ID');
@@ -635,15 +575,12 @@
 
     function resetFilter() {
       const scopeInfo = getRoleScopeInfo();
-      if (scopeInfo.mode === 'multi') {
-        document.getElementById('filterFactory').value = 'ALL';
-      }
+      if (scopeInfo.mode === 'multi') document.getElementById('filterFactory').value = 'ALL';
       document.getElementById('filterType').value = 'all';
       document.getElementById('startDate').value = '';
       document.getElementById('endDate').value = '';
       const searchEl = document.getElementById('searchPart');
       if (searchEl) searchEl.value = '';
-
       isFilterApplied = false;
       baseFilteredRows = [];
       filteredRows = [];
@@ -659,33 +596,18 @@
 
     function matchesAllColumns(row, keyword) {
       if (!keyword) return true;
-      const qtyFormatted = `${Number(row.qty || 0).toLocaleString('id-ID')} ${row.unit || ''}`;
-      const searchableText = [
-        row.doc_number,
-        row.factory_label,
-        row.type,
-        row.tanggal,
-        row.pic,
-        row.item,
-        row.part_name,
-        row.part_no,
-        row.qty,
-        row.unit,
-        qtyFormatted,
-        row.remarks,
-        row.status
-      ]
-        .map(v => String(v ?? '').toLowerCase())
-        .join(' | ');
-
-      return searchableText.includes(keyword);
+      const text = [
+        row.doc_number, row.factory_label, row.type, row.tanggal, row.pic,
+        row.item, row.part_name, row.part_no, row.qty, row.unit, row.remarks, row.status
+      ].map(v => String(v ?? '').toLowerCase()).join(' | ');
+      return text.includes(keyword);
     }
 
     function updateSummaryFromCurrentScope() {
       const factoryScope = isFilterApplied ? appliedFilterState.factory : getEffectiveFactoryScope();
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       const validReqs = allReqs
-        .filter(isValidSystemDoc)
+        .filter(isDocInActiveSystem)
         .filter(r => factoryScope === 'ALL' || getDocFactoryKey(r) === factoryScope);
       hitungRingkasanSinkron(validReqs);
     }
@@ -694,7 +616,7 @@
       const { factory: factoryScope, type, start, end } = appliedFilterState;
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       const validReqs = allReqs
-        .filter(isValidSystemDoc)
+        .filter(isDocInActiveSystem)
         .filter(r => factoryScope === 'ALL' || getDocFactoryKey(r) === factoryScope);
 
       hitungRingkasanSinkron(validReqs);
@@ -710,18 +632,17 @@
         .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
       const rawRows = [];
-
       matchedDocs.forEach(r => {
         const items = normalizeDocItems(r);
         const docNumber = getDocNumber(r) || '-';
         const factoryKey = getDocFactoryKey(r);
         const factoryLabel = getFactoryLabel(factoryKey);
         const typeLabel = getTypeDisplayLabel(r);
-        const pic = r.surindo_pic || r.pic || '-';
-        const remarks = getDocRemarksText(r);
-        const status = r.type === 'OUT' ? (r.status || 'pending') : 'received';
+        const pic = r.received_by || r.surindo_pic || r.pic || r.pic_dept || activeSystemCfg.picDept;
+        const baseRemarks = getDocRemarksText(r);
+        const status = r.status || (r.type === 'IN' ? 'approved' : 'pending');
 
-        if (items.length === 0) {
+        items.forEach(it => {
           rawRows.push({
             doc_number: docNumber,
             factory_key: factoryKey,
@@ -729,33 +650,15 @@
             type: typeLabel,
             tanggal: r.tanggal || '-',
             pic,
-            item: '-',
-            part_name: '-',
-            part_no: '-',
-            qty: 0,
-            unit: '',
-            remarks,
+            item: it.item || '-',
+            part_name: it.part_name || '-',
+            part_no: it.part_no || '-',
+            qty: Number(it.qty || 0),
+            unit: it.unit || '',
+            remarks: it.remarks || baseRemarks,
             status
           });
-        } else {
-          items.forEach(it => {
-            rawRows.push({
-              doc_number: docNumber,
-              factory_key: factoryKey,
-              factory_label: factoryLabel,
-              type: typeLabel,
-              tanggal: r.tanggal || '-',
-              pic,
-              item: it.item || '-',
-              part_name: it.part_name || '-',
-              part_no: it.part_no || '-',
-              qty: Number(it.qty || 0),
-              unit: it.unit || '',
-              remarks,
-              status
-            });
-          });
-        }
+        });
       });
 
       baseFilteredRows = rawRows;
@@ -763,7 +666,6 @@
 
     function renderFilteredTableRows() {
       if (!isFilterApplied) return;
-
       const scopeInfo = getRoleScopeInfo();
       const showFactoryCol = scopeInfo.mode === 'multi';
       const keyword = (document.getElementById('searchPart')?.value || '').trim().toLowerCase();
@@ -797,222 +699,59 @@
       `).join('');
     }
 
-    function formatPeriodeLabel(startVal, endVal, rows) {
-      if (startVal && endVal) {
-        return `${startVal} s/d ${endVal}`;
-      }
-      if (startVal && !endVal) {
-        return `Mulai ${startVal} s/d Terbaru`;
-      }
-      if (!startVal && endVal) {
-        return `Awal s/d ${endVal}`;
-      }
-
-      const validDates = rows
-        .map(r => String(r.tanggal || '').trim())
-        .filter(d => d && d !== '-')
-        .sort();
-
-      if (validDates.length === 0) return 'Semua Tanggal';
-      const minDate = validDates[0];
-      const maxDate = validDates[validDates.length - 1];
-      return minDate === maxDate ? minDate : `${minDate} s/d ${maxDate}`;
-    }
-
     function exportExcel() {
       if (!isFilterApplied || filteredRows.length === 0) {
         return alert('Tidak ada data untuk di-export');
       }
-
-      const scopeInfo = getRoleScopeInfo();
-      const factoryScope = appliedFilterState.factory;
-      const typeSelect = document.getElementById('filterType');
-      const typeLabel = typeSelect ? typeSelect.options[typeSelect.selectedIndex].text : 'Semua Data';
-      const startVal = appliedFilterState.start || '';
-      const endVal = appliedFilterState.end || '';
-      const keywordVal = (document.getElementById('searchPart')?.value || '').trim();
-      const periodeText = formatPeriodeLabel(startVal, endVal, filteredRows);
-      const printedAt = new Date().toLocaleString('id-ID');
-
-      const factoryLabel = scopeInfo.mode === 'single'
-        ? (currentUser.factory_name || getFactoryLabel(scopeInfo.lockedFactory))
-        : (factoryScope === 'ALL' ? 'Factory Golf Ball 1 & 2' : getFactoryLabel(factoryScope));
-
-      let totalQtyExport = 0;
-      const bodyRowsHtml = filteredRows.map((row, index) => {
-        const qtyNum = Number(row.qty || 0);
-        totalQtyExport += qtyNum;
-        const bgRow = index % 2 === 1 ? '#f8fafc' : '#ffffff';
-
-        return `
-          <tr style="background-color:${bgRow};">
-            <td style="text-align:center;">${index + 1}</td>
-            <td>${escHtml(row.doc_number)}</td>
-            <td style="text-align:center;">${escHtml(row.factory_label)}</td>
-            <td style="text-align:center;">${escHtml(row.type)}</td>
-            <td style="text-align:center;">${escHtml(row.tanggal)}</td>
-            <td>${escHtml(row.pic)}</td>
-            <td>${escHtml(row.item)}</td>
-            <td>${escHtml(row.part_name)}</td>
-            <td>${escHtml(row.part_no)}</td>
-            <td style="text-align:right;">${qtyNum.toLocaleString('id-ID')}</td>
-            <td style="text-align:center;">${escHtml(row.unit || '-')}</td>
-            <td>${escHtml(row.remarks)}</td>
-            <td style="text-align:center;">${escHtml(row.status)}</td>
-          </tr>
-        `;
-      }).join('');
+      const rowsHtml = filteredRows.map((row, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${escHtml(row.doc_number)}</td>
+          <td>${escHtml(row.factory_label)}</td>
+          <td>${escHtml(row.type)}</td>
+          <td>${escHtml(row.tanggal)}</td>
+          <td>${escHtml(row.pic)}</td>
+          <td>${escHtml(row.item)}</td>
+          <td>${escHtml(row.part_name)}</td>
+          <td>${escHtml(row.part_no)}</td>
+          <td>${Number(row.qty || 0)}</td>
+          <td>${escHtml(row.unit || '-')}</td>
+          <td>${escHtml(row.remarks)}</td>
+          <td>${escHtml(row.status)}</td>
+        </tr>
+      `).join('');
 
       const excelHtml = `
         <html xmlns:o="urn:schemas-microsoft-com:office:office"
               xmlns:x="urn:schemas-microsoft-com:office:excel"
               xmlns="http://www.w3.org/TR/REC-html40">
-        <head>
-          <meta charset="UTF-8" />
-          <style>
-            body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #0f172a; }
-            .report-title { font-size: 15pt; font-weight: bold; color: #1e3a8a; }
-            .report-subtitle { font-size: 11pt; font-weight: bold; color: #334155; }
-            .meta-label { font-weight: bold; color: #1e293b; width: 150px; }
-            table.data-table { border-collapse: collapse; width: 100%; }
-            table.data-table th {
-              background-color: #1e3a8a;
-              color: #ffffff;
-              font-weight: bold;
-              border: 1px solid #0f172a;
-              padding: 8px;
-              text-align: center;
-            }
-            table.data-table td {
-              border: 1px solid #cbd5e1;
-              padding: 6px 8px;
-              vertical-align: middle;
-            }
-            tr.total-row td {
-              background-color: #e2e8f0;
-              font-weight: bold;
-              border: 1px solid #0f172a;
-              padding: 8px;
-            }
-          </style>
-        </head>
+        <head><meta charset="UTF-8" /></head>
         <body>
-          <table>
-            <tr>
-              <td colspan="13" class="report-title">LAPORAN MUTASI BARANG (IN / OUT) - ${escHtml(factoryLabel.toUpperCase())}</td>
-            </tr>
-            <tr>
-              <td colspan="13" class="report-subtitle">Periode / Rentang Tanggal: ${escHtml(periodeText)}</td>
-            </tr>
-            <tr><td colspan="13"></td></tr>
-            <tr>
-              <td class="meta-label">Factory</td>
-              <td colspan="12">: ${escHtml(factoryLabel)}</td>
-            </tr>
-            <tr>
-              <td class="meta-label">Rentang Tanggal</td>
-              <td colspan="12">: ${escHtml(periodeText)}</td>
-            </tr>
-            <tr>
-              <td class="meta-label">Filter Tipe</td>
-              <td colspan="12">: ${escHtml(typeLabel)}</td>
-            </tr>
-            <tr>
-              <td class="meta-label">Pencarian Semua Kolom</td>
-              <td colspan="12">: ${escHtml(keywordVal || 'Semua')}</td>
-            </tr>
-            <tr>
-              <td class="meta-label">Tanggal Cetak</td>
-              <td colspan="12">: ${escHtml(printedAt)}</td>
-            </tr>
-            <tr><td colspan="13"></td></tr>
-          </table>
-
-          <table class="data-table" border="1">
+          <h3>REPORT ${escHtml(activeSystemCfg.name.toUpperCase())} (${escHtml(activeSystemCfg.picDept)})</h3>
+          <table border="1">
             <thead>
               <tr>
-                <th>No</th>
-                <th>Doc Number</th>
-                <th>Factory</th>
-                <th>Tipe</th>
-                <th>Tanggal</th>
-                <th>PIC</th>
-                <th>Item</th>
-                <th>Part Name</th>
-                <th>Part Number</th>
-                <th>Qty</th>
-                <th>Unit</th>
-                <th>Remarks</th>
-                <th>Status</th>
+                <th>No</th><th>Doc Number</th><th>Factory</th><th>Tipe</th><th>Tanggal</th>
+                <th>PIC</th><th>Item</th><th>Part Name</th><th>Part Number</th>
+                <th>Qty</th><th>Unit</th><th>Remarks</th><th>Status</th>
               </tr>
             </thead>
-            <tbody>
-              ${bodyRowsHtml}
-              <tr class="total-row">
-                <td colspan="9" style="text-align:right;">TOTAL QTY (${filteredRows.length} Baris)</td>
-                <td style="text-align:right;">${totalQtyExport.toLocaleString('id-ID')}</td>
-                <td colspan="3"></td>
-              </tr>
-            </tbody>
+            <tbody>${rowsHtml}</tbody>
           </table>
         </body>
         </html>
       `;
 
-      const safePeriodeFile = periodeText
-        .replace(/[^a-zA-Z0-9_-]+/g, '_')
-        .replace(/^_+|_+$/g, '');
-      const fileName = `Report_${factoryScope}_${safePeriodeFile || 'Data'}.xls`;
-
-      const blob = new Blob(['\uFEFF' + excelHtml], {
-        type: 'application/vnd.ms-excel;charset=utf-8;'
-      });
+      const blob = new Blob(['\uFEFF' + excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Report_${ACTIVE_SYSTEM_KEY}_${new Date().toISOString().slice(0, 10)}.xls`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
       URL.revokeObjectURL(url);
     }
-
-    window.addEventListener('pageshow', () => {
-      applySidebarState();
-      syncResultVisibility();
-      if (isFilterApplied) {
-        computeAppliedReportData();
-        renderFilteredTableRows();
-      } else {
-        updateSummaryFromCurrentScope();
-      }
-    });
-
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) {
-        if (isFilterApplied) {
-          computeAppliedReportData();
-          renderFilteredTableRows();
-        } else {
-          updateSummaryFromCurrentScope();
-        }
-      }
-    });
-
-    window.addEventListener('storage', (e) => {
-      if (e.key === SIDEBAR_STATE_KEY) {
-        applySidebarState();
-      } else if (e.key === 'requests') {
-        if (isFilterApplied) {
-          computeAppliedReportData();
-          renderFilteredTableRows();
-        } else {
-          updateSummaryFromCurrentScope();
-        }
-      } else if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
-        window.location.href = '/index.html';
-      }
-    });
 
     applyRoleLayout();
     syncResultVisibility();
