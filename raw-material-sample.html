@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Raw Material Sample — WTGB Dept.</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .sidebar { width: 250px; min-width: 250px; }
+    .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 700px) { .form-grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <h2>WTGB Dept.</h2>
+    <a href="/dashboard.html">📊 Dashboard</a>
+    <a href="/raw-material-sample.html" class="active">🧪 Raw Material Sample</a>
+    <a href="/input-in-sparepart-mold.html">📥 Spare Part &amp; Mold</a>
+    <a href="/report.html">📑 Report</a>
+    <a href="/data-movement.html">🔄 Data Movement</a>
+    <a href="/stock-opname.html">📋 Stock Opname</a>
+    <a href="/index.html" style="margin-top:auto;">🚪 Logout</a>
+  </div>
+
+  <div class="main-content">
+    <div class="topbar">
+      <h3 style="margin:0;">Raw Material Sample (IN &amp; OUT → Consumption Report)</h3>
+      <span id="roleBadge" class="role-pill">-</span>
+    </div>
+
+    <div class="container">
+      <div class="card" style="margin-bottom:16px;">
+        <h3 style="margin-top:0;">Form Transaksi Raw Material Sample</h3>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="rmFactory">Factory</label>
+            <select id="rmFactory" onchange="refreshRmDocPreview()">
+              <option value="GB1">Factory I (GB1 — Code: WTGB1)</option>
+              <option value="GB2">Factory II (GB2 — Code: WTGB2)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="rmDirection">Jenis Transaksi</label>
+            <select id="rmDirection" onchange="refreshRmDocPreview()">
+              <option value="IN">IN (Receiving Report)</option>
+              <option value="OUT">OUT (Consumption Report)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="rmDate">Tanggal</label>
+            <input type="date" id="rmDate" onchange="refreshRmDocPreview()" />
+          </div>
+          <div class="form-row">
+            <label for="rmInvoice">Invoice / Ref No.</label>
+            <input type="text" id="rmInvoice" value="TEST-01" oninput="refreshRmDocPreview()" />
+          </div>
+          <div class="form-row">
+            <label for="rmDocNoPreview">Generated Doc Number</label>
+            <input type="text" id="rmDocNoPreview" readonly style="font-weight:bold;background:#eff6ff;" />
+          </div>
+          <div class="form-row">
+            <label for="rmRemarks">Remarks</label>
+            <input type="text" id="rmRemarks" placeholder="Catatan trial / sample / remarks..." />
+          </div>
+          <div class="form-row">
+            <label for="rmPartNo">Part Number</label>
+            <input type="text" id="rmPartNo" placeholder="Contoh: RM-GB-001" />
+          </div>
+          <div class="form-row">
+            <label for="rmPartName">Part Name &amp; Qty</label>
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="rmPartName" placeholder="Nama Raw Material" style="flex:2;" />
+              <input type="number" id="rmQty" min="1" value="10" style="width:90px;" />
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <button type="button" class="btn btn-success" onclick="saveRawMaterialDoc()">Simpan Dokumen</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Riwayat Raw Material Sample (Received By: Ira Sugiawati | Approver: Dinar Panji)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Doc Number</th>
+              <th>Tipe</th>
+              <th>Tanggal</th>
+              <th>Part No &amp; Name</th>
+              <th>Qty</th>
+              <th>Remarks</th>
+              <th>Status</th>
+              <th>Report &amp; Approval</th>
+            </tr>
+          </thead>
+          <tbody id="rmTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/systemConfig.js"></script>
+  <script>
+    const currentUser = JSON.parse(localStorage.getItem('current_user') || 'null');
+    if (!currentUser || !currentUser.role) window.location.href = '/index.html';
+
+    const isAtasanOrAdmin = ['atasan', 'admin'].includes(currentUser.role);
+
+    function refreshRmDocPreview() {
+      const facKey = document.getElementById('rmFactory').value;
+      const dir = document.getElementById('rmDirection').value;
+      const dateVal = document.getElementById('rmDate').value;
+      const invVal = document.getElementById('rmInvoice').value;
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const seqStr = getNextSyncedSequence('RAW_MATERIAL', facKey, allReqs);
+
+      document.getElementById('rmDocNoPreview').value = buildRawMaterialDocNumber({
+        factoryKey: facKey,
+        dateStr: dateVal,
+        seqStr,
+        invoiceNo: invVal,
+        direction: dir
+      });
+    }
+
+    function saveRawMaterialDoc() {
+      const facKey = document.getElementById('rmFactory').value;
+      const dir = document.getElementById('rmDirection').value;
+      const tanggal = document.getElementById('rmDate').value;
+      const invoiceNo = document.getElementById('rmInvoice').value.trim();
+      const remarks = document.getElementById('rmRemarks').value.trim();
+      const partNo = document.getElementById('rmPartNo').value.trim();
+      const partName = document.getElementById('rmPartName').value.trim();
+      const qty = Number(document.getElementById('rmQty').value);
+
+      if (!tanggal || !invoiceNo || !partNo || !partName || qty <= 0) {
+        return alert('Lengkapi tanggal, invoice/ref, part number, part name, dan qty > 0.');
+      }
+
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const seqNum = Number(getNextSyncedSequence('RAW_MATERIAL', facKey, allReqs));
+      const seqStr = String(seqNum).padStart(3, '0');
+      const docNo = buildRawMaterialDocNumber({
+        factoryKey: facKey,
+        dateStr: tanggal,
+        seqStr,
+        invoiceNo,
+        direction: dir
+      });
+
+      allReqs.push({
+        request_no: docNo,
+        doc_no: docNo,
+        system_key: 'RAW_MATERIAL',
+        pic_dept: 'WTGB Dept.',
+        factory_key: facKey,
+        type: dir,
+        seq_number: seqNum,
+        tanggal,
+        invoice_no: invoiceNo,
+        remarks: remarks || '-',
+        received_by: 'Ira Sugiawati',
+        approver_name: 'Dinar Panji',
+        status: 'pending',
+        created_at: new Date().toISOString(),
+        items: [{
+          item_type: 'Raw Material Sample',
+          category: 'Raw Material Sample',
+          part_no: partNo,
+          part_name: partName,
+          unit: 'KG',
+          qty,
+          qty_out: dir === 'OUT' ? qty : 0,
+          remarks: remarks || '-'
+        }]
+      });
+
+      localStorage.setItem('requests', JSON.stringify(allReqs));
+      alert(`Dokumen ${docNo} tersimpan.`);
+      refreshRmDocPreview();
+      renderRmTable();
+    }
+
+    function approveRm(docNo, status) {
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const idx = allReqs.findIndex(r => (r.request_no || r.doc_no) === docNo);
+      if (idx === -1) return;
+      allReqs[idx].status = status;
+      allReqs[idx].approved_by = 'Dinar Panji';
+      localStorage.setItem('requests', JSON.stringify(allReqs));
+      renderRmTable();
+    }
+
+    function renderRmTable() {
+      const list = JSON.parse(localStorage.getItem('requests') || '[]')
+        .filter(r => r.system_key === 'RAW_MATERIAL');
+      const tbody = document.getElementById('rmTableBody');
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada data Raw Material Sample.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.slice().reverse().map(r => {
+        const docNo = r.request_no || r.doc_no;
+        const firstItem = (r.items && r.items[0]) || {};
+        const qtyVal = r.type === 'OUT' ? (firstItem.qty_out ?? firstItem.qty ?? 0) : (firstItem.qty ?? 0);
+        const reportTitle = r.type === 'OUT'
+          ? 'CONSUMPTION REPORT — RAW MATERIAL SAMPLE'
+          : 'RECEIVING REPORT (RR) — RAW MATERIAL SAMPLE';
+
+        return `
+          <tr>
+            <td><strong>${docNo}</strong></td>
+            <td>${r.type}</td>
+            <td>${r.tanggal}</td>
+            <td>${firstItem.part_no || '-'} — ${firstItem.part_name || '-'}</td>
+            <td>${Number(qtyVal).toLocaleString('id-ID')}</td>
+            <td>${r.remarks || '-'}</td>
+            <td><strong>${r.status}</strong></td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-small" onclick='openFlexibleReportModal(${JSON.stringify({
+                title: reportTitle,
+                docNo,
+                factoryLabel: r.factory_key === "GB2" ? "Factory II (WTGB2)" : "Factory I (WTGB1)",
+                tanggal: r.tanggal,
+                supplierOrPic: r.invoice_no || "WTGB Dept.",
+                receivedBy: "Ira Sugiawati",
+                approverName: "Dinar Panji",
+                status: r.status,
+                items: r.items || []
+              })})'>${r.type === 'OUT' ? 'Consumption Report' : 'RR Doc'}</button>
+              ${isAtasanOrAdmin && r.status === 'pending' ? `
+                <button type="button" class="btn btn-success btn-small" onclick="approveRm('${docNo}','approved')">Approve</button>
+                <button type="button" class="btn btn-danger btn-small" onclick="approveRm('${docNo}','rejected')">Reject</button>
+              ` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | WTGB Dept.`;
+    document.getElementById('rmDate').value = new Date().toISOString().slice(0, 10);
+    refreshRmDocPreview();
+    renderRmTable();
+  </script>
+</body>
+</html>
