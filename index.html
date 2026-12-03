@@ -1,18 +1,218 @@
-// TAMBAHKAN di awal <script> atau modul login
-const activeSystem = localStorage.getItem('active_system');
-if (!activeSystem) {
-  window.location.href = '/sistem-selector.html';
-}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login Sistem — Factory Golf Ball</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f1f5f9;
+      font-family: Arial, sans-serif;
+    }
+    .login-box {
+      width: 100%;
+      max-width: 460px;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+    .login-box h2 {
+      margin: 0 0 6px;
+      color: #1e3a8a;
+    }
+    .login-sub {
+      margin: 0 0 20px;
+      font-size: 13.5px;
+      color: #64748b;
+    }
+    .form-row {
+      margin-bottom: 14px;
+    }
+    .form-row label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #1e293b;
+    }
+    .form-row select,
+    .form-row input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    .info-chip {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      margin-bottom: 16px;
+    }
+    .btn-login {
+      width: 100%;
+      padding: 11px 14px;
+      background: #1e3a8a;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-login:hover {
+      background: #1d4ed8;
+    }
+    .err-msg {
+      color: #dc2626;
+      font-size: 13px;
+      margin-top: 10px;
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-box">
+    <h2>Portal Sistem Inventory</h2>
+    <p class="login-sub">Pilih sistem terlebih dahulu, lalu login sesuai role &amp; factory.</p>
 
-// Saat login sukses, sesuaikan role & default staff/atasan per sistem:
-const SYSTEM_DEFAULTS = {
-  sparepart_mold: {
-    GB1: { staff_name: 'Linda Apriyani', atasan_name: 'Budi Hartoko' },
-    GB2: { staff_name: 'Bella Sri Wahyuni', atasan_name: 'Budi Hartoko' }
-  },
-  raw_material: {
-    GB1: { staff_name: 'Ira Sugiawati', atasan_name: 'Dinar Panji' },
-    GB2: { staff_name: 'Ira Sugiawati', atasan_name: 'Dinar Panji' }
-  }
-};
-// Merge ke currentUser: currentUser.staff_name = ...
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="form-row">
+        <label for="systemSelect">1. Pilih Sistem</label>
+        <select id="systemSelect" onchange="onSystemChange()">
+          <option value="FINISHED_GOODS">1. Finished Goods (Golf Ball Sample) — PIC: WTGB Dept.</option>
+          <option value="RAW_MATERIAL">2. Raw Material Sample — PIC: WTGB Dept.</option>
+          <option value="SPARE_PART_MOLD">3. Spare Part &amp; Mold — PIC: PPC Dept.</option>
+        </select>
+      </div>
+
+      <div class="info-chip" id="systemInfoBox"></div>
+
+      <div class="form-row">
+        <label for="roleSelect">2. Pilih Role &amp; Factory</label>
+        <select id="roleSelect">
+          <option value="staff_gb1">Staff — Factory I (GB1)</option>
+          <option value="staff_gb2">Staff — Factory II (GB2)</option>
+          <option value="atasan">Atasan (Asst. Manager)</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label for="usernameInput">Username</label>
+        <input type="text" id="usernameInput" placeholder="Contoh: staff_gb1 / budi.hartoko" required />
+      </div>
+
+      <div class="form-row">
+        <label for="passwordInput">Password</label>
+        <input type="password" id="passwordInput" placeholder="Masukkan password" required />
+      </div>
+
+      <button type="submit" class="btn-login">Masuk ke Sistem</button>
+      <div class="err-msg" id="loginError"></div>
+    </form>
+  </div>
+
+  <script src="/js/systemConfig.js"></script>
+  <script>
+    const ROLE_PRESETS = {
+      staff_gb1: {
+        role: 'staff',
+        sub_role: 'gb1',
+        factory_code: 'GB1',
+        factory_name: 'Factory Golf Ball 1',
+        role_label: 'Staff GB1',
+        display_name: 'Staff GB1'
+      },
+      staff_gb2: {
+        role: 'staff',
+        sub_role: 'gb2',
+        factory_code: 'GB2',
+        factory_name: 'Factory Golf Ball 2',
+        role_label: 'Staff GB2',
+        display_name: 'Staff GB2'
+      },
+      atasan: {
+        role: 'atasan',
+        sub_role: 'all',
+        factory_code: 'ALL',
+        factory_name: 'Factory Golf Ball 1 & 2',
+        role_label: 'Atasan',
+        display_name: 'Atasan'
+      },
+      admin: {
+        role: 'admin',
+        sub_role: 'all',
+        factory_code: 'ALL',
+        factory_name: 'Factory Golf Ball 1 & 2',
+        role_label: 'Admin',
+        display_name: 'Admin'
+      }
+    };
+
+    function onSystemChange() {
+      const sysKey = document.getElementById('systemSelect').value;
+      const cfg = SYSTEM_CONFIGS[sysKey];
+      document.getElementById('systemInfoBox').innerHTML =
+        `<strong>PIC Dept:</strong> ${cfg.picDept} &nbsp;|&nbsp; ` +
+        `<strong>Factory Code:</strong> GB1 (${cfg.factoryCodes.GB1}) &amp; GB2 (${cfg.factoryCodes.GB2})`;
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const sysKey = document.getElementById('systemSelect').value;
+      const roleKey = document.getElementById('roleSelect').value;
+      const username = document.getElementById('usernameInput').value.trim();
+      const password = document.getElementById('passwordInput').value.trim();
+      const errEl = document.getElementById('loginError');
+
+      if (!username || !password) {
+        errEl.textContent = 'Username dan password wajib diisi.';
+        return;
+      }
+
+      const preset = ROLE_PRESETS[roleKey];
+      const sysCfg = SYSTEM_CONFIGS[sysKey];
+
+      let approverName = sysCfg.defaultApprover;
+      let staffName = username;
+      if (sysKey === 'SPARE_PART_MOLD') {
+        approverName = 'Budi Hartoko';
+        staffName = roleKey === 'staff_gb2' ? 'Bella Sri Wahyuni' : 'Linda Apriyani';
+      } else if (sysKey === 'RAW_MATERIAL') {
+        approverName = 'Dinar Panji';
+        staffName = 'Ira Sugiawati';
+      }
+
+      const userSession = {
+        ...preset,
+        username,
+        system_key: sysKey,
+        system_name: sysCfg.name,
+        pic_dept: sysCfg.picDept,
+        staff_doc_name: staffName,
+        approver_name: approverName,
+        login_at: new Date().toISOString()
+      };
+
+      localStorage.setItem('active_system', sysKey);
+      localStorage.setItem('current_user', JSON.stringify(userSession));
+      window.location.href = sysCfg.landingPage;
+    }
+
+    onSystemChange();
+  </script>
+</body>
+</html>
