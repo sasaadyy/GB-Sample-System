@@ -24,19 +24,48 @@
 
   <div class="main-content">
     <div class="topbar">
-      <h3 style="margin:0;">Raw Material Sample (IN &amp; OUT → Consumption Report)</h3>
+      <h3 style="margin:0;">Raw Material Sample (Input Manual)</h3>
       <span id="roleBadge" class="role-pill">-</span>
     </div>
 
     <div class="container">
-      <div class="card" style="margin-bottom:16px;">
-        <h3 style="margin-top:0;">Form Transaksi Raw Material Sample</h3>
+      <!-- RIWAYAT DATA + TOMBOL TAMBAH INPUT -->
+      <div class="card" id="rmHistorySection">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <h3 style="margin:0;">Riwayat Raw Material Sample (<span id="rmCount">0</span>)</h3>
+          <button type="button" class="btn btn-primary" onclick="openRmForm()">+ Tambah Input</button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Doc Number</th>
+              <th>Tipe</th>
+              <th>Tanggal</th>
+              <th>Part No &amp; Name</th>
+              <th>Qty</th>
+              <th>Remarks</th>
+              <th>Status</th>
+              <th>Report &amp; Approval</th>
+            </tr>
+          </thead>
+          <tbody id="rmTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- FORM INPUT MANUAL (TANPA MASTER DATA) -->
+      <div class="card" id="rmFormSection" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="margin:0;">Form Input Manual Raw Material Sample</h3>
+          <button type="button" class="btn btn-secondary btn-small" onclick="closeRmForm()">← Kembali ke Riwayat</button>
+        </div>
+
         <div class="form-grid-2">
           <div class="form-row">
             <label for="rmFactory">Factory</label>
             <select id="rmFactory" onchange="refreshRmDocPreview()">
-              <option value="GB1">Factory I (GB1 — Code: WTGB1)</option>
-              <option value="GB2">Factory II (GB2 — Code: WTGB2)</option>
+              <option value="GB1">Factory I (GB1 — WTGB1)</option>
+              <option value="GB2">Factory II (GB2 — WTGB2)</option>
             </select>
           </div>
           <div class="form-row">
@@ -60,52 +89,45 @@
           </div>
           <div class="form-row">
             <label for="rmRemarks">Remarks</label>
-            <input type="text" id="rmRemarks" placeholder="Catatan trial / sample / remarks..." />
+            <input type="text" id="rmRemarks" placeholder="Catatan / remarks..." />
           </div>
           <div class="form-row">
-            <label for="rmPartNo">Part Number</label>
-            <input type="text" id="rmPartNo" placeholder="Contoh: RM-GB-001" />
+            <label for="rmPartNo">Part Number (Manual)</label>
+            <input type="text" id="rmPartNo" placeholder="Input manual Part Number" />
           </div>
           <div class="form-row">
-            <label for="rmPartName">Part Name &amp; Qty</label>
+            <label for="rmPartName">Part Name &amp; Qty (Manual)</label>
             <div style="display:flex;gap:8px;">
-              <input type="text" id="rmPartName" placeholder="Nama Raw Material" style="flex:2;" />
+              <input type="text" id="rmPartName" placeholder="Input manual nama barang" style="flex:2;" />
               <input type="number" id="rmQty" min="1" value="10" style="width:90px;" />
             </div>
           </div>
         </div>
-        <div style="margin-top:12px;">
-          <button type="button" class="btn btn-success" onclick="saveRawMaterialDoc()">Simpan Dokumen</button>
-        </div>
-      </div>
 
-      <div class="card">
-        <h3 style="margin-top:0;">Riwayat Raw Material Sample (Received By: Ira Sugiawati | Approver: Dinar Panji)</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Doc Number</th>
-              <th>Tipe</th>
-              <th>Tanggal</th>
-              <th>Part No &amp; Name</th>
-              <th>Qty</th>
-              <th>Remarks</th>
-              <th>Status</th>
-              <th>Report &amp; Approval</th>
-            </tr>
-          </thead>
-          <tbody id="rmTableBody"></tbody>
-        </table>
+        <button type="button" class="btn btn-success" style="margin-top:12px;" onclick="saveRawMaterialDoc()">Simpan Dokumen</button>
       </div>
     </div>
   </div>
 
+  <script src="/js/masterData.js"></script>
   <script src="/js/systemConfig.js"></script>
   <script>
     const currentUser = JSON.parse(localStorage.getItem('current_user') || 'null');
     if (!currentUser || !currentUser.role) window.location.href = '/index.html';
 
     const isAtasanOrAdmin = ['atasan', 'admin'].includes(currentUser.role);
+
+    function openRmForm() {
+      document.getElementById('rmHistorySection').style.display = 'none';
+      document.getElementById('rmFormSection').style.display = 'block';
+      refreshRmDocPreview();
+    }
+
+    function closeRmForm() {
+      document.getElementById('rmFormSection').style.display = 'none';
+      document.getElementById('rmHistorySection').style.display = 'block';
+      renderRmTable();
+    }
 
     function refreshRmDocPreview() {
       const facKey = document.getElementById('rmFactory').value;
@@ -116,11 +138,7 @@
       const seqStr = getNextSyncedSequence('RAW_MATERIAL', facKey, allReqs);
 
       document.getElementById('rmDocNoPreview').value = buildRawMaterialDocNumber({
-        factoryKey: facKey,
-        dateStr: dateVal,
-        seqStr,
-        invoiceNo: invVal,
-        direction: dir
+        factoryKey: facKey, dateStr: dateVal, seqStr, invoiceNo: invVal, direction: dir
       });
     }
 
@@ -142,11 +160,7 @@
       const seqNum = Number(getNextSyncedSequence('RAW_MATERIAL', facKey, allReqs));
       const seqStr = String(seqNum).padStart(3, '0');
       const docNo = buildRawMaterialDocNumber({
-        factoryKey: facKey,
-        dateStr: tanggal,
-        seqStr,
-        invoiceNo,
-        direction: dir
+        factoryKey: facKey, dateStr: tanggal, seqStr, invoiceNo, direction: dir
       });
 
       allReqs.push({
@@ -178,8 +192,10 @@
 
       localStorage.setItem('requests', JSON.stringify(allReqs));
       alert(`Dokumen ${docNo} tersimpan.`);
-      refreshRmDocPreview();
-      renderRmTable();
+      document.getElementById('rmPartNo').value = '';
+      document.getElementById('rmPartName').value = '';
+      document.getElementById('rmRemarks').value = '';
+      closeRmForm();
     }
 
     function approveRm(docNo, status) {
@@ -195,10 +211,11 @@
     function renderRmTable() {
       const list = JSON.parse(localStorage.getItem('requests') || '[]')
         .filter(r => r.system_key === 'RAW_MATERIAL');
+      document.getElementById('rmCount').textContent = list.length;
       const tbody = document.getElementById('rmTableBody');
 
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada data Raw Material Sample.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada riwayat Raw Material Sample. Klik "+ Tambah Input" untuk membuat.</td></tr>';
         return;
       }
 
@@ -243,7 +260,6 @@
 
     document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | WTGB Dept.`;
     document.getElementById('rmDate').value = new Date().toISOString().slice(0, 10);
-    refreshRmDocPreview();
     renderRmTable();
   </script>
 </body>
