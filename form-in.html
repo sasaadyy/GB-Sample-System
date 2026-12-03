@@ -5,206 +5,41 @@
   <title>Form Input IN</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    /* ================= SIDEBAR TOGGLE ================= */
-    .sidebar {
-      transition: transform 0.25s ease, width 0.25s ease;
-      width: 250px;
-      min-width: 250px;
-      position: relative;
-    }
-    body.sidebar-hidden .sidebar {
-      transform: translateX(-100%);
-      width: 0;
-      min-width: 0;
-      overflow: hidden;
-    }
-
-    /* Tombol Burger di dalam Sidebar */
-    .burger-btn-sidebar {
-      position: absolute;
-      top: 15px;
-      right: 15px;
-      background: transparent;
-      border: none;
-      color: white;
-      font-size: 20px;
-      cursor: pointer;
-      padding: 5px;
-      border-radius: 4px;
-      transition: background 0.15s;
-    }
-    .burger-btn-sidebar:hover {
-      background: rgba(255, 255, 255, 0.1);
-    }
-
-    /* Tombol melayang untuk buka sidebar jika sedang tertutup */
-    .floating-burger-btn {
-      display: none;
-      position: fixed;
-      top: 15px;
-      left: 15px;
-      z-index: 1000;
-      background: #1e3a8a;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      width: 40px;
-      height: 40px;
-      font-size: 20px;
-      cursor: pointer;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-      align-items: center;
-      justify-content: center;
-    }
-    body.sidebar-hidden .floating-burger-btn {
-      display: flex;
-    }
-
-    input:disabled, select:disabled {
-      background-color: #e2e8f0 !important;
-      color: #64748b !important;
-      cursor: not-allowed !important;
-      border: 1px solid #cbd5e1 !important;
-    }
-
-    /* Hilangkan spinner panah atas-bawah pada input qty agar tidak terklik tidak sengaja */
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-    input[type="number"] {
-      -moz-appearance: textfield;
-    }
-
-    .role-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 700;
-      background: #eff6ff;
-      color: #1e3a8a;
-      border: 1px solid #bfdbfe;
-    }
-    .role-pill.atasan {
-      background: #fffbeb;
-      color: #92400e;
-      border-color: #fde68a;
-    }
-    .role-pill.admin {
-      background: #f5f3ff;
-      color: #5b21b6;
-      border-color: #ddd6fe;
-    }
-
-    .badge-factory {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .badge-gb1 {
-      background: #fef3c7;
-      color: #92400e;
-    }
-    .badge-gb2 {
-      background: #e0e7ff;
-      color: #3730a3;
-    }
-
-    /* Searchable Dropdown Part Name */
-    .searchable-select {
-      position: relative;
-      width: 100%;
-    }
-    .searchable-select-input {
-      width: 100%;
-      padding-right: 34px;
-      box-sizing: border-box;
-    }
-    .searchable-clear-btn {
-      position: absolute;
-      right: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: none;
-      border: none;
-      color: #64748b;
-      font-size: 16px;
-      cursor: pointer;
-      display: none;
-      padding: 0 4px;
-      line-height: 1;
-    }
-    .searchable-clear-btn:hover {
-      color: #0f172a;
-    }
-    .searchable-dropdown {
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 0;
-      right: 0;
-      max-height: 240px;
-      overflow-y: auto;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
-      z-index: 999;
-      display: none;
-    }
-    .searchable-dropdown.open {
-      display: block;
-    }
-    .searchable-option {
-      padding: 9px 12px;
-      cursor: pointer;
-      border-bottom: 1px solid #f1f5f9;
-      font-size: 13px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .searchable-option:last-child {
-      border-bottom: none;
-    }
-    .searchable-option:hover,
-    .searchable-option.active {
-      background-color: #eff6ff;
-      color: #1e3a8a;
-    }
-    .searchable-option-name {
-      font-weight: 600;
-      color: #0f172a;
-    }
-    .searchable-option-meta {
-      font-size: 11px;
-      color: #64748b;
-      white-space: nowrap;
-      background: #f1f5f9;
-      padding: 2px 7px;
-      border-radius: 999px;
-    }
-    .searchable-empty {
-      padding: 12px;
-      text-align: center;
-      font-size: 13px;
-      color: #64748b;
-    }
+    .sidebar { transition: transform .25s ease, width .25s ease; width: 250px; min-width: 250px; position: relative; }
+    body.sidebar-hidden .sidebar { transform: translateX(-100%); width: 0; min-width: 0; overflow: hidden; }
+    .burger-btn-sidebar { position:absolute; top:15px; right:15px; background:transparent; border:none; color:#fff; font-size:20px; cursor:pointer; padding:5px; border-radius:4px; transition:background .15s; }
+    .burger-btn-sidebar:hover { background: rgba(255,255,255,.1); }
+    .floating-burger-btn { display:none; position:fixed; top:15px; left:15px; z-index:1000; background:#1e3a8a; color:#fff; border:none; border-radius:8px; width:40px; height:40px; font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.2); align-items:center; justify-content:center; }
+    body.sidebar-hidden .floating-burger-btn { display:flex; }
+    input:disabled, select:disabled { background:#e2e8f0 !important; color:#64748b !important; cursor:not-allowed !important; border:1px solid #cbd5e1 !important; }
+    input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+    .role-pill { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; font-size:12.5px; font-weight:700; background:#eff6ff; color:#1e3a8a; border:1px solid #bfdbfe; }
+    .badge-factory { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+    .badge-gb1 { background:#fef3c7; color:#92400e; }
+    .badge-gb2 { background:#e0e7ff; color:#3730a3; }
+    .searchable-select { position:relative; width:100%; }
+    .searchable-select-input { width:100%; padding-right:34px; box-sizing:border-box; }
+    .searchable-clear-btn { position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; color:#64748b; font-size:16px; cursor:pointer; display:none; padding:0 4px; line-height:1; }
+    .searchable-clear-btn:hover { color:#0f172a; }
+    .searchable-dropdown { position:absolute; top:calc(100% + 4px); left:0; right:0; max-height:240px; overflow-y:auto; background:#fff; border:1px solid #cbd5e1; border-radius:8px; box-shadow:0 10px 25px rgba(15,23,42,.14); z-index:999; display:none; }
+    .searchable-dropdown.open { display:block; }
+    .searchable-option { padding:9px 12px; cursor:pointer; border-bottom:1px solid #f1f5f9; font-size:13px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .searchable-option:last-child { border-bottom:none; }
+    .searchable-option:hover, .searchable-option.active { background:#eff6ff; color:#1e3a8a; }
+    .searchable-option-name { font-weight:600; color:#0f172a; }
+    .searchable-option-meta { font-size:11px; color:#64748b; white-space:nowrap; background:#f1f5f9; padding:2px 7px; border-radius:999px; }
+    .searchable-empty { padding:12px; text-align:center; font-size:13px; color:#64748b; }
+    .manual-inputs { display:none; }
+    .manual-inputs.active { display:block; }
   </style>
 </head>
 <body>
-  <!-- TOMBOL MELAYANG (Muncul saat sidebar tertutup) -->
   <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
 
   <div class="sidebar" id="sidebarNav">
     <button type="button" class="burger-btn-sidebar" onclick="toggleSidebar()" title="Tutup Sidebar">✕</button>
-    <h2 id="sidebarFactoryTitle" style="padding-right: 30px;">Factory Golf Ball</h2>
+    <h2 id="sidebarFactoryTitle" style="padding-right:30px;">Factory Golf Ball</h2>
     <a href="/dashboard.html">📊 Dashboard</a>
     <a href="/input-in.html" class="active" data-menu="input-in">📥 Input IN</a>
     <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
@@ -212,30 +47,31 @@
     <a href="/data-movement.html" data-menu="movement">🔄 Data Movement</a>
     <a href="/stock-opname.html" data-menu="stock-opname">📋 Stock Opname</a>
     <a href="/master-data.html" data-menu="master-data">🗄️ Master Data</a>
-    <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
+    <a href="/index.html" style="margin-top:auto;" onclick="handleLogout(event)">🚪 Logout</a>
   </div>
-  
+
   <div class="main-content">
     <div class="topbar">
       <div class="topbar-left">
-        <h3 style="margin:0;">Form Tambah Data IN</h3>
+        <h3 style="margin:0;" id="topbarTitle">Form Tambah Data IN</h3>
       </div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <span id="topbarRoleBadge" class="role-pill">Role: -</span>
         <a href="/input-in.html" class="btn btn-secondary btn-small">← Kembali ke Tabel</a>
       </div>
     </div>
-    
+
     <div class="container">
       <!-- BANNER REQUEST NO & FACTORY -->
-      <div class="card" style="padding: 15px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 16px; background:#e0e7ff;">
+      <div class="card" style="padding:15px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; background:#e0e7ff;">
         <div><strong>Doc No:</strong> <span id="reqNo">(Belum di-generate)</span></div>
         <div><strong>Factory Aktif:</strong> <span id="bannerFactoryBadge" class="badge-factory badge-gb1">Factory I</span></div>
+        <div><strong>Sistem:</strong> <span id="bannerSystemLabel">-</span></div>
       </div>
 
       <div class="card">
         <h3>1. Data Dokumen IN</h3>
-        
+
         <div class="grid-2">
           <div class="form-row">
             <label>PIC</label>
@@ -250,54 +86,105 @@
           </div>
         </div>
 
-        <div class="form-row">
+        <!-- INVOICE & SUPPLIER (khusus raw_material & sparepart_mold) -->
+        <div class="grid-2" id="rowInvoiceSupplier" style="display:none;">
+          <div class="form-row">
+            <label>Invoice No <span style="color:#dc2626;">*</span></label>
+            <input type="text" id="inInvoice" placeholder="Contoh: HIG1201 / TEST-01" onchange="resetGenerateIN()" />
+          </div>
+          <div class="form-row">
+            <label>Supplier Name</label>
+            <input type="text" id="inSupplier" placeholder="Nama supplier" />
+          </div>
+        </div>
+
+        <!-- REMARKS (wajib untuk raw_material) -->
+        <div class="form-row" id="rowRemarks" style="display:none;">
+          <label>Remarks <span style="color:#dc2626;">*</span></label>
+          <input type="text" id="inRemarks" placeholder="Keterangan barang masuk..." />
+        </div>
+
+        <div class="form-row" id="rowPurpose">
           <label>Purpose (Opsional)</label>
           <input type="text" id="inPurpose" placeholder="Opsional - keterangan tujuan masuk barang..." />
         </div>
 
         <button class="btn btn-primary" onclick="generateRequestNoIN()" id="btnGenerateIN">💾 Generate Doc No</button>
-        <p id="msgGenerateIN" style="color: #059669; font-size: 13px; display: none; margin-top:10px;">✅ Doc Number berhasil di-generate! Silakan tambahkan barang di bawah.</p>
+        <p id="msgGenerateIN" style="color:#059669; font-size:13px; display:none; margin-top:10px;">✅ Doc Number berhasil di-generate!</p>
 
-        <hr style="margin: 24px 0; border: 1px dashed #cbd5e1;">
+        <hr style="margin:24px 0; border:1px dashed #cbd5e1;">
 
         <h3>2. Data Barang IN</h3>
-        <div class="grid-2">
-          <div class="form-row">
-            <label>Item</label>
-            <select id="inCat" disabled>
-              <option value="Final Ball">Final Ball</option>
-              <option value="Finish Ball">Finish Ball</option>
-              <option value="Core Ball">Core Ball</option>
-              <option value="Packaging">Packaging</option>
-              <option value="Equipment">Equipment</option>
-              <option value="Material">Material</option>
-            </select>
+
+        <!-- KATEGORI (khusus sparepart_mold) -->
+        <div class="form-row" id="rowKategoriSP" style="display:none;">
+          <label>Kategori Barang <span style="color:#dc2626;">*</span></label>
+          <select id="inKategoriSP" onchange="onKategoriChanged()">
+            <option value="">-- Pilih Kategori --</option>
+            <option value="Spare Part">Spare Part</option>
+            <option value="Mold">Mold</option>
+          </select>
+        </div>
+
+        <!-- ============ MODE MASTER DATA (finished_goods & sparepart_mold) ============ -->
+        <div id="masterDataInputs">
+          <div class="grid-2">
+            <div class="form-row">
+              <label>Item</label>
+              <select id="inCat" disabled>
+                <option value="Final Ball">Final Ball</option>
+                <option value="Finish Ball">Finish Ball</option>
+                <option value="Core Ball">Core Ball</option>
+                <option value="Packaging">Packaging</option>
+                <option value="Equipment">Equipment</option>
+                <option value="Material">Material</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Part Name</label>
+              <div class="searchable-select" id="partSearchWrapper">
+                <input type="text" id="inPartSearch" class="searchable-select-input"
+                  placeholder="-- Ketik atau pilih Part Name / Part No --" autocomplete="off" disabled />
+                <button type="button" id="btnClearPart" class="searchable-clear-btn"
+                  title="Hapus pilihan" onclick="clearSelectedPart()">×</button>
+                <div id="partDropdownList" class="searchable-dropdown"></div>
+              </div>
+            </div>
           </div>
-          <div class="form-row">
-            <label>Part Name</label>
-            <div class="searchable-select" id="partSearchWrapper">
-              <input
-                type="text"
-                id="inPartSearch"
-                class="searchable-select-input"
-                placeholder="-- Ketik atau pilih Part Name / Part No --"
-                autocomplete="off"
-                disabled
-              />
-              <button type="button" id="btnClearPart" class="searchable-clear-btn" title="Hapus pilihan" onclick="clearSelectedPart()">×</button>
-              <div id="partDropdownList" class="searchable-dropdown"></div>
+
+          <div class="grid-2">
+            <div class="form-row">
+              <label>Part Number</label>
+              <input type="text" id="inPartNo" disabled placeholder="Otomatis..." />
+            </div>
+            <div class="form-row">
+              <label>Unit</label>
+              <input type="text" id="inUnit" disabled placeholder="Otomatis..." />
             </div>
           </div>
         </div>
 
-        <div class="grid-2">
-          <div class="form-row">
-            <label>Part Number</label>
-            <input type="text" id="inPartNo" disabled placeholder="Otomatis..." />
+        <!-- ============ MODE MANUAL (raw_material) ============ -->
+        <div id="manualInputs" class="manual-inputs">
+          <div class="grid-2">
+            <div class="form-row">
+              <label>Part Name <span style="color:#dc2626;">*</span></label>
+              <input type="text" id="rmPartName" placeholder="Nama barang" disabled />
+            </div>
+            <div class="form-row">
+              <label>Part No <span style="color:#dc2626;">*</span></label>
+              <input type="text" id="rmPartNo" placeholder="Nomor part" disabled />
+            </div>
           </div>
-          <div class="form-row">
-            <label>Unit</label>
-            <input type="text" id="inUnit" disabled placeholder="Otomatis..." />
+          <div class="grid-2">
+            <div class="form-row">
+              <label>Unit <span style="color:#dc2626;">*</span></label>
+              <input type="text" id="rmUnit" placeholder="KG / PCS / L / dll" disabled />
+            </div>
+            <div class="form-row">
+              <label>Kategori</label>
+              <input type="text" id="rmCategory" value="Material" disabled />
+            </div>
           </div>
         </div>
 
@@ -308,19 +195,13 @@
           </div>
           <div class="form-row">
             <label>Qty IN</label>
-            <input
-              type="text"
-              inputmode="numeric"
-              pattern="[0-9]*"
-              id="inQty"
-              placeholder="Masukkan jumlah..."
-              autocomplete="off"
-              disabled
-            />
+            <input type="text" inputmode="numeric" pattern="[0-9]*" id="inQty"
+              placeholder="Masukkan jumlah..." autocomplete="off" disabled />
           </div>
         </div>
 
-        <button class="btn btn-secondary" id="btnTambahBarangIN" onclick="tambahBarangKeTabel()" style="margin-bottom: 20px;" disabled>+ Tambah ke Daftar</button>
+        <button class="btn btn-secondary" id="btnTambahBarangIN" onclick="tambahBarangKeTabel()"
+          style="margin-bottom:20px;" disabled>+ Tambah ke Daftar</button>
 
         <table id="tabelBarangSementara">
           <thead>
@@ -339,52 +220,42 @@
           </tbody>
         </table>
 
-        <hr style="margin: 20px 0; border: 1px solid #e2e8f0;">
-        <button class="btn btn-success" id="btnSimpanIN" style="width: 100%; padding: 15px; font-size: 16px;" onclick="simpanSemuaIN()" disabled>
-          💾 Simpan Semua Data IN
-        </button>
+        <hr style="margin:20px 0; border:1px solid #e2e8f0;">
+        <button class="btn btn-success" id="btnSimpanIN" style="width:100%; padding:15px; font-size:16px;"
+          onclick="simpanSemuaIN()" disabled>💾 Simpan Semua Data IN</button>
       </div>
     </div>
   </div>
 
+  <!-- Master Data (WAJIB ada spare_part1, spare_part2, mold1, mold2) -->
   <script src="/js/masterData.js"></script>
   <script>
-    // ================= SIDEBAR TOGGLE =================
+    // ================================================================
+    // 1. SIDEBAR TOGGLE
+    // ================================================================
     function toggleSidebar() {
       document.body.classList.toggle('sidebar-hidden');
-      const isHidden = document.body.classList.contains('sidebar-hidden');
-      localStorage.setItem('sidebar_hidden', isHidden ? 'true' : 'false');
+      localStorage.setItem('sidebar_hidden',
+        document.body.classList.contains('sidebar-hidden') ? 'true' : 'false');
     }
+    if (localStorage.getItem('sidebar_hidden') === 'true') document.body.classList.add('sidebar-hidden');
 
-    if (localStorage.getItem('sidebar_hidden') === 'true') {
-      document.body.classList.add('sidebar-hidden');
-    }
-
-    // ================= USER SESSION & ROLE =================
+    // ================================================================
+    // 2. SESSION & ROLE
+    // ================================================================
     const SESSION_STORAGE_KEY = 'current_user';
-
     function getCurrentUser() {
-      try {
-        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-        return raw ? JSON.parse(raw) : null;
-      } catch (_) {
-        return null;
-      }
+      try { const raw = localStorage.getItem(SESSION_STORAGE_KEY); return raw ? JSON.parse(raw) : null; }
+      catch(_) { return null; }
     }
-
     const currentUser = getCurrentUser();
-    if (!currentUser || !currentUser.role) {
-      window.location.href = '/index.html';
-    }
+    if (!currentUser || !currentUser.role) window.location.href = '/index.html';
 
     const userRole = currentUser?.role || '';
     const isAtasan = userRole === 'atasan';
-    const isStaff = userRole === 'staff';
-    const isAdmin = userRole === 'admin';
-
-    if (isAtasan || isAdmin) {
-      window.location.href = '/input-in.html';
-    }
+    const isStaff  = userRole === 'staff';
+    const isAdmin  = userRole === 'admin';
+    if (isAtasan || isAdmin) window.location.href = '/input-in.html';
 
     function handleLogout(e) {
       if (e) e.preventDefault();
@@ -392,554 +263,382 @@
       window.location.href = '/index.html';
     }
 
+    // ================================================================
+    // 3. KONFIG SISTEM
+    // ================================================================
+    const ACTIVE_SYSTEM = localStorage.getItem('active_system') || 'finished_goods';
+
+    const SYSTEM_CONFIG = {
+      finished_goods: {
+        label: 'Finished Goods', dept: 'WTGB',
+        type: 'master',
+        factories: {
+          GB1: { factory_code: 'GB1', staff: null, atasan: null },
+          GB2: { factory_code: 'GB2', staff: null, atasan: null }
+        }
+      },
+      raw_material: {
+        label: 'Raw Material Sample', dept: 'WTGB',
+        type: 'manual',
+        hasRemarks: true,
+        hasInvoice: true,
+        factories: {
+          GB1: { factory_code: 'WTGB1', staff: 'Ira Sugiawati', atasan: 'Dinar Panji' },
+          GB2: { factory_code: 'WTGB2', staff: 'Ira Sugiawati', atasan: 'Dinar Panji' }
+        }
+      },
+      sparepart_mold: {
+        label: 'Spare Part & Mold', dept: 'PPC',
+        type: 'master',
+        hasInvoice: true,
+        hasKategori: true,
+        categories: ['Spare Part', 'Mold'],
+        masterKey: {
+          GB1: { 'Spare Part': 'spare_part1', 'Mold': 'mold1' },
+          GB2: { 'Spare Part': 'spare_part2', 'Mold': 'mold2' }
+        },
+        factories: {
+          GB1: { factory_code: 'J31EQ', staff: 'Linda Apriyani', atasan: 'Budi Hartoko' },
+          GB2: { factory_code: 'J32EQ', staff: 'Bella Sri Wahyuni', atasan: 'Budi Hartoko' }
+        }
+      }
+    };
+    const SYS = SYSTEM_CONFIG[ACTIVE_SYSTEM];
+
     function normalizeFactoryCode(val) {
       const s = String(val ?? '').trim().toUpperCase();
-      if (
-        s === 'GB2' ||
-        s === 'II' ||
-        s === '2' ||
-        s === 'FACTORY II' ||
-        s === 'FACTORY 2' ||
-        s === 'FACTORY2' ||
-        s === 'FACTORY GOLF BALL 2'
-      ) {
-        return 'GB2';
-      }
+      if (s === 'GB2' || s === 'II' || s === '2' || s === 'FACTORY II' || s === 'FACTORY 2') return 'GB2';
       return 'GB1';
     }
-
     function resolveActiveFactory() {
       const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
-      const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
-      const username = String(currentUser?.username || '').trim().toLowerCase();
-
-      if (subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2') {
-        return 'GB2';
-      }
+      const fc = String(currentUser?.factory_code || '').trim().toUpperCase();
+      const un = String(currentUser?.username || '').trim().toLowerCase();
+      if (subRole === 'gb2' || fc === 'II' || fc === 'GB2' || un === 'staff_gb2') return 'GB2';
       return 'GB1';
     }
+    const ACTIVE_FACTORY_KEY = resolveActiveFactory();
+    const ACTIVE_FACTORY_CFG = SYS.factories[ACTIVE_FACTORY_KEY];
+    const ACTIVE_FACTORY_LABEL = ACTIVE_FACTORY_KEY === 'GB2' ? 'Factory II' : 'Factory I';
 
-    const ACTIVE_FACTORY_KEY = resolveActiveFactory(); // 'GB1' atau 'GB2'
-    const ACTIVE_FACTORY_ROMAN = ACTIVE_FACTORY_KEY === 'GB2' ? 'II' : 'I'; // 'I' atau 'II'
-    const ACTIVE_FACTORY_LABEL = `Factory ${ACTIVE_FACTORY_ROMAN}`;
-
-    const ORIGIN_OPTIONS_BY_FACTORY = {
-      GB1: [
-        'MIXING',
-        'CORE',
-        'BUFFING RECYCLE',
-        'INJECTION',
-        'INJECTION RECYCLE',
-        'FINISHING',
-        'STAMPING',
-        'PACKING'
-      ],
-      GB2: [
-        'MIXING',
-        'CORE',
-        'INJECTION',
-        'FINISHING',
-        'STAMPING',
-        'PACKING'
-      ]
+    // ================================================================
+    // 4. ORIGIN OPTIONS
+    // ================================================================
+    const ORIGIN_OPTIONS = {
+      finished_goods: {
+        GB1: ['MIXING','CORE','BUFFING RECYCLE','INJECTION','INJECTION RECYCLE','FINISHING','STAMPING','PACKING'],
+        GB2: ['MIXING','CORE','INJECTION','FINISHING','STAMPING','PACKING']
+      },
+      raw_material: {
+        GB1: ['GUDANG','SUPPLIER','RETUR','LAINNYA'],
+        GB2: ['GUDANG','SUPPLIER','RETUR','LAINNYA']
+      },
+      sparepart_mold: {
+        GB1: ['GUDANG','SUPPLIER','RETUR','LAINNYA'],
+        GB2: ['GUDANG','SUPPLIER','RETUR','LAINNYA']
+      }
     };
-
     function populateOriginOptions() {
-      const originSelect = document.getElementById('inOrigin');
-      if (!originSelect) return;
-      const options = ORIGIN_OPTIONS_BY_FACTORY[ACTIVE_FACTORY_KEY] || ORIGIN_OPTIONS_BY_FACTORY.GB1;
-      originSelect.innerHTML = [
-        '<option value="">-- Pilih Asal Barang --</option>',
-        ...options.map(opt => `<option value="${escHtml(opt)}">${escHtml(opt)}</option>`)
-      ].join('');
+      const el = document.getElementById('inOrigin');
+      const opts = ORIGIN_OPTIONS[ACTIVE_SYSTEM]?.[ACTIVE_FACTORY_KEY] || [];
+      el.innerHTML = ['<option value="">-- Pilih Asal Barang --</option>',
+        ...opts.map(o => `<option value="${escHtml(o)}">${escHtml(o)}</option>`)].join('');
     }
 
-    const STORAGE_KEYS = {
-      GB1: 'master_parts_GB1',
-      GB2: 'master_parts_GB2',
-      DELETED_GB1: 'deleted_master_parts_GB1',
-      DELETED_GB2: 'deleted_master_parts_GB2',
-      LEGACY_PARTS: 'master_parts'
-    };
-
-    function applyRoleLayout() {
-      if (!currentUser) return;
-
-      const sidebarTitle = document.getElementById('sidebarFactoryTitle');
-      const roleBadge = document.getElementById('topbarRoleBadge');
-      const factoryBadge = document.getElementById('bannerFactoryBadge');
-
-      sidebarTitle.textContent = currentUser.factory_name || (ACTIVE_FACTORY_KEY === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1');
-      roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label || ACTIVE_FACTORY_LABEL}`;
-
-      factoryBadge.textContent = ACTIVE_FACTORY_LABEL;
-      factoryBadge.className = `badge-factory ${ACTIVE_FACTORY_KEY === 'GB2' ? 'badge-gb2' : 'badge-gb1'}`;
-
-      const menuOpname = document.querySelector('[data-menu="stock-opname"]');
-      if (menuOpname) menuOpname.style.display = '';
+    // ================================================================
+    // 5. HELPERS
+    // ================================================================
+    function escHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
+    function pad(n, l=3) { return String(n).padStart(l,'0'); }
 
-    // ================= PROTEKSI INPUT QTY AGAR TIDAK BERUBAH SAAT SCROLL =================
-    const qtyInputEl = document.getElementById('inQty');
-
-    qtyInputEl.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      qtyInputEl.blur();
-    }, { passive: false });
-
-    qtyInputEl.addEventListener('input', () => {
-      const cleaned = qtyInputEl.value.replace(/[^0-9]/g, '');
-      if (qtyInputEl.value !== cleaned) {
-        qtyInputEl.value = cleaned;
+    function getMasterPartList(kategori) {
+      if (ACTIVE_SYSTEM === 'finished_goods') {
+        const key = ACTIVE_FACTORY_KEY === 'GB2' ? 'MASTER_PARTS2' : 'MASTER_PARTS';
+        return Array.isArray(window[key]) ? window[key] : [];
       }
-    });
-
-    qtyInputEl.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-        e.preventDefault();
+      if (ACTIVE_SYSTEM === 'sparepart_mold') {
+        if (!kategori) return [];
+        const varName = SYS.masterKey[ACTIVE_FACTORY_KEY]?.[kategori];
+        return varName && Array.isArray(window[varName]) ? window[varName] : [];
       }
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        tambahBarangKeTabel();
-      }
-    });
-
-    let selectedPartObj = null;
-    let filteredPartsCache = [];
-    let renderedCount = 0;
-    const RENDER_BATCH_SIZE = 100;
-
-    let currentDocIN = {
-      id: 'req-' + Date.now(),
-      request_no: '',
-      type: 'IN',
-      tanggal: new Date().toISOString().slice(0, 10),
-      surindo_pic: 'Darijok',
-      factory_code: ACTIVE_FACTORY_ROMAN,
-      factory_key: ACTIVE_FACTORY_KEY,
-      purpose: '',
-      items: []
-    };
-
-    document.getElementById('inDate').value = currentDocIN.tanggal;
-
-    // ================= HELPER MASTER PARTS SESUAI FACTORY (GB1 / GB2) =================
-    function readJsonArray(storageKey) {
-      try {
-        const raw = localStorage.getItem(storageKey);
-        const parsed = raw ? JSON.parse(raw) : null;
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (_) {
-        return [];
-      }
-    }
-
-    function makePartKey(partNo, partName) {
-      const no = String(partNo ?? '').trim().toUpperCase();
-      const name = String(partName ?? '').trim().toUpperCase();
-      return `${no}__${name}`;
-    }
-
-    function getDefaultPartsByFactory(factoryKey) {
-      if (factoryKey === 'GB2') {
-        if (typeof MASTER_PARTS2 !== 'undefined' && Array.isArray(MASTER_PARTS2)) return MASTER_PARTS2;
-        if (Array.isArray(window.MASTER_PARTS2)) return window.MASTER_PARTS2;
-        if (typeof master_parts2 !== 'undefined' && Array.isArray(master_parts2)) return master_parts2;
-        if (Array.isArray(window.master_parts2)) return window.master_parts2;
-        return [];
-      }
-
-      if (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS)) return MASTER_PARTS;
-      if (Array.isArray(window.MASTER_PARTS)) return window.MASTER_PARTS;
-      if (typeof master_parts !== 'undefined' && Array.isArray(master_parts)) return master_parts;
-      if (Array.isArray(window.master_parts)) return window.master_parts;
       return [];
     }
 
-    function getCustomPartsByFactory(factoryKey) {
-      const storageKey = factoryKey === 'GB2' ? STORAGE_KEYS.GB2 : STORAGE_KEYS.GB1;
-      const direct = readJsonArray(storageKey);
-      if (direct.length > 0) return direct;
-
-      const legacy = readJsonArray(STORAGE_KEYS.LEGACY_PARTS);
-      if (!legacy.length) return [];
-      return legacy.filter(item => {
-        const itemFactory = item.factory_code || item.factoryCode || item.factory_id || item.factory;
-        if (itemFactory) {
-          return normalizeFactoryCode(itemFactory) === factoryKey;
-        }
-        return factoryKey === 'GB1';
-      });
+    // ================================================================
+    // 6. GENERATE DOC NO
+    // ================================================================
+    function buildDateParts(dateStr) {
+      const d = dateStr ? new Date(dateStr) : new Date();
+      const yy = String(d.getFullYear()).slice(-2);
+      const mm = String(d.getMonth()+1).padStart(2,'0');
+      const dd = String(d.getDate()).padStart(2,'0');
+      return { yy, mm, dd, yymm: yy+mm, yymmdd: yy+mm+dd };
+    }
+    function getNextSequence(systemKey, factoryKey) {
+      const key = `seq_${systemKey}_${factoryKey}_shared`;
+      const cur = parseInt(localStorage.getItem(key) || '0', 10) + 1;
+      localStorage.setItem(key, String(cur));
+      return cur;
+    }
+    function generateDocNumber(type, extra) {
+      const dp = buildDateParts(extra.date);
+      const seq = pad(getNextSequence(ACTIVE_SYSTEM, ACTIVE_FACTORY_KEY));
+      const fc = ACTIVE_FACTORY_CFG.factory_code;
+      if (ACTIVE_SYSTEM === 'raw_material') {
+        return `${fc}${dp.yymmdd}-${seq}-${extra.invoice || 'XXX'}-${type}`;
+      }
+      if (ACTIVE_SYSTEM === 'sparepart_mold') {
+        return `${fc}${dp.yymm}-${seq}-${extra.invoice || 'XXX'}`;
+      }
+      // finished_goods: format existing
+      return `${type}-${ACTIVE_FACTORY_KEY === 'GB2' ? 'II' : 'I'}-${dp.yymmdd}-${seq}`;
     }
 
-    function getAllMasterParts() {
-      const deletedKey = ACTIVE_FACTORY_KEY === 'GB2' ? STORAGE_KEYS.DELETED_GB2 : STORAGE_KEYS.DELETED_GB1;
-      const deletedSet = new Set(readJsonArray(deletedKey).map(k => String(k).trim().toUpperCase()));
+    // ================================================================
+    // 7. SETUP UI BERDASARKAN SISTEM
+    // ================================================================
+    function applySystemLayout() {
+      // Header
+      document.getElementById('sidebarFactoryTitle').textContent =
+        currentUser.factory_name || (ACTIVE_FACTORY_KEY === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1');
+      document.getElementById('topbarRoleBadge').textContent =
+        `👤 ${currentUser.display_name || currentUser.role_label || ACTIVE_FACTORY_LABEL}`;
+      document.getElementById('topbarTitle').textContent =
+        `Form Tambah Data IN — ${SYS.label}`;
+      document.getElementById('bannerSystemLabel').textContent = `${SYS.label} (${SYS.dept})`;
 
-      const defaults = getDefaultPartsByFactory(ACTIVE_FACTORY_KEY);
-      const stored = getCustomPartsByFactory(ACTIVE_FACTORY_KEY);
+      const badge = document.getElementById('bannerFactoryBadge');
+      badge.textContent = ACTIVE_FACTORY_LABEL;
+      badge.className = `badge-factory ${ACTIVE_FACTORY_KEY === 'GB2' ? 'badge-gb2' : 'badge-gb1'}`;
 
-      const mapByKey = new Map();
-
-      defaults.forEach(p => {
-        if (!p || !p.part_no) return;
-        const key = makePartKey(p.part_no, p.part_name);
-        if (!key || deletedSet.has(key)) return;
-        mapByKey.set(key, {
-          part_name: String(p.part_name ?? '').trim(),
-          part_no: String(p.part_no ?? '').trim(),
-          unit: String(p.unit ?? '').trim()
-        });
-      });
-
-      stored.forEach(p => {
-        if (!p || !p.part_no) return;
-        const key = makePartKey(p.part_no, p.part_name);
-        if (!key || deletedSet.has(key)) return;
-        mapByKey.set(key, {
-          part_name: String(p.part_name ?? '').trim(),
-          part_no: String(p.part_no ?? '').trim(),
-          unit: String(p.unit ?? '').trim()
-        });
-      });
-
-      return Array.from(mapByKey.values());
-    }
-
-    // ================= SEARCHABLE DROPDOWN PART NAME =================
-    const partSearchInput = document.getElementById('inPartSearch');
-    const partDropdownList = document.getElementById('partDropdownList');
-    const btnClearPart = document.getElementById('btnClearPart');
-
-    function escHtml(val) {
-      return String(val ?? '').replace(/[&<>"']/g, ch => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[ch]));
-    }
-
-    function appendDropdownBatch() {
-      if (renderedCount >= filteredPartsCache.length) return;
-      const slice = filteredPartsCache.slice(renderedCount, renderedCount + RENDER_BATCH_SIZE);
-      const frag = document.createDocumentFragment();
-
-      slice.forEach(p => {
-        const div = document.createElement('div');
-        div.className = 'searchable-option';
-        if (selectedPartObj && selectedPartObj.part_no === p.part_no && selectedPartObj.part_name === p.part_name) {
-          div.classList.add('active');
-        }
-        div.innerHTML = `
-          <span class="searchable-option-name">${escHtml(p.part_name)}</span>
-          <span class="searchable-option-meta">${escHtml(p.part_no)} • ${escHtml(p.unit)}</span>
-        `;
-        div.addEventListener('mousedown', (e) => {
-          e.preventDefault();
-          pilihPart(p);
-        });
-        frag.appendChild(div);
-      });
-
-      partDropdownList.appendChild(frag);
-      renderedCount += slice.length;
-    }
-
-    function renderPartDropdown(keyword = '') {
-      const allParts = getAllMasterParts();
-      const q = keyword.trim().toLowerCase();
-
-      filteredPartsCache = q === ''
-        ? allParts
-        : allParts.filter(p =>
-            String(p.part_name || '').toLowerCase().includes(q) ||
-            String(p.part_no || '').toLowerCase().includes(q)
-          );
-
-      partDropdownList.innerHTML = '';
-      renderedCount = 0;
-
-      if (filteredPartsCache.length === 0) {
-        partDropdownList.innerHTML = `<div class="searchable-empty">Barang tidak ditemukan di ${ACTIVE_FACTORY_LABEL}</div>`;
+      // Tampilkan field sesuai sistem
+      if (ACTIVE_SYSTEM === 'raw_material') {
+        document.getElementById('rowInvoiceSupplier').style.display = '';
+        document.getElementById('rowRemarks').style.display = '';
+        document.getElementById('rowPurpose').style.display = 'none';
+        document.getElementById('rowKategoriSP').style.display = 'none';
+        document.getElementById('masterDataInputs').style.display = 'none';
+        document.getElementById('manualInputs').classList.add('active');
+      } else if (ACTIVE_SYSTEM === 'sparepart_mold') {
+        document.getElementById('rowInvoiceSupplier').style.display = '';
+        document.getElementById('rowRemarks').style.display = 'none';
+        document.getElementById('rowPurpose').style.display = 'none';
+        document.getElementById('rowKategoriSP').style.display = '';
+        document.getElementById('masterDataInputs').style.display = '';
+        document.getElementById('manualInputs').classList.remove('active');
       } else {
-        appendDropdownBatch();
+        // finished_goods
+        document.getElementById('rowInvoiceSupplier').style.display = 'none';
+        document.getElementById('rowRemarks').style.display = 'none';
+        document.getElementById('rowPurpose').style.display = '';
+        document.getElementById('rowKategoriSP').style.display = 'none';
+        document.getElementById('masterDataInputs').style.display = '';
+        document.getElementById('manualInputs').classList.remove('active');
+      }
+    }
+
+    // ================================================================
+    // 8. STATE
+    // ================================================================
+    let generatedDocNo = '';
+    let selectedPartObj = null;
+    let barangList = [];
+    let currentMasterList = [];
+
+    // ================================================================
+    // 9. GENERATE BUTTON
+    // ================================================================
+    function resetGenerateIN() {
+      generatedDocNo = '';
+      document.getElementById('reqNo').textContent = '(Belum di-generate)';
+      document.getElementById('msgGenerateIN').style.display = 'none';
+      document.getElementById('btnTambahBarangIN').disabled = true;
+      document.getElementById('btnSimpanIN').disabled = true;
+      ['inQty','inPartSearch','inCat'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = true; });
+      if (ACTIVE_SYSTEM === 'raw_material') {
+        ['rmPartName','rmPartNo','rmUnit'].forEach(id => document.getElementById(id).disabled = true);
+      }
+    }
+
+    function generateRequestNoIN() {
+      const dateVal = document.getElementById('inDate').value;
+      if (!dateVal) return alert('Isi Tanggal terlebih dahulu.');
+      const invoiceVal = document.getElementById('inInvoice')?.value.trim() || '';
+      if ((ACTIVE_SYSTEM === 'raw_material' || ACTIVE_SYSTEM === 'sparepart_mold') && !invoiceVal) {
+        return alert('Invoice No wajib diisi.');
+      }
+      if (ACTIVE_SYSTEM === 'raw_material') {
+        const rmk = document.getElementById('inRemarks')?.value.trim();
+        if (!rmk) return alert('Remarks wajib diisi.');
       }
 
-      partDropdownList.classList.add('open');
+      generatedDocNo = generateDocNumber('IN', { date: dateVal, invoice: invoiceVal });
+      document.getElementById('reqNo').textContent = generatedDocNo;
+      document.getElementById('msgGenerateIN').style.display = 'block';
+
+      // Aktifkan input barang
+      if (ACTIVE_SYSTEM === 'raw_material') {
+        ['rmPartName','rmPartNo','rmUnit'].forEach(id => document.getElementById(id).disabled = false);
+      } else {
+        document.getElementById('inCat').disabled = false;
+        if (ACTIVE_SYSTEM === 'finished_goods') {
+          document.getElementById('inPartSearch').disabled = false;
+        } else if (ACTIVE_SYSTEM === 'sparepart_mold') {
+          // Harus pilih kategori dulu
+          const kat = document.getElementById('inKategoriSP').value;
+          if (kat) {
+            document.getElementById('inPartSearch').disabled = false;
+            loadMasterParts(kat);
+          }
+        }
+      }
+      document.getElementById('inQty').disabled = false;
+      document.getElementById('inOrigin').disabled = false;
+      document.getElementById('btnTambahBarangIN').disabled = false;
+      document.getElementById('btnSimpanIN').disabled = false;
     }
 
-    function pilihPart(partObj) {
-      selectedPartObj = partObj;
-      partSearchInput.value = partObj.part_name;
-      document.getElementById('inPartNo').value = partObj.part_no;
-      document.getElementById('inUnit').value = partObj.unit;
-      btnClearPart.style.display = 'block';
-      partDropdownList.classList.remove('open');
+    // ================================================================
+    // 10. KATEGORI CHANGE (sparepart_mold)
+    // ================================================================
+    function onKategoriChanged() {
+      const kat = document.getElementById('inKategoriSP').value;
+      clearSelectedPart();
+      if (!kat) {
+        document.getElementById('inPartSearch').disabled = true;
+        return;
+      }
+      document.getElementById('inPartSearch').disabled = false;
+      loadMasterParts(kat);
+    }
+
+    function loadMasterParts(kategori) {
+      currentMasterList = getMasterPartList(kategori).map(p => ({
+        part_name: p.part_name || p.name || '-',
+        part_no: p.part_no || p.code || '-',
+        unit: p.unit || '-',
+        category: kategori || p.category || 'Material'
+      }));
+      document.getElementById('inCat').value = kategori || 'Material';
+    }
+
+    // ================================================================
+    // 11. SEARCHABLE DROPDOWN
+    // ================================================================
+    const inPartSearchEl = document.getElementById('inPartSearch');
+    const dropdownEl = document.getElementById('partDropdownList');
+    const clearBtn = document.getElementById('btnClearPart');
+
+    inPartSearchEl.addEventListener('input', () => {
+      renderDropdown(inPartSearchEl.value);
+      clearBtn.style.display = inPartSearchEl.value ? 'block' : 'none';
+    });
+    inPartSearchEl.addEventListener('focus', () => renderDropdown(inPartSearchEl.value));
+
+    function renderDropdown(keyword = '') {
+      const kw = String(keyword).toLowerCase().trim();
+      const filtered = currentMasterList.filter(p =>
+        !kw || p.part_name.toLowerCase().includes(kw) || p.part_no.toLowerCase().includes(kw)
+      );
+      if (!filtered.length) {
+        dropdownEl.innerHTML = '<div class="searchable-empty">Tidak ada part yang cocok</div>';
+      } else {
+        dropdownEl.innerHTML = filtered.map((p, i) => `
+          <div class="searchable-option" data-idx="${currentMasterList.indexOf(p)}">
+            <span class="searchable-option-name">${escHtml(p.part_name)}</span>
+            <span class="searchable-option-meta">${escHtml(p.part_no)}</span>
+          </div>`).join('');
+        dropdownEl.querySelectorAll('.searchable-option').forEach(el => {
+          el.addEventListener('click', () => pilihPart(parseInt(el.dataset.idx, 10)));
+        });
+      }
+      dropdownEl.classList.add('open');
+    }
+
+    function pilihPart(idx) {
+      const p = currentMasterList[idx];
+      if (!p) return;
+      selectedPartObj = p;
+      inPartSearchEl.value = `${p.part_name} (${p.part_no})`;
+      document.getElementById('inPartNo').value = p.part_no;
+      document.getElementById('inUnit').value = p.unit;
+      document.getElementById('inCat').value = p.category;
+      clearBtn.style.display = 'block';
+      dropdownEl.classList.remove('open');
     }
 
     function clearSelectedPart() {
       selectedPartObj = null;
-      partSearchInput.value = '';
+      inPartSearchEl.value = '';
       document.getElementById('inPartNo').value = '';
       document.getElementById('inUnit').value = '';
-      btnClearPart.style.display = 'none';
-      if (!partSearchInput.disabled) {
-        renderPartDropdown('');
-        partSearchInput.focus();
-      }
+      clearBtn.style.display = 'none';
+      dropdownEl.classList.remove('open');
     }
-
-    partSearchInput.addEventListener('focus', () => {
-      if (partSearchInput.disabled) return;
-      renderPartDropdown(selectedPartObj ? '' : partSearchInput.value);
-    });
-
-    partSearchInput.addEventListener('click', () => {
-      if (partSearchInput.disabled) return;
-      if (!partDropdownList.classList.contains('open')) {
-        renderPartDropdown(selectedPartObj ? '' : partSearchInput.value);
-      }
-    });
-
-    partSearchInput.addEventListener('input', () => {
-      const val = partSearchInput.value;
-      btnClearPart.style.display = val.length > 0 ? 'block' : 'none';
-
-      if (!selectedPartObj || selectedPartObj.part_name !== val) {
-        selectedPartObj = null;
-        document.getElementById('inPartNo').value = '';
-        document.getElementById('inUnit').value = '';
-      }
-
-      renderPartDropdown(val);
-    });
-
-    partDropdownList.addEventListener('scroll', () => {
-      if (partDropdownList.scrollTop + partDropdownList.clientHeight >= partDropdownList.scrollHeight - 40) {
-        appendDropdownBatch();
-      }
-    });
 
     document.addEventListener('click', (e) => {
-      if (!document.getElementById('partSearchWrapper').contains(e.target)) {
-        partDropdownList.classList.remove('open');
-      }
+      if (!e.target.closest('#partSearchWrapper')) dropdownEl.classList.remove('open');
     });
 
-    // ================= TOGGLE & RESET FORM =================
-    function toggleFormBarangIN(enabled) {
-      document.getElementById('inCat').disabled = !enabled;
-      partSearchInput.disabled = !enabled;
-      document.getElementById('inOrigin').disabled = !enabled;
-      qtyInputEl.disabled = !enabled;
-      document.getElementById('btnTambahBarangIN').disabled = !enabled;
-      document.getElementById('btnSimpanIN').disabled = !enabled;
+    // ================================================================
+    // 12. QTY INPUT PROTECTION
+    // ================================================================
+    const qtyEl = document.getElementById('inQty');
+    qtyEl.addEventListener('wheel', e => { e.preventDefault(); qtyEl.blur(); }, { passive: false });
+    qtyEl.addEventListener('input', () => {
+      const c = qtyEl.value.replace(/[^0-9]/g, '');
+      if (qtyEl.value !== c) qtyEl.value = c;
+    });
+    qtyEl.addEventListener('keydown', e => {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') e.preventDefault();
+      if (e.key === 'Enter') { e.preventDefault(); tambahBarangKeTabel(); }
+    });
 
-      if (!enabled) {
-        partDropdownList.classList.remove('open');
-        btnClearPart.style.display = 'none';
-        document.getElementById('inOrigin').value = '';
-        qtyInputEl.value = '';
-      }
-    }
-
-    function resetGenerateIN() {
-      if (currentDocIN.request_no !== '') {
-        currentDocIN.request_no = '';
-        currentDocIN.items = [];
-        document.getElementById('reqNo').textContent = '(Belum di-generate)';
-        document.getElementById('btnGenerateIN').disabled = false;
-        document.getElementById('btnGenerateIN').textContent = '💾 Generate Doc No';
-        document.getElementById('btnGenerateIN').style.background = '';
-        document.getElementById('msgGenerateIN').style.display = 'none';
-        clearSelectedPart();
-        toggleFormBarangIN(false);
-        renderTabelSementara();
-      }
-    }
-
-    // ================= GENERATE REQUEST NUMBER IN (FORMAT IN-I-26-XXX / IN-II-26-XXX) =================
-    // PIC diperbolehkan generate lebih dari 1 dokumen IN dalam sehari
-    function generateRequestNoIN() {
-      const dateVal = document.getElementById('inDate').value;
-      const picVal = document.getElementById('inPic').value;
-      const purposeVal = document.getElementById('inPurpose').value.trim();
-
-      if (!dateVal) return alert('Tanggal wajib diisi!');
-      if (currentDocIN.request_no !== '') return alert('Doc Number sudah di-generate!');
-
-      const allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-
-      const year = new Date(dateVal).getFullYear().toString().slice(-2);
-      const prefix = `IN-${ACTIVE_FACTORY_ROMAN}-${year}-`;
-      let maxSeq = 0;
-
-      allRequests.forEach(r => {
-        if (r.type === 'IN' && r.request_no && r.request_no.startsWith(prefix)) {
-          const parts = r.request_no.split('-');
-          if (parts.length === 4) {
-            const seq = parseInt(parts[3], 10);
-            if (!isNaN(seq) && seq > maxSeq) maxSeq = seq;
-          }
-        }
-      });
-
-      const nextSeq = String(maxSeq + 1).padStart(3, '0');
-      const newReqNo = `${prefix}${nextSeq}`;
-
-      currentDocIN.id = 'req-' + Date.now();
-      currentDocIN.request_no = newReqNo;
-      currentDocIN.tanggal = dateVal;
-      currentDocIN.surindo_pic = picVal;
-      currentDocIN.factory_code = ACTIVE_FACTORY_ROMAN;
-      currentDocIN.factory_key = ACTIVE_FACTORY_KEY;
-      currentDocIN.purpose = purposeVal;
-      currentDocIN.created_at = new Date().toISOString();
-
-      document.getElementById('reqNo').textContent = newReqNo;
-      document.getElementById('msgGenerateIN').style.display = 'block';
-      document.getElementById('btnGenerateIN').disabled = true;
-      document.getElementById('btnGenerateIN').textContent = '✅ Siap Disimpan';
-      document.getElementById('btnGenerateIN').style.background = '#64748b';
-
-      toggleFormBarangIN(true);
-    }
-
-    // ================= TAMBAH & SIMPAN BARANG =================
+    // ================================================================
+    // 13. TAMBAH BARANG
+    // ================================================================
     function tambahBarangKeTabel() {
-      if (currentDocIN.request_no === '') {
-        return alert('Klik "Generate Doc No" terlebih dahulu!');
+      if (!generatedDocNo) return alert('Generate Doc No terlebih dahulu.');
+
+      let item = null;
+
+      if (ACTIVE_SYSTEM === 'raw_material') {
+        const partName = document.getElementById('rmPartName').value.trim();
+        const partNo   = document.getElementById('rmPartNo').value.trim();
+        const unit     = document.getElementById('rmUnit').value.trim();
+        if (!partName || !partNo || !unit) return alert('Lengkapi Part Name, Part No, dan Unit.');
+        item = {
+          category: 'Material',
+          part_name: partName,
+          part_no: partNo,
+          unit,
+          origin: document.getElementById('inOrigin').value || '-',
+          qty: parseFloat(document.getElementById('inQty').value) || 0
+        };
+        if (item.qty <= 0) return alert('Qty harus lebih dari 0.');
+      } else {
+        if (!selectedPartObj) return alert('Pilih Part terlebih dahulu.');
+        const qty = parseFloat(document.getElementById('inQty').value) || 0;
+        if (qty <= 0) return alert('Qty harus lebih dari 0.');
+        item = {
+          category: selectedPartObj.category,
+          part_name: selectedPartObj.part_name,
+          part_no: selectedPartObj.part_no,
+          unit: selectedPartObj.unit,
+          origin: document.getElementById('inOrigin').value || '-',
+          qty
+        };
       }
 
-      if (!selectedPartObj) {
-        const typed = partSearchInput.value.trim().toLowerCase();
-        if (typed) {
-          const exactMatch = getAllMasterParts().find(
-            p => String(p.part_name || '').toLowerCase() === typed || String(p.part_no || '').toLowerCase() === typed
-          );
-          if (exactMatch) pilihPart(exactMatch);
-        }
+      barangList.push(item);
+      renderTabelBarang();
+
+      // reset inputs
+      if (ACTIVE_SYSTEM === 'raw_material') {
+        ['rmPartName','rmPartNo','rmUnit'].forEach(id => document.getElementById(id).value = '');
+      } else {
+        clearSelectedPart();
       }
-
-      const partData = selectedPartObj;
-      const selectedCat = document.getElementById('inCat').value;
-      const selectedOrigin = document.getElementById('inOrigin').value;
-      const qtyRaw = String(qtyInputEl.value || '').trim();
-      const qty = parseInt(qtyRaw, 10);
-
-      if (!partData) {
-        return alert('Pilih Part Name dari daftar terlebih dahulu!');
-      }
-      if (!selectedOrigin) {
-        return alert('Pilih Asal Barang terlebih dahulu!');
-      }
-      if (!qtyRaw || isNaN(qty) || qty <= 0) {
-        return alert('Isi Qty IN lebih dari 0!');
-      }
-
-      // Validasi duplikat berdasarkan kombinasi Part Name, Part No, Item, dan Asal Barang
-      const isDuplicateItem = currentDocIN.items.some(
-        item =>
-          item.part_name === partData.part_name &&
-          item.part_no === partData.part_no &&
-          item.category === selectedCat &&
-          (item.origin || '') === selectedOrigin
-      );
-      
-      if (isDuplicateItem) {
-        alert(`Barang "${partData.part_name}" (Item: ${selectedCat}, Asal: ${selectedOrigin}) sudah ada di dalam daftar!\nHapus baris yang lama terlebih dahulu jika ingin mengubah jumlahnya.`);
-        return;
-      }
-
-      currentDocIN.items.push({
-        category: selectedCat,
-        part_name: partData.part_name,
-        part_no: partData.part_no,
-        origin: selectedOrigin,
-        unit: partData.unit,
-        qty: qty
-      });
-
-      renderTabelSementara();
-
-      selectedPartObj = null;
-      partSearchInput.value = '';
-      btnClearPart.style.display = 'none';
-      document.getElementById('inPartNo').value = '';
-      document.getElementById('inUnit').value = '';
-      document.getElementById('inOrigin').value = '';
-      qtyInputEl.value = '';
-    }
-
-    function renderTabelSementara() {
-      const tbody = document.getElementById('listBarangBody');
-      if (currentDocIN.items.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center">Belum ada barang ditambahkan</td></tr>';
-        return;
-      }
-      tbody.innerHTML = currentDocIN.items.map((it, index) => `
-        <tr>
-          <td>${escHtml(it.category)}</td>
-          <td>${escHtml(it.part_name)}</td>
-          <td>${escHtml(it.part_no)}</td>
-          <td>${escHtml(it.origin || '-')}</td>
-          <td>${Number(it.qty).toLocaleString('id-ID')}</td>
-          <td>${escHtml(it.unit)}</td>
-          <td><button class="btn btn-danger btn-small" onclick="hapusBarangSementara(${index})">Hapus</button></td>
-        </tr>
-      `).join('');
-    }
-
-    function hapusBarangSementara(index) {
-      currentDocIN.items.splice(index, 1);
-      renderTabelSementara();
-    }
-
-    function simpanSemuaIN() {
-      if (currentDocIN.request_no === '') {
-        return alert('Generate Doc No terlebih dahulu!');
-      }
-      if (currentDocIN.items.length === 0) {
-        return alert('Minimal tambahkan 1 barang ke daftar!');
-      }
-
-      currentDocIN.purpose = document.getElementById('inPurpose').value.trim();
-
-      const allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-
-      // Pastikan nomor dokumen tetap unik jika ada tab lain yang menyimpan di saat bersamaan
-      const isReqNoTaken = allRequests.some(
-        r => r.type === 'IN' && r.request_no === currentDocIN.request_no && r.id !== currentDocIN.id
-      );
-      if (isReqNoTaken) {
-        const year = new Date(currentDocIN.tanggal).getFullYear().toString().slice(-2);
-        const prefix = `IN-${ACTIVE_FACTORY_ROMAN}-${year}-`;
-        let maxSeq = 0;
-        allRequests.forEach(r => {
-          if (r.type === 'IN' && r.request_no && r.request_no.startsWith(prefix)) {
-            const parts = r.request_no.split('-');
-            if (parts.length === 4) {
-              const seq = parseInt(parts[3], 10);
-              if (!isNaN(seq) && seq > maxSeq) maxSeq = seq;
-            }
-          }
-        });
-        currentDocIN.request_no = `${prefix}${String(maxSeq + 1).padStart(3, '0')}`;
-      }
-
-      allRequests.push(currentDocIN);
-      localStorage.setItem('requests', JSON.stringify(allRequests));
-
-      alert(`Data IN (${ACTIVE_FACTORY_LABEL}) berhasil disimpan dengan No: ${currentDocIN.request_no}`);
-      window.location.href = '/input-in.html';
-    }
-
-    window.addEventListener('storage', (e) => {
-      if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
-        window.location.href = '/index.html';
-      }
-    });
-
-    populateOriginOptions();
-    applyRoleLayout();
-  </script>
-</body>
-</html>
+     
