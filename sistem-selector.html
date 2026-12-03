@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pilih Sistem — Inventory</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .system-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:30px; }
+    @media(max-width:900px){ .system-grid{grid-template-columns:1fr;} }
+    .system-card {
+      background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:28px 24px;
+      text-align:center; cursor:pointer; transition:all .2s;
+    }
+    .system-card:hover { transform:translateY(-3px); box-shadow:0 12px 28px rgba(15,23,42,.12); border-color:#1e3a8a; }
+    .system-card .icon { font-size:42px; margin-bottom:12px; }
+    .system-card h3 { margin:0 0 8px; color:#1e3a8a; }
+    .system-card p { font-size:13px; color:#64748b; margin:0; }
+  </style>
+</head>
+<body>
+  <div class="container" style="max-width:1000px; margin-top:60px;">
+    <h1 style="text-align:center;">Pilih Sistem</h1>
+    <p style="text-align:center; color:#64748b;">Silakan pilih sistem inventory yang akan diakses</p>
+    <div class="system-grid">
+      <div class="system-card" onclick="pilihSistem('finished_goods')">
+        <div class="icon">⛳</div>
+        <h3>Finished Goods</h3>
+        <p>Golf Ball Sample — WTGB Department</p>
+      </div>
+      <div class="system-card" onclick="pilihSistem('raw_material')">
+        <div class="icon">🧪</div>
+        <h3>Raw Material Sample</h3>
+        <p>WTGB Department</p>
+      </div>
+      <div class="system-card" onclick="pilihSistem('sparepart_mold')">
+        <div class="icon">🔧</div>
+        <h3>Spare Part &amp; Mold</h3>
+        <p>PPC Department</p>
+      </div>
+    </div>
+  </div>
+  <script>
+    function pilihSistem(kode) {
+      localStorage.setItem('active_system', kode);
+      window.location.href = '/index.html';
+    }
+  </script>
+</body>
+</html>
