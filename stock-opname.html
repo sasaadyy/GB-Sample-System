@@ -115,21 +115,32 @@
 
     .opname-filter-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(12, minmax(0, 1fr));
       gap: 14px;
       align-items: end;
     }
     .opname-filter-grid .form-row {
       margin-bottom: 0;
     }
-    @media (max-width: 960px) {
-      .opname-filter-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
+    .opname-filter-grid .form-row input,
+    .opname-filter-grid .form-row select {
+      width: 100%;
+      box-sizing: border-box;
     }
-    @media (max-width: 560px) {
-      .opname-filter-grid {
-        grid-template-columns: 1fr;
+    .opname-col-factory {
+      grid-column: span 4;
+    }
+    .opname-col-date {
+      grid-column: span 4;
+    }
+    .opname-filter-grid.single-factory .opname-col-date {
+      grid-column: span 6;
+    }
+    @media (max-width: 760px) {
+      .opname-col-factory,
+      .opname-col-date,
+      .opname-filter-grid.single-factory .opname-col-date {
+        grid-column: span 12;
       }
     }
 
@@ -141,11 +152,32 @@
       flex-wrap: wrap;
       margin-bottom: 14px;
     }
+    .opname-search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .opname-search-input {
+      width: 280px;
+      max-width: 100%;
+      padding: 8px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13.5px;
+      background: #ffffff;
+    }
     .opname-actions {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
       margin-top: 14px;
+    }
+    .empty-filter-hint {
+      text-align: center;
+      padding: 24px 16px;
+      color: #64748b;
+      font-size: 13.5px;
     }
     .num-col {
       text-align: right;
@@ -195,47 +227,60 @@
     </div>
 
     <div class="container">
+      <!-- PANEL FILTER -->
       <div class="card" style="margin-bottom: 16px;">
         <h3 style="margin-top:0;">Filter Rentang Tanggal Stock Opname</h3>
         <div class="opname-filter-grid" id="opnameFilterGrid">
-          <div class="form-row" id="wrapperFilterFactoryOpname" style="display:none;">
+          <div class="form-row opname-col-factory" id="wrapperFilterFactoryOpname" style="display:none;">
             <label for="filterFactoryOpname">Factory</label>
-            <select id="filterFactoryOpname" onchange="renderStockOpnameTable()">
+            <select id="filterFactoryOpname">
               <option value="ALL">Semua Factory (I &amp; II)</option>
               <option value="GB1">Factory I</option>
               <option value="GB2">Factory II</option>
             </select>
           </div>
-          <div class="form-row">
+          <div class="form-row opname-col-date">
             <label for="startDate">Dari Tanggal</label>
-            <input type="date" id="startDate" onchange="renderStockOpnameTable()" />
+            <input type="date" id="startDate" />
           </div>
-          <div class="form-row">
+          <div class="form-row opname-col-date">
             <label for="endDate">Sampai Tanggal</label>
-            <input type="date" id="endDate" onchange="renderStockOpnameTable()" />
-          </div>
-          <div class="form-row">
-            <label for="searchOpnameInput">Cari Barang</label>
-            <input
-              type="text"
-              id="searchOpnameInput"
-              placeholder="Part Number / Part Name / Unit..."
-              oninput="renderStockOpnameTable()"
-            />
+            <input type="date" id="endDate" />
           </div>
         </div>
 
         <div class="opname-actions">
+          <button type="button" class="btn btn-primary" onclick="applyOpnameFilter()">Terapkan</button>
           <button type="button" class="btn btn-secondary" onclick="resetOpnameFilter()">Reset</button>
-          <button type="button" class="btn btn-success" onclick="exportStockOpnameExcel()">Export ke Excel</button>
         </div>
       </div>
 
-      <div class="card">
+      <!-- PESAN SEBELUM FILTER DITERAPKAN -->
+      <div class="card" id="preApplyOpnameHintCard">
+        <div class="empty-filter-hint">
+          Silakan atur rentang tanggal lalu tekan tombol <strong>Terapkan</strong> untuk menampilkan hasil data Stock Opname, pencarian, dan export Excel.
+        </div>
+      </div>
+
+      <!-- HASIL DATA, SEARCH & EXPORT EXCEL (MUNCUL SETELAH TERAPKAN) -->
+      <div class="card" id="opnameResultCard" style="display: none;">
         <div class="opname-toolbar">
-          <h3 style="margin:0;">Rekap Stock Opname (<span id="totalOpnameCount">0</span>)</h3>
-          <div style="font-size: 13px; color: #475569;">
-            <strong>Periode:</strong> <span id="opnamePeriodeBadge">Belum dipilih</span>
+          <div class="opname-search-wrap">
+            <input
+              type="text"
+              id="searchOpnameInput"
+              class="opname-search-input"
+              placeholder="Cari Part Number / Part Name / Unit..."
+              oninput="renderFilteredOpnameRows()"
+            />
+            <button type="button" class="btn btn-secondary btn-small" onclick="resetOpnameSearchOnly()">Hapus Cari</button>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div style="font-size: 13px; color: #475569;">
+              <strong>Periode:</strong> <span id="opnamePeriodeBadge">-</span> (<span id="totalOpnameCount">0</span>)
+            </div>
+            <button type="button" class="btn btn-success" onclick="exportStockOpnameExcel()">Export ke Excel</button>
           </div>
         </div>
 
@@ -251,13 +296,7 @@
               <th class="num-col">Stock Opname</th>
             </tr>
           </thead>
-          <tbody id="stockOpnameBody">
-            <tr>
-              <td colspan="6" style="text-align:center; padding: 20px; color: #64748b;">
-                Silakan pilih rentang tanggal (<strong>Dari Tanggal</strong> dan/atau <strong>Sampai Tanggal</strong>) terlebih dahulu untuk menampilkan data Stock Opname.
-              </td>
-            </tr>
-          </tbody>
+          <tbody id="stockOpnameBody"></tbody>
         </table>
       </div>
     </div>
@@ -361,13 +400,12 @@
       return 'GB1';
     }
 
-    function getEffectiveFactoryScopes() {
+    function getEffectiveFactoryScopesFromSelection(selectedVal) {
       if (!isMultiFactoryRole) {
         return [STAFF_FACTORY_KEY];
       }
-      const selected = document.getElementById('filterFactoryOpname')?.value || 'ALL';
-      if (selected === 'ALL') return ['GB1', 'GB2'];
-      return [normalizeFactoryCode(selected)];
+      if (selectedVal === 'ALL') return ['GB1', 'GB2'];
+      return [normalizeFactoryCode(selectedVal)];
     }
 
     function applyRoleLayout() {
@@ -378,6 +416,7 @@
       const roleBadge = document.getElementById('topbarRoleBadge');
       const wrapperFilterFactory = document.getElementById('wrapperFilterFactoryOpname');
       const thFactory = document.getElementById('thFactoryOpname');
+      const filterGrid = document.getElementById('opnameFilterGrid');
 
       if (isStaff) {
         const defaultName = STAFF_FACTORY_KEY === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1';
@@ -401,6 +440,9 @@
       }
       if (thFactory) {
         thFactory.style.display = isMultiFactoryRole ? '' : 'none';
+      }
+      if (filterGrid) {
+        filterGrid.classList.toggle('single-factory', !isMultiFactoryRole);
       }
 
       const menuIn = document.querySelector('[data-menu="input-in"]');
@@ -428,6 +470,13 @@
     };
 
     const STOCK_AWAL_DEFAULT = 0;
+    let isOpnameFilterApplied = false;
+    let appliedOpnameState = {
+      factorySelection: 'ALL',
+      startVal: '',
+      endVal: ''
+    };
+    let baseOpnameRows = [];
     let filteredOpnameRows = [];
 
     const escHtml = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -571,7 +620,7 @@
     }
 
     function formatRangeLabel(startVal, endVal) {
-      if (!startVal && !endVal) return 'Belum dipilih';
+      if (!startVal && !endVal) return 'Semua Tanggal';
       if (startVal && endVal) return `${startVal} s/d ${endVal}`;
       if (startVal) return `Mulai ${startVal} s/d Terbaru`;
       return `Awal s/d ${endVal}`;
@@ -581,12 +630,13 @@
       const partMap = getMasterPartsMapForFactory(factoryScope);
       const movementMap = new Map();
       const allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+      const hasDateFilter = Boolean(startVal || endVal);
 
       allRequests
         .filter(isValidSystemDoc)
         .forEach((doc, docIdx) => {
           if (getDocFactoryKey(doc) !== factoryScope) return;
-          if (!isWithinDateRange(doc.tanggal, startVal, endVal)) return;
+          if (hasDateFilter && !isWithinDateRange(doc.tanggal, startVal, endVal)) return;
 
           const items = extractDocItems(doc);
           items.forEach((it, itemIdx) => {
@@ -650,61 +700,84 @@
       });
     }
 
+    function syncOpnameResultVisibility() {
+      const hintCard = document.getElementById('preApplyOpnameHintCard');
+      const resultCard = document.getElementById('opnameResultCard');
+      if (hintCard) hintCard.style.display = isOpnameFilterApplied ? 'none' : '';
+      if (resultCard) resultCard.style.display = isOpnameFilterApplied ? '' : 'none';
+    }
+
+    function applyOpnameFilter() {
+      appliedOpnameState = {
+        factorySelection: isMultiFactoryRole
+          ? (document.getElementById('filterFactoryOpname')?.value || 'ALL')
+          : STAFF_FACTORY_KEY,
+        startVal: document.getElementById('startDate')?.value || '',
+        endVal: document.getElementById('endDate')?.value || ''
+      };
+      isOpnameFilterApplied = true;
+      syncOpnameResultVisibility();
+      computeAppliedOpnameData();
+      renderFilteredOpnameRows();
+    }
+
     function resetOpnameFilter() {
       if (isMultiFactoryRole) {
         document.getElementById('filterFactoryOpname').value = 'ALL';
       }
       document.getElementById('startDate').value = '';
       document.getElementById('endDate').value = '';
-      document.getElementById('searchOpnameInput').value = '';
-      renderStockOpnameTable();
+      const searchEl = document.getElementById('searchOpnameInput');
+      if (searchEl) searchEl.value = '';
+
+      isOpnameFilterApplied = false;
+      baseOpnameRows = [];
+      filteredOpnameRows = [];
+      syncOpnameResultVisibility();
     }
 
-    function renderStockOpnameTable() {
-      const startVal = document.getElementById('startDate').value;
-      const endVal = document.getElementById('endDate').value;
-      const keyword = document.getElementById('searchOpnameInput').value.trim().toLowerCase();
-      const tbody = document.getElementById('stockOpnameBody');
-      const colSpan = isMultiFactoryRole ? 7 : 6;
+    function resetOpnameSearchOnly() {
+      const searchEl = document.getElementById('searchOpnameInput');
+      if (searchEl) searchEl.value = '';
+      renderFilteredOpnameRows();
+    }
 
+    function computeAppliedOpnameData() {
+      const { factorySelection, startVal, endVal } = appliedOpnameState;
       document.getElementById('opnamePeriodeBadge').textContent = formatRangeLabel(startVal, endVal);
 
-      // Data hanya muncul setelah user memilih rentang tanggal
-      if (!startVal && !endVal) {
-        filteredOpnameRows = [];
-        document.getElementById('totalOpnameCount').textContent = '0';
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="${colSpan}" style="text-align:center; padding: 20px; color: #64748b;">
-              Silakan pilih rentang tanggal (<strong>Dari Tanggal</strong> dan/atau <strong>Sampai Tanggal</strong>) terlebih dahulu untuk menampilkan data Stock Opname.
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      const scopes = getEffectiveFactoryScopes();
+      const scopes = getEffectiveFactoryScopesFromSelection(factorySelection);
       let combined = [];
       scopes.forEach(scopeKey => {
         combined = combined.concat(buildStockOpnameFromMovement(scopeKey, startVal, endVal));
       });
+      baseOpnameRows = combined;
+    }
+
+    function renderFilteredOpnameRows() {
+      if (!isOpnameFilterApplied) return;
+
+      const keyword = (document.getElementById('searchOpnameInput')?.value || '').trim().toLowerCase();
+      const tbody = document.getElementById('stockOpnameBody');
+      const colSpan = isMultiFactoryRole ? 7 : 6;
 
       filteredOpnameRows = keyword
-        ? combined.filter(r =>
+        ? baseOpnameRows.filter(r =>
             String(r.part_no || '').toLowerCase().includes(keyword) ||
             String(r.part_name || '').toLowerCase().includes(keyword) ||
             String(r.unit || '').toLowerCase().includes(keyword) ||
-            String(r.tanggal || '').toLowerCase().includes(keyword)
+            String(r.tanggal || '').toLowerCase().includes(keyword) ||
+            String(r.factory_label || '').toLowerCase().includes(keyword)
           )
-        : combined;
+        : [...baseOpnameRows];
 
-      document.getElementById('totalOpnameCount').textContent = filteredOpnameRows.length;
+      document.getElementById('totalOpnameCount').textContent = filteredOpnameRows.length.toLocaleString('id-ID');
 
       if (filteredOpnameRows.length === 0) {
         tbody.innerHTML = `
           <tr>
             <td colspan="${colSpan}" style="text-align:center; padding: 18px;">
-              Tidak ada data pergerakan barang pada rentang tanggal yang dipilih.
+              Tidak ada data pergerakan barang pada filter yang dipilih.
             </td>
           </tr>
         `;
@@ -729,24 +802,20 @@
     }
 
     function exportStockOpnameExcel() {
-      const startVal = document.getElementById('startDate')?.value || '';
-      const endVal = document.getElementById('endDate')?.value || '';
-      if (!startVal && !endVal) {
-        return alert('Silakan pilih rentang tanggal terlebih dahulu sebelum melakukan export.');
-      }
-      if (filteredOpnameRows.length === 0) {
+      if (!isOpnameFilterApplied || filteredOpnameRows.length === 0) {
         return alert('Tidak ada data Stock Opname untuk di-export.');
       }
 
-      const keywordVal = document.getElementById('searchOpnameInput')?.value.trim() || '';
+      const { factorySelection, startVal, endVal } = appliedOpnameState;
+      const keywordVal = (document.getElementById('searchOpnameInput')?.value || '').trim();
       const periodeText = formatRangeLabel(startVal, endVal);
       const printedAt = new Date().toLocaleString('id-ID');
 
       const scopeLabel = !isMultiFactoryRole
         ? (currentUser.factory_name || getFactoryLabel(STAFF_FACTORY_KEY))
-        : (document.getElementById('filterFactoryOpname')?.value === 'ALL'
+        : (factorySelection === 'ALL'
             ? 'Factory Golf Ball 1 & 2'
-            : getFactoryLabel(document.getElementById('filterFactoryOpname')?.value));
+            : getFactoryLabel(factorySelection));
 
       let totalOpname = 0;
 
@@ -857,7 +926,7 @@
       `;
 
       const safePeriode = periodeText.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
-      const fileSuffix = !isMultiFactoryRole ? STAFF_FACTORY_KEY : (document.getElementById('filterFactoryOpname')?.value || 'ALL');
+      const fileSuffix = !isMultiFactoryRole ? STAFF_FACTORY_KEY : (factorySelection || 'ALL');
       const fileName = `Stock_Opname_${fileSuffix}_${safePeriode || 'Periode'}.xls`;
 
       const blob = new Blob(['\uFEFF' + excelHtml], {
@@ -875,7 +944,11 @@
 
     window.addEventListener('pageshow', () => {
       applySidebarState();
-      renderStockOpnameTable();
+      syncOpnameResultVisibility();
+      if (isOpnameFilterApplied) {
+        computeAppliedOpnameData();
+        renderFilteredOpnameRows();
+      }
     });
     window.addEventListener('storage', (e) => {
       if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
@@ -887,13 +960,16 @@
         e.key === STORAGE_KEYS.DELETED_GB2 ||
         e.key === STORAGE_KEYS.LEGACY_PARTS
       ) {
-        renderStockOpnameTable();
+        if (isOpnameFilterApplied) {
+          computeAppliedOpnameData();
+          renderFilteredOpnameRows();
+        }
       }
       if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
     });
 
     applyRoleLayout();
-    renderStockOpnameTable();
+    syncOpnameResultVisibility();
   </script>
 </body>
 </html>
