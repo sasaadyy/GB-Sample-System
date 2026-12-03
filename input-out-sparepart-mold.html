@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Input OUT — Spare Part &amp; Mold</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .sidebar { width: 250px; min-width: 250px; }
+    .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 700px) { .form-grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <h2>PPC Dept.</h2>
+    <a href="/dashboard.html">📊 Dashboard</a>
+    <a href="/input-in-sparepart-mold.html">📥 Input IN (RR)</a>
+    <a href="/input-out-sparepart-mold.html" class="active">📤 Input OUT</a>
+    <a href="/raw-material-sample.html">🧪 Raw Material Sample</a>
+    <a href="/report.html">📑 Report</a>
+    <a href="/data-movement.html">🔄 Data Movement</a>
+    <a href="/stock-opname.html">📋 Stock Opname</a>
+    <a href="/index.html" style="margin-top:auto;">🚪 Logout</a>
+  </div>
+
+  <div class="main-content">
+    <div class="topbar">
+      <h3 style="margin:0;">Input OUT Spare Part &amp; Mold (Stok Tersedia Saja)</h3>
+      <span id="roleBadge" class="role-pill">-</span>
+    </div>
+
+    <div class="container">
+      <div class="card">
+        <h3 style="margin-top:0;">Form Pengeluaran Barang (OUT)</h3>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="factorySelect">Factory</label>
+            <select id="factorySelect" onchange="refreshAvailableStock()">
+              <option value="GB1">Factory I (GB1 — J31EQ)</option>
+              <option value="GB2">Factory II (GB2 — J32EQ)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="outDate">Tanggal OUT</label>
+            <input type="date" id="outDate" onchange="previewOutDocNo()" />
+          </div>
+          <div class="form-row">
+            <label for="invoiceRef">Ref / Invoice No.</label>
+            <input type="text" id="invoiceRef" value="HIG1201" oninput="previewOutDocNo()" />
+          </div>
+          <div class="form-row">
+            <label for="outDocPreview">Generated OUT Number</label>
+            <input type="text" id="outDocPreview" readonly style="font-weight:bold;background:#eff6ff;" />
+          </div>
+          <div class="form-row">
+            <label for="availablePartSelect">Pilih Barang (Saldo &gt; 0)</label>
+            <select id="availablePartSelect" onchange="onPartSelected()"></select>
+          </div>
+          <div class="form-row">
+            <label for="qtyOut">Qty OUT (Max: <span id="maxSaldoLabel">0</span>)</label>
+            <input type="number" id="qtyOut" min="1" value="1" />
+          </div>
+        </div>
+        <button type="button" class="btn btn-success" style="margin-top:12px;" onclick="submitOut()">Simpan OUT</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/systemConfig.js"></script>
+  <script>
+    const currentUser = JSON.parse(localStorage.getItem('current_user') || 'null');
+    if (!currentUser || !currentUser.role) window.location.href = '/index.html';
+
+    let stockMap = new Map();
+
+    function computeStockByFactory(facKey) {
+      const map = new Map();
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]')
+        .filter(r => r.system_key === 'SPARE_PART_MOLD' && r.factory_key === facKey);
+
+      allReqs.forEach(doc => {
+        if (doc.status === 'rejected') return;
+        const isIn = doc.type === 'IN' && doc.status !== 'pending';
+        const isOut = doc.type === 'OUT';
+        (doc.items || []).forEach(it => {
+          const key = String(it.part_no || '').trim().toUpperCase();
+          if (!key) return;
+          if (!map.has(key)) {
+            map.set(key, {
+              part_no: it.part_no,
+              part_name: it.part_name,
+              item_type: it.item_type || 'Spare Part',
+              unit: it.unit || 'PCS',
+              saldo: 0
+            });
+          }
+          const entry = map.get(key);
+          if (isIn) entry.saldo += Number(it.qty || 0);
+          if (isOut) entry.saldo -= Number(it.qty_out ?? it.qty ?? 0);
+        });
+      });
+
+      return map;
+    }
+
+    function refreshAvailableStock() {
+      const facKey = document.getElementById('factorySelect').value;
+      stockMap = computeStockByFactory(facKey);
+      const sel = document.getElementById('availablePartSelect');
+      const positiveItems = Array.from(stockMap.values()).filter(x => x.saldo > 0);
+
+      if (positiveItems.length === 0) {
+        sel.innerHTML = '<option value="">-- Tidak ada barang dengan saldo &gt; 0 --</option>';
+        document.getElementById('maxSaldoLabel').textContent = '0';
+        previewOutDocNo();
+        return;
+      }
+
+      sel.innerHTML = positiveItems.map(it =>
+        `<option value="${it.part_no}">${it.part_no} — ${it.part_name} (${it.item_type}) [Saldo: ${it.saldo} ${it.unit}]</option>`
+      ).join('');
+      onPartSelected();
+      previewOutDocNo();
+    }
+
+    function onPartSelected() {
+      const key = document.getElementById('availablePartSelect').value.trim().toUpperCase();
+      const item = stockMap.get(key);
+      const maxVal = item ? item.saldo : 0;
+      document.getElementById('maxSaldoLabel').textContent = maxVal;
+      const qtyEl = document.getElementById('qtyOut');
+      qtyEl.max = maxVal;
+      if (Number(qtyEl.value) > maxVal) qtyEl.value = Math.max(1, maxVal);
+    }
+
+    function previewOutDocNo() {
+      const facKey = document.getElementById('factorySelect').value;
+      const dateVal = document.getElementById('outDate').value;
+      const invVal = document.getElementById('invoiceRef').value;
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const seqStr = getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs);
+      document.getElementById('outDocPreview').value = buildSparePartDocNumber({
+        factoryKey: facKey,
+        dateStr: dateVal,
+        seqStr,
+        invoiceNo: invVal,
+        direction: 'OUT'
+      });
+    }
+
+    function submitOut() {
+      const facKey = document.getElementById('factorySelect').value;
+      const tanggal = document.getElementById('outDate').value;
+      const invoiceNo = document.getElementById('invoiceRef').value.trim();
+      const partNo = document.getElementById('availablePartSelect').value;
+      const qtyOut = Number(document.getElementById('qtyOut').value);
+
+      if (!partNo) return alert('Tidak ada barang bersaldo yang dapat dikeluarkan.');
+      const itemInfo = stockMap.get(partNo.trim().toUpperCase());
+      if (!itemInfo || qtyOut <= 0 || qtyOut > itemInfo.saldo) {
+        return alert(`Qty OUT tidak valid. Maksimal saldo tersedia: ${itemInfo ? itemInfo.saldo : 0}`);
+      }
+
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const seqNum = Number(getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs));
+      const seqStr = String(seqNum).padStart(3, '0');
+      const docNo = buildSparePartDocNumber({
+        factoryKey: facKey,
+        dateStr: tanggal,
+        seqStr,
+        invoiceNo,
+        direction: 'OUT'
+      });
+
+      allReqs.push({
+        request_no: docNo,
+        doc_no: docNo,
+        system_key: 'SPARE_PART_MOLD',
+        pic_dept: 'PPC Dept.',
+        factory_key: facKey,
+        type: 'OUT',
+        seq_number: seqNum,
+        tanggal,
+        status: 'approved',
+        created_at: new Date().toISOString(),
+        items: [{
+          item_type: itemInfo.item_type,
+          category: itemInfo.item_type,
+          part_no: itemInfo.part_no,
+          part_name: itemInfo.part_name,
+          unit: itemInfo.unit,
+          qty_out: qtyOut,
+          qty: qtyOut
+        }]
+      });
+
+      localStorage.setItem('requests', JSON.stringify(allReqs));
+      alert(`Dokumen OUT ${docNo} berhasil disimpan.`);
+      refreshAvailableStock();
+    }
+
+    document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | PPC Dept.`;
+    document.getElementById('outDate').value = new Date().toISOString().slice(0, 10);
+    if (currentUser.role === 'staff' && currentUser.factory_code === 'GB2') {
+      document.getElementById('factorySelect').value = 'GB2';
+    }
+    refreshAvailableStock();
+  </script>
+</body>
+</html>
