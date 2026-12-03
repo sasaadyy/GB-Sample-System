@@ -1,76 +1,225 @@
-// Konfigurasi per sistem: kode, prefix, staff/atasan default, dll.
-export const SYSTEM_CONFIG = {
-  finished_goods: {
-    label: 'Finished Goods',
-    dept: 'WTGB',
-    factories: {
-      GB1: { factory_code: 'GB1', staff: null, atasan: null },
-      GB2: { factory_code: 'GB2', staff: null, atasan: null }
+const SYSTEM_CONFIGS = {
+  FINISHED_GOODS: {
+    key: 'FINISHED_GOODS',
+    name: 'Finished Goods (Golf Ball Sample)',
+    picDept: 'WTGB Dept.',
+    landingPage: '/dashboard.html',
+    factoryCodes: {
+      GB1: 'GB1',
+      GB2: 'GB2'
     },
-    docIn: { prefix: 'IN', suffix: null },
-    docOut: { prefix: 'OUT', suffix: null }
+    defaultSupplier: {
+      GB1: 'Customer / Sample GB1',
+      GB2: 'Customer / Sample GB2'
+    },
+    staffName: {
+      GB1: 'Staff WTGB GB1',
+      GB2: 'Staff WTGB GB2'
+    },
+    defaultApprover: 'Asst. Manager WTGB'
   },
-  raw_material: {
-    label: 'Raw Material Sample',
-    dept: 'WTGB',
-    factories: {
-      GB1: { factory_code: 'WTGB1', staff: 'Ira Sugiawati', atasan: 'Dinar Panji' },
-      GB2: { factory_code: 'WTGB2', staff: 'Ira Sugiawati', atasan: 'Dinar Panji' }
+  SPARE_PART_MOLD: {
+    key: 'SPARE_PART_MOLD',
+    name: 'Spare Part & Mold',
+    picDept: 'PPC Dept.',
+    landingPage: '/input-in-sparepart-mold.html',
+    factoryCodes: {
+      GB1: 'J31EQ',
+      GB2: 'J32EQ'
     },
-    // format: WTGB1 + 261009 (yymmdd) + '-' + seq + '-' + invoice + '-' + IN/OUT
-    docIn:  { prefix: 'IN',  template: '{fc}{yymmdd}-{seq}-{invoice}-IN' },
-    docOut: { prefix: 'OUT', template: '{fc}{yymmdd}-{seq}-{invoice}-OUT', docName: 'Consumption Report' },
-    docInName: 'Receiving Report'
+    defaultSupplier: {
+      GB1: 'HIG Supplier GB1',
+      GB2: 'HIG Supplier GB2'
+    },
+    staffName: {
+      GB1: 'Linda Apriyani',
+      GB2: 'Bella Sri Wahyuni'
+    },
+    defaultApprover: 'Budi Hartoko'
   },
-  sparepart_mold: {
-    label: 'Spare Part & Mold',
-    dept: 'PPC',
-    factories: {
-      GB1: { factory_code: 'J31EQ', staff: 'Linda Apriyani', atasan: 'Budi Hartoko' },
-      GB2: { factory_code: 'J32EQ', staff: 'Bella Sri Wahyuni', atasan: 'Budi Hartoko' }
+  RAW_MATERIAL: {
+    key: 'RAW_MATERIAL',
+    name: 'Raw Material Sample',
+    picDept: 'WTGB Dept.',
+    landingPage: '/raw-material-sample.html',
+    factoryCodes: {
+      GB1: 'WTGB1',
+      GB2: 'WTGB2'
     },
-    // format: J31EQ + 2610 (yymm) + '-' + seq + '-' + supplier/ref
-    docIn:  { prefix: 'IN',  template: '{fc}{yymm}-{seq}-{ref}' },
-    docOut: { prefix: 'OUT', template: '{fc}{yymm}-{seq}-{ref}', docName: 'Consumption Report' },
-    docInName: 'Receiving Report',
-    // Mold & Spare Part punya sequence sinkron, dibedakan oleh IN/OUT
-    sharedSequence: true
+    defaultSupplier: {
+      GB1: 'Raw Material Supplier GB1',
+      GB2: 'Raw Material Supplier GB2'
+    },
+    staffName: {
+      GB1: 'Ira Sugiawati',
+      GB2: 'Ira Sugiawati'
+    },
+    defaultApprover: 'Dinar Panji'
   }
 };
 
-export function getActiveSystem() {
-  return localStorage.getItem('active_system') || 'finished_goods';
+function getActiveSystemKey() {
+  try {
+    const u = JSON.parse(localStorage.getItem('current_user') || 'null');
+    return u?.system_key || localStorage.getItem('active_system') || 'SPARE_PART_MOLD';
+  } catch (_) {
+    return 'SPARE_PART_MOLD';
+  }
 }
-export function getSystemConfig() {
-  return SYSTEM_CONFIG[getActiveSystem()];
+
+function getActiveSystemConfig() {
+  const key = getActiveSystemKey();
+  return SYSTEM_CONFIGS[key] || SYSTEM_CONFIGS.SPARE_PART_MOLD;
 }
-export function resolveFactoryForUser(user) {
-  const cfg = getSystemConfig();
-  const subRole = String(user?.sub_role || '').toLowerCase();
-  const fc = String(user?.factory_code || '').toUpperCase();
-  if (subRole === 'gb2' || fc === 'II' || fc === 'GB2' || fc === 'GB2') return cfg.factories.GB2;
-  return cfg.factories.GB1;
+
+function formatYYMM(dateStr) {
+  const d = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
+  const yy = String(d.getFullYear()).slice(-2);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return `${yy}${mm}`;
 }
-export function generateDocNo(systemKey, factoryKey, type, { invoice, ref, date }) {
-  const cfg = SYSTEM_CONFIG[systemKey];
-  const fac = cfg.factories[factoryKey];
-  const d = date ? new Date(date) : new Date();
+
+function formatYYMMDD(dateStr) {
+  const d = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
   const yy = String(d.getFullYear()).slice(-2);
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const dd = String(d.getDate()).padStart(2, '0');
-  const seq = String(getNextSequence(systemKey, factoryKey, type)).padStart(3, '0');
-  const suffix = ref || invoice || 'XXX';
-  if (systemKey === 'raw_material') {
-    return `${fac.factory_code}${yy}${mm}${dd}-${seq}-${suffix}-${type === 'IN' ? 'IN' : 'OUT'}`;
-  }
-  // sparepart_mold
-  return `${fac.factory_code}${yy}${mm}-${seq}-${suffix}`;
+  return `${yy}${mm}${dd}`;
 }
-function getNextSequence(systemKey, factoryKey, type) {
-  // Untuk sparepart_mold: shared sequence antar IN/OUT
-  // Untuk raw_material: sequence per IN/OUT bisa sinkron juga
-  const key = `seq_${systemKey}_${factoryKey}`;
-  const cur = parseInt(localStorage.getItem(key) || '0', 10) + 1;
-  localStorage.setItem(key, String(cur));
-  return cur;
+
+/**
+ * Sequence sinkron antar IN & OUT per sistem + factory, namun tetap dibedakan suffix -IN / -OUT
+ */
+function getNextSyncedSequence(systemKey, factoryKey, existingDocs = []) {
+  let maxSeq = 0;
+  (existingDocs || []).forEach((doc) => {
+    if ((doc.system_key || 'FINISHED_GOODS') !== systemKey) return;
+    if ((doc.factory_key || 'GB1') !== factoryKey) return;
+    const seq = Number(doc.seq_number || 0);
+    if (!Number.isNaN(seq) && seq > maxSeq) {
+      maxSeq = seq;
+    }
+  });
+  return String(maxSeq + 1).padStart(3, '0');
+}
+
+/**
+ * Format RR Spare Part & Mold:
+ * Contoh: J31EQ2610-002-HIG1201 (atau + -IN / -OUT jika diperlukan pembeda sequence sinkron)
+ */
+function buildSparePartDocNumber({ factoryKey, dateStr, seqStr, invoiceNo, direction }) {
+  const cfg = SYSTEM_CONFIGS.SPARE_PART_MOLD;
+  const facCode = cfg.factoryCodes[factoryKey] || 'J31EQ';
+  const yymm = formatYYMM(dateStr);
+  const cleanInv = String(invoiceNo || 'INV001').trim().toUpperCase().replace(/\s+/g, '');
+  const dirTag = direction === 'OUT' ? '-OUT' : '-IN';
+  return `${facCode}${yymm}-${seqStr}-${cleanInv}${dirTag}`;
+}
+
+/**
+ * Format Raw Material Sample:
+ * Contoh: WTGB1261010-002-TEST-01-IN / WTGB1261010-002-TEST-01-OUT
+ */
+function buildRawMaterialDocNumber({ factoryKey, dateStr, seqStr, invoiceNo, direction }) {
+  const cfg = SYSTEM_CONFIGS.RAW_MATERIAL;
+  const facCode = cfg.factoryCodes[factoryKey] || 'WTGB1';
+  const yymmdd = formatYYMMDD(dateStr);
+  const cleanInv = String(invoiceNo || 'TEST-01').trim().toUpperCase().replace(/\s+/g, '');
+  const dirTag = direction === 'OUT' ? 'OUT' : 'IN';
+  return `${facCode}${yymmdd}-${seqStr}-${cleanInv}-${dirTag}`;
+}
+
+/**
+ * Template RR / Consumption Report fleksibel mengikuti jumlah barang (items)
+ */
+function openFlexibleReportModal({
+  title,
+  docNo,
+  factoryLabel,
+  tanggal,
+  supplierOrPic,
+  receivedBy,
+  approverName,
+  status,
+  items
+}) {
+  const rowsHtml = (items || []).map((it, idx) => `
+    <tr>
+      <td style="border:1px solid #334155;padding:6px;text-align:center;">${idx + 1}</td>
+      <td style="border:1px solid #334155;padding:6px;">${it.item_type || '-'}</td>
+      <td style="border:1px solid #334155;padding:6px;">${it.part_no || '-'}</td>
+      <td style="border:1px solid #334155;padding:6px;">${it.part_name || '-'}</td>
+      <td style="border:1px solid #334155;padding:6px;text-align:center;">${it.unit || '-'}</td>
+      <td style="border:1px solid #334155;padding:6px;text-align:right;">${Number(it.qty || 0).toLocaleString('id-ID')}</td>
+      <td style="border:1px solid #334155;padding:6px;">${it.remarks || '-'}</td>
+    </tr>
+  `).join('');
+
+  const totalQty = (items || []).reduce((acc, it) => acc + Number(it.qty || 0), 0);
+
+  const win = window.open('', '_blank', 'width=860,height=650');
+  win.document.write(`
+    <html>
+    <head>
+      <title>${title} — ${docNo}</title>
+      <style>
+        body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; }
+        h2 { margin: 0 0 4px; color: #1e3a8a; }
+        .meta { margin: 14px 0; font-size: 13px; line-height: 1.6; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12.5px; }
+        th { background: #1e3a8a; color: #fff; border: 1px solid #334155; padding: 7px; }
+        .sign-grid { display: flex; justify-content: space-between; margin-top: 40px; text-align: center; font-size: 13px; }
+        .sign-box { width: 42%; }
+        .sign-space { height: 60px; }
+        @media print { .no-print { display: none; } }
+      </style>
+    </head>
+    <body>
+      <div class="no-print" style="margin-bottom:14px;">
+        <button onclick="window.print()" style="padding:8px 14px;background:#1e3a8a;color:#fff;border:none;border-radius:6px;cursor:pointer;">Cetak / Simpan PDF</button>
+      </div>
+      <h2>${title}</h2>
+      <div>No. Dokumen: <strong>${docNo}</strong> | Status Approval: <strong>${String(status || 'pending').toUpperCase()}</strong></div>
+      <div class="meta">
+        <strong>Factory:</strong> ${factoryLabel} &nbsp;|&nbsp;
+        <strong>Tanggal:</strong> ${tanggal} &nbsp;|&nbsp;
+        <strong>Supplier / Ref:</strong> ${supplierOrPic || '-'}
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Kategori</th>
+            <th>Part Number</th>
+            <th>Part Name</th>
+            <th>Unit</th>
+            <th>Qty</th>
+            <th>Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+          <tr>
+            <td colspan="5" style="border:1px solid #334155;padding:7px;text-align:right;font-weight:bold;">TOTAL QTY</td>
+            <td style="border:1px solid #334155;padding:7px;text-align:right;font-weight:bold;">${totalQty.toLocaleString('id-ID')}</td>
+            <td style="border:1px solid #334155;padding:7px;"></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="sign-grid">
+        <div class="sign-box">
+          <div>Received By (Staff)</div>
+          <div class="sign-space"></div>
+          <div><strong>${receivedBy}</strong></div>
+        </div>
+        <div class="sign-box">
+          <div>Approved By (Asst. Manager)</div>
+          <div class="sign-space"></div>
+          <div><strong>${approverName}</strong></div>
+        </div>
+      </div>
+    </body>
+    </html>
+  `);
+  win.document.close();
 }
