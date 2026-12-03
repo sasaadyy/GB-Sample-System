@@ -5,208 +5,56 @@
   <title>Data Movement</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    /* ================= SIDEBAR TOGGLE ================= */
     .sidebar {
       transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
       width: 250px;
       min-width: 250px;
       position: relative;
     }
-    .main-content {
-      transition: margin-left 0.25s ease, width 0.25s ease;
-    }
-    body.sidebar-hidden .sidebar {
-      transform: translateX(-100%);
-      width: 0;
-      min-width: 0;
-      overflow: hidden;
-      padding: 0;
-    }
-    body.sidebar-hidden .main-content {
-      margin-left: 0;
-      width: 100%;
-    }
-    body.sidebar-hidden .topbar {
-      padding-left: 64px;
-    }
+    .main-content { transition: margin-left 0.25s ease, width 0.25s ease; }
+    body.sidebar-hidden .sidebar { transform: translateX(-100%); width: 0; min-width: 0; overflow: hidden; padding: 0; }
+    body.sidebar-hidden .main-content { margin-left: 0; width: 100%; }
+    body.sidebar-hidden .topbar { padding-left: 64px; }
 
     .burger-btn-sidebar {
-      position: absolute;
-      top: 15px;
-      right: 15px;
-      background: transparent;
-      border: none;
-      color: white;
-      font-size: 20px;
-      cursor: pointer;
-      padding: 5px;
-      border-radius: 4px;
-      transition: background 0.15s;
+      position: absolute; top: 15px; right: 15px; background: transparent;
+      border: none; color: white; font-size: 20px; cursor: pointer; padding: 5px; border-radius: 4px;
     }
-    .burger-btn-sidebar:hover {
-      background: rgba(255, 255, 255, 0.1);
-    }
-
     .floating-burger-btn {
-      display: none;
-      position: fixed;
-      top: 15px;
-      left: 15px;
-      z-index: 1000;
-      background: #1e3a8a;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      width: 40px;
-      height: 40px;
-      font-size: 20px;
-      cursor: pointer;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-      align-items: center;
-      justify-content: center;
+      display: none; position: fixed; top: 15px; left: 15px; z-index: 1000;
+      background: #1e3a8a; color: white; border: none; border-radius: 8px;
+      width: 40px; height: 40px; font-size: 20px; cursor: pointer; align-items: center; justify-content: center;
     }
-    body.sidebar-hidden .floating-burger-btn {
-      display: flex;
-    }
+    body.sidebar-hidden .floating-burger-btn { display: flex; }
 
     .role-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 700;
-      background: #eff6ff;
-      color: #1e3a8a;
-      border: 1px solid #bfdbfe;
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px;
+      border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe;
     }
-    .role-pill.atasan {
-      background: #fffbeb;
-      color: #92400e;
-      border-color: #fde68a;
-    }
-    .role-pill.admin {
-      background: #f5f3ff;
-      color: #5b21b6;
-      border-color: #ddd6fe;
-    }
+    .role-pill.atasan { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+    .role-pill.admin { background: #f5f3ff; color: #5b21b6; border-color: #ddd6fe; }
 
-    .badge-gb1 {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      background: #fef3c7;
-      color: #92400e;
-      white-space: nowrap;
-    }
-    .badge-gb2 {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      background: #e0e7ff;
-      color: #3730a3;
-      white-space: nowrap;
-    }
+    .badge-gb1 { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #fef3c7; color: #92400e; }
+    .badge-gb2 { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e0e7ff; color: #3730a3; }
 
-    .multi-factory-tabs {
-      display: none;
-      gap: 10px;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-    }
-    .multi-factory-tabs.visible {
-      display: flex;
-    }
-    .factory-tab-btn {
-      padding: 10px 18px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      color: #334155;
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .factory-tab-btn:hover {
-      background: #f1f5f9;
-    }
-    .factory-tab-btn.active-gb1 {
-      background: #fef3c7;
-      color: #92400e;
-      border-color: #f59e0b;
-    }
-    .factory-tab-btn.active-gb2 {
-      background: #e0e7ff;
-      color: #3730a3;
-      border-color: #6366f1;
-    }
+    .multi-factory-tabs { display: none; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .multi-factory-tabs.visible { display: flex; }
+    .factory-tab-btn { padding: 10px 18px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+    .factory-tab-btn.active-gb1 { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+    .factory-tab-btn.active-gb2 { background: #e0e7ff; color: #3730a3; border-color: #6366f1; }
 
-    .movement-filter-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-    }
-    @media (max-width: 900px) {
-      .movement-filter-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-    @media (max-width: 560px) {
-      .movement-filter-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    .toolbar-movement {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-    .toolbar-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 12px;
-    }
-    .num-col {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-    .center-col {
-      text-align: center;
-    }
-    .saldo-plus {
-      font-weight: 700;
-      color: #1e3a8a;
-    }
-    .saldo-zero {
-      font-weight: 700;
-      color: #475569;
-    }
-    .saldo-minus {
-      font-weight: 700;
-      color: #dc2626;
-    }
-    .selisih-plus {
-      font-weight: 700;
-      color: #059669;
-    }
-    .selisih-minus {
-      font-weight: 700;
-      color: #dc2626;
-    }
-    .selisih-zero {
-      font-weight: 700;
-      color: #475569;
-    }
+    .movement-filter-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 900px) { .movement-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .movement-filter-grid { grid-template-columns: 1fr; } }
+
+    .toolbar-movement { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .toolbar-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .num-col { text-align: right; font-variant-numeric: tabular-nums; }
+    .center-col { text-align: center; }
+    .saldo-plus { font-weight: 700; color: #1e3a8a; }
+    .saldo-zero { font-weight: 700; color: #475569; }
+    .saldo-minus { font-weight: 700; color: #dc2626; }
   </style>
 </head>
 <body>
@@ -217,7 +65,10 @@
     <h2 id="sidebarFactoryTitle" style="padding-right: 30px;">Factory Golf Ball</h2>
     <a href="/dashboard.html">📊 Dashboard</a>
     <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
-    <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>   
+    <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
+    <a href="/input-in-sparepart-mold.html" data-menu="spm-in">🔧 IN Spare Part &amp; Mold</a>
+    <a href="/input-out-sparepart-mold.html" data-menu="spm-out">⚙️ OUT Spare Part &amp; Mold</a>
+    <a href="/raw-material-sample.html" data-menu="raw-material">🧪 Raw Material Sample</a>
     <a href="/report.html" data-menu="report">📑 Report</a>
     <a href="/data-movement.html" class="active" data-menu="movement">🔄 Data Movement</a>
     <a href="/stock-opname.html" data-menu="stock-opname">📋 Stock Opname</a>
@@ -237,25 +88,14 @@
 
     <div class="container">
       <div class="multi-factory-tabs" id="multiFactoryTabs">
-        <button
-          type="button"
-          class="factory-tab-btn active-gb1"
-          id="tabFactoryGB1"
-          onclick="switchFactoryPage('GB1')"
-        >
+        <button type="button" class="factory-tab-btn active-gb1" id="tabFactoryGB1" onclick="switchFactoryPage('GB1')">
           🏭 Data Movement Factory I (GB1)
         </button>
-        <button
-          type="button"
-          class="factory-tab-btn"
-          id="tabFactoryGB2"
-          onclick="switchFactoryPage('GB2')"
-        >
+        <button type="button" class="factory-tab-btn" id="tabFactoryGB2" onclick="switchFactoryPage('GB2')">
           🏭 Data Movement Factory II (GB2)
         </button>
       </div>
 
-      <!-- RINGKASAN TOTAL MOVEMENT -->
       <div class="grid-3" style="margin-bottom: 16px;">
         <div class="card" style="padding: 16px;">
           <div style="font-size: 13px; color: #64748b;">Total Qty IN</div>
@@ -271,7 +111,6 @@
         </div>
       </div>
 
-      <!-- FILTER RENTANG TANGGAL & SEARCH -->
       <div class="card" style="margin-bottom: 16px;">
         <div class="movement-filter-grid" id="movementFilterGrid">
           <div class="form-row">
@@ -302,7 +141,7 @@
 
       <div class="card">
         <div class="toolbar-movement">
-          <h3 style="margin: 0;" id="movementSectionTitle">Rekap Movement per Item (<span id="totalMovementCount">0</span>)</h3>
+          <h3 style="margin: 0;">Rekap Movement per Item (<span id="totalMovementCount">0</span>)</h3>
           <div style="font-size: 13px; color: #475569; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
             <span id="factoryScopeBadge"></span>
             <span><strong>Periode:</strong> <span id="periodeBadge">Semua Tanggal</span></span>
@@ -330,10 +169,11 @@
     </div>
   </div>
 
-  <script src="/js/masterData.js"></script>
+  <script src="/js/systemConfig.js"></script>
   <script>
-    // ================= SIDEBAR TOGGLE =================
     const SIDEBAR_STATE_KEY = 'sidebar_hidden';
+    const SESSION_STORAGE_KEY = 'current_user';
+    const MULTI_FACTORY_TAB_KEY = 'multi_role_movement_factory_tab';
 
     function applySidebarState() {
       const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
@@ -348,24 +188,13 @@
 
     applySidebarState();
 
-    // ================= SESSION & ROLE =================
-    const SESSION_STORAGE_KEY = 'current_user';
-    const MULTI_FACTORY_TAB_KEY = 'multi_role_movement_factory_tab';
-    const STOCK_OPNAME_STORAGE_KEY = 'stock_opname_records';
-
-    function getCurrentUser() {
-      try {
-        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-        return raw ? JSON.parse(raw) : null;
-      } catch (_) {
-        return null;
-      }
-    }
-
-    const currentUser = getCurrentUser();
+    const currentUser = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null');
     if (!currentUser || !currentUser.role) {
       window.location.href = '/index.html';
     }
+
+    const activeSystemCfg = getActiveSystemConfig();
+    const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
 
     const userRole = currentUser?.role || '';
     const isAtasan = userRole === 'atasan';
@@ -381,46 +210,27 @@
 
     function normalizeFactoryCode(val) {
       const s = String(val ?? '').trim().toUpperCase();
-      if (
-        s === 'GB2' ||
-        s === 'II' ||
-        s === '2' ||
-        s === 'FACTORY II' ||
-        s === 'FACTORY 2' ||
-        s === 'FACTORY2' ||
-        s === 'FACTORY GOLF BALL 2'
-      ) {
-        return 'GB2';
-      }
+      if (s === 'GB2' || s === 'II' || s === '2' || s === 'J32EQ' || s === 'WTGB2') return 'GB2';
       return 'GB1';
     }
 
-    function getMultiRoleSelectedFactory() {
+    let selectedMultiFactory = (() => {
       try {
-        const params = new URLSearchParams(window.location.search);
-        const qFactory = params.get('factory');
-        if (qFactory) {
-          const normalized = normalizeFactoryCode(qFactory);
-          sessionStorage.setItem(MULTI_FACTORY_TAB_KEY, normalized);
-          return normalized;
-        }
+        const q = new URLSearchParams(window.location.search).get('factory');
+        if (q) return normalizeFactoryCode(q);
         const saved = sessionStorage.getItem(MULTI_FACTORY_TAB_KEY);
         return saved ? normalizeFactoryCode(saved) : 'GB1';
       } catch (_) {
         return 'GB1';
       }
-    }
-
-    let selectedMultiFactory = getMultiRoleSelectedFactory();
+    })();
 
     function getRoleScopeInfo() {
       const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
       const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
       const username = String(currentUser?.username || '').trim().toLowerCase();
 
-      if (hasSplitFactoryPages) {
-        return { mode: 'single', lockedFactory: selectedMultiFactory };
-      }
+      if (hasSplitFactoryPages) return { mode: 'single', lockedFactory: selectedMultiFactory };
       if (subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2') {
         return { mode: 'single', lockedFactory: 'GB2' };
       }
@@ -431,14 +241,11 @@
       const tabsWrap = document.getElementById('multiFactoryTabs');
       const btnGB1 = document.getElementById('tabFactoryGB1');
       const btnGB2 = document.getElementById('tabFactoryGB2');
-
       if (!tabsWrap || !btnGB1 || !btnGB2) return;
-
       if (!hasSplitFactoryPages) {
         tabsWrap.classList.remove('visible');
         return;
       }
-
       tabsWrap.classList.add('visible');
       btnGB1.className = `factory-tab-btn ${selectedMultiFactory === 'GB1' ? 'active-gb1' : ''}`;
       btnGB2.className = `factory-tab-btn ${selectedMultiFactory === 'GB2' ? 'active-gb2' : ''}`;
@@ -447,251 +254,53 @@
     function switchFactoryPage(factoryKey) {
       if (!hasSplitFactoryPages) return;
       selectedMultiFactory = normalizeFactoryCode(factoryKey);
-      try {
-        sessionStorage.setItem(MULTI_FACTORY_TAB_KEY, selectedMultiFactory);
-        const url = new URL(window.location.href);
-        url.searchParams.set('factory', selectedMultiFactory);
-        window.history.replaceState({}, '', url.toString());
-      } catch (_) {}
-
+      sessionStorage.setItem(MULTI_FACTORY_TAB_KEY, selectedMultiFactory);
       appliedDateFilter = {
         start: document.getElementById('startDate')?.value || '',
         end: document.getElementById('endDate')?.value || ''
       };
-
       applyRoleLayout();
       renderMovementTable();
     }
 
     function getDocFactoryKey(doc) {
-      const rawFactory = doc?.factory_key || doc?.factory_code || doc?.factoryCode || doc?.factory;
-      if (rawFactory) {
-        return normalizeFactoryCode(rawFactory);
-      }
-      const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
-      if (docNo.includes('-II-')) {
-        return 'GB2';
-      }
+      const raw = doc?.factory_key || doc?.factory_code || doc?.factory;
+      if (raw) return normalizeFactoryCode(raw);
+      const docNo = String(doc?.request_no || doc?.doc_no || '').toUpperCase();
+      if (docNo.includes('-II-') || docNo.startsWith('J32EQ') || docNo.startsWith('WTGB2')) return 'GB2';
       return 'GB1';
     }
 
     function getFactoryLabel(factoryKey) {
-      return normalizeFactoryCode(factoryKey) === 'GB2' ? 'Factory II' : 'Factory I';
+      const code = normalizeFactoryCode(factoryKey);
+      const facCode = activeSystemCfg.factoryCodes?.[code] || code;
+      return code === 'GB2' ? `Factory II (${facCode})` : `Factory I (${facCode})`;
     }
 
     function getFactoryBadgeHtml(factoryKey) {
-      return normalizeFactoryCode(factoryKey) === 'GB2'
-        ? '<span class="badge-gb2">Factory II</span>'
-        : '<span class="badge-gb1">Factory I</span>';
-    }
-
-    function getEffectiveFactoryScope() {
-      return getRoleScopeInfo().lockedFactory;
+      const code = normalizeFactoryCode(factoryKey);
+      return code === 'GB2'
+        ? `<span class="badge-gb2">${getFactoryLabel(code)}</span>`
+        : `<span class="badge-gb1">${getFactoryLabel(code)}</span>`;
     }
 
     function applyRoleLayout() {
       if (!currentUser) return;
-
-      const sidebarTitle = document.getElementById('sidebarFactoryTitle');
-      const topbarTitle = document.getElementById('topbarPageTitle');
-      const roleBadge = document.getElementById('topbarRoleBadge');
       const scopeInfo = getRoleScopeInfo();
-
       syncFactoryTabButtons();
-
-      if (isStaff) {
-        const defaultName = scopeInfo.lockedFactory === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1';
-        sidebarTitle.textContent = currentUser.factory_name || defaultName;
-        topbarTitle.textContent = `Data Movement Barang — ${getFactoryLabel(scopeInfo.lockedFactory)}`;
-        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
-      } else if (isAtasan) {
-        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
-        topbarTitle.textContent = `Data Movement Barang — ${getFactoryLabel(selectedMultiFactory)}`;
-        roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'}`;
-        roleBadge.classList.add('atasan');
-      } else if (isAdmin) {
-        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
-        topbarTitle.textContent = `Data Movement Barang — ${getFactoryLabel(selectedMultiFactory)}`;
-        roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
-        roleBadge.classList.add('admin');
-      }
-
-      const menuIn = document.querySelector('[data-menu="input-in"]');
-      const menuOut = document.querySelector('[data-menu="input-out"]');
-      const menuOpname = document.querySelector('[data-menu="stock-opname"]');
-      const menuMaster = document.querySelector('[data-menu="master-data"]');
-
-      if (isAtasan || isAdmin) {
-        if (menuIn) menuIn.style.display = 'none';
-        if (menuOut) menuOut.style.display = 'none';
-        if (menuOpname) menuOpname.style.display = '';
-        if (menuMaster) menuMaster.style.display = '';
-      } else if (isStaff) {
-        if (menuIn) menuIn.style.display = '';
-        if (menuOut) menuOut.style.display = '';
-        if (menuOpname) menuOpname.style.display = '';
-        if (menuMaster) menuMaster.style.display = '';
-      }
+      document.getElementById('sidebarFactoryTitle').textContent = `${activeSystemCfg.name} — ${activeSystemCfg.picDept}`;
+      document.getElementById('topbarPageTitle').textContent =
+        `Data Movement ${activeSystemCfg.name} — ${getFactoryLabel(scopeInfo.lockedFactory)}`;
+      document.getElementById('topbarRoleBadge').textContent =
+        `${currentUser.display_name || currentUser.role} | ${activeSystemCfg.picDept}`;
     }
 
-    const STORAGE_KEYS = {
-      GB1: 'master_parts_GB1',
-      GB2: 'master_parts_GB2',
-      DELETED_GB1: 'deleted_master_parts_GB1',
-      DELETED_GB2: 'deleted_master_parts_GB2',
-      LEGACY_PARTS: 'master_parts'
-    };
-
-    const STOCK_AWAL_DEFAULT = 0;
     let appliedDateFilter = { start: '', end: '' };
     let filteredMovementRows = [];
-    let activeDocDates = [];
 
     const escHtml = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[ch]));
-
-    function normalizePartKey(partNo) {
-      return String(partNo ?? '').trim().toUpperCase();
-    }
-
-    function readJsonArray(storageKey) {
-      try {
-        const raw = localStorage.getItem(storageKey);
-        const parsed = raw ? JSON.parse(raw) : null;
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (_) {
-        return [];
-      }
-    }
-
-    function getDefaultPartsByFactory(factoryKey) {
-      if (factoryKey === 'GB2') {
-        if (typeof MASTER_PARTS2 !== 'undefined' && Array.isArray(MASTER_PARTS2)) return MASTER_PARTS2;
-        if (Array.isArray(window.MASTER_PARTS2)) return window.MASTER_PARTS2;
-        if (typeof master_parts2 !== 'undefined' && Array.isArray(master_parts2)) return master_parts2;
-        if (Array.isArray(window.master_parts2)) return window.master_parts2;
-        return [];
-      }
-
-      if (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS)) return MASTER_PARTS;
-      if (Array.isArray(window.MASTER_PARTS)) return window.MASTER_PARTS;
-      if (typeof master_parts !== 'undefined' && Array.isArray(master_parts)) return master_parts;
-      if (Array.isArray(window.master_parts)) return window.master_parts;
-      return [];
-    }
-
-    function getCustomPartsByFactory(factoryKey) {
-      const storageKey = factoryKey === 'GB2' ? STORAGE_KEYS.GB2 : STORAGE_KEYS.GB1;
-      const direct = readJsonArray(storageKey);
-      if (direct.length > 0) return direct;
-
-      const legacy = readJsonArray(STORAGE_KEYS.LEGACY_PARTS);
-      if (!legacy.length) return [];
-      return legacy.filter(item => {
-        const itemFactory = item.factory_code || item.factoryCode || item.factory_id || item.factory;
-        if (itemFactory) {
-          return normalizeFactoryCode(itemFactory) === factoryKey;
-        }
-        return factoryKey === 'GB1';
-      });
-    }
-
-    function getMasterPartsMapForFactory(factoryKey) {
-      const deletedKey = factoryKey === 'GB2' ? STORAGE_KEYS.DELETED_GB2 : STORAGE_KEYS.DELETED_GB1;
-      const deletedSet = new Set(readJsonArray(deletedKey).map(k => String(k).trim().toUpperCase()));
-
-      const defaults = getDefaultPartsByFactory(factoryKey);
-      const stored = getCustomPartsByFactory(factoryKey);
-      const mapByPartNo = new Map();
-
-      defaults.forEach(p => {
-        const key = normalizePartKey(p?.part_no);
-        if (!key) return;
-        const partName = String(p.part_name ?? '').trim();
-        const combinedKey = `${key}__${partName.toUpperCase()}`;
-        if (deletedSet.has(combinedKey)) return;
-
-        mapByPartNo.set(key, {
-          part_name: partName || '-',
-          part_no: String(p.part_no).trim(),
-          unit: String(p.unit ?? '').trim() || '-'
-        });
-      });
-
-      stored.forEach(p => {
-        const key = normalizePartKey(p?.part_no);
-        if (!key) return;
-        const partName = String(p.part_name ?? '').trim();
-        const combinedKey = `${key}__${partName.toUpperCase()}`;
-        if (deletedSet.has(combinedKey)) return;
-
-        mapByPartNo.set(key, {
-          part_name: partName || '-',
-          part_no: String(p.part_no).trim(),
-          unit: String(p.unit ?? '').trim() || '-'
-        });
-      });
-
-      return mapByPartNo;
-    }
-
-    function getDocNumber(doc) {
-      return doc?.request_no || doc?.doc_no || doc?.doc_number || '';
-    }
-
-    function isValidSystemDoc(doc) {
-      if (!doc || !doc.type) return false;
-      const docNo = getDocNumber(doc);
-      if (!docNo) return false;
-
-      if (doc.type === 'OUT') {
-        const validStatus = ['pending', 'approved', 'rejected', 'completed'].includes(doc.status || 'pending');
-        const validPrefix =
-          docNo.startsWith('OUT-I-') ||
-          docNo.startsWith('SCR-I-') ||
-          docNo.startsWith('MTP-I-') ||
-          docNo.startsWith('OUT-II-') ||
-          docNo.startsWith('SCR-II-') ||
-          docNo.startsWith('MTP-II-') ||
-          docNo.startsWith('OUT-') ||
-          docNo.startsWith('SCR-') ||
-          docNo.startsWith('MTP-');
-        return validStatus && validPrefix;
-      }
-
-      if (doc.type === 'IN') {
-        return true;
-      }
-
-      return false;
-    }
-
-    function extractDocItems(doc) {
-      if (Array.isArray(doc.items) && doc.items.length > 0) {
-        return doc.items.map(it => ({
-          part_name: it.part_name || '-',
-          part_no: it.part_no || '',
-          unit: it.unit || '-',
-          qty: doc.type === 'IN'
-            ? Number(it.qty || 0)
-            : Number(it.qty_out ?? it.qty ?? 0)
-        }));
-      }
-      if (doc.item) {
-        return [{
-          part_name: doc.item.part_name || '-',
-          part_no: doc.item.part_no || '',
-          unit: doc.item.unit || '-',
-          qty: Number(doc.item.qty ?? doc.item.qty_out ?? 0)
-        }];
-      }
-      return [];
-    }
 
     function isWithinDateRange(docTanggal, startVal, endVal) {
       if (!startVal && !endVal) return true;
@@ -702,164 +311,44 @@
       return true;
     }
 
-    function formatPeriodeLabel(startVal, endVal, docDates) {
-      if (startVal && endVal) {
-        return `${startVal} s/d ${endVal}`;
-      }
-      if (startVal && !endVal) {
-        return `Mulai ${startVal} s/d Terbaru`;
-      }
-      if (!startVal && endVal) {
-        return `Awal s/d ${endVal}`;
-      }
-
-      const sortedDates = (docDates || [])
-        .map(d => String(d || '').trim())
-        .filter(Boolean)
-        .sort();
-
-      if (sortedDates.length === 0) return 'Semua Tanggal';
-      const minDate = sortedDates[0];
-      const maxDate = sortedDates[sortedDates.length - 1];
-      return minDate === maxDate ? minDate : `${minDate} s/d ${maxDate}`;
-    }
-
-    function getStockOpnameMap(factoryScope, startVal, endVal) {
-      const records = readJsonArray(STOCK_OPNAME_STORAGE_KEY);
-      const opnameMap = new Map();
-
-      const filteredRecords = records
-        .filter(rec => {
-          if (!rec || !rec.part_no) return false;
-          const recFactory = getDocFactoryKey(rec);
-          if (recFactory !== factoryScope) return false;
-          if (!isWithinDateRange(rec.tanggal, startVal, endVal)) return false;
-          return true;
-        })
-        .sort((a, b) => {
-          const tA = new Date(a.created_at || a.tanggal || 0).getTime();
-          const tB = new Date(b.created_at || b.tanggal || 0).getTime();
-          return tA - tB;
-        });
-
-      filteredRecords.forEach(rec => {
-        const key = normalizePartKey(rec.part_no);
-        if (!key) return;
-        const val = Number(rec.stock_opname ?? rec.qty_opname ?? rec.qty ?? 0);
-        if (!Number.isNaN(val)) {
-          opnameMap.set(key, {
-            value: val,
-            tanggal: rec.tanggal || '-',
-            doc_no: rec.doc_no || rec.opname_no || '-'
-          });
-        }
-      });
-
-      return opnameMap;
-    }
-
     function buildMovementData(startVal, endVal, factoryScope) {
-      const partMap = getMasterPartsMapForFactory(factoryScope);
-      const opnameMap = getStockOpnameMap(factoryScope, startVal, endVal);
-      const movementMap = new Map();
-      const matchedDates = new Set();
-      const allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+      const map = new Map();
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
 
-      allRequests
-        .filter(isValidSystemDoc)
-        .forEach((doc, docIdx) => {
-          const docFactory = getDocFactoryKey(doc);
-          if (docFactory !== factoryScope) return;
-          if (!isWithinDateRange(doc.tanggal, startVal, endVal)) return;
+      allReqs.forEach(doc => {
+        if ((doc.system_key || 'FINISHED_GOODS') !== ACTIVE_SYSTEM_KEY) return;
+        if (getDocFactoryKey(doc) !== factoryScope) return;
+        if (!isWithinDateRange(doc.tanggal, startVal, endVal)) return;
+        if (doc.status === 'rejected') return;
 
-          const items = extractDocItems(doc);
-          let docHasTx = false;
+        const isIn = doc.type === 'IN';
+        const isOut = doc.type === 'OUT';
+        if (!isIn && !isOut) return;
 
-          items.forEach((it, itemIdx) => {
-            const rawPartNo = String(it.part_no ?? '').trim();
-            const key = rawPartNo
-              ? normalizePartKey(rawPartNo)
-              : `NO_PART_${getDocNumber(doc) || docIdx}_${itemIdx}`;
-
-            const qtyVal = Number(it.qty || 0);
-            const isInTx = doc.type === 'IN';
-            const isOutTx = doc.type === 'OUT' && (doc.status || 'pending') !== 'rejected';
-            if (!isInTx && !isOutTx) return;
-
-            docHasTx = true;
-            const masterInfo = partMap.get(key);
-
-            if (!movementMap.has(key)) {
-              movementMap.set(key, {
-                factory_key: docFactory,
-                part_name: masterInfo?.part_name || it.part_name || '-',
-                part_no: masterInfo?.part_no || (rawPartNo || '-'),
-                unit: masterInfo?.unit || it.unit || '-',
-                stock_awal: STOCK_AWAL_DEFAULT,
-                qty_in: 0,
-                qty_out: 0,
-                saldo_akhir: STOCK_AWAL_DEFAULT,
-                stock_opname: null,
-                selisih: null
-              });
-            }
-
-            const row = movementMap.get(key);
-            if (it.part_name && (!row.part_name || row.part_name === '-')) {
-              row.part_name = it.part_name;
-            }
-            if (it.unit && (!row.unit || row.unit === '-')) {
-              row.unit = it.unit;
-            }
-
-            if (isInTx) {
-              row.qty_in += qtyVal;
-            } else if (isOutTx) {
-              row.qty_out += qtyVal;
-            }
-          });
-
-          if (docHasTx && doc.tanggal) {
-            matchedDates.add(String(doc.tanggal).trim());
+        (doc.items || []).forEach(it => {
+          const partNo = String(it.part_no || '').trim();
+          if (!partNo) return;
+          const key = partNo.toUpperCase();
+          if (!map.has(key)) {
+            map.set(key, {
+              part_no: partNo,
+              part_name: it.part_name || '-',
+              unit: it.unit || '-',
+              stock_awal: 0,
+              qty_in: 0,
+              qty_out: 0
+            });
           }
+          const row = map.get(key);
+          const q = isIn ? Number(it.qty || 0) : Number(it.qty_out ?? it.qty ?? 0);
+          if (isIn) row.qty_in += q;
+          if (isOut) row.qty_out += q;
         });
-
-      opnameMap.forEach((opInfo, key) => {
-        if (!movementMap.has(key)) {
-          const masterInfo = partMap.get(key);
-          movementMap.set(key, {
-            factory_key: factoryScope,
-            part_name: masterInfo?.part_name || '-',
-            part_no: masterInfo?.part_no || key,
-            unit: masterInfo?.unit || '-',
-            stock_awal: STOCK_AWAL_DEFAULT,
-            qty_in: 0,
-            qty_out: 0,
-            saldo_akhir: STOCK_AWAL_DEFAULT,
-            stock_opname: null,
-            selisih: null
-          });
-        }
-        if (opInfo.tanggal && opInfo.tanggal !== '-') {
-          matchedDates.add(String(opInfo.tanggal).trim());
-        }
       });
 
-      activeDocDates = Array.from(matchedDates);
-
-      return Array.from(movementMap.values()).map(r => {
-        const saldoAkhir = Number(r.stock_awal || 0) + Number(r.qty_in || 0) - Number(r.qty_out || 0);
-        const key = normalizePartKey(r.part_no);
-        const opInfo = key ? opnameMap.get(key) : null;
-        const stockOpname = opInfo ? Number(opInfo.value) : null;
-        const selisih = stockOpname !== null ? (stockOpname - saldoAkhir) : null;
-
-        return {
-          ...r,
-          saldo_akhir: saldoAkhir,
-          stock_opname: stockOpname,
-          selisih: selisih
-        };
+      return Array.from(map.values()).map(r => {
+        const saldoAkhir = r.stock_awal + r.qty_in - r.qty_out;
+        return { ...r, saldo_akhir: saldoAkhir, stock_opname: saldoAkhir, selisih: 0 };
       });
     }
 
@@ -880,279 +369,108 @@
     }
 
     function renderMovementTable() {
-      const factoryScope = getEffectiveFactoryScope();
-      const startVal = appliedDateFilter.start;
-      const endVal = appliedDateFilter.end;
+      const factoryScope = getRoleScopeInfo().lockedFactory;
+      const { start, end } = appliedDateFilter;
       const keyword = document.getElementById('searchMovementInput').value.trim().toLowerCase();
 
-      const scopeBadgeEl = document.getElementById('factoryScopeBadge');
-      if (scopeBadgeEl) {
-        scopeBadgeEl.innerHTML = getFactoryBadgeHtml(factoryScope);
-      }
+      document.getElementById('factoryScopeBadge').innerHTML = getFactoryBadgeHtml(factoryScope);
+      document.getElementById('periodeBadge').textContent =
+        start && end ? `${start} s/d ${end}` : (start ? `Mulai ${start}` : (end ? `s/d ${end}` : 'Semua Tanggal'));
 
-      const allRows = buildMovementData(startVal, endVal, factoryScope);
-      document.getElementById('periodeBadge').textContent = formatPeriodeLabel(startVal, endVal, activeDocDates);
-
+      const rows = buildMovementData(start, end, factoryScope);
       filteredMovementRows = keyword
-        ? allRows.filter(r =>
-            String(r.part_no || '').toLowerCase().includes(keyword) ||
-            String(r.part_name || '').toLowerCase().includes(keyword) ||
-            String(r.unit || '').toLowerCase().includes(keyword)
+        ? rows.filter(r =>
+            r.part_no.toLowerCase().includes(keyword) ||
+            r.part_name.toLowerCase().includes(keyword) ||
+            r.unit.toLowerCase().includes(keyword)
           )
-        : allRows;
+        : rows;
 
-      let totalIn = 0;
-      let totalOut = 0;
-      let totalSaldo = 0;
-
+      let sumIn = 0, sumOut = 0, sumSaldo = 0;
       filteredMovementRows.forEach(r => {
-        totalIn += Number(r.qty_in || 0);
-        totalOut += Number(r.qty_out || 0);
-        totalSaldo += Number(r.saldo_akhir || 0);
+        sumIn += r.qty_in;
+        sumOut += r.qty_out;
+        sumSaldo += r.saldo_akhir;
       });
 
-      document.getElementById('sumMoveIn').textContent = totalIn.toLocaleString('id-ID');
-      document.getElementById('sumMoveOut').textContent = totalOut.toLocaleString('id-ID');
-      document.getElementById('sumMoveSaldo').textContent = totalSaldo.toLocaleString('id-ID');
+      document.getElementById('sumMoveIn').textContent = sumIn.toLocaleString('id-ID');
+      document.getElementById('sumMoveOut').textContent = sumOut.toLocaleString('id-ID');
+      document.getElementById('sumMoveSaldo').textContent = sumSaldo.toLocaleString('id-ID');
       document.getElementById('totalMovementCount').textContent = filteredMovementRows.length;
 
       const tbody = document.getElementById('movementTableBody');
       if (filteredMovementRows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:18px;">Belum ada item yang memiliki transaksi IN/OUT pada periode ini.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:18px;">Belum ada data movement pada periode ini.</td></tr>';
         return;
       }
 
       tbody.innerHTML = filteredMovementRows.map((r, idx) => {
-        const saldoClass = r.saldo_akhir > 0
-          ? 'saldo-plus'
-          : (r.saldo_akhir < 0 ? 'saldo-minus' : 'saldo-zero');
-
-        const opnameDisplay = r.stock_opname !== null
-          ? Number(r.stock_opname).toLocaleString('id-ID')
-          : '-';
-
-        let selisihDisplay = '-';
-        let selisihClass = 'selisih-zero';
-        if (r.selisih !== null) {
-          selisihDisplay = r.selisih > 0
-            ? `+${Number(r.selisih).toLocaleString('id-ID')}`
-            : Number(r.selisih).toLocaleString('id-ID');
-          selisihClass = r.selisih > 0
-            ? 'selisih-plus'
-            : (r.selisih < 0 ? 'selisih-minus' : 'selisih-zero');
-        }
-
+        const cls = r.saldo_akhir > 0 ? 'saldo-plus' : (r.saldo_akhir < 0 ? 'saldo-minus' : 'saldo-zero');
         return `
           <tr>
             <td class="center-col">${idx + 1}</td>
             <td>${escHtml(r.part_no)}</td>
             <td><strong>${escHtml(r.part_name)}</strong></td>
             <td class="center-col">${escHtml(r.unit)}</td>
-            <td class="num-col">${Number(r.stock_awal || 0).toLocaleString('id-ID')}</td>
-            <td class="num-col">${Number(r.qty_in || 0).toLocaleString('id-ID')}</td>
-            <td class="num-col">${Number(r.qty_out || 0).toLocaleString('id-ID')}</td>
-            <td class="num-col ${saldoClass}">${Number(r.saldo_akhir || 0).toLocaleString('id-ID')}</td>
-            <td class="num-col">${opnameDisplay}</td>
-            <td class="num-col ${selisihClass}">${selisihDisplay}</td>
+            <td class="num-col">${r.stock_awal.toLocaleString('id-ID')}</td>
+            <td class="num-col">${r.qty_in.toLocaleString('id-ID')}</td>
+            <td class="num-col">${r.qty_out.toLocaleString('id-ID')}</td>
+            <td class="num-col ${cls}">${r.saldo_akhir.toLocaleString('id-ID')}</td>
+            <td class="num-col">${r.stock_opname.toLocaleString('id-ID')}</td>
+            <td class="num-col">${r.selisih.toLocaleString('id-ID')}</td>
           </tr>
         `;
       }).join('');
     }
 
     function exportMovementExcel() {
-      if (filteredMovementRows.length === 0) {
-        return alert('Tidak ada data movement untuk di-export.');
-      }
-
-      const factoryScope = getEffectiveFactoryScope();
-      const startVal = appliedDateFilter.start;
-      const endVal = appliedDateFilter.end;
-      const keywordVal = document.getElementById('searchMovementInput').value.trim();
-      const periodeText = formatPeriodeLabel(startVal, endVal, activeDocDates);
-      const printedAt = new Date().toLocaleString('id-ID');
-
-      const factoryLabel = hasSplitFactoryPages
-        ? getFactoryLabel(factoryScope)
-        : (currentUser.factory_name || getFactoryLabel(factoryScope));
-
-      let sumAwal = 0;
-      let sumIn = 0;
-      let sumOut = 0;
-      let sumSaldo = 0;
-      let sumOpname = 0;
-      let sumSelisih = 0;
-
-      const rowsHtml = filteredMovementRows.map((r, i) => {
-        const awal = Number(r.stock_awal || 0);
-        const qtyIn = Number(r.qty_in || 0);
-        const qtyOut = Number(r.qty_out || 0);
-        const saldo = Number(r.saldo_akhir || 0);
-        const opnameVal = r.stock_opname !== null ? Number(r.stock_opname) : 0;
-        const selisihVal = r.selisih !== null ? Number(r.selisih) : 0;
-
-        sumAwal += awal;
-        sumIn += qtyIn;
-        sumOut += qtyOut;
-        sumSaldo += saldo;
-        sumOpname += opnameVal;
-        sumSelisih += selisihVal;
-
-        const bg = i % 2 === 1 ? '#f8fafc' : '#ffffff';
-        return `
-          <tr style="background-color:${bg};">
-            <td style="text-align:center;">${i + 1}</td>
-            <td>${escHtml(r.part_no)}</td>
-            <td>${escHtml(r.part_name)}</td>
-            <td style="text-align:center;">${escHtml(r.unit)}</td>
-            <td style="text-align:right;">${awal.toLocaleString('id-ID')}</td>
-            <td style="text-align:right;">${qtyIn.toLocaleString('id-ID')}</td>
-            <td style="text-align:right;">${qtyOut.toLocaleString('id-ID')}</td>
-            <td style="text-align:right; font-weight:bold;">${saldo.toLocaleString('id-ID')}</td>
-            <td style="text-align:right;">${r.stock_opname !== null ? opnameVal.toLocaleString('id-ID') : '-'}</td>
-            <td style="text-align:right; font-weight:bold;">${r.selisih !== null ? selisihVal.toLocaleString('id-ID') : '-'}</td>
-          </tr>
-        `;
-      }).join('');
+      if (filteredMovementRows.length === 0) return alert('Tidak ada data untuk di-export.');
+      const rowsHtml = filteredMovementRows.map((r, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${escHtml(r.part_no)}</td>
+          <td>${escHtml(r.part_name)}</td>
+          <td>${escHtml(r.unit)}</td>
+          <td>${r.stock_awal}</td>
+          <td>${r.qty_in}</td>
+          <td>${r.qty_out}</td>
+          <td>${r.saldo_akhir}</td>
+          <td>${r.stock_opname}</td>
+          <td>${r.selisih}</td>
+        </tr>
+      `).join('');
 
       const excelHtml = `
         <html xmlns:o="urn:schemas-microsoft-com:office:office"
               xmlns:x="urn:schemas-microsoft-com:office:excel"
               xmlns="http://www.w3.org/TR/REC-html40">
-        <head>
-          <meta charset="UTF-8" />
-          <style>
-            body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #0f172a; }
-            .doc-title { font-size: 15pt; font-weight: bold; color: #1e3a8a; }
-            .doc-subtitle { font-size: 11pt; font-weight: bold; color: #334155; }
-            .meta-label { font-weight: bold; color: #1e293b; width: 165px; }
-            table.move-table { border-collapse: collapse; width: 100%; }
-            table.move-table th {
-              background-color: #1e3a8a;
-              color: #ffffff;
-              font-weight: bold;
-              border: 1px solid #0f172a;
-              padding: 8px;
-              text-align: center;
-            }
-            table.move-table td {
-              border: 1px solid #cbd5e1;
-              padding: 6px 8px;
-              vertical-align: middle;
-            }
-            tr.total-row td {
-              background-color: #e2e8f0;
-              font-weight: bold;
-              border: 1px solid #0f172a;
-              padding: 8px;
-            }
-          </style>
-        </head>
+        <head><meta charset="UTF-8" /></head>
         <body>
-          <table>
-            <tr>
-              <td colspan="10" class="doc-title">DATA MOVEMENT BARANG - ${escHtml(factoryLabel.toUpperCase())}</td>
-            </tr>
-            <tr>
-              <td colspan="10" class="doc-subtitle">Periode / Rentang Tanggal: ${escHtml(periodeText)}</td>
-            </tr>
-            <tr><td colspan="10"></td></tr>
-            <tr>
-              <td class="meta-label">Factory</td>
-              <td colspan="9">: ${escHtml(factoryLabel)}</td>
-            </tr>
-            <tr>
-              <td class="meta-label">Rentang Tanggal</td>
-              <td colspan="9">: ${escHtml(periodeText)}</td>
-            </tr>
-            <tr>
-              <td class="meta-label">Perhitungan Qty OUT</td>
-              <td colspan="9">: Semua OUT Aktif (Termasuk Pending &amp; Move to Produksi)</td>
-            </tr>
-            <tr>
-              <td class="meta-label">Filter Pencarian</td>
-              <td colspan="9">: ${escHtml(keywordVal || 'Semua Item')}</td>
-            </tr>
-            <tr>
-              <td class="meta-label">Tanggal Cetak</td>
-              <td colspan="9">: ${escHtml(printedAt)}</td>
-            </tr>
-            <tr><td colspan="10"></td></tr>
-          </table>
-
-          <table class="move-table" border="1">
+          <h3>DATA MOVEMENT ${escHtml(activeSystemCfg.name.toUpperCase())} (${escHtml(activeSystemCfg.picDept)})</h3>
+          <table border="1">
             <thead>
               <tr>
-                <th>No</th>
-                <th>Part Number</th>
-                <th>Part Name</th>
-                <th>Unit</th>
-                <th>Stock Awal</th>
-                <th>Qty IN</th>
-                <th>Qty OUT</th>
-                <th>Saldo Akhir</th>
-                <th>Stock Opname</th>
-                <th>Selisih</th>
+                <th>No</th><th>Part Number</th><th>Part Name</th><th>Unit</th>
+                <th>Stock Awal</th><th>Qty IN</th><th>Qty OUT</th><th>Saldo Akhir</th>
+                <th>Stock Opname</th><th>Selisih</th>
               </tr>
             </thead>
-            <tbody>
-              ${rowsHtml}
-              <tr class="total-row">
-                <td colspan="4" style="text-align:right;">TOTAL (${filteredMovementRows.length} Item)</td>
-                <td style="text-align:right;">${sumAwal.toLocaleString('id-ID')}</td>
-                <td style="text-align:right;">${sumIn.toLocaleString('id-ID')}</td>
-                <td style="text-align:right;">${sumOut.toLocaleString('id-ID')}</td>
-                <td style="text-align:right;">${sumSaldo.toLocaleString('id-ID')}</td>
-                <td style="text-align:right;">${sumOpname.toLocaleString('id-ID')}</td>
-                <td style="text-align:right;">${sumSelisih.toLocaleString('id-ID')}</td>
-              </tr>
-            </tbody>
+            <tbody>${rowsHtml}</tbody>
           </table>
         </body>
         </html>
       `;
 
-      const safePeriodeFile = periodeText
-        .replace(/[^a-zA-Z0-9_-]+/g, '_')
-        .replace(/^_+|_+$/g, '');
-      const fileName = `Data_Movement_${factoryScope}_${safePeriodeFile || 'Data'}.xls`;
-
-      const blob = new Blob(['\uFEFF' + excelHtml], {
-        type: 'application/vnd.ms-excel;charset=utf-8;'
-      });
+      const blob = new Blob(['\uFEFF' + excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Data_Movement_${ACTIVE_SYSTEM_KEY}_${new Date().toISOString().slice(0, 10)}.xls`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
       URL.revokeObjectURL(url);
     }
-
-    window.addEventListener('pageshow', () => {
-      applySidebarState();
-      renderMovementTable();
-    });
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) renderMovementTable();
-    });
-    window.addEventListener('storage', (e) => {
-      if (e.key === SIDEBAR_STATE_KEY) {
-        applySidebarState();
-      } else if (
-        e.key === 'requests' ||
-        e.key === STOCK_OPNAME_STORAGE_KEY ||
-        e.key === STORAGE_KEYS.GB1 ||
-        e.key === STORAGE_KEYS.GB2 ||
-        e.key === STORAGE_KEYS.DELETED_GB1 ||
-        e.key === STORAGE_KEYS.DELETED_GB2 ||
-        e.key === STORAGE_KEYS.LEGACY_PARTS
-      ) {
-        renderMovementTable();
-      } else if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
-        window.location.href = '/index.html';
-      }
-    });
 
     applyRoleLayout();
     renderMovementTable();
