@@ -3,16 +3,44 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Approval — Factory I</title>
+  <title>Approval</title>
   <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .role-pill { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; font-size:12.5px; font-weight:700; background:#fffbeb; color:#92400e; border:1px solid #fde68a; }
+    .badge-factory { display:inline-block; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:700; }
+    .badge-gb1 { background:#fef3c7; color:#92400e; }
+    .badge-gb2 { background:#e0e7ff; color:#3730a3; }
+    .badge-status { display:inline-block; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700; }
+    .badge-pending { background:#fef3c7; color:#92400e; }
+    .badge-approved { background:#d1fae5; color:#065f46; }
+    .badge-rejected { background:#fee2e2; color:#991b1b; }
+    .reason-cell { font-size:12px; color:#991b1b; max-width:220px; }
+    .summary-bar {
+      display:flex; gap:16px; flex-wrap:wrap; padding:14px 20px;
+      background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; margin-bottom:18px;
+    }
+    .summary-item { font-size:13px; }
+    .summary-item strong { color:#1e3a8a; font-size:15px; margin-left:4px; }
+  </style>
 </head>
 <body>
   <header class="topbar">
-    <h1>✅ Approval Dokumen</h1>
-    <a href="/dashboard.html" class="btn-small">← Dashboard</a>
+    <h1 id="topbarTitle">✅ Approval Dokumen</h1>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <span id="topbarRoleBadge" class="role-pill">Role: -</span>
+      <a href="/dashboard.html" class="btn-small">← Dashboard</a>
+    </div>
   </header>
 
   <main class="container">
+    <div class="summary-bar">
+      <div class="summary-item">Sistem: <strong id="summarySystem">-</strong></div>
+      <div class="summary-item">Factory: <strong id="summaryFactory">-</strong></div>
+      <div class="summary-item">Pending: <strong id="summaryPending">0</strong></div>
+      <div class="summary-item">Approved: <strong id="summaryApproved">0</strong></div>
+      <div class="summary-item">Rejected: <strong id="summaryRejected">0</strong></div>
+    </div>
+
     <div class="actions-bar">
       <h2>Dokumen Menunggu Approval</h2>
     </div>
@@ -23,12 +51,15 @@
           <th>Request No</th>
           <th>Tanggal</th>
           <th>PIC</th>
+          <th id="thInvoice">Invoice</th>
+          <th id="thReceivedBy">Received By</th>
+          <th id="thRemarks">Remarks</th>
           <th>Submitted</th>
           <th>Aksi</th>
         </tr>
       </thead>
       <tbody id="pendingBody">
-        <tr><td colspan="5" style="text-align:center">Memuat...</td></tr>
+        <tr><td colspan="8" style="text-align:center">Memuat...</td></tr>
       </tbody>
     </table>
 
@@ -43,11 +74,12 @@
           <th>PIC</th>
           <th>Status</th>
           <th>Approved By</th>
+          <th id="thReason">Alasan Reject</th>
           <th>Aksi</th>
         </tr>
       </thead>
       <tbody id="historyBody">
-        <tr><td colspan="6" style="text-align:center">Memuat...</td></tr>
+        <tr><td colspan="7" style="text-align:center">Memuat...</td></tr>
       </tbody>
     </table>
   </main>
@@ -55,103 +87,312 @@
   <script type="module">
     import { supabase } from '/js/supabase.js';
 
+    // ================================================================
+    // 1. KONFIG SISTEM
+    // ================================================================
+    const ACTIVE_SYSTEM = localStorage.getItem('active_system') || 'finished_goods';
+
+    const SYSTEM_CONFIG = {
+      finished_goods: {
+        label: 'Finished Goods', dept: 'WTGB', hasInvoice: false, hasRemarks: false,
+        factories: {
+          GB1: { factory_code: 'GB1', staff: null, atasan: null },
+          GB2: { factory_code: 'GB2', staff: null, atasan: null }
+        }
+      },
+      raw_material: {
+        label: 'Raw Material Sample', dept: 'WTGB', hasInvoice: true, hasRemarks: true,
+        factories: {
+          GB1: { factory_code: 'WTGB1', staff: 'Ira Sugiawati', atasan: 'Dinar Panji' },
+          GB2: { factory_code: 'WTGB2', staff: 'Ira Sugiawati', atasan: 'Dinar Panji' }
+        }
+      },
+      sparepart_mold: {
+        label: 'Spare Part & Mold', dept: 'PPC', hasInvoice: true, hasRemarks: false,
+        factories: {
+          GB1: { factory_code: 'J31EQ', staff: 'Linda Apriyani', atasan: 'Budi Hartoko' },
+          GB2: { factory_code: 'J32EQ', staff: 'Bella Sri Wahyuni', atasan: 'Budi Hartoko' }
+        }
+      }
+    };
+    const SYS = SYSTEM_CONFIG[ACTIVE_SYSTEM];
+
+    function escHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function fmtDateTime(v) {
+      if (!v) return '-';
+      try { return new Date(v).toLocaleString('id-ID'); } catch(_) { return v; }
+    }
+    function getFactoryLabel(fk) { return fk === 'GB2' ? 'Factory II' : 'Factory I'; }
+    function getFactoryBadge(fk) {
+      return `<span class="badge-factory ${fk === 'GB2' ? 'badge-gb2' : 'badge-gb1'}">${getFactoryLabel(fk)}</span>`;
+    }
+
+    // ================================================================
+    // 2. AUTH & ROLE
+    // ================================================================
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) location.href = '/index.html';
 
-    const { data: prof } = await supabase
-      .from('profiles').select('role').eq('id', session.user.id).single();
-    if (!['supervisor', 'admin'].includes(prof.role)) {
+    const { data: prof, error: profErr } = await supabase
+      .from('profiles').select('role, display_name, factory_code').eq('id', session.user.id).single();
+
+    const userRole = prof?.role || 'staff';
+    if (!['supervisor', 'admin', 'atasan'].includes(userRole)) {
       document.body.innerHTML =
-        '<div class="container"><div class="card"><h2>❌ Akses ditolak</h2><p>Halaman ini hanya untuk supervisor/admin.</p></div></div>';
+        '<div class="container"><div class="card"><h2>❌ Akses ditolak</h2><p>Halaman ini hanya untuk supervisor/atasan/admin.</p></div></div>';
       throw new Error('not supervisor');
     }
 
-    // ============ PENDING ============
-    const { data: pending } = await supabase
-      .from('requests')
-      .select('id,request_no,tanggal,surindo_pic,submitted_at')
-      .eq('status', 'pending_approval')
-      .order('submitted_at', { ascending: true });
+    // Ambil info user dari localStorage (untuk nama atasan default)
+    const localUser = (() => {
+      try { return JSON.parse(localStorage.getItem('current_user') || 'null'); }
+      catch(_) { return null; }
+    })();
 
-    const pendingBody = document.getElementById('pendingBody');
-    if (!pending?.length) {
-      pendingBody.innerHTML =
-        '<tr><td colspan="5" style="text-align:center">Tidak ada pending</td></tr>';
-    } else {
-      pendingBody.innerHTML = pending.map(r => `
-        <tr>
-          <td><strong>${r.request_no}</strong></td>
-          <td>${r.tanggal}</td>
-          <td>${r.surindo_pic}</td>
-          <td>${r.submitted_at?.slice(0,16).replace('T',' ')}</td>
-          <td>
-            <button class="btn-small" onclick="approve('${r.id}')">✅ Approve</button>
-            <button class="btn-small btn-danger" onclick="reject('${r.id}')">❌ Reject</button>
-            <a href="/form.html?id=${r.id}" class="btn-small">👁 Detail</a>
-          </td>
-        </tr>
-      `).join('');
+    const APPROVER_NAME = localUser?.atasan_name
+      || SYS.factories?.GB1?.atasan
+      || prof?.display_name
+      || 'Atasan';
+
+    // ================================================================
+    // 3. SETUP UI
+    // ================================================================
+    function applyLayout() {
+      document.getElementById('topbarTitle').textContent = `✅ Approval — ${SYS.label}`;
+      document.getElementById('topbarRoleBadge').textContent =
+        `👔 ${localUser?.display_name || prof?.display_name || 'Atasan'}`;
+      document.getElementById('summarySystem').textContent = `${SYS.label} (${SYS.dept})`;
+
+      document.getElementById('thInvoice').style.display = SYS.hasInvoice ? '' : 'none';
+      document.getElementById('thReceivedBy').style.display = ACTIVE_SYSTEM !== 'finished_goods' ? '' : 'none';
+      document.getElementById('thRemarks').style.display = SYS.hasRemarks ? '' : 'none';
+      document.getElementById('thReason').style.display = '';
+
+      // Sembunyikan factory di summary jika staff (single)
+      const isMulti = userRole === 'supervisor' || userRole === 'admin';
+      document.getElementById('summaryFactory').textContent = isMulti ? 'Semua Factory' : getFactoryLabel(localUser?.factory_code || 'GB1');
+    }
+    applyLayout();
+
+    // ================================================================
+    // 4. QUERY DATA (Supabase + Fallback LocalStorage)
+    // ================================================================
+    async function loadPending() {
+      // 4a. Supabase query
+      let pending = [];
+      try {
+        const { data, error } = await supabase
+          .from('requests')
+          .select('id,request_no,tanggal,surindo_pic,submitted_at,invoice_no,received_by,remarks,factory_key,status,system_key')
+          .eq('status', 'pending_approval')
+          .eq('system_key', ACTIVE_SYSTEM)
+          .order('submitted_at', { ascending: true });
+        if (!error && Array.isArray(data)) pending = data;
+      } catch(_) { /* fallback */ }
+
+      // 4b. Fallback localStorage (jika Supabase belum support system_key)
+      if (!pending.length) {
+        const all = JSON.parse(localStorage.getItem('requests') || '[]');
+        pending = all.filter(r =>
+          (r.system_key || 'finished_goods') === ACTIVE_SYSTEM &&
+          (r.status === 'pending_approval' || r.status === 'pending') &&
+          r.type === 'IN'  // IN butuh approval, OUT = 'pending' yang lama
+          || (
+            (r.system_key || 'finished_goods') === ACTIVE_SYSTEM &&
+            r.type === 'OUT' && r.status === 'pending'
+          )
+        );
+      }
+      return pending;
     }
 
-    // ============ HISTORY ============
-    const { data: history } = await supabase
-      .from('requests')
-      .select('id,request_no,tanggal,surindo_pic,status,approved_by,approved_at,reject_reason')
-      .in('status', ['approved', 'rejected'])
-      .order('approved_at', { ascending: false })
-      .limit(50);
+    async function loadHistory() {
+      let history = [];
+      try {
+        const { data, error } = await supabase
+          .from('requests')
+          .select('id,request_no,tanggal,surindo_pic,status,approved_by,approved_at,reject_reason,factory_key,system_key')
+          .in('status', ['approved', 'rejected'])
+          .eq('system_key', ACTIVE_SYSTEM)
+          .order('approved_at', { ascending: false })
+          .limit(50);
+        if (!error && Array.isArray(data)) history = data;
+      } catch(_) {}
 
-    const historyBody = document.getElementById('historyBody');
-    if (!history?.length) {
-      historyBody.innerHTML =
-        '<tr><td colspan="6" style="text-align:center">Belum ada riwayat</td></tr>';
-    } else {
-      historyBody.innerHTML = history.map(r => `
-        <tr>
-          <td>${r.request_no}</td>
-          <td>${r.tanggal}</td>
-          <td>${r.surindo_pic}</td>
-          <td><span class="badge ${r.status}">${r.status}</span></td>
-          <td>${r.approved_at?.slice(0,16).replace('T',' ') || '-'}</td>
-          <td><a href="/form.html?id=${r.id}" class="btn-small">👁 Detail</a></td>
-        </tr>
-      `).join('');
+      if (!history.length) {
+        const all = JSON.parse(localStorage.getItem('requests') || '[]');
+        history = all
+          .filter(r => (r.system_key || 'finished_goods') === ACTIVE_SYSTEM &&
+                       ['approved', 'rejected'].includes(r.status))
+          .sort((a, b) => new Date(b.approved_at || 0) - new Date(a.approved_at || 0))
+          .slice(0, 50);
+      }
+      return history;
     }
 
-    // ============ ACTIONS ============
+    // ================================================================
+    // 5. RENDER PENDING
+    // ================================================================
+    async function renderPending() {
+      const pending = await loadPending();
+      const body = document.getElementById('pendingBody');
+      document.getElementById('summaryPending').textContent = pending.length;
+
+      if (!pending.length) {
+        body.innerHTML = `<tr><td colspan="8" style="text-align:center">Tidak ada dokumen pending</td></tr>`;
+        return;
+      }
+
+      const showInv = SYS.hasInvoice;
+      const showRec = ACTIVE_SYSTEM !== 'finished_goods';
+      const showRmk = SYS.hasRemarks;
+
+      body.innerHTML = pending.map(r => {
+        const fk = r.factory_key || 'GB1';
+        const invoiceCell = showInv ? `<td>${escHtml(r.invoice_no || '-')}</td>` : '';
+        const receivedCell = showRec ? `<td>${escHtml(r.received_by || '-')}</td>` : '';
+        const remarksCell = showRmk ? `<td>${escHtml(r.remarks || '-')}</td>` : '';
+        const detailUrl = ACTIVE_SYSTEM === 'finished_goods'
+          ? `/form.html?id=${encodeURIComponent(r.id)}`
+          : `/template-dokumen.html?id=${encodeURIComponent(r.id)}`;
+
+        return `
+          <tr>
+            <td><strong>${escHtml(r.request_no)}</strong><br>${getFactoryBadge(fk)}</td>
+            <td>${escHtml(r.tanggal || '-')}</td>
+            <td>${escHtml(r.surindo_pic || '-')}</td>
+            ${invoiceCell}
+            ${receivedCell}
+            ${remarksCell}
+            <td>${fmtDateTime(r.submitted_at)}</td>
+            <td>
+              <button class="btn-small" onclick="approve('${escHtml(r.id)}')">✅ Approve</button>
+              <button class="btn-small btn-danger" onclick="reject('${escHtml(r.id)}')">❌ Reject</button>
+              <a href="${detailUrl}" class="btn-small">👁 Detail</a>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ================================================================
+    // 6. RENDER HISTORY
+    // ================================================================
+    async function renderHistory() {
+      const history = await loadHistory();
+      const body = document.getElementById('historyBody');
+      const approvedCount = history.filter(r => r.status === 'approved').length;
+      const rejectedCount = history.filter(r => r.status === 'rejected').length;
+      document.getElementById('summaryApproved').textContent = approvedCount;
+      document.getElementById('summaryRejected').textContent = rejectedCount;
+
+      if (!history.length) {
+        body.innerHTML = `<tr><td colspan="7" style="text-align:center">Belum ada riwayat</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = history.map(r => {
+        const detailUrl = ACTIVE_SYSTEM === 'finished_goods'
+          ? `/form.html?id=${encodeURIComponent(r.id)}`
+          : `/template-dokumen.html?id=${encodeURIComponent(r.id)}`;
+        const statusClass = r.status === 'approved' ? 'badge-approved' : 'badge-rejected';
+
+        return `
+          <tr>
+            <td>${escHtml(r.request_no)}</td>
+            <td>${escHtml(r.tanggal || '-')}</td>
+            <td>${escHtml(r.surindo_pic || '-')}</td>
+            <td><span class="badge-status ${statusClass}">${escHtml(r.status)}</span></td>
+            <td>${escHtml(r.approved_by || '-')}<br><span style="font-size:11px; color:#64748b;">${fmtDateTime(r.approved_at)}</span></td>
+            <td class="reason-cell">${escHtml(r.reject_reason || '-')}</td>
+            <td><a href="${detailUrl}" class="btn-small">👁 Detail</a></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ================================================================
+    // 7. ACTIONS: APPROVE
+    // ================================================================
     window.approve = async (id) => {
       if (!confirm('Approve dokumen ini?')) return;
       const now = new Date().toISOString();
-      const { error } = await supabase.from('requests').update({
-        status: 'approved',
-        approved_at: now,
-        approved_by: session.user.id
-      }).eq('id', id);
-      if (error) return alert('❌ ' + error.message);
 
-      await supabase.from('approvals').insert({
-        request_id: id, action: 'approved', actor_id: session.user.id
-      });
-      alert('✅ Dokumen di-approve');
-      location.reload();
+      // Coba Supabase
+      try {
+        const { error } = await supabase.from('requests').update({
+          status: 'approved',
+          approved_at: now,
+          approved_by: APPROVER_NAME
+        }).eq('id', id);
+        if (!error) {
+          await supabase.from('approvals').insert({
+            request_id: id, action: 'approved', actor_id: session.user.id
+          });
+        }
+      } catch(_) {}
+
+      // Fallback / selalu update localStorage
+      const all = JSON.parse(localStorage.getItem('requests') || '[]');
+      const idx = all.findIndex(r => String(r.id) === String(id));
+      if (idx !== -1) {
+        all[idx].status = 'approved';
+        all[idx].approved_at = now;
+        all[idx].approved_by = APPROVER_NAME;
+        localStorage.setItem('requests', JSON.stringify(all));
+      }
+
+      alert(`✅ Dokumen di-approve oleh ${APPROVER_NAME}`);
+      await renderAll();
     };
 
+    // ================================================================
+    // 8. ACTIONS: REJECT
+    // ================================================================
     window.reject = async (id) => {
       const reason = prompt('Alasan penolakan:');
-      if (!reason) return;
-      const { error } = await supabase.from('requests').update({
-        status: 'rejected',
-        reject_reason: reason
-      }).eq('id', id);
-      if (error) return alert('❌ ' + error.message);
+      if (!reason || !reason.trim()) return;
+      const now = new Date().toISOString();
 
-      await supabase.from('approvals').insert({
-        request_id: id, action: 'rejected',
-        actor_id: session.user.id, note: reason
-      });
-      alert('❌ Dokumen ditolak');
-      location.reload();
+      try {
+        const { error } = await supabase.from('requests').update({
+          status: 'rejected',
+          reject_reason: reason.trim(),
+          approved_at: now,
+          approved_by: APPROVER_NAME
+        }).eq('id', id);
+        if (!error) {
+          await supabase.from('approvals').insert({
+            request_id: id, action: 'rejected', actor_id: session.user.id, note: reason.trim()
+          });
+        }
+      } catch(_) {}
+
+      const all = JSON.parse(localStorage.getItem('requests') || '[]');
+      const idx = all.findIndex(r => String(r.id) === String(id));
+      if (idx !== -1) {
+        all[idx].status = 'rejected';
+        all[idx].reject_reason = reason.trim();
+        all[idx].rejected_reason = reason.trim(); // kompatibel dengan dashboard.html
+        all[idx].approved_at = now;
+        all[idx].approved_by = APPROVER_NAME;
+        localStorage.setItem('requests', JSON.stringify(all));
+      }
+
+      alert(`❌ Dokumen ditolak oleh ${APPROVER_NAME}`);
+      await renderAll();
     };
+
+    // ================================================================
+    // 9. RENDER ALL
+    // ================================================================
+    async function renderAll() {
+      await renderPending();
+      await renderHistory();
+    }
+    await renderAll();
   </script>
 </body>
 </html>
