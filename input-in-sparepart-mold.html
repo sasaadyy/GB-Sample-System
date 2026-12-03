@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Input IN — Spare Part &amp; Mold</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .sidebar { width: 250px; min-width: 250px; }
+    .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .item-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
+    @media (max-width: 700px) { .form-grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <h2>PPC Dept.</h2>
+    <a href="/dashboard.html">📊 Dashboard</a>
+    <a href="/input-in-sparepart-mold.html" class="active">📥 Input IN (RR)</a>
+    <a href="/input-out-sparepart-mold.html">📤 Input OUT</a>
+    <a href="/raw-material-sample.html">🧪 Raw Material Sample</a>
+    <a href="/report.html">📑 Report</a>
+    <a href="/data-movement.html">🔄 Data Movement</a>
+    <a href="/stock-opname.html">📋 Stock Opname</a>
+    <a href="/index.html" style="margin-top:auto;">🚪 Logout</a>
+  </div>
+
+  <div class="main-content">
+    <div class="topbar">
+      <h3 style="margin:0;">Input IN Spare Part &amp; Mold (Generate RR)</h3>
+      <span id="roleBadge" class="role-pill">-</span>
+    </div>
+
+    <div class="container">
+      <!-- BAGIAN 1: DATA DOKUMEN & GENERATE RR -->
+      <div class="card" style="margin-bottom:16px;">
+        <h3 style="margin-top:0;">1. Data Dokumen &amp; Generate RR Number</h3>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="factorySelect">Factory</label>
+            <select id="factorySelect" onchange="onDocContextChange()">
+              <option value="GB1">Factory I (GB1 — Code: J31EQ)</option>
+              <option value="GB2">Factory II (GB2 — Code: J32EQ)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="docDate">Tanggal Dokumen</label>
+            <input type="date" id="docDate" onchange="onDocContextChange()" />
+          </div>
+          <div class="form-row">
+            <label for="invoiceNo">Invoice No.</label>
+            <input type="text" id="invoiceNo" value="HIG1201" oninput="generateRRPreview()" />
+          </div>
+          <div class="form-row">
+            <label for="supplierName">Supplier Name (Default)</label>
+            <input type="text" id="supplierName" />
+          </div>
+          <div class="form-row">
+            <label for="rrNumberPreview">Generated RR Number</label>
+            <input type="text" id="rrNumberPreview" readonly style="font-weight:bold;background:#eff6ff;" />
+          </div>
+          <div class="form-row">
+            <label>Received By / Approver</label>
+            <input type="text" id="staffApproverInfo" readonly style="background:#f8fafc;" />
+          </div>
+        </div>
+      </div>
+
+      <!-- BAGIAN 2: DATA BARANG (PILIHAN SPARE PART / MOLD SAAT TAMBAH DATA) -->
+      <div class="card" style="margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <h3 style="margin:0;">2. Data Barang</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-small" onclick="addItemRow('Spare Part')">+ Tambah Spare Part</button>
+            <button type="button" class="btn btn-secondary btn-small" onclick="addItemRow('Mold')">+ Tambah Mold</button>
+          </div>
+        </div>
+
+        <div id="itemsContainer"></div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+          <button type="button" class="btn btn-success" onclick="submitInSparePartMold()">Simpan IN &amp; Ajukan Approval</button>
+          <button type="button" class="btn btn-primary" onclick="previewCurrentRR()">Preview RR Doc</button>
+        </div>
+      </div>
+
+      <!-- DAFTAR PENGAJUAN RR & APPROVAL ATASAN (BUDI HARTOKO) -->
+      <div class="card">
+        <h3 style="margin-top:0;">Daftar Dokumen IN / RR (Approval: Budi Hartoko)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>RR Number</th>
+              <th>Factory</th>
+              <th>Tanggal</th>
+              <th>Supplier</th>
+              <th>Received By</th>
+              <th>Approver</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="rrListBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/systemConfig.js"></script>
+  <script>
+    const currentUser = JSON.parse(localStorage.getItem('current_user') || 'null');
+    if (!currentUser || !currentUser.role) window.location.href = '/index.html';
+
+    const isAtasanOrAdmin = ['atasan', 'admin'].includes(currentUser.role);
+    let draftItems = [];
+
+    function initPage() {
+      document.getElementById('roleBadge').textContent =
+        `${currentUser.display_name || currentUser.role} | PPC Dept.`;
+      document.getElementById('docDate').value = new Date().toISOString().slice(0, 10);
+
+      if (currentUser.role === 'staff' && currentUser.factory_code === 'GB2') {
+        document.getElementById('factorySelect').value = 'GB2';
+      }
+
+      onDocContextChange();
+      addItemRow('Spare Part');
+      renderRRList();
+    }
+
+    function getStaffByFactory(factoryKey) {
+      return SYSTEM_CONFIGS.SPARE_PART_MOLD.staffName[factoryKey] || 'Linda Apriyani';
+    }
+
+    function onDocContextChange() {
+      const facKey = document.getElementById('factorySelect').value;
+      const cfg = SYSTEM_CONFIGS.SPARE_PART_MOLD;
+      document.getElementById('supplierName').value = cfg.defaultSupplier[facKey] || '';
+      document.getElementById('staffApproverInfo').value =
+        `Staff: ${getStaffByFactory(facKey)} | Asst. Mgr: ${cfg.defaultApprover}`;
+      generateRRPreview();
+    }
+
+    function generateRRPreview() {
+      const facKey = document.getElementById('factorySelect').value;
+      const dateVal = document.getElementById('docDate').value;
+      const invVal = document.getElementById('invoiceNo').value;
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const seqStr = getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs);
+      document.getElementById('rrNumberPreview').value = buildSparePartDocNumber({
+        factoryKey: facKey,
+        dateStr: dateVal,
+        seqStr,
+        invoiceNo: invVal,
+        direction: 'IN'
+      });
+    }
+
+    function addItemRow(itemType) {
+      draftItems.push({
+        id: Date.now() + Math.random(),
+        item_type: itemType,
+        part_no: '',
+        part_name: '',
+        unit: itemType === 'Mold' ? 'SET' : 'PCS',
+        qty: 1
+      });
+      renderDraftItems();
+    }
+
+    function removeItemRow(id) {
+      draftItems = draftItems.filter(x => x.id !== id);
+      renderDraftItems();
+    }
+
+    function renderDraftItems() {
+      const wrap = document.getElementById('itemsContainer');
+      if (draftItems.length === 0) {
+        wrap.innerHTML = '<p style="color:#64748b;">Klik "+ Tambah Spare Part" atau "+ Tambah Mold".</p>';
+        return;
+      }
+      wrap.innerHTML = draftItems.map((it, idx) => `
+        <div class="item-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong>Item #${idx + 1} — Kategori: ${it.item_type}</strong>
+            <button type="button" class="btn btn-danger btn-small" onclick="removeItemRow(${it.id})">Hapus</button>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label>Part Number</label>
+              <input type="text" value="${it.part_no}" onchange="updateItem(${it.id}, 'part_no', this.value)" placeholder="Kode ${it.item_type}" />
+            </div>
+            <div class="form-row">
+              <label>Part Name</label>
+              <input type="text" value="${it.part_name}" onchange="updateItem(${it.id}, 'part_name', this.value)" placeholder="Nama ${it.item_type}" />
+            </div>
+            <div class="form-row">
+              <label>Unit</label>
+              <input type="text" value="${it.unit}" onchange="updateItem(${it.id}, 'unit', this.value)" />
+            </div>
+            <div class="form-row">
+              <label>Qty IN</label>
+              <input type="number" min="1" value="${it.qty}" onchange="updateItem(${it.id}, 'qty', Number(this.value))" />
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateItem(id, field, val) {
+      const target = draftItems.find(x => x.id === id);
+      if (target) target[field] = val;
+    }
+
+    function submitInSparePartMold() {
+      const facKey = document.getElementById('factorySelect').value;
+      const tanggal = document.getElementById('docDate').value;
+      const invoiceNo = document.getElementById('invoiceNo').value.trim();
+      const supplierName = document.getElementById('supplierName').value.trim();
+
+      if (!tanggal || !invoiceNo || draftItems.length === 0) {
+        return alert('Lengkapi tanggal, invoice no, dan minimal 1 item barang.');
+      }
+
+      const validItems = draftItems.filter(i => i.part_no.trim() && i.part_name.trim() && Number(i.qty) > 0);
+      if (validItems.length === 0) {
+        return alert('Pastikan Part Number, Part Name, dan Qty > 0 terisi.');
+      }
+
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const seqNum = Number(getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs));
+      const seqStr = String(seqNum).padStart(3, '0');
+      const rrNo = buildSparePartDocNumber({
+        factoryKey: facKey,
+        dateStr: tanggal,
+        seqStr,
+        invoiceNo,
+        direction: 'IN'
+      });
+
+      const newDoc = {
+        request_no: rrNo,
+        doc_no: rrNo,
+        system_key: 'SPARE_PART_MOLD',
+        pic_dept: 'PPC Dept.',
+        factory_key: facKey,
+        type: 'IN',
+        seq_number: seqNum,
+        tanggal,
+        invoice_no: invoiceNo,
+        supplier_name: supplierName,
+        received_by: getStaffByFactory(facKey),
+        approver_name: 'Budi Hartoko',
+        status: 'pending',
+        created_at: new Date().toISOString(),
+        items: validItems.map(v => ({
+          item_type: v.item_type,
+          category: v.item_type,
+          part_no: v.part_no.trim(),
+          part_name: v.part_name.trim(),
+          unit: v.unit.trim() || 'PCS',
+          qty: Number(v.qty)
+        }))
+      };
+
+      allReqs.push(newDoc);
+      localStorage.setItem('requests', JSON.stringify(allReqs));
+      alert(`RR ${rrNo} berhasil dibuat dan menunggu approval Budi Hartoko.`);
+
+      draftItems = [];
+      addItemRow('Spare Part');
+      onDocContextChange();
+      renderRRList();
+    }
+
+    function previewCurrentRR() {
+      const facKey = document.getElementById('factorySelect').value;
+      openFlexibleReportModal({
+        title: 'RECEIVING REPORT (RR) — SPARE PART & MOLD',
+        docNo: document.getElementById('rrNumberPreview').value,
+        factoryLabel: facKey === 'GB2' ? 'Factory II (J32EQ)' : 'Factory I (J31EQ)',
+        tanggal: document.getElementById('docDate').value,
+        supplierOrPic: document.getElementById('supplierName').value,
+        receivedBy: getStaffByFactory(facKey),
+        approverName: 'Budi Hartoko',
+        status: 'pending',
+        items: draftItems
+      });
+    }
+
+    function setApprovalStatus(docNo, nextStatus) {
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const idx = allReqs.findIndex(r => (r.request_no || r.doc_no) === docNo);
+      if (idx === -1) return;
+      allReqs[idx].status = nextStatus;
+      allReqs[idx].approved_by = 'Budi Hartoko';
+      allReqs[idx].approved_at = new Date().toISOString();
+      localStorage.setItem('requests', JSON.stringify(allReqs));
+      renderRRList();
+    }
+
+    function renderRRList() {
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]')
+        .filter(r => r.system_key === 'SPARE_PART_MOLD' && r.type === 'IN');
+
+      const tbody = document.getElementById('rrListBody');
+      if (allReqs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada RR Spare Part &amp; Mold.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = allReqs.slice().reverse().map(r => {
+        const docNo = r.request_no || r.doc_no;
+        const canApprove = isAtasanOrAdmin && r.status === 'pending';
+        return `
+          <tr>
+            <td><strong>${docNo}</strong></td>
+            <td>${r.factory_key}</td>
+            <td>${r.tanggal}</td>
+            <td>${r.supplier_name || '-'}</td>
+            <td>${r.received_by || 'Linda Apriyani'}</td>
+            <td>${r.approver_name || 'Budi Hartoko'}</td>
+            <td><strong>${r.status}</strong></td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-small" onclick='openFlexibleReportModal(${JSON.stringify({
+                title: "RECEIVING REPORT (RR) — SPARE PART & MOLD",
+                docNo,
+                factoryLabel: r.factory_key,
+                tanggal: r.tanggal,
+                supplierOrPic: r.supplier_name,
+                receivedBy: r.received_by || "Linda Apriyani",
+                approverName: "Budi Hartoko",
+                status: r.status,
+                items: r.items || []
+              })})'>RR Doc</button>
+              ${canApprove ? `
+                <button type="button" class="btn btn-success btn-small" onclick="setApprovalStatus('${docNo}','approved')">Approve</button>
+                <button type="button" class="btn btn-danger btn-small" onclick="setApprovalStatus('${docNo}','rejected')">Reject</button>
+              ` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    initPage();
+  </script>
+</body>
+</html>
