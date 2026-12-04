@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Form Input IN</title>
+  <title>Form Input IN — Finished Goods</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     .sidebar { transition: transform .25s ease, width .25s ease, padding .25s ease; width: 250px; min-width: 250px; position: relative; }
@@ -21,9 +21,20 @@
     input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     input[type="number"] { -moz-appearance: textfield; }
     .role-pill { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; font-size:12.5px; font-weight:700; background:#eff6ff; color:#1e3a8a; border:1px solid #bfdbfe; }
+    .role-pill.admin { background:#f5f3ff; color:#5b21b6; border-color:#ddd6fe; }
     .badge-factory { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; }
     .badge-gb1 { background:#fef3c7; color:#92400e; }
     .badge-gb2 { background:#e0e7ff; color:#3730a3; }
+    .factory-switch-select {
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 12px;
+      font-weight: 700;
+      background: #fff;
+      color: #0f172a;
+      cursor: pointer;
+    }
 
     .searchable-select { position:relative; width:100%; }
     .searchable-select-input { width:100%; padding-right:34px; box-sizing:border-box; }
@@ -37,8 +48,6 @@
     .searchable-option-name { font-weight:600; color:#0f172a; }
     .searchable-option-meta { font-size:11px; color:#64748b; white-space:nowrap; background:#f1f5f9; padding:2px 7px; border-radius:999px; }
     .searchable-empty { padding:12px; text-align:center; font-size:13px; color:#64748b; }
-    .manual-inputs { display:none; }
-    .manual-inputs.active { display:block; }
   </style>
 </head>
 <body>
@@ -49,7 +58,7 @@
   <div class="main-content">
     <div class="topbar">
       <div class="topbar-left">
-        <h3 style="margin:0;" id="topbarTitle">Form Tambah Data IN</h3>
+        <h3 style="margin:0;" id="topbarTitle">Form Tambah Data IN — Finished Goods</h3>
       </div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <span id="topbarRoleBadge" class="role-pill">Role: -</span>
@@ -60,8 +69,15 @@
     <div class="container">
       <div class="card" style="padding:15px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; background:#e0e7ff;">
         <div><strong>Doc No:</strong> <span id="reqNo">(Belum di-generate)</span></div>
-        <div><strong>Factory Aktif:</strong> <span id="bannerFactoryBadge" class="badge-factory badge-gb1">Factory I</span></div>
-        <div><strong>Sistem:</strong> <span id="bannerSystemLabel">-</span></div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong>Factory Aktif:</strong>
+          <span id="bannerFactoryBadge" class="badge-factory badge-gb1">Factory I</span>
+          <select id="adminFactorySwitch" class="factory-switch-select" style="display:none;" onchange="onAdminFactorySwitch(this.value)">
+            <option value="GB1">Factory I (GB1)</option>
+            <option value="GB2">Factory II (GB2)</option>
+          </select>
+        </div>
+        <div><strong>Sistem:</strong> <span id="bannerSystemLabel">Finished Goods (Golf Ball Sample)</span></div>
       </div>
 
       <div class="card">
@@ -81,24 +97,8 @@
           </div>
         </div>
 
-        <div class="grid-2" id="rowInvoiceSupplier" style="display:none;">
-          <div class="form-row">
-            <label>Invoice No <span style="color:#dc2626;">*</span></label>
-            <input type="text" id="inInvoice" placeholder="Contoh: HIG1201 / TEST-01" onchange="resetGenerateIN()" />
-          </div>
-          <div class="form-row">
-            <label>Supplier Name</label>
-            <input type="text" id="inSupplier" placeholder="Nama supplier" />
-          </div>
-        </div>
-
-        <div class="form-row" id="rowRemarks" style="display:none;">
-          <label>Remarks <span style="color:#dc2626;">*</span></label>
-          <input type="text" id="inRemarks" placeholder="Keterangan barang masuk..." />
-        </div>
-
-        <div class="form-row" id="rowPurpose">
-          <label>Purpose (Opsional)</label>
+        <div class="form-row">
+          <label>Remarks / Purpose (Opsional)</label>
           <input type="text" id="inPurpose" placeholder="Opsional - keterangan tujuan masuk barang..." />
         </div>
 
@@ -109,72 +109,38 @@
 
         <h3>2. Data Barang IN</h3>
 
-        <div class="form-row" id="rowKategoriSP" style="display:none;">
-          <label>Kategori Barang <span style="color:#dc2626;">*</span></label>
-          <select id="inKategoriSP" onchange="onKategoriChanged()">
-            <option value="">-- Pilih Kategori --</option>
-            <option value="Spare Part">Spare Part</option>
-            <option value="Mold">Mold</option>
-          </select>
-        </div>
-
-        <div id="masterDataInputs">
-          <div class="grid-2">
-            <div class="form-row" id="rowItemCatFG">
-              <label>Item</label>
-              <select id="inCat" disabled>
-                <option value="Final Ball">Final Ball</option>
-                <option value="Finish Ball">Finish Ball</option>
-                <option value="Core Ball">Core Ball</option>
-                <option value="Packaging">Packaging</option>
-                <option value="Equipment">Equipment</option>
-                <option value="Material">Material</option>
-              </select>
-            </div>
-            <div class="form-row">
-              <label>Part Name</label>
-              <div class="searchable-select" id="partSearchWrapper">
-                <input type="text" id="inPartSearch" class="searchable-select-input"
-                  placeholder="-- Ketik atau pilih Part Name / Part No --" autocomplete="off" disabled />
-                <button type="button" id="btnClearPart" class="searchable-clear-btn"
-                  title="Hapus pilihan" onclick="clearSelectedPart()">×</button>
-                <div id="partDropdownList" class="searchable-dropdown"></div>
-              </div>
-            </div>
+        <div class="grid-2">
+          <div class="form-row">
+            <label>Item</label>
+            <select id="inCat" disabled>
+              <option value="Final Ball">Final Ball</option>
+              <option value="Finish Ball">Finish Ball</option>
+              <option value="Core Ball">Core Ball</option>
+              <option value="Packaging">Packaging</option>
+              <option value="Equipment">Equipment</option>
+              <option value="Material">Material</option>
+            </select>
           </div>
-
-          <div class="grid-2">
-            <div class="form-row">
-              <label>Part Number</label>
-              <input type="text" id="inPartNo" disabled placeholder="Otomatis..." />
-            </div>
-            <div class="form-row">
-              <label>Unit</label>
-              <input type="text" id="inUnit" disabled placeholder="Otomatis..." />
+          <div class="form-row">
+            <label>Part Name</label>
+            <div class="searchable-select" id="partSearchWrapper">
+              <input type="text" id="inPartSearch" class="searchable-select-input"
+                placeholder="-- Ketik atau pilih Part Name / Part No --" autocomplete="off" disabled />
+              <button type="button" id="btnClearPart" class="searchable-clear-btn"
+                title="Hapus pilihan" onclick="clearSelectedPart()">×</button>
+              <div id="partDropdownList" class="searchable-dropdown"></div>
             </div>
           </div>
         </div>
 
-        <div id="manualInputs" class="manual-inputs">
-          <div class="grid-2">
-            <div class="form-row">
-              <label>Part Name <span style="color:#dc2626;">*</span></label>
-              <input type="text" id="rmPartName" placeholder="Nama barang" disabled />
-            </div>
-            <div class="form-row">
-              <label>Part No <span style="color:#dc2626;">*</span></label>
-              <input type="text" id="rmPartNo" placeholder="Nomor part" disabled />
-            </div>
+        <div class="grid-2">
+          <div class="form-row">
+            <label>Part Number</label>
+            <input type="text" id="inPartNo" disabled placeholder="Otomatis..." />
           </div>
-          <div class="grid-2">
-            <div class="form-row">
-              <label>Unit <span style="color:#dc2626;">*</span></label>
-              <input type="text" id="rmUnit" placeholder="KG / PCS / L / dll" disabled />
-            </div>
-            <div class="form-row">
-              <label>Kategori</label>
-              <input type="text" id="rmCategory" value="Material" disabled />
-            </div>
+          <div class="form-row">
+            <label>Unit</label>
+            <input type="text" id="inUnit" disabled placeholder="Otomatis..." />
           </div>
         </div>
 
@@ -222,6 +188,8 @@
   <script>
     const SIDEBAR_STATE_KEY = 'sidebar_hidden';
     const SESSION_STORAGE_KEY = 'current_user';
+    const ACTIVE_FACTORY_OVERRIDE_KEY = 'active_factory_override';
+    const SYSTEM_KEY = 'FINISHED_GOODS';
 
     function applySidebarState() {
       const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
@@ -249,36 +217,44 @@
       throw new Error('Unauthorized');
     }
 
-    const userRole = currentUser?.role || '';
-    if (userRole === 'atasan' || userRole === 'admin') {
-      window.location.href = '/dashboard.html';
-      throw new Error('Role not allowed');
+    const userRole = String(currentUser?.role || '').trim().toLowerCase();
+    const isAdmin = userRole === 'admin';
+    const isAtasan = userRole === 'atasan';
+
+    // Atasan hanya review/view di input-in.html; Staff & Admin dapat menginput
+    if (isAtasan) {
+      window.location.href = '/input-in.html';
+      throw new Error('Atasan view-only');
     }
 
     function handleLogout(e) {
       if (e) e.preventDefault();
       localStorage.removeItem(SESSION_STORAGE_KEY);
+      localStorage.removeItem(ACTIVE_FACTORY_OVERRIDE_KEY);
       window.location.href = '/index.html';
     }
 
-    const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
-      key: 'FINISHED_GOODS',
+    const fgSystemCfg = {
+      key: SYSTEM_KEY,
       name: 'Finished Goods (Golf Ball Sample)',
       picDept: 'WTGB Dept.',
       factoryCodes: { GB1: 'GB1', GB2: 'GB2' },
       defaultApprover: 'Asst. Manager WTGB'
     };
-    const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
 
     function normalizeFactoryCode(val) {
       const s = String(val ?? '').trim().toUpperCase();
-      if (s === 'GB2' || s === 'II' || s === '2' || s === 'J32EQ' || s === 'WTGB2' || s === 'FACTORY II' || s === 'FACTORY 2') {
+      if (s === 'GB2' || s === 'II' || s === '2' || s === 'FACTORY II' || s === 'FACTORY 2' || s === 'FACTORY GOLF BALL 2') {
         return 'GB2';
       }
       return 'GB1';
     }
 
     function resolveActiveFactory() {
+      if (isAdmin) {
+        const saved = localStorage.getItem(ACTIVE_FACTORY_OVERRIDE_KEY);
+        if (saved === 'GB1' || saved === 'GB2') return saved;
+      }
       const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
       const fc = String(currentUser?.factory_code || '').trim().toUpperCase();
       const un = String(currentUser?.username || '').trim().toLowerCase();
@@ -286,31 +262,37 @@
       return 'GB1';
     }
 
-    const ACTIVE_FACTORY_KEY = resolveActiveFactory();
-    const ACTIVE_FACTORY_LABEL = ACTIVE_FACTORY_KEY === 'GB2' ? 'Factory II' : 'Factory I';
+    let ACTIVE_FACTORY_KEY = resolveActiveFactory();
+    let ACTIVE_FACTORY_ROMAN = ACTIVE_FACTORY_KEY === 'GB2' ? 'II' : 'I';
+    let ACTIVE_FACTORY_LABEL = ACTIVE_FACTORY_KEY === 'GB2' ? 'Factory II' : 'Factory I';
 
-    const ORIGIN_OPTIONS = {
-      FINISHED_GOODS: {
-        GB1: ['MIXING', 'CORE', 'BUFFING RECYCLE', 'INJECTION', 'INJECTION RECYCLE', 'FINISHING', 'STAMPING', 'PACKING'],
-        GB2: ['MIXING', 'CORE', 'INJECTION', 'FINISHING', 'STAMPING', 'PACKING']
-      },
-      RAW_MATERIAL: {
-        GB1: ['GUDANG', 'SUPPLIER', 'RETUR', 'LAINNYA'],
-        GB2: ['GUDANG', 'SUPPLIER', 'RETUR', 'LAINNYA']
-      },
-      SPARE_PART_MOLD: {
-        GB1: ['GUDANG', 'SUPPLIER', 'RETUR', 'LAINNYA'],
-        GB2: ['GUDANG', 'SUPPLIER', 'RETUR', 'LAINNYA']
-      }
+    const ORIGIN_OPTIONS_FG = {
+      GB1: ['MIXING', 'CORE', 'BUFFING RECYCLE', 'INJECTION', 'INJECTION RECYCLE', 'FINISHING', 'STAMPING', 'PACKING'],
+      GB2: ['MIXING', 'CORE', 'INJECTION', 'FINISHING', 'STAMPING', 'PACKING']
     };
 
     function populateOriginOptions() {
       const el = document.getElementById('inOrigin');
-      const opts = ORIGIN_OPTIONS[ACTIVE_SYSTEM_KEY]?.[ACTIVE_FACTORY_KEY] || [];
+      const opts = ORIGIN_OPTIONS_FG[ACTIVE_FACTORY_KEY] || ORIGIN_OPTIONS_FG.GB1;
       el.innerHTML = [
         '<option value="">-- Pilih Asal Barang --</option>',
         ...opts.map(o => `<option value="${escHtml(o)}">${escHtml(o)}</option>`)
       ].join('');
+    }
+
+    function onAdminFactorySwitch(nextFactory) {
+      if (!isAdmin) return;
+      ACTIVE_FACTORY_KEY = nextFactory === 'GB2' ? 'GB2' : 'GB1';
+      ACTIVE_FACTORY_ROMAN = ACTIVE_FACTORY_KEY === 'GB2' ? 'II' : 'I';
+      ACTIVE_FACTORY_LABEL = ACTIVE_FACTORY_KEY === 'GB2' ? 'Factory II' : 'Factory I';
+      localStorage.setItem(ACTIVE_FACTORY_OVERRIDE_KEY, ACTIVE_FACTORY_KEY);
+
+      barangList = [];
+      renderTabelBarang();
+      clearSelectedPart();
+      resetGenerateIN();
+      applySystemLayout();
+      populateOriginOptions();
     }
 
     function escHtml(v) {
@@ -328,147 +310,114 @@
       }
     }
 
+    function makePartKey(partNo, partName) {
+      return `${String(partNo ?? '').trim().toUpperCase()}__${String(partName ?? '').trim().toUpperCase()}`;
+    }
+
     function getGlobalMasterArray(varName) {
       if (Array.isArray(window[varName])) return window[varName];
       if (varName === 'MASTER_PARTS' && typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS)) return MASTER_PARTS;
       if (varName === 'MASTER_PARTS2' && typeof MASTER_PARTS2 !== 'undefined' && Array.isArray(MASTER_PARTS2)) return MASTER_PARTS2;
-      if (varName === 'SPARE_PART1' && typeof SPARE_PART1 !== 'undefined' && Array.isArray(SPARE_PART1)) return SPARE_PART1;
-      if (varName === 'SPARE_PART2' && typeof SPARE_PART2 !== 'undefined' && Array.isArray(SPARE_PART2)) return SPARE_PART2;
-      if (varName === 'MOLD1' && typeof MOLD1 !== 'undefined' && Array.isArray(MOLD1)) return MOLD1;
-      if (varName === 'MOLD2' && typeof MOLD2 !== 'undefined' && Array.isArray(MOLD2)) return MOLD2;
       return [];
     }
 
-    function getMasterPartList(kategori) {
+    function getFGMasterPartList() {
       const isGB2 = ACTIVE_FACTORY_KEY === 'GB2';
+      const deletedKey = isGB2 ? 'deleted_master_parts_GB2' : 'deleted_master_parts_GB1';
+      const deletedSet = new Set(readJsonArray(deletedKey).map(k => String(k).trim().toUpperCase()));
 
-      if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
-        const defaults = getGlobalMasterArray(isGB2 ? 'MASTER_PARTS2' : 'MASTER_PARTS');
-        const customKey = isGB2 ? 'master_parts_FINISHED_GOODS_GB2' : 'master_parts_FINISHED_GOODS_GB1';
-        return [...defaults, ...readJsonArray(customKey)];
-      }
+      const defaults = getGlobalMasterArray(isGB2 ? 'MASTER_PARTS2' : 'MASTER_PARTS');
+      const customPrimary = readJsonArray(isGB2 ? 'master_parts_GB2' : 'master_parts_GB1');
+      const customScoped = readJsonArray(isGB2 ? 'master_parts_FINISHED_GOODS_GB2' : 'master_parts_FINISHED_GOODS_GB1');
 
-      if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') {
-        const katNorm = String(kategori || '').trim().toLowerCase();
-        if (!katNorm) return [];
+      const mapByKey = new Map();
+      [...defaults, ...customPrimary, ...customScoped].forEach(p => {
+        if (!p || !p.part_no) return;
+        const key = makePartKey(p.part_no, p.part_name);
+        if (!key || deletedSet.has(key)) return;
+        mapByKey.set(key, {
+          part_name: String(p.part_name ?? '').trim(),
+          part_no: String(p.part_no ?? '').trim(),
+          unit: String(p.unit ?? '').trim(),
+          category: p.category || 'Final Ball'
+        });
+      });
 
-        if (katNorm === 'mold') {
-          const defaults = getGlobalMasterArray(isGB2 ? 'MOLD2' : 'MOLD1');
-          const customKey = isGB2 ? 'master_parts_SPARE_PART_MOLD_MOLD_GB2' : 'master_parts_SPARE_PART_MOLD_MOLD_GB1';
-          return [...defaults, ...readJsonArray(customKey)];
-        }
-
-        const defaults = getGlobalMasterArray(isGB2 ? 'SPARE_PART2' : 'SPARE_PART1');
-        const customKey = isGB2 ? 'master_parts_SPARE_PART_MOLD_SPARE_PART_GB2' : 'master_parts_SPARE_PART_MOLD_SPARE_PART_GB1';
-        return [...defaults, ...readJsonArray(customKey)];
-      }
-
-      return [];
+      return Array.from(mapByKey.values());
     }
 
-    function extractDocSeq(doc) {
-      const directSeq = Number(doc?.seq_number);
-      if (!Number.isNaN(directSeq) && directSeq > 0) return directSeq;
-
-      const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').trim();
-      const match = docNo.match(/(\d{3,})(?!.*\d)/);
-      if (match) {
-        const n = Number(match[1]);
-        if (!Number.isNaN(n) && n > 0) return n;
+    function isSameFGFactoryDoc(doc, targetFactoryKey) {
+      if ((doc?.system_key || 'FINISHED_GOODS') !== SYSTEM_KEY) return false;
+      const rawFactory = doc?.factory_key || doc?.factory_code || doc?.factoryCode || doc?.factory;
+      if (rawFactory) {
+        return normalizeFactoryCode(rawFactory) === targetFactoryKey;
       }
-      return 0;
+      const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
+      if (docNo.includes('-II-')) return targetFactoryKey === 'GB2';
+      return targetFactoryKey === 'GB1';
     }
 
-    function getNextSeqNumber(existingDocs) {
+    function getNextFGSeqNumber(existingDocs, prefix) {
       let maxSeq = 0;
       (existingDocs || []).forEach(doc => {
-        if ((doc.system_key || 'FINISHED_GOODS') !== ACTIVE_SYSTEM_KEY) return;
-        if ((doc.factory_key || 'GB1') !== ACTIVE_FACTORY_KEY) return;
-        if (doc.type && doc.type !== 'IN') return;
-        const n = extractDocSeq(doc);
-        if (n > maxSeq) maxSeq = n;
+        if (!isSameFGFactoryDoc(doc, ACTIVE_FACTORY_KEY)) return;
+        if (doc.type !== 'IN') return;
+        const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').trim().toUpperCase();
+        if (docNo.startsWith(prefix)) {
+          const seq = parseInt(docNo.slice(prefix.length), 10);
+          if (!Number.isNaN(seq) && seq > maxSeq) maxSeq = seq;
+        }
       });
-      return String(maxSeq + 1).padStart(3, '0');
+      return maxSeq + 1;
     }
 
-    function formatYY(dateStr) {
-      const d = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
-      return String(d.getFullYear()).slice(-2);
-    }
-
-    function buildDocNumberIN(dateVal, invoiceVal, existingDocs) {
-      const seqStr = getNextSeqNumber(existingDocs);
-      if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD' && typeof buildSparePartDocNumber === 'function') {
-        return {
-          docNo: buildSparePartDocNumber({
-            factoryKey: ACTIVE_FACTORY_KEY,
-            dateStr: dateVal,
-            seqStr,
-            invoiceNo: invoiceVal,
-            direction: 'IN'
-          }),
-          seqNumber: Number(seqStr)
-        };
-      }
-      if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL' && typeof buildRawMaterialDocNumber === 'function') {
-        return {
-          docNo: buildRawMaterialDocNumber({
-            factoryKey: ACTIVE_FACTORY_KEY,
-            dateStr: dateVal,
-            seqStr,
-            invoiceNo: invoiceVal,
-            direction: 'IN'
-          }),
-          seqNumber: Number(seqStr)
-        };
-      }
-      const facRomawi = ACTIVE_FACTORY_KEY === 'GB2' ? 'II' : 'I';
-      const yy = formatYY(dateVal);
+    function buildDocNumberIN(dateVal, existingDocs) {
+      const yy = String(dateVal).slice(2, 4);
+      const prefix = `IN-${ACTIVE_FACTORY_ROMAN}-${yy}-`;
+      const nextSeq = getNextFGSeqNumber(existingDocs, prefix);
       return {
-        docNo: `IN-${facRomawi}-${yy}-${seqStr}`,
-        seqNumber: Number(seqStr)
+        docNo: `${prefix}${String(nextSeq).padStart(3, '0')}`,
+        seqNumber: nextSeq
       };
     }
 
     function applySystemLayout() {
       if (typeof renderSystemSidebar === 'function') {
         renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'input-in', handleLogout);
+      } else {
+        document.getElementById('sidebarNav').innerHTML = `
+          <button type="button" class="burger-btn-sidebar" onclick="toggleSidebar()" title="Tutup Sidebar">✕</button>
+          <h2 style="padding-right: 30px;">${ACTIVE_FACTORY_KEY === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1'}</h2>
+          <a href="/dashboard.html">📊 Dashboard</a>
+          <a href="/input-in.html" class="active">📥 Input IN</a>
+          <a href="/input-out.html">📤 Input OUT</a>
+          <a href="/report.html">📑 Report</a>
+          <a href="/data-movement.html">🔄 Data Movement</a>
+          <a href="/stock-opname.html">📋 Stock Opname</a>
+          <a href="/master-data.html">🗄️ Master Data</a>
+          <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
+        `;
       }
       applySidebarState();
 
-      document.getElementById('topbarRoleBadge').textContent =
-        `👤 ${currentUser.display_name || currentUser.role_label || ACTIVE_FACTORY_LABEL}`;
+      const roleBadge = document.getElementById('topbarRoleBadge');
+      roleBadge.classList.toggle('admin', isAdmin);
+      roleBadge.textContent = isAdmin
+        ? `🛠️ ${currentUser.display_name || 'Admin'}`
+        : `👤 ${currentUser.display_name || currentUser.role_label || ACTIVE_FACTORY_LABEL}`;
+
       document.getElementById('topbarTitle').textContent =
-        `Form Tambah Data IN — ${activeSystemCfg.name}`;
-      document.getElementById('bannerSystemLabel').textContent = `${activeSystemCfg.name} (${activeSystemCfg.picDept})`;
+        `Form Tambah Data IN — Finished Goods (${ACTIVE_FACTORY_LABEL})`;
+      document.getElementById('bannerSystemLabel').textContent = `${fgSystemCfg.name} (${fgSystemCfg.picDept})`;
 
       const badge = document.getElementById('bannerFactoryBadge');
       badge.textContent = ACTIVE_FACTORY_LABEL;
       badge.className = `badge-factory ${ACTIVE_FACTORY_KEY === 'GB2' ? 'badge-gb2' : 'badge-gb1'}`;
 
-      if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
-        document.getElementById('rowInvoiceSupplier').style.display = '';
-        document.getElementById('rowRemarks').style.display = '';
-        document.getElementById('rowPurpose').style.display = 'none';
-        document.getElementById('rowKategoriSP').style.display = 'none';
-        document.getElementById('masterDataInputs').style.display = 'none';
-        document.getElementById('manualInputs').classList.add('active');
-      } else if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') {
-        document.getElementById('rowInvoiceSupplier').style.display = '';
-        document.getElementById('rowRemarks').style.display = 'none';
-        document.getElementById('rowPurpose').style.display = 'none';
-        document.getElementById('rowKategoriSP').style.display = '';
-        document.getElementById('rowItemCatFG').style.display = 'none';
-        document.getElementById('masterDataInputs').style.display = '';
-        document.getElementById('manualInputs').classList.remove('active');
-      } else {
-        document.getElementById('rowInvoiceSupplier').style.display = 'none';
-        document.getElementById('rowRemarks').style.display = 'none';
-        document.getElementById('rowPurpose').style.display = '';
-        document.getElementById('rowKategoriSP').style.display = 'none';
-        document.getElementById('rowItemCatFG').style.display = '';
-        document.getElementById('masterDataInputs').style.display = '';
-        document.getElementById('manualInputs').classList.remove('active');
+      const adminSwitch = document.getElementById('adminFactorySwitch');
+      if (adminSwitch) {
+        adminSwitch.style.display = isAdmin ? 'inline-block' : 'none';
+        adminSwitch.value = ACTIVE_FACTORY_KEY;
       }
     }
 
@@ -488,74 +437,32 @@
         const el = document.getElementById(id);
         if (el) el.disabled = true;
       });
-      if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
-        ['rmPartName', 'rmPartNo', 'rmUnit'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.disabled = true;
-        });
-      }
     }
 
     function generateRequestNoIN() {
       const dateVal = document.getElementById('inDate').value;
       if (!dateVal) return alert('Isi Tanggal terlebih dahulu.');
-      const invoiceVal = document.getElementById('inInvoice')?.value.trim() || '';
-      if ((ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL' || ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') && !invoiceVal) {
-        return alert('Invoice No wajib diisi.');
-      }
-      if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
-        const rmk = document.getElementById('inRemarks')?.value.trim();
-        if (!rmk) return alert('Remarks wajib diisi.');
-      }
 
       const existingDocs = readJsonArray('requests');
-      const built = buildDocNumberIN(dateVal, invoiceVal, existingDocs);
+      const built = buildDocNumberIN(dateVal, existingDocs);
       generatedDocNo = built.docNo;
       generatedSeqNumber = built.seqNumber;
 
       document.getElementById('reqNo').textContent = generatedDocNo;
       document.getElementById('msgGenerateIN').style.display = 'block';
 
-      if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
-        ['rmPartName', 'rmPartNo', 'rmUnit'].forEach(id => {
-          document.getElementById(id).disabled = false;
-        });
-      } else if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
-        document.getElementById('inCat').disabled = false;
-        document.getElementById('inPartSearch').disabled = false;
-        loadMasterParts(document.getElementById('inCat').value);
-      } else if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') {
-        const kat = document.getElementById('inKategoriSP').value;
-        if (kat) {
-          document.getElementById('inPartSearch').disabled = false;
-          loadMasterParts(kat);
-        }
-      }
+      document.getElementById('inCat').disabled = false;
+      document.getElementById('inPartSearch').disabled = false;
       document.getElementById('inQty').disabled = false;
       document.getElementById('inOrigin').disabled = false;
       document.getElementById('btnTambahBarangIN').disabled = false;
       document.getElementById('btnSimpanIN').disabled = false;
+
+      loadMasterParts();
     }
 
-    function onKategoriChanged() {
-      const kat = document.getElementById('inKategoriSP').value;
-      clearSelectedPart();
-      currentMasterList = [];
-      if (!kat || !generatedDocNo) {
-        document.getElementById('inPartSearch').disabled = true;
-        return;
-      }
-      document.getElementById('inPartSearch').disabled = false;
-      loadMasterParts(kat);
-    }
-
-    function loadMasterParts(kategori) {
-      currentMasterList = getMasterPartList(kategori).map(p => ({
-        part_name: p.part_name || p.name || '-',
-        part_no: p.part_no || p.code || '-',
-        unit: p.unit || '-',
-        category: kategori || p.category || 'Final Ball'
-      }));
+    function loadMasterParts() {
+      currentMasterList = getFGMasterPartList();
     }
 
     const inPartSearchEl = document.getElementById('inPartSearch');
@@ -574,14 +481,14 @@
         !kw || p.part_name.toLowerCase().includes(kw) || p.part_no.toLowerCase().includes(kw)
       );
       if (!filtered.length) {
-        dropdownEl.innerHTML = '<div class="searchable-empty">Tidak ada part yang cocok</div>';
+        dropdownEl.innerHTML = `<div class="searchable-empty">Tidak ada part yang cocok di ${ACTIVE_FACTORY_LABEL}</div>`;
       } else {
-        dropdownEl.innerHTML = filtered.map(p => {
+        dropdownEl.innerHTML = filtered.slice(0, 120).map(p => {
           const idx = currentMasterList.indexOf(p);
           return `
             <div class="searchable-option" data-idx="${idx}">
               <span class="searchable-option-name">${escHtml(p.part_name)}</span>
-              <span class="searchable-option-meta">${escHtml(p.part_no)}</span>
+              <span class="searchable-option-meta">${escHtml(p.part_no)} • ${escHtml(p.unit)}</span>
             </div>`;
         }).join('');
         dropdownEl.querySelectorAll('.searchable-option').forEach(el => {
@@ -594,16 +501,11 @@
     function pilihPart(idx) {
       const p = currentMasterList[idx];
       if (!p) return;
-      const chosenCat = ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS'
-        ? (document.getElementById('inCat').value || p.category)
-        : (document.getElementById('inKategoriSP').value || p.category);
+      const chosenCat = document.getElementById('inCat').value || p.category || 'Final Ball';
       selectedPartObj = { ...p, category: chosenCat };
       inPartSearchEl.value = `${p.part_name} (${p.part_no})`;
       document.getElementById('inPartNo').value = p.part_no;
       document.getElementById('inUnit').value = p.unit;
-      if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
-        document.getElementById('inCat').value = chosenCat;
-      }
       clearBtn.style.display = 'block';
       dropdownEl.classList.remove('open');
     }
@@ -635,51 +537,34 @@
     function tambahBarangKeTabel() {
       if (!generatedDocNo) return alert('Generate Doc No terlebih dahulu.');
 
-      let item = null;
-
-      if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
-        const partName = document.getElementById('rmPartName').value.trim();
-        const partNo = document.getElementById('rmPartNo').value.trim();
-        const unit = document.getElementById('rmUnit').value.trim();
-        if (!partName || !partNo || !unit) return alert('Lengkapi Part Name, Part No, dan Unit.');
-        const qty = parseFloat(document.getElementById('inQty').value) || 0;
-        if (qty <= 0) return alert('Qty harus lebih dari 0.');
-        item = {
-          category: 'Material',
-          part_name: partName,
-          part_no: partNo,
-          unit,
-          origin: document.getElementById('inOrigin').value || '-',
-          qty
-        };
-      } else {
-        if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD' && !document.getElementById('inKategoriSP').value) {
-          return alert('Pilih Kategori Barang (Spare Part / Mold) terlebih dahulu.');
+      if (!selectedPartObj) {
+        const typed = inPartSearchEl.value.trim().toLowerCase();
+        if (typed) {
+          const exact = currentMasterList.find(
+            p => p.part_name.toLowerCase() === typed || p.part_no.toLowerCase() === typed
+          );
+          if (exact) selectedPartObj = exact;
         }
-        if (!selectedPartObj) return alert('Pilih Part terlebih dahulu.');
-        const qty = parseFloat(document.getElementById('inQty').value) || 0;
-        if (qty <= 0) return alert('Qty harus lebih dari 0.');
-        const itemCategory = ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS'
-          ? (document.getElementById('inCat').value || selectedPartObj.category)
-          : (document.getElementById('inKategoriSP').value || selectedPartObj.category);
-        item = {
-          category: itemCategory,
-          part_name: selectedPartObj.part_name,
-          part_no: selectedPartObj.part_no,
-          unit: selectedPartObj.unit,
-          origin: document.getElementById('inOrigin').value || '-',
-          qty
-        };
       }
+
+      if (!selectedPartObj) return alert('Pilih Part terlebih dahulu.');
+      const qty = parseInt(document.getElementById('inQty').value, 10) || 0;
+      if (qty <= 0) return alert('Qty harus lebih dari 0.');
+
+      const itemCategory = document.getElementById('inCat').value || selectedPartObj.category || 'Final Ball';
+      const item = {
+        category: itemCategory,
+        part_name: selectedPartObj.part_name,
+        part_no: selectedPartObj.part_no,
+        unit: selectedPartObj.unit,
+        origin: document.getElementById('inOrigin').value || '-',
+        qty
+      };
 
       barangList.push(item);
       renderTabelBarang();
 
-      if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
-        ['rmPartName', 'rmPartNo', 'rmUnit'].forEach(id => { document.getElementById(id).value = ''; });
-      } else {
-        clearSelectedPart();
-      }
+      clearSelectedPart();
       document.getElementById('inQty').value = '';
       document.getElementById('inOrigin').value = '';
     }
@@ -710,34 +595,29 @@
     function simpanSemuaIN() {
       if (!generatedDocNo) return alert('Generate Doc No terlebih dahulu.');
       if (!barangList.length) return alert('Tambahkan minimal 1 barang.');
-      if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
-        const rmk = document.getElementById('inRemarks').value.trim();
-        if (!rmk) return alert('Remarks wajib diisi.');
-      }
 
       const all = readJsonArray('requests');
-      const isFinishedGoods = ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS';
-      const receivedBy = currentUser.staff_doc_name || activeSystemCfg.staffName?.[ACTIVE_FACTORY_KEY] || currentUser.display_name || '-';
-      const atasanName = currentUser.approver_name || activeSystemCfg.defaultApprover || '-';
+      const receivedBy = currentUser.staff_doc_name || currentUser.display_name || '-';
+      const purposeVal = document.getElementById('inPurpose')?.value.trim() || '';
 
       const newReq = {
         id: 'req_' + Date.now(),
-        system_key: ACTIVE_SYSTEM_KEY,
-        system_label: activeSystemCfg.name,
+        system_key: SYSTEM_KEY,
+        system_label: fgSystemCfg.name,
+        factory_code: ACTIVE_FACTORY_ROMAN,
         factory_key: ACTIVE_FACTORY_KEY,
         factory_label: ACTIVE_FACTORY_LABEL,
         request_no: generatedDocNo,
         seq_number: generatedSeqNumber,
         type: 'IN',
-        status: isFinishedGoods ? 'received' : 'pending_approval',
+        status: 'received',
         tanggal: document.getElementById('inDate').value,
         surindo_pic: document.getElementById('inPic').value,
-        invoice_no: document.getElementById('inInvoice')?.value.trim() || '',
-        supplier_name: document.getElementById('inSupplier')?.value.trim() || '',
-        remarks: document.getElementById('inRemarks')?.value.trim() || document.getElementById('inPurpose')?.value.trim() || '',
+        remarks: purposeVal,
+        purpose: purposeVal,
         received_by: receivedBy,
-        atasan_name: atasanName,
-        approved_by: isFinishedGoods ? '-' : null,
+        atasan_name: fgSystemCfg.defaultApprover,
+        approved_by: '-',
         items: barangList,
         created_at: new Date().toISOString(),
         submitted_at: new Date().toISOString()
@@ -746,8 +626,7 @@
       all.push(newReq);
       localStorage.setItem('requests', JSON.stringify(all));
 
-      alert(`✅ Dokumen IN ${generatedDocNo} berhasil disimpan.` +
-        (!isFinishedGoods ? '\n\nDokumen menunggu approval atasan.' : ''));
+      alert(`✅ Dokumen IN ${generatedDocNo} (${ACTIVE_FACTORY_LABEL}) berhasil disimpan.`);
 
       barangList = [];
       generatedDocNo = '';
@@ -758,6 +637,12 @@
 
       window.location.href = '/input-in.html';
     }
+
+    window.addEventListener('pageshow', applySidebarState);
+    window.addEventListener('storage', (e) => {
+      if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
+      else if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
+    });
 
     applySystemLayout();
     populateOriginOptions();
