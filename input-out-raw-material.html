@@ -5,7 +5,58 @@
   <title>Input OUT — Raw Material Sample (WTGB Dept.)</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    .sidebar { width: 250px; min-width: 250px; position: relative; }
+    .sidebar {
+      width: 250px;
+      min-width: 250px;
+      position: relative;
+      transition: width 0.2s ease, min-width 0.2s ease;
+    }
+    .sidebar-hide-x {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 20px;
+      line-height: 1;
+      padding: 2px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      z-index: 20;
+    }
+    .sidebar-hide-x:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+    body.sidebar-hidden .sidebar {
+      width: 0;
+      min-width: 0;
+      padding: 0;
+      overflow: hidden;
+      border: none;
+    }
+    body.sidebar-hidden .main-content {
+      margin-left: 0;
+      width: 100%;
+    }
+    .reopen-sidebar-btn {
+      display: none;
+      background: #1e3a8a;
+      color: #ffffff;
+      border: none;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    body.sidebar-hidden .reopen-sidebar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
     .role-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
 
     .form-top-header {
@@ -110,7 +161,10 @@
 
   <div class="main-content">
     <div class="topbar">
-      <h3 style="margin:0;">Input OUT Raw Material Sample (Consumption)</h3>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button type="button" id="btnShowSidebar" class="reopen-sidebar-btn" onclick="toggleRmSidebar(false)">☰</button>
+        <h3 style="margin:0;">Input OUT Raw Material Sample (Consumption)</h3>
+      </div>
       <span id="roleBadge" class="role-pill">-</span>
     </div>
 
@@ -226,6 +280,35 @@
       if (e) e.preventDefault();
       localStorage.removeItem('current_user');
       window.location.href = '/index.html';
+    }
+
+    function toggleRmSidebar(forceHide) {
+      const shouldHide = typeof forceHide === 'boolean'
+        ? forceHide
+        : !document.body.classList.contains('sidebar-hidden');
+      document.body.classList.toggle('sidebar-hidden', shouldHide);
+    }
+
+    function mountDashboardSidebarHideButton() {
+      const sidebarEl = document.getElementById('sidebarNav');
+      if (!sidebarEl) return;
+
+      const existing = sidebarEl.querySelectorAll('.sidebar-hide-x, [data-sidebar-close], .sidebar-close, .btn-close-sidebar');
+      existing.forEach(el => el.remove());
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sidebar-hide-x';
+      btn.title = 'Sembunyikan Sidebar';
+      btn.setAttribute('aria-label', 'Sembunyikan Sidebar');
+      btn.textContent = '×';
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleRmSidebar(true);
+      });
+
+      sidebarEl.prepend(btn);
     }
 
     function getActiveFactoryOut() {
@@ -563,6 +646,7 @@
     }
 
     renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'rm-out', handleLogout);
+    mountDashboardSidebarHideButton();
     document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | WTGB Dept.`;
     document.getElementById('rmDate').value = new Date().toISOString().slice(0, 10);
     syncFactoryHeader();
