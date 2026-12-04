@@ -5,7 +5,40 @@
   <title>Input IN — Raw Material Sample (WTGB Dept.)</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    .sidebar { width: 250px; min-width: 250px; position: relative; }
+    .sidebar {
+      width: 250px;
+      min-width: 250px;
+      position: relative;
+      transition: width 0.2s ease, min-width 0.2s ease;
+    }
+    body.sidebar-hidden .sidebar {
+      width: 0;
+      min-width: 0;
+      padding: 0;
+      overflow: hidden;
+      border: none;
+    }
+    body.sidebar-hidden .main-content {
+      margin-left: 0;
+      width: 100%;
+    }
+    .reopen-sidebar-btn {
+      display: none;
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    body.sidebar-hidden .reopen-sidebar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
     .role-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
 
     .form-top-header {
@@ -110,7 +143,10 @@
 
   <div class="main-content">
     <div class="topbar">
-      <h3 style="margin:0;">Input IN Raw Material Sample (RR)</h3>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button type="button" id="btnShowSidebar" class="reopen-sidebar-btn" onclick="toggleRmSidebar(false)">☰ Menu</button>
+        <h3 style="margin:0;">Input IN Raw Material Sample (RR)</h3>
+      </div>
       <span id="roleBadge" class="role-pill">-</span>
     </div>
 
@@ -226,6 +262,41 @@
       if (e) e.preventDefault();
       localStorage.removeItem('current_user');
       window.location.href = '/index.html';
+    }
+
+    function toggleRmSidebar(forceHide) {
+      const shouldHide = typeof forceHide === 'boolean'
+        ? forceHide
+        : !document.body.classList.contains('sidebar-hidden');
+      document.body.classList.toggle('sidebar-hidden', shouldHide);
+    }
+
+    function bindSidebarHideDelegation() {
+      const sidebarEl = document.getElementById('sidebarNav');
+      if (!sidebarEl) return;
+
+      sidebarEl.addEventListener('click', function (e) {
+        const closeBtn = e.target.closest(
+          '[data-toggle="sidebar"], [data-sidebar-close], .sidebar-close, .btn-close-sidebar, .close-btn, button[aria-label*="close" i], button[aria-label*="hide" i], button[title*="close" i], button[title*="hide" i]'
+        );
+        if (closeBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleRmSidebar(true);
+          return;
+        }
+
+        const rect = this.getBoundingClientRect();
+        const clickedTarget = e.target.closest('button, a, span, i');
+        if (clickedTarget && clickedTarget.textContent.trim() === '×') {
+          const tRect = clickedTarget.getBoundingClientRect();
+          if (tRect.top - rect.top < 70 && rect.right - tRect.right < 70) {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleRmSidebar(true);
+          }
+        }
+      }, true);
     }
 
     function getActiveFactoryIn() {
@@ -501,6 +572,7 @@
     }
 
     renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'rm-in', handleLogout);
+    bindSidebarHideDelegation();
     document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | WTGB Dept.`;
     document.getElementById('rmDate').value = new Date().toISOString().slice(0, 10);
     syncFactoryHeader();
