@@ -2,84 +2,213 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Data Movement</title>
+  <title>Stock Opname</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
+    /* ================= SIDEBAR TOGGLE ================= */
     .sidebar {
       transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
       width: 250px;
       min-width: 250px;
       position: relative;
     }
-    .main-content { transition: margin-left 0.25s ease, width 0.25s ease; }
-    body.sidebar-hidden .sidebar { transform: translateX(-100%); width: 0; min-width: 0; overflow: hidden; padding: 0; }
-    body.sidebar-hidden .main-content { margin-left: 0; width: 100%; }
-    body.sidebar-hidden .topbar { padding-left: 64px; }
+    .main-content {
+      transition: margin-left 0.25s ease, width 0.25s ease;
+    }
+    body.sidebar-hidden .sidebar {
+      transform: translateX(-100%);
+      width: 0;
+      min-width: 0;
+      overflow: hidden;
+      padding: 0;
+    }
+    body.sidebar-hidden .main-content {
+      margin-left: 0;
+      width: 100%;
+    }
+    body.sidebar-hidden .topbar {
+      padding-left: 64px;
+    }
 
     .burger-btn-sidebar {
-      position: absolute; top: 15px; right: 15px; background: transparent;
-      border: none; color: white; font-size: 20px; cursor: pointer; padding: 5px; border-radius: 4px;
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px;
+      border-radius: 4px;
+      transition: background 0.15s;
     }
+    .burger-btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
     .floating-burger-btn {
-      display: none; position: fixed; top: 15px; left: 15px; z-index: 1000;
-      background: #1e3a8a; color: white; border: none; border-radius: 8px;
-      width: 40px; height: 40px; font-size: 20px; cursor: pointer; align-items: center; justify-content: center;
+      display: none;
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 1000;
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      align-items: center;
+      justify-content: center;
     }
-    body.sidebar-hidden .floating-burger-btn { display: flex; }
+    body.sidebar-hidden .floating-burger-btn {
+      display: flex;
+    }
 
     .role-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px;
-      border-radius: 999px; font-size: 12.5px; font-weight: 700;
-      background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: #eff6ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
     }
-    .role-pill.atasan { background: #fffbeb; color: #92400e; border-color: #fde68a; }
-    .role-pill.admin { background: #f5f3ff; color: #5b21b6; border-color: #ddd6fe; }
+    .role-pill.atasan {
+      background: #fffbeb;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+    .role-pill.admin {
+      background: #f5f3ff;
+      color: #5b21b6;
+      border-color: #ddd6fe;
+    }
 
-    .badge-gb1 { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #fef3c7; color: #92400e; }
-    .badge-gb2 { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e0e7ff; color: #3730a3; }
+    .badge-gb1 {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #fef3c7;
+      color: #92400e;
+      white-space: nowrap;
+    }
+    .badge-gb2 {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e0e7ff;
+      color: #3730a3;
+      white-space: nowrap;
+    }
 
-    .multi-factory-tabs { display: none; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
-    .multi-factory-tabs.visible { display: flex; }
-    .factory-tab-btn { padding: 10px 18px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; font-size: 13.5px; font-weight: 700; cursor: pointer; }
-    .factory-tab-btn.active-gb1 { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
-    .factory-tab-btn.active-gb2 { background: #e0e7ff; color: #3730a3; border-color: #6366f1; }
+    .opname-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+    .opname-filter-grid .form-row {
+      margin-bottom: 0;
+    }
+    .opname-filter-grid .form-row input,
+    .opname-filter-grid .form-row select {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .opname-col-factory {
+      grid-column: span 4;
+    }
+    .opname-col-date {
+      grid-column: span 4;
+    }
+    .opname-filter-grid.single-factory .opname-col-date {
+      grid-column: span 6;
+    }
+    @media (max-width: 760px) {
+      .opname-col-factory,
+      .opname-col-date,
+      .opname-filter-grid.single-factory .opname-col-date {
+        grid-column: span 12;
+      }
+    }
 
-    .movement-filter-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-    @media (max-width: 900px) { .movement-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 560px) { .movement-filter-grid { grid-template-columns: 1fr; } }
-
-    .toolbar-movement { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-    .toolbar-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-    .num-col { text-align: right; font-variant-numeric: tabular-nums; }
-    .center-col { text-align: center; }
-    .saldo-plus { font-weight: 700; color: #1e3a8a; }
-    .saldo-zero { font-weight: 700; color: #475569; }
-    .saldo-minus { font-weight: 700; color: #dc2626; }
+    .opname-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .opname-search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .opname-search-input {
+      width: 280px;
+      max-width: 100%;
+      padding: 8px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13.5px;
+      background: #ffffff;
+    }
+    .opname-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .empty-filter-hint {
+      text-align: center;
+      padding: 24px 16px;
+      color: #64748b;
+      font-size: 13.5px;
+    }
+    .num-col {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .center-col {
+      text-align: center;
+    }
+    .opname-plus {
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+    .opname-zero {
+      font-weight: 700;
+      color: #475569;
+    }
+    .opname-minus {
+      font-weight: 700;
+      color: #dc2626;
+    }
   </style>
 </head>
 <body>
   <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
 
-  <div class="sidebar" id="sidebarNav">
-    <button type="button" class="burger-btn-sidebar" onclick="toggleSidebar()" title="Tutup Sidebar">✕</button>
-    <h2 id="sidebarFactoryTitle" style="padding-right: 30px;">Factory Golf Ball</h2>
-    <a href="/dashboard.html">📊 Dashboard</a>
-    <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
-    <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
-    <a href="/input-in-sparepart-mold.html" data-menu="spm-in">🔧 IN Spare Part &amp; Mold</a>
-    <a href="/input-out-sparepart-mold.html" data-menu="spm-out">⚙️ OUT Spare Part &amp; Mold</a>
-    <a href="/raw-material-sample.html" data-menu="raw-material">🧪 Raw Material Sample</a>
-    <a href="/report.html" data-menu="report">📑 Report</a>
-    <a href="/data-movement.html" class="active" data-menu="movement">🔄 Data Movement</a>
-    <a href="/stock-opname.html" data-menu="stock-opname">📋 Stock Opname</a>
-    <a href="/master-data.html" data-menu="master-data">🗄️ Master Data</a>
-    <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
-  </div>
+  <div class="sidebar" id="sidebarNav"></div>
 
   <div class="main-content">
     <div class="topbar">
       <div class="topbar-left">
-        <h3 id="topbarPageTitle" style="margin:0;">Data Movement Barang</h3>
+        <h3 id="topbarPageTitle" style="margin:0;">Stock Opname</h3>
       </div>
       <div>
         <span id="topbarRoleBadge" class="role-pill">Role: -</span>
@@ -87,93 +216,86 @@
     </div>
 
     <div class="container">
-      <div class="multi-factory-tabs" id="multiFactoryTabs">
-        <button type="button" class="factory-tab-btn active-gb1" id="tabFactoryGB1" onclick="switchFactoryPage('GB1')">
-          🏭 Data Movement Factory I (GB1)
-        </button>
-        <button type="button" class="factory-tab-btn" id="tabFactoryGB2" onclick="switchFactoryPage('GB2')">
-          🏭 Data Movement Factory II (GB2)
-        </button>
-      </div>
-
-      <div class="grid-3" style="margin-bottom: 16px;">
-        <div class="card" style="padding: 16px;">
-          <div style="font-size: 13px; color: #64748b;">Total Qty IN</div>
-          <div id="sumMoveIn" style="font-size: 22px; font-weight: bold; color: #059669;">0</div>
-        </div>
-        <div class="card" style="padding: 16px;">
-          <div style="font-size: 13px; color: #64748b;">Total Qty OUT (Termasuk Pending)</div>
-          <div id="sumMoveOut" style="font-size: 22px; font-weight: bold; color: #dc2626;">0</div>
-        </div>
-        <div class="card" style="padding: 16px;">
-          <div style="font-size: 13px; color: #64748b;">Total Saldo Akhir</div>
-          <div id="sumMoveSaldo" style="font-size: 22px; font-weight: bold; color: #1e3a8a;">0</div>
-        </div>
-      </div>
-
+      <!-- PANEL FILTER -->
       <div class="card" style="margin-bottom: 16px;">
-        <div class="movement-filter-grid" id="movementFilterGrid">
-          <div class="form-row">
+        <h3 style="margin-top:0;">Filter Rentang Tanggal Stock Opname</h3>
+        <div class="opname-filter-grid" id="opnameFilterGrid">
+          <div class="form-row opname-col-factory" id="wrapperFilterFactoryOpname" style="display:none;">
+            <label for="filterFactoryOpname">Factory</label>
+            <select id="filterFactoryOpname">
+              <option value="ALL">Semua Factory (I &amp; II)</option>
+              <option value="GB1">Factory I</option>
+              <option value="GB2">Factory II</option>
+            </select>
+          </div>
+          <div class="form-row opname-col-date">
             <label for="startDate">Dari Tanggal</label>
             <input type="date" id="startDate" />
           </div>
-          <div class="form-row">
+          <div class="form-row opname-col-date">
             <label for="endDate">Sampai Tanggal</label>
             <input type="date" id="endDate" />
           </div>
-          <div class="form-row">
-            <label for="searchMovementInput">Cari Barang</label>
-            <input
-              type="text"
-              id="searchMovementInput"
-              placeholder="Part Number / Part Name / Unit..."
-              oninput="renderMovementTable()"
-            />
-          </div>
         </div>
 
-        <div class="toolbar-actions">
-          <button type="button" class="btn btn-primary" onclick="applyMovementFilter()">Terapkan</button>
-          <button type="button" class="btn btn-secondary" onclick="resetMovementFilter()">Reset</button>
-          <button type="button" class="btn btn-success" onclick="exportMovementExcel()">Export ke Excel</button>
+        <div class="opname-actions">
+          <button type="button" class="btn btn-primary" onclick="applyOpnameFilter()">Terapkan</button>
+          <button type="button" class="btn btn-secondary" onclick="resetOpnameFilter()">Reset</button>
         </div>
       </div>
 
-      <div class="card">
-        <div class="toolbar-movement">
-          <h3 style="margin: 0;">Rekap Movement per Item (<span id="totalMovementCount">0</span>)</h3>
-          <div style="font-size: 13px; color: #475569; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-            <span id="factoryScopeBadge"></span>
-            <span><strong>Periode:</strong> <span id="periodeBadge">Semua Tanggal</span></span>
+      <!-- PESAN SEBELUM FILTER DITERAPKAN -->
+      <div class="card" id="preApplyOpnameHintCard">
+        <div class="empty-filter-hint">
+          Silakan atur rentang tanggal lalu tekan tombol <strong>Terapkan</strong> untuk menampilkan hasil data Stock Opname, pencarian, dan export Excel.
+        </div>
+      </div>
+
+      <!-- HASIL DATA, SEARCH & EXPORT EXCEL (MUNCUL SETELAH TERAPKAN) -->
+      <div class="card" id="opnameResultCard" style="display: none;">
+        <div class="opname-toolbar">
+          <div class="opname-search-wrap">
+            <input
+              type="text"
+              id="searchOpnameInput"
+              class="opname-search-input"
+              placeholder="Cari Part Number / Part Name / Unit..."
+              oninput="renderFilteredOpnameRows()"
+            />
+            <button type="button" class="btn btn-secondary btn-small" onclick="resetOpnameSearchOnly()">Hapus Cari</button>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div style="font-size: 13px; color: #475569;">
+              <strong>Periode:</strong> <span id="opnamePeriodeBadge">-</span> (<span id="totalOpnameCount">0</span>)
+            </div>
+            <button type="button" class="btn btn-success" onclick="exportStockOpnameExcel()">Export ke Excel</button>
           </div>
         </div>
 
         <table>
           <thead>
             <tr>
-              <th style="width: 50px;" class="center-col">No</th>
+              <th style="width: 55px;" class="center-col">No</th>
+              <th>Tanggal</th>
+              <th id="thFactoryOpname" style="display:none;">Factory</th>
               <th>Part Number</th>
               <th>Part Name</th>
               <th class="center-col">Unit</th>
-              <th class="num-col">Stock Awal</th>
-              <th class="num-col">Qty IN</th>
-              <th class="num-col">Qty OUT</th>
-              <th class="num-col">Saldo Akhir</th>
               <th class="num-col">Stock Opname</th>
-              <th class="num-col">Selisih</th>
             </tr>
           </thead>
-          <tbody id="movementTableBody"></tbody>
+          <tbody id="stockOpnameBody"></tbody>
         </table>
       </div>
     </div>
   </div>
 
+  <script src="/js/masterData.js"></script>
   <script src="/js/systemConfig.js"></script>
   <script>
+    // ================= SIDEBAR TOGGLE =================
     const SIDEBAR_STATE_KEY = 'sidebar_hidden';
-    const SESSION_STORAGE_KEY = 'current_user';
-    const MULTI_FACTORY_TAB_KEY = 'multi_role_movement_factory_tab';
 
     function applySidebarState() {
       const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
@@ -186,9 +308,19 @@
       applySidebarState();
     }
 
-    applySidebarState();
+    // ================= SESSION & ROLE =================
+    const SESSION_STORAGE_KEY = 'current_user';
 
-    const currentUser = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null');
+    function getCurrentUser() {
+      try {
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    const currentUser = getCurrentUser();
     if (!currentUser || !currentUser.role) {
       window.location.href = '/index.html';
     }
@@ -197,10 +329,10 @@
     const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
 
     const userRole = currentUser?.role || '';
-    const isAtasan = userRole === 'atasan';
     const isStaff = userRole === 'staff';
+    const isAtasan = userRole === 'atasan';
     const isAdmin = userRole === 'admin';
-    const hasSplitFactoryPages = isAtasan || isAdmin;
+    const isMultiFactoryRole = isAtasan || isAdmin;
 
     function handleLogout(e) {
       if (e) e.preventDefault();
@@ -210,66 +342,34 @@
 
     function normalizeFactoryCode(val) {
       const s = String(val ?? '').trim().toUpperCase();
-      if (s === 'GB2' || s === 'II' || s === '2' || s === 'J32EQ' || s === 'WTGB2') return 'GB2';
+      if (
+        s === 'GB2' ||
+        s === 'II' ||
+        s === '2' ||
+        s === 'J32EQ' ||
+        s === 'WTGB2' ||
+        s === 'FACTORY II' ||
+        s === 'FACTORY 2' ||
+        s === 'FACTORY2' ||
+        s === 'FACTORY GOLF BALL 2'
+      ) {
+        return 'GB2';
+      }
       return 'GB1';
     }
 
-    let selectedMultiFactory = (() => {
-      try {
-        const q = new URLSearchParams(window.location.search).get('factory');
-        if (q) return normalizeFactoryCode(q);
-        const saved = sessionStorage.getItem(MULTI_FACTORY_TAB_KEY);
-        return saved ? normalizeFactoryCode(saved) : 'GB1';
-      } catch (_) {
-        return 'GB1';
-      }
-    })();
-
-    function getRoleScopeInfo() {
+    function resolveStaffFactory() {
       const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
       const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
       const username = String(currentUser?.username || '').trim().toLowerCase();
 
-      if (hasSplitFactoryPages) return { mode: 'single', lockedFactory: selectedMultiFactory };
       if (subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2') {
-        return { mode: 'single', lockedFactory: 'GB2' };
+        return 'GB2';
       }
-      return { mode: 'single', lockedFactory: 'GB1' };
-    }
-
-    function syncFactoryTabButtons() {
-      const tabsWrap = document.getElementById('multiFactoryTabs');
-      const btnGB1 = document.getElementById('tabFactoryGB1');
-      const btnGB2 = document.getElementById('tabFactoryGB2');
-      if (!tabsWrap || !btnGB1 || !btnGB2) return;
-      if (!hasSplitFactoryPages) {
-        tabsWrap.classList.remove('visible');
-        return;
-      }
-      tabsWrap.classList.add('visible');
-      btnGB1.className = `factory-tab-btn ${selectedMultiFactory === 'GB1' ? 'active-gb1' : ''}`;
-      btnGB2.className = `factory-tab-btn ${selectedMultiFactory === 'GB2' ? 'active-gb2' : ''}`;
-    }
-
-    function switchFactoryPage(factoryKey) {
-      if (!hasSplitFactoryPages) return;
-      selectedMultiFactory = normalizeFactoryCode(factoryKey);
-      sessionStorage.setItem(MULTI_FACTORY_TAB_KEY, selectedMultiFactory);
-      appliedDateFilter = {
-        start: document.getElementById('startDate')?.value || '',
-        end: document.getElementById('endDate')?.value || ''
-      };
-      applyRoleLayout();
-      renderMovementTable();
-    }
-
-    function getDocFactoryKey(doc) {
-      const raw = doc?.factory_key || doc?.factory_code || doc?.factory;
-      if (raw) return normalizeFactoryCode(raw);
-      const docNo = String(doc?.request_no || doc?.doc_no || '').toUpperCase();
-      if (docNo.includes('-II-') || docNo.startsWith('J32EQ') || docNo.startsWith('WTGB2')) return 'GB2';
       return 'GB1';
     }
+
+    const STAFF_FACTORY_KEY = resolveStaffFactory();
 
     function getFactoryLabel(factoryKey) {
       const code = normalizeFactoryCode(factoryKey);
@@ -279,31 +379,223 @@
 
     function getFactoryBadgeHtml(factoryKey) {
       const code = normalizeFactoryCode(factoryKey);
+      const label = getFactoryLabel(code);
       return code === 'GB2'
-        ? `<span class="badge-gb2">${getFactoryLabel(code)}</span>`
-        : `<span class="badge-gb1">${getFactoryLabel(code)}</span>`;
+        ? `<span class="badge-gb2">${label}</span>`
+        : `<span class="badge-gb1">${label}</span>`;
+    }
+
+    function getDocFactoryKey(doc) {
+      const rawFactory = doc?.factory_key || doc?.factory_code || doc?.factoryCode || doc?.factory;
+      if (rawFactory) {
+        return normalizeFactoryCode(rawFactory);
+      }
+      const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
+      if (docNo.includes('-II-') || docNo.startsWith('J32EQ') || docNo.startsWith('WTGB2')) {
+        return 'GB2';
+      }
+      return 'GB1';
+    }
+
+    function getEffectiveFactoryScopesFromSelection(selectedVal) {
+      if (!isMultiFactoryRole) {
+        return [STAFF_FACTORY_KEY];
+      }
+      if (selectedVal === 'ALL') return ['GB1', 'GB2'];
+      return [normalizeFactoryCode(selectedVal)];
     }
 
     function applyRoleLayout() {
       if (!currentUser) return;
-      const scopeInfo = getRoleScopeInfo();
-      syncFactoryTabButtons();
-      document.getElementById('sidebarFactoryTitle').textContent = `${activeSystemCfg.name} — ${activeSystemCfg.picDept}`;
-      document.getElementById('topbarPageTitle').textContent =
-        `Data Movement ${activeSystemCfg.name} — ${getFactoryLabel(scopeInfo.lockedFactory)}`;
-      document.getElementById('topbarRoleBadge').textContent =
-        `${currentUser.display_name || currentUser.role} | ${activeSystemCfg.picDept}`;
+
+      renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'stock-opname', handleLogout);
+      applySidebarState();
+
+      const topbarTitle = document.getElementById('topbarPageTitle');
+      const roleBadge = document.getElementById('topbarRoleBadge');
+      const wrapperFilterFactory = document.getElementById('wrapperFilterFactoryOpname');
+      const thFactory = document.getElementById('thFactoryOpname');
+      const filterGrid = document.getElementById('opnameFilterGrid');
+
+      topbarTitle.textContent = `Stock Opname — ${activeSystemCfg.name} (${activeSystemCfg.picDept})`;
+
+      roleBadge.classList.remove('atasan', 'admin');
+      if (isStaff) {
+        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label} | ${activeSystemCfg.picDept}`;
+      } else if (isAtasan) {
+        roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'} | ${activeSystemCfg.picDept}`;
+        roleBadge.classList.add('atasan');
+      } else if (isAdmin) {
+        roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'} | ${activeSystemCfg.picDept}`;
+        roleBadge.classList.add('admin');
+      }
+
+      if (wrapperFilterFactory) {
+        wrapperFilterFactory.style.display = isMultiFactoryRole ? '' : 'none';
+      }
+      if (thFactory) {
+        thFactory.style.display = isMultiFactoryRole ? '' : 'none';
+      }
+      if (filterGrid) {
+        filterGrid.classList.toggle('single-factory', !isMultiFactoryRole);
+      }
     }
 
-    let appliedDateFilter = { start: '', end: '' };
-    let filteredMovementRows = [];
+    // ================= LOGIKA SALDO AKHIR (SINKRON DATA MOVEMENT) =================
+    const STORAGE_KEYS = {
+      GB1: `master_parts_${ACTIVE_SYSTEM_KEY}_GB1`,
+      GB2: `master_parts_${ACTIVE_SYSTEM_KEY}_GB2`,
+      DELETED_GB1: `deleted_master_parts_${ACTIVE_SYSTEM_KEY}_GB1`,
+      DELETED_GB2: `deleted_master_parts_${ACTIVE_SYSTEM_KEY}_GB2`,
+      LEGACY_GB1: 'master_parts_GB1',
+      LEGACY_GB2: 'master_parts_GB2',
+      LEGACY_PARTS: 'master_parts'
+    };
+
+    const STOCK_AWAL_DEFAULT = 0;
+    let isOpnameFilterApplied = false;
+    let appliedOpnameState = {
+      factorySelection: 'ALL',
+      startVal: '',
+      endVal: ''
+    };
+    let baseOpnameRows = [];
+    let filteredOpnameRows = [];
 
     const escHtml = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
     }[ch]));
 
+    function normalizePartKey(partNo) {
+      return String(partNo ?? '').trim().toUpperCase();
+    }
+
+    function readJsonArray(storageKey) {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function getDefaultPartsByFactory(factoryKey) {
+      if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') {
+        if (typeof getSparePartMoldCatalog === 'function') {
+          return [
+            ...getSparePartMoldCatalog(factoryKey, 'Spare Part'),
+            ...getSparePartMoldCatalog(factoryKey, 'Mold')
+          ];
+        }
+        return [];
+      }
+
+      if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
+        return [];
+      }
+
+      if (factoryKey === 'GB2') {
+        if (typeof MASTER_PARTS2 !== 'undefined' && Array.isArray(MASTER_PARTS2)) return MASTER_PARTS2;
+        if (Array.isArray(window.MASTER_PARTS2)) return window.MASTER_PARTS2;
+        if (typeof master_parts2 !== 'undefined' && Array.isArray(master_parts2)) return master_parts2;
+        if (Array.isArray(window.master_parts2)) return window.master_parts2;
+        return [];
+      }
+
+      if (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS)) return MASTER_PARTS;
+      if (Array.isArray(window.MASTER_PARTS)) return window.MASTER_PARTS;
+      if (typeof master_parts !== 'undefined' && Array.isArray(master_parts)) return master_parts;
+      if (Array.isArray(window.master_parts)) return window.master_parts;
+      return [];
+    }
+
+    function getCustomPartsByFactory(factoryKey) {
+      const storageKey = factoryKey === 'GB2' ? STORAGE_KEYS.GB2 : STORAGE_KEYS.GB1;
+      const direct = readJsonArray(storageKey);
+      if (direct.length > 0) return direct;
+
+      if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
+        const legacyFactory = readJsonArray(factoryKey === 'GB2' ? STORAGE_KEYS.LEGACY_GB2 : STORAGE_KEYS.LEGACY_GB1);
+        if (legacyFactory.length > 0) return legacyFactory;
+
+        const legacy = readJsonArray(STORAGE_KEYS.LEGACY_PARTS);
+        if (!legacy.length) return [];
+        return legacy.filter(item => {
+          const itemFactory = item.factory_code || item.factoryCode || item.factory_id || item.factory;
+          if (itemFactory) {
+            return normalizeFactoryCode(itemFactory) === factoryKey;
+          }
+          return factoryKey === 'GB1';
+        });
+      }
+
+      return [];
+    }
+
+    function getMasterPartsMapForFactory(factoryKey) {
+      const deletedKey = factoryKey === 'GB2' ? STORAGE_KEYS.DELETED_GB2 : STORAGE_KEYS.DELETED_GB1;
+      const deletedSet = new Set(readJsonArray(deletedKey).map(k => String(k).trim().toUpperCase()));
+
+      const defaults = getDefaultPartsByFactory(factoryKey);
+      const stored = getCustomPartsByFactory(factoryKey);
+      const mapByPartNo = new Map();
+
+      [...defaults, ...stored].forEach(p => {
+        const key = normalizePartKey(p?.part_no);
+        if (!key) return;
+        const partName = String(p.part_name ?? '').trim();
+        const combinedKey = `${key}__${partName.toUpperCase()}`;
+        if (deletedSet.has(combinedKey)) return;
+
+        mapByPartNo.set(key, {
+          part_name: partName || '-',
+          part_no: String(p.part_no).trim(),
+          unit: String(p.unit ?? '').trim() || '-'
+        });
+      });
+
+      return mapByPartNo;
+    }
+
+    function getDocNumber(doc) {
+      return doc?.request_no || doc?.doc_no || doc?.doc_number || '';
+    }
+
+    function isValidSystemDoc(doc) {
+      if (!doc || !doc.type || !getDocNumber(doc)) return false;
+      const docSys = doc.system_key || 'FINISHED_GOODS';
+      if (docSys !== ACTIVE_SYSTEM_KEY) return false;
+      return doc.type === 'IN' || doc.type === 'OUT';
+    }
+
+    function extractDocItems(doc) {
+      if (Array.isArray(doc.items) && doc.items.length > 0) {
+        return doc.items.map(it => ({
+          part_name: it.part_name || '-',
+          part_no: it.part_no || '',
+          unit: it.unit || '-',
+          qty: doc.type === 'IN'
+            ? Number(it.qty || 0)
+            : Number(it.qty_out ?? it.qty ?? 0)
+        }));
+      }
+      if (doc.item) {
+        return [{
+          part_name: doc.item.part_name || '-',
+          part_no: doc.item.part_no || '',
+          unit: doc.item.unit || '-',
+          qty: Number(doc.item.qty ?? doc.item.qty_out ?? 0)
+        }];
+      }
+      return [];
+    }
+
     function isWithinDateRange(docTanggal, startVal, endVal) {
-      if (!startVal && !endVal) return true;
       const tgl = String(docTanggal || '').trim();
       if (!tgl) return false;
       if (startVal && tgl < startVal) return false;
@@ -311,169 +603,359 @@
       return true;
     }
 
-    function buildMovementData(startVal, endVal, factoryScope) {
-      const map = new Map();
-      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+    function formatRangeLabel(startVal, endVal) {
+      if (!startVal && !endVal) return 'Semua Tanggal';
+      if (startVal && endVal) return `${startVal} s/d ${endVal}`;
+      if (startVal) return `Mulai ${startVal} s/d Terbaru`;
+      return `Awal s/d ${endVal}`;
+    }
 
-      allReqs.forEach(doc => {
-        if ((doc.system_key || 'FINISHED_GOODS') !== ACTIVE_SYSTEM_KEY) return;
-        if (getDocFactoryKey(doc) !== factoryScope) return;
-        if (!isWithinDateRange(doc.tanggal, startVal, endVal)) return;
-        if (doc.status === 'rejected') return;
+    function buildStockOpnameFromMovement(factoryScope, startVal, endVal) {
+      const partMap = getMasterPartsMapForFactory(factoryScope);
+      const movementMap = new Map();
+      const allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+      const hasDateFilter = Boolean(startVal || endVal);
 
-        const isIn = doc.type === 'IN';
-        const isOut = doc.type === 'OUT';
-        if (!isIn && !isOut) return;
+      allRequests
+        .filter(isValidSystemDoc)
+        .forEach((doc, docIdx) => {
+          if (getDocFactoryKey(doc) !== factoryScope) return;
+          if (hasDateFilter && !isWithinDateRange(doc.tanggal, startVal, endVal)) return;
 
-        (doc.items || []).forEach(it => {
-          const partNo = String(it.part_no || '').trim();
-          if (!partNo) return;
-          const key = partNo.toUpperCase();
-          if (!map.has(key)) {
-            map.set(key, {
-              part_no: partNo,
-              part_name: it.part_name || '-',
-              unit: it.unit || '-',
-              stock_awal: 0,
-              qty_in: 0,
-              qty_out: 0
-            });
-          }
-          const row = map.get(key);
-          const q = isIn ? Number(it.qty || 0) : Number(it.qty_out ?? it.qty ?? 0);
-          if (isIn) row.qty_in += q;
-          if (isOut) row.qty_out += q;
+          const items = extractDocItems(doc);
+          items.forEach((it, itemIdx) => {
+            const rawPartNo = String(it.part_no ?? '').trim();
+            const key = rawPartNo
+              ? normalizePartKey(rawPartNo)
+              : `NO_PART_${getDocNumber(doc) || docIdx}_${itemIdx}`;
+
+            const qtyVal = Number(it.qty || 0);
+            const isInTx = doc.type === 'IN' && (doc.status || 'approved') !== 'rejected';
+            const isOutTx = doc.type === 'OUT' && (doc.status || 'pending') !== 'rejected';
+            if (!isInTx && !isOutTx) return;
+
+            const masterInfo = partMap.get(key);
+            if (!movementMap.has(key)) {
+              movementMap.set(key, {
+                tanggal: String(doc.tanggal || '').trim(),
+                factory_key: factoryScope,
+                factory_label: getFactoryLabel(factoryScope),
+                part_no: masterInfo?.part_no || (rawPartNo || '-'),
+                part_name: masterInfo?.part_name || it.part_name || '-',
+                unit: masterInfo?.unit || it.unit || '-',
+                stock_awal: STOCK_AWAL_DEFAULT,
+                qty_in: 0,
+                qty_out: 0
+              });
+            }
+
+            const row = movementMap.get(key);
+            if (it.part_name && (!row.part_name || row.part_name === '-')) {
+              row.part_name = it.part_name;
+            }
+            if (it.unit && (!row.unit || row.unit === '-')) {
+              row.unit = it.unit;
+            }
+            if (doc.tanggal && (!row.tanggal || String(doc.tanggal).trim() > row.tanggal)) {
+              row.tanggal = String(doc.tanggal).trim();
+            }
+
+            if (isInTx) {
+              row.qty_in += qtyVal;
+            } else if (isOutTx) {
+              row.qty_out += qtyVal;
+            }
+          });
         });
-      });
 
-      return Array.from(map.values()).map(r => {
-        const saldoAkhir = r.stock_awal + r.qty_in - r.qty_out;
-        return { ...r, saldo_akhir: saldoAkhir, stock_opname: saldoAkhir, selisih: 0 };
+      const tanggalRef = endVal || startVal || '-';
+
+      return Array.from(movementMap.values()).map(r => {
+        const saldoAkhir = Number(r.stock_awal || 0) + Number(r.qty_in || 0) - Number(r.qty_out || 0);
+        return {
+          tanggal: startVal && endVal ? `${startVal} s/d ${endVal}` : (r.tanggal || tanggalRef),
+          factory_key: r.factory_key,
+          factory_label: r.factory_label,
+          part_no: r.part_no,
+          part_name: r.part_name,
+          unit: r.unit,
+          stock_opname: saldoAkhir
+        };
       });
     }
 
-    function applyMovementFilter() {
-      appliedDateFilter = {
-        start: document.getElementById('startDate')?.value || '',
-        end: document.getElementById('endDate')?.value || ''
+    function syncOpnameResultVisibility() {
+      const hintCard = document.getElementById('preApplyOpnameHintCard');
+      const resultCard = document.getElementById('opnameResultCard');
+      if (hintCard) hintCard.style.display = isOpnameFilterApplied ? 'none' : '';
+      if (resultCard) resultCard.style.display = isOpnameFilterApplied ? '' : 'none';
+    }
+
+    function applyOpnameFilter() {
+      appliedOpnameState = {
+        factorySelection: isMultiFactoryRole
+          ? (document.getElementById('filterFactoryOpname')?.value || 'ALL')
+          : STAFF_FACTORY_KEY,
+        startVal: document.getElementById('startDate')?.value || '',
+        endVal: document.getElementById('endDate')?.value || ''
       };
-      renderMovementTable();
+      isOpnameFilterApplied = true;
+      syncOpnameResultVisibility();
+      computeAppliedOpnameData();
+      renderFilteredOpnameRows();
     }
 
-    function resetMovementFilter() {
+    function resetOpnameFilter() {
+      if (isMultiFactoryRole) {
+        document.getElementById('filterFactoryOpname').value = 'ALL';
+      }
       document.getElementById('startDate').value = '';
       document.getElementById('endDate').value = '';
-      document.getElementById('searchMovementInput').value = '';
-      appliedDateFilter = { start: '', end: '' };
-      renderMovementTable();
+      const searchEl = document.getElementById('searchOpnameInput');
+      if (searchEl) searchEl.value = '';
+
+      isOpnameFilterApplied = false;
+      baseOpnameRows = [];
+      filteredOpnameRows = [];
+      syncOpnameResultVisibility();
     }
 
-    function renderMovementTable() {
-      const factoryScope = getRoleScopeInfo().lockedFactory;
-      const { start, end } = appliedDateFilter;
-      const keyword = document.getElementById('searchMovementInput').value.trim().toLowerCase();
+    function resetOpnameSearchOnly() {
+      const searchEl = document.getElementById('searchOpnameInput');
+      if (searchEl) searchEl.value = '';
+      renderFilteredOpnameRows();
+    }
 
-      document.getElementById('factoryScopeBadge').innerHTML = getFactoryBadgeHtml(factoryScope);
-      document.getElementById('periodeBadge').textContent =
-        start && end ? `${start} s/d ${end}` : (start ? `Mulai ${start}` : (end ? `s/d ${end}` : 'Semua Tanggal'));
+    function computeAppliedOpnameData() {
+      const { factorySelection, startVal, endVal } = appliedOpnameState;
+      document.getElementById('opnamePeriodeBadge').textContent = formatRangeLabel(startVal, endVal);
 
-      const rows = buildMovementData(start, end, factoryScope);
-      filteredMovementRows = keyword
-        ? rows.filter(r =>
-            r.part_no.toLowerCase().includes(keyword) ||
-            r.part_name.toLowerCase().includes(keyword) ||
-            r.unit.toLowerCase().includes(keyword)
-          )
-        : rows;
-
-      let sumIn = 0, sumOut = 0, sumSaldo = 0;
-      filteredMovementRows.forEach(r => {
-        sumIn += r.qty_in;
-        sumOut += r.qty_out;
-        sumSaldo += r.saldo_akhir;
+      const scopes = getEffectiveFactoryScopesFromSelection(factorySelection);
+      let combined = [];
+      scopes.forEach(scopeKey => {
+        combined = combined.concat(buildStockOpnameFromMovement(scopeKey, startVal, endVal));
       });
+      baseOpnameRows = combined;
+    }
 
-      document.getElementById('sumMoveIn').textContent = sumIn.toLocaleString('id-ID');
-      document.getElementById('sumMoveOut').textContent = sumOut.toLocaleString('id-ID');
-      document.getElementById('sumMoveSaldo').textContent = sumSaldo.toLocaleString('id-ID');
-      document.getElementById('totalMovementCount').textContent = filteredMovementRows.length;
+    function renderFilteredOpnameRows() {
+      if (!isOpnameFilterApplied) return;
 
-      const tbody = document.getElementById('movementTableBody');
-      if (filteredMovementRows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:18px;">Belum ada data movement pada periode ini.</td></tr>';
+      const keyword = (document.getElementById('searchOpnameInput')?.value || '').trim().toLowerCase();
+      const tbody = document.getElementById('stockOpnameBody');
+      const colSpan = isMultiFactoryRole ? 7 : 6;
+
+      filteredOpnameRows = keyword
+        ? baseOpnameRows.filter(r =>
+            String(r.part_no || '').toLowerCase().includes(keyword) ||
+            String(r.part_name || '').toLowerCase().includes(keyword) ||
+            String(r.unit || '').toLowerCase().includes(keyword) ||
+            String(r.tanggal || '').toLowerCase().includes(keyword) ||
+            String(r.factory_label || '').toLowerCase().includes(keyword)
+          )
+        : [...baseOpnameRows];
+
+      document.getElementById('totalOpnameCount').textContent = filteredOpnameRows.length.toLocaleString('id-ID');
+
+      if (filteredOpnameRows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="${colSpan}" style="text-align:center; padding: 18px;">
+              Tidak ada data pergerakan barang pada filter yang dipilih.
+            </td>
+          </tr>
+        `;
         return;
       }
 
-      tbody.innerHTML = filteredMovementRows.map((r, idx) => {
-        const cls = r.saldo_akhir > 0 ? 'saldo-plus' : (r.saldo_akhir < 0 ? 'saldo-minus' : 'saldo-zero');
+      tbody.innerHTML = filteredOpnameRows.map((r, idx) => {
+        const val = Number(r.stock_opname || 0);
+        const cls = val > 0 ? 'opname-plus' : (val < 0 ? 'opname-minus' : 'opname-zero');
         return `
           <tr>
             <td class="center-col">${idx + 1}</td>
+            <td>${escHtml(r.tanggal)}</td>
+            ${isMultiFactoryRole ? `<td>${getFactoryBadgeHtml(r.factory_key)}</td>` : ''}
             <td>${escHtml(r.part_no)}</td>
             <td><strong>${escHtml(r.part_name)}</strong></td>
             <td class="center-col">${escHtml(r.unit)}</td>
-            <td class="num-col">${r.stock_awal.toLocaleString('id-ID')}</td>
-            <td class="num-col">${r.qty_in.toLocaleString('id-ID')}</td>
-            <td class="num-col">${r.qty_out.toLocaleString('id-ID')}</td>
-            <td class="num-col ${cls}">${r.saldo_akhir.toLocaleString('id-ID')}</td>
-            <td class="num-col">${r.stock_opname.toLocaleString('id-ID')}</td>
-            <td class="num-col">${r.selisih.toLocaleString('id-ID')}</td>
+            <td class="num-col ${cls}">${val.toLocaleString('id-ID')}</td>
           </tr>
         `;
       }).join('');
     }
 
-    function exportMovementExcel() {
-      if (filteredMovementRows.length === 0) return alert('Tidak ada data untuk di-export.');
-      const rowsHtml = filteredMovementRows.map((r, i) => `
-        <tr>
-          <td>${i + 1}</td>
-          <td>${escHtml(r.part_no)}</td>
-          <td>${escHtml(r.part_name)}</td>
-          <td>${escHtml(r.unit)}</td>
-          <td>${r.stock_awal}</td>
-          <td>${r.qty_in}</td>
-          <td>${r.qty_out}</td>
-          <td>${r.saldo_akhir}</td>
-          <td>${r.stock_opname}</td>
-          <td>${r.selisih}</td>
-        </tr>
-      `).join('');
+    function exportStockOpnameExcel() {
+      if (!isOpnameFilterApplied || filteredOpnameRows.length === 0) {
+        return alert('Tidak ada data Stock Opname untuk di-export.');
+      }
+
+      const { factorySelection, startVal, endVal } = appliedOpnameState;
+      const keywordVal = (document.getElementById('searchOpnameInput')?.value || '').trim();
+      const periodeText = formatRangeLabel(startVal, endVal);
+      const printedAt = new Date().toLocaleString('id-ID');
+
+      const scopeLabel = !isMultiFactoryRole
+        ? getFactoryLabel(STAFF_FACTORY_KEY)
+        : (factorySelection === 'ALL'
+            ? 'Semua Factory (I & II)'
+            : getFactoryLabel(factorySelection));
+
+      let totalOpname = 0;
+
+      const rowsHtml = filteredOpnameRows.map((r, idx) => {
+        const opnameVal = Number(r.stock_opname || 0);
+        totalOpname += opnameVal;
+        const bg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+
+        return `
+          <tr style="background-color:${bg};">
+            <td style="text-align:center;">${idx + 1}</td>
+            <td style="text-align:center;">${escHtml(r.tanggal)}</td>
+            ${isMultiFactoryRole ? `<td style="text-align:center;">${escHtml(r.factory_label)}</td>` : ''}
+            <td>${escHtml(r.part_no)}</td>
+            <td>${escHtml(r.part_name)}</td>
+            <td style="text-align:center;">${escHtml(r.unit)}</td>
+            <td style="text-align:right; font-weight:bold;">${opnameVal.toLocaleString('id-ID')}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const colCount = isMultiFactoryRole ? 7 : 6;
+      const totalLabelColspan = isMultiFactoryRole ? 6 : 5;
 
       const excelHtml = `
         <html xmlns:o="urn:schemas-microsoft-com:office:office"
               xmlns:x="urn:schemas-microsoft-com:office:excel"
               xmlns="http://www.w3.org/TR/REC-html40">
-        <head><meta charset="UTF-8" /></head>
+        <head>
+          <meta charset="UTF-8" />
+          <style>
+            body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #0f172a; }
+            .doc-title { font-size: 15pt; font-weight: bold; color: #1e3a8a; }
+            .doc-subtitle { font-size: 11pt; font-weight: bold; color: #334155; }
+            .meta-label { font-weight: bold; color: #1e293b; width: 165px; }
+            table.opn-table { border-collapse: collapse; width: 100%; }
+            table.opn-table th {
+              background-color: #1e3a8a;
+              color: #ffffff;
+              font-weight: bold;
+              border: 1px solid #0f172a;
+              padding: 8px;
+              text-align: center;
+            }
+            table.opn-table td {
+              border: 1px solid #cbd5e1;
+              padding: 6px 8px;
+              vertical-align: middle;
+            }
+            tr.total-row td {
+              background-color: #e2e8f0;
+              font-weight: bold;
+              border: 1px solid #0f172a;
+              padding: 8px;
+            }
+          </style>
+        </head>
         <body>
-          <h3>DATA MOVEMENT ${escHtml(activeSystemCfg.name.toUpperCase())} (${escHtml(activeSystemCfg.picDept)})</h3>
-          <table border="1">
+          <table>
+            <tr>
+              <td colspan="${colCount}" class="doc-title">LAPORAN STOCK OPNAME — ${escHtml(activeSystemCfg.name.toUpperCase())}</td>
+            </tr>
+            <tr>
+              <td colspan="${colCount}" class="doc-subtitle">Periode / Rentang Tanggal: ${escHtml(periodeText)}</td>
+            </tr>
+            <tr><td colspan="${colCount}"></td></tr>
+            <tr>
+              <td class="meta-label">Factory</td>
+              <td colspan="${colCount - 1}">: ${escHtml(scopeLabel)}</td>
+            </tr>
+            <tr>
+              <td class="meta-label">Rentang Tanggal</td>
+              <td colspan="${colCount - 1}">: ${escHtml(periodeText)}</td>
+            </tr>
+            <tr>
+              <td class="meta-label">Filter Pencarian</td>
+              <td colspan="${colCount - 1}">: ${escHtml(keywordVal || 'Semua Barang')}</td>
+            </tr>
+            <tr>
+              <td class="meta-label">Tanggal Cetak</td>
+              <td colspan="${colCount - 1}">: ${escHtml(printedAt)}</td>
+            </tr>
+            <tr><td colspan="${colCount}"></td></tr>
+          </table>
+
+          <table class="opn-table" border="1">
             <thead>
               <tr>
-                <th>No</th><th>Part Number</th><th>Part Name</th><th>Unit</th>
-                <th>Stock Awal</th><th>Qty IN</th><th>Qty OUT</th><th>Saldo Akhir</th>
-                <th>Stock Opname</th><th>Selisih</th>
+                <th>No</th>
+                <th>Tanggal</th>
+                ${isMultiFactoryRole ? '<th>Factory</th>' : ''}
+                <th>Part Number</th>
+                <th>Part Name</th>
+                <th>Unit</th>
+                <th>Stock Opname</th>
               </tr>
             </thead>
-            <tbody>${rowsHtml}</tbody>
+            <tbody>
+              ${rowsHtml}
+              <tr class="total-row">
+                <td colspan="${totalLabelColspan}" style="text-align:right;">TOTAL STOCK OPNAME (${filteredOpnameRows.length} Item)</td>
+                <td style="text-align:right;">${totalOpname.toLocaleString('id-ID')}</td>
+              </tr>
+            </tbody>
           </table>
         </body>
         </html>
       `;
 
-      const blob = new Blob(['\uFEFF' + excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const safePeriode = periodeText.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+      const fileSuffix = !isMultiFactoryRole ? STAFF_FACTORY_KEY : (factorySelection || 'ALL');
+      const fileName = `Stock_Opname_${ACTIVE_SYSTEM_KEY}_${fileSuffix}_${safePeriode || 'Periode'}.xls`;
+
+      const blob = new Blob(['\uFEFF' + excelHtml], {
+        type: 'application/vnd.ms-excel;charset=utf-8;'
+      });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Data_Movement_${ACTIVE_SYSTEM_KEY}_${new Date().toISOString().slice(0, 10)}.xls`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
       URL.revokeObjectURL(url);
     }
 
+    window.addEventListener('pageshow', () => {
+      applySidebarState();
+      syncOpnameResultVisibility();
+      if (isOpnameFilterApplied) {
+        computeAppliedOpnameData();
+        renderFilteredOpnameRows();
+      }
+    });
+    window.addEventListener('storage', (e) => {
+      if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
+      if (
+        e.key === 'requests' ||
+        e.key === STORAGE_KEYS.GB1 ||
+        e.key === STORAGE_KEYS.GB2 ||
+        e.key === STORAGE_KEYS.DELETED_GB1 ||
+        e.key === STORAGE_KEYS.DELETED_GB2 ||
+        e.key === STORAGE_KEYS.LEGACY_GB1 ||
+        e.key === STORAGE_KEYS.LEGACY_GB2 ||
+        e.key === STORAGE_KEYS.LEGACY_PARTS
+      ) {
+        if (isOpnameFilterApplied) {
+          computeAppliedOpnameData();
+          renderFilteredOpnameRows();
+        }
+      }
+      if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
+    });
+
     applyRoleLayout();
-    renderMovementTable();
+    syncOpnameResultVisibility();
   </script>
 </body>
 </html>
