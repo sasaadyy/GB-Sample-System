@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Preview Transport Request</title>
+  <title>Preview Receiving Report</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     @page { size: A4; margin: 10mm; }
@@ -18,6 +18,7 @@
       .card { box-shadow: none; border: none; }
       .doc-box { border: none !important; padding: 0 !important; max-width: none !important; }
     }
+
     .preview-toolbar {
       display: flex;
       justify-content: center;
@@ -43,66 +44,135 @@
       background: #e2e8f0;
       color: #334155;
     }
-    .status-pill.pending {
-      background: #fef3c7;
-      color: #92400e;
-    }
-    .status-pill.approved {
-      background: #d1fae5;
-      color: #065f46;
-    }
-    .status-pill.rejected {
-      background: #fee2e2;
-      color: #991b1b;
-    }
+    .status-pill.pending { background: #fef3c7; color: #92400e; }
+    .status-pill.approved, .status-pill.received { background: #d1fae5; color: #065f46; }
+    .status-pill.rejected { background: #fee2e2; color: #991b1b; }
 
     .doc-box {
       max-width: 820px;
       margin: 0 auto;
       background: #ffffff;
       padding: 28px 34px;
-      border: 1px solid #cbd5e1;
+      border: 1.5px solid #000000;
       font-family: Arial, Helvetica, sans-serif;
       font-size: 12px;
       color: #000000;
     }
-    .top-header-grid {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 20px;
-      margin-bottom: 10px;
+    .company-header {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
     }
-    .to-block p {
-      margin: 0 0 8px;
-      font-size: 13px;
-      font-weight: 700;
+    .doc-title {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      margin: 6px 0 16px;
+      text-transform: uppercase;
     }
-    .sign-box {
-      width: 220px;
+
+    .meta-table, .items-table, .footer-sign-table {
+      width: 100%;
       border-collapse: collapse;
+    }
+    .meta-table td {
+      border: 1.5px solid #000000;
+      padding: 6px 8px;
+      vertical-align: middle;
+      font-size: 12px;
+    }
+    .meta-label {
+      width: 24%;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: #f8fafc;
+    }
+    .meta-val {
+      width: 76%;
+      font-weight: 600;
+    }
+    .section-banner {
+      border: 1.5px solid #000000;
+      border-top: none;
+      background: #e5e7eb;
+      font-weight: 800;
+      font-size: 12px;
+      text-transform: uppercase;
+      padding: 6px 8px;
+    }
+
+    .items-table {
       table-layout: fixed;
     }
-    .sign-box th, .sign-box td {
+    .items-table th, .items-table td {
       border: 1.5px solid #000000;
-      padding: 4px 5px;
-      text-align: center;
-      font-size: 11px;
+      border-top: none;
+      padding: 6px 8px;
+      vertical-align: middle;
+      word-wrap: break-word;
+      font-size: 12px;
     }
-    .sign-box th {
+    .items-table th {
+      background: #f1f5f9;
+      font-weight: 700;
+      text-align: center;
+    }
+    .tot-row td {
       background: #e5e7eb;
       font-weight: 700;
     }
-    .sign-box td.sign-space {
-      height: 58px;
-      vertical-align: middle;
-      padding: 4px;
+
+    .note-box {
+      border: 1.5px solid #000000;
+      border-top: none;
+      padding: 8px;
+      min-height: 46px;
+      font-size: 12px;
     }
-    .sign-box td.sign-name {
+    .note-label {
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .footer-sign-table {
+      table-layout: fixed;
+    }
+    .footer-sign-table th, .footer-sign-table td {
+      border: 1.5px solid #000000;
+      border-top: none;
+      padding: 6px 8px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .footer-sign-table th {
+      background: #f1f5f9;
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+    .sign-space {
+      height: 64px;
+    }
+    .sign-person-name {
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .sign-person-role {
+      font-size: 11px;
+      color: #1e293b;
+    }
+    .doc-code-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 6px;
+      font-size: 11px;
       font-weight: 700;
     }
 
-    /* Digital Stamp PIC (Issued) & Atasan (Approved / Rejected) */
     .digital-stamp {
       display: inline-flex;
       flex-direction: column;
@@ -110,11 +180,10 @@
       justify-content: center;
       border: 1.8px solid #1e3a8a;
       border-radius: 4px;
-      padding: 3px 6px;
+      padding: 3px 8px;
       color: #1e3a8a;
       background: #eff6ff;
       line-height: 1.15;
-      max-width: 100%;
       transform: rotate(-2deg);
     }
     .digital-stamp-title {
@@ -132,88 +201,30 @@
       font-weight: 700;
       text-transform: uppercase;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 88px;
     }
     .digital-stamp-time {
       font-size: 7.5px;
       color: #1d4ed8;
       margin-top: 1px;
     }
-
     .digital-stamp.approved {
       border-color: #047857;
       color: #065f46;
       background: #ecfdf5;
     }
-    .digital-stamp.approved .digital-stamp-title {
-      border-bottom-color: #6ee7b7;
-    }
-    .digital-stamp.approved .digital-stamp-time {
-      color: #047857;
-    }
-
+    .digital-stamp.approved .digital-stamp-title { border-bottom-color: #6ee7b7; }
+    .digital-stamp.approved .digital-stamp-time { color: #047857; }
     .digital-stamp.rejected {
       border-color: #b91c1c;
       color: #991b1b;
       background: #fef2f2;
     }
-    .digital-stamp.rejected .digital-stamp-title {
-      border-bottom-color: #fca5a5;
-    }
-    .digital-stamp.rejected .digital-stamp-time {
-      color: #b91c1c;
-    }
+    .digital-stamp.rejected .digital-stamp-title { border-bottom-color: #fca5a5; }
+    .digital-stamp.rejected .digital-stamp-time { color: #b91c1c; }
 
-    .doc-title {
-      text-align: center;
-      font-size: 20px;
-      font-weight: 700;
-      text-decoration: underline;
-      margin: 12px 0 14px;
-      letter-spacing: 0.4px;
-    }
-    .sec-title {
-      font-weight: 700;
-      margin: 14px 0 4px;
-      font-size: 12px;
-      text-transform: uppercase;
-    }
-    .sheet-table {
-      width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-      margin-bottom: 10px;
-    }
-    .sheet-table th, .sheet-table td {
-      border: 1.5px solid #000000;
-      padding: 5px 7px;
-      vertical-align: middle;
-      word-wrap: break-word;
-    }
-    .sheet-table th {
-      background: #e5e7eb;
-      font-weight: 700;
-      text-align: center;
-    }
-    .lbl-cell {
-      font-weight: 700;
-      text-transform: uppercase;
-      background: #f8fafc;
-    }
     .c { text-align: center; }
     .r { text-align: right; }
     .bold { font-weight: 700; }
-    .tot-row td {
-      background: #e5e7eb;
-      font-weight: 700;
-    }
-    .dest-detail {
-      line-height: 1.45;
-      min-height: 68px;
-      vertical-align: top !important;
-    }
   </style>
 </head>
 <body>
@@ -231,8 +242,31 @@
   </div>
 
   <script src="/js/masterData.js"></script>
+  <script src="/js/systemConfig.js"></script>
   <script>
     const SESSION_STORAGE_KEY = 'current_user';
+    const DEFAULT_SUPPLIER_NAME = 'SUMITOMO RUBBER INDUSTRIES, LTD.';
+
+    const SYSTEM_SIGNATORY_DEFAULTS = {
+      SPARE_PART_MOLD: {
+        staffName: 'Linda Apriyani',
+        staffRole: 'Staff',
+        atasanName: 'Budi Hartoko',
+        atasanRole: 'Asst. Manager'
+      },
+      RAW_MATERIAL: {
+        staffName: 'Ira Sugiawati',
+        staffRole: 'Staff',
+        atasanName: 'Dinar Panji',
+        atasanRole: 'Asst. Manager'
+      },
+      FINISHED_GOODS: {
+        staffName: 'Staff WTGB',
+        staffRole: 'Staff',
+        atasanName: 'Baihaqki',
+        atasanRole: 'Asst. Manager'
+      }
+    };
 
     function getCurrentUser() {
       try {
@@ -248,27 +282,26 @@
       window.location.href = '/index.html';
     }
 
-    const isAtasan = currentUser?.role === 'atasan';
+    const userRole = String(currentUser?.role || '').toLowerCase();
+    const isAtasan = userRole === 'atasan';
 
     const urlParams = new URLSearchParams(location.search);
     const reqId = urlParams.get('id');
     const fromParam = (urlParams.get('from') || '').toLowerCase();
     const refUrl = document.referrer || '';
 
-    // ================= TOMBOL KEMBALI SESUAI HALAMAN ASAL =================
     function resolveBackTarget() {
       if (fromParam === 'dashboard' || fromParam === 'dashboard.html') {
         return { href: '/dashboard.html', label: '← Kembali ke Dashboard' };
       }
-      if (fromParam === 'input-out' || fromParam === 'input-out.html' || fromParam === 'out') {
-        return { href: '/input-out.html', label: '← Kembali ke Input OUT' };
+      if (fromParam === 'input-in' || fromParam === 'input-in.html' || fromParam === 'in') {
+        return { href: '/input-in.html', label: '← Kembali ke Input IN' };
       }
-      if (refUrl.includes('/input-out')) {
-        return { href: '/input-out.html', label: '← Kembali ke Input OUT' };
+      if (fromParam === 'report' || fromParam === 'report.html') {
+        return { href: '/report.html', label: '← Kembali ke Report' };
       }
-      if (refUrl.includes('/dashboard')) {
-        return { href: '/dashboard.html', label: '← Kembali ke Dashboard' };
-      }
+      if (refUrl.includes('/input-in')) return { href: '/input-in.html', label: '← Kembali ke Input IN' };
+      if (refUrl.includes('/report')) return { href: '/report.html', label: '← Kembali ke Report' };
       return { href: '/dashboard.html', label: '← Kembali ke Dashboard' };
     }
 
@@ -289,108 +322,80 @@
       } catch (_) {}
     }
 
-    // ================= DATA DOKUMEN =================
-    let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-
-    const PARTS = (typeof MASTER_PARTS !== 'undefined') ? MASTER_PARTS : [];
-    const SUPPS = (typeof MASTER_SUPPLIERS !== 'undefined') ? MASTER_SUPPLIERS : [];
-
-    const DEFAULT_SEND_BY = 'AIR';
-    const DEFAULT_CHARGE = 'SENDER';
-    const DEFAULT_APPROVER = 'Baihaqki';
-
-    function resolveFactorySection(documentObj) {
-      const rawFactory = String(
-        documentObj?.factory_key ||
-        documentObj?.factory_code ||
-        documentObj?.factoryCode ||
-        documentObj?.factory ||
-        ''
-      ).trim().toUpperCase();
-
-      const docNo = String(
-        documentObj?.request_no ||
-        documentObj?.doc_no ||
-        documentObj?.doc_number ||
-        ''
-      ).trim().toUpperCase();
-
-      const isGb2 =
-        rawFactory === 'GB2' ||
-        rawFactory === 'II' ||
-        rawFactory === '2' ||
-        rawFactory === 'FACTORY II' ||
-        rawFactory === 'FACTORY 2' ||
-        rawFactory === 'FACTORY2' ||
-        rawFactory === 'FACTORY GOLF BALL 2' ||
-        docNo.includes('-II-');
-
-      return isGb2
-        ? 'GOLF BALL WORKS TECHNICAL FACT. #2'
-        : 'GOLF BALL WORKS TECHNICAL FACT. #1';
-    }
-
     const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
     }[c]));
 
-    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    function fmtDate(v) {
+    const MON_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const MON_LONG = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+
+    function fmtRrDate(v) {
       if (!v) return '-';
       const d = new Date(v);
       if (isNaN(d)) return esc(v);
-      return String(d.getDate()).padStart(2, '0') + '-' + MON[d.getMonth()] + '-' + d.getFullYear();
+      return `${d.getDate()} ${MON_LONG[d.getMonth()]} ${d.getFullYear()}`;
     }
 
     function fmtStampDateTime(isoVal, fallbackDate) {
       if (isoVal) {
         const d = new Date(isoVal);
         if (!isNaN(d)) {
-          const tgl = String(d.getDate()).padStart(2, '0') + '-' + MON[d.getMonth()] + '-' + d.getFullYear();
+          const tgl = String(d.getDate()).padStart(2, '0') + '-' + MON_SHORT[d.getMonth()] + '-' + d.getFullYear();
           const jam = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
           return `${tgl} ${jam}`;
         }
       }
-      return fmtDate(fallbackDate);
+      return fmtRrDate(fallbackDate);
+    }
+
+    function getSignatoriesForSystem(sysKey) {
+      const cfg = SYSTEM_SIGNATORY_DEFAULTS[sysKey] || SYSTEM_SIGNATORY_DEFAULTS.SPARE_PART_MOLD;
+      return {
+        staffName: cfg.staffName,
+        staffRole: cfg.staffRole,
+        atasanName: cfg.atasanName,
+        atasanRole: cfg.atasanRole
+      };
     }
 
     function normalizeItems(documentObj) {
       if (Array.isArray(documentObj.items) && documentObj.items.length > 0) {
         return documentObj.items.map(it => ({
-          category: it.category || '-',
+          part_no: it.part_no || '-',
           part_name: it.part_name || '-',
-          qty: it.qty_out ?? it.qty ?? 0,
-          unit: it.unit || (PARTS.find(p => p.part_no === it.part_no) || {}).unit || '-',
-          part_no: it.part_no || '-'
+          qty: Number(it.qty ?? it.qty_in ?? 0),
+          unit: it.unit || 'PCS'
         }));
       }
       if (documentObj.item) {
         return [{
-          category: documentObj.item.category || '-',
+          part_no: documentObj.item.part_no || '-',
           part_name: documentObj.item.part_name || '-',
-          qty: documentObj.item.qty ?? 0,
-          unit: documentObj.item.unit || (PARTS.find(p => p.part_no === documentObj.item.part_no) || {}).unit || '-',
-          part_no: documentObj.item.part_no || '-'
+          qty: Number(documentObj.item.qty ?? documentObj.item.qty_in ?? 0),
+          unit: documentObj.item.unit || 'PCS'
         }];
       }
       return [];
     }
 
-    function prosesApprovalPreview(decision) {
+    function prosesApprovalRr(decision) {
       if (!isAtasan) return alert('Hanya role Atasan yang dapat melakukan approval.');
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const idx = allReqs.findIndex(r => String(r.id) === String(reqId));
+      if (idx === -1) return alert('Dokumen Receiving Report tidak ditemukan.');
 
-      allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-      const idx = allRequests.findIndex(r => String(r.id) === String(reqId));
-      if (idx === -1) return alert('Dokumen tidak ditemukan.');
-
-      const targetDoc = allRequests[idx];
+      const targetDoc = allReqs[idx];
       const docNo = targetDoc.request_no || targetDoc.doc_no || '-';
-      const labelAksi = decision === 'approved' ? 'MENYETUJUI (APPROVE)' : 'MENOLAK (REJECT)';
+      const sysKey = targetDoc.system_key || 'SPARE_PART_MOLD';
+      const sig = getSignatoriesForSystem(sysKey);
+      const approverName = sig.atasanName;
 
-      if (!confirm(`Yakin ingin ${labelAksi} Transport Request ${docNo}?`)) return;
+      if (!confirm(`Yakin ingin ${decision === 'approved' ? 'APPROVE' : 'REJECT'} Receiving Report ${docNo}?`)) return;
 
-      const approverName = currentUser?.approver_name || DEFAULT_APPROVER;
-      allRequests[idx] = {
+      allReqs[idx] = {
         ...targetDoc,
         status: decision,
         approved_by: approverName,
@@ -398,13 +403,13 @@
         rejected_reason: decision === 'rejected' ? `Ditolak oleh ${approverName}` : ''
       };
 
-      localStorage.setItem('requests', JSON.stringify(allRequests));
-      renderPreviewPage();
+      localStorage.setItem('requests', JSON.stringify(allReqs));
+      renderRrPreview();
     }
 
-    function renderPreviewPage() {
-      allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-      const doc = allRequests.find(r => String(r.id) === String(reqId));
+    function renderRrPreview() {
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const doc = allReqs.find(r => String(r.id) === String(reqId));
 
       const statusBadge = document.getElementById('statusBadge');
       const atasanActionGroup = document.getElementById('atasanActionGroup');
@@ -413,318 +418,196 @@
         statusBadge.textContent = 'Status: -';
         atasanActionGroup.style.display = 'none';
         document.getElementById('docContent').innerHTML =
-          '<h2 style="text-align:center; padding: 30px 0;">Data Transport Request tidak ditemukan</h2>';
+          '<h2 style="text-align:center; padding: 30px 0;">Data Receiving Report tidak ditemukan</h2>';
         return;
       }
 
-      const st = String(doc.status || 'pending').toLowerCase();
-      statusBadge.textContent = 'Status: ' + st.toUpperCase();
-      statusBadge.className = 'status-pill ' + (['pending', 'approved', 'rejected'].includes(st) ? st : '');
+      const sysKey = doc.system_key || 'SPARE_PART_MOLD';
+      const sig = getSignatoriesForSystem(sysKey);
+      const st = String(doc.status || 'received').toLowerCase();
 
-      // Tampilkan tombol Approve / Reject khusus role Atasan jika status masih pending
-      if (isAtasan && doc.type === 'OUT' && st === 'pending') {
+      statusBadge.textContent = 'Status: ' + st.toUpperCase();
+      statusBadge.className = 'status-pill ' + (['pending', 'approved', 'rejected', 'received'].includes(st) ? st : '');
+
+      if (isAtasan && st === 'pending') {
         atasanActionGroup.style.display = 'inline-flex';
         atasanActionGroup.innerHTML = `
-          <button type="button" class="btn btn-approve" onclick="prosesApprovalPreview('approved')">✓ Approve TR</button>
-          <button type="button" class="btn btn-danger" onclick="prosesApprovalPreview('rejected')">✕ Reject TR</button>
+          <button type="button" class="btn btn-approve" onclick="prosesApprovalRr('approved')">✓ Approve RR</button>
+          <button type="button" class="btn btn-danger" onclick="prosesApprovalRr('rejected')">✕ Reject RR</button>
         `;
       } else {
         atasanActionGroup.style.display = 'none';
         atasanActionGroup.innerHTML = '';
       }
 
-      const pic = doc.surindo_pic || doc.pic || 'Mumuh';
-      const approverName = doc.approved_by || DEFAULT_APPROVER;
-      const issuedStampTime = fmtStampDateTime(doc.created_at, doc.tanggal);
-      const approvedStampTime = fmtStampDateTime(doc.approved_at, doc.tanggal);
-      const requestSectionText = resolveFactorySection(doc);
+      const rrNumber = doc.request_no || doc.doc_no || doc.rr_no || '-';
+      const supplierName = (doc.supplier_name && String(doc.supplier_name).trim()) || DEFAULT_SUPPLIER_NAME;
+      const invoiceNo = doc.invoice_no || '-';
+      const dateText = fmtRrDate(doc.tanggal || doc.created_at);
+      const noteText = (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '')
+        ? String(doc.remarks).trim()
+        : (doc.note || '');
+
+      const staffName = (doc.received_by && String(doc.received_by).trim()) || sig.staffName;
+      const staffRole = sig.staffRole;
+      const atasanName = (doc.approved_by && String(doc.approved_by).trim()) || sig.atasanName;
+      const atasanRole = sig.atasanRole;
+
+      const receivedStampTime = fmtStampDateTime(doc.created_at, doc.tanggal);
+      const ackStampTime = fmtStampDateTime(doc.approved_at, doc.tanggal);
 
       const items = normalizeItems(doc);
-      const packing = Array.isArray(doc.packing) ? doc.packing : [];
-      const remarksVal = (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '')
-        ? doc.remarks
-        : (doc.purpose || '-');
-      const indicateDocVal = (doc.indicate_document !== undefined && doc.indicate_document !== null && String(doc.indicate_document).trim() !== '')
-        ? doc.indicate_document
-        : '-';
-
-      // ===== Info Destination =====
-      const suppMaster = SUPPS.find(s => s.name === doc.supplier_name || s.id === doc.supplier_id) || {};
-      const suppName = doc.supplier_name || suppMaster.name || '-';
-      const suppAddr = doc.supplier_address || suppMaster.address || '';
-      const suppPic = doc.supplier_pic || doc.dest_pic || '-';
-
-      const destParts = [];
-      destParts.push(`<div class="bold">${esc(suppName)}</div>`);
-      if (suppAddr) {
-        destParts.push(`<div>${esc(suppAddr).replace(/\n/g, '<br>')}</div>`);
-      }
-      destParts.push(`<div style="margin-top:6px;"><strong>PIC:</strong> ${esc(suppPic)}</div>`);
-
-      // ===== Baris Contents =====
       let totalQty = 0;
-      const builtContentRows = items.length > 0
-        ? items.map((it, idx) => {
-            const qtyNum = Number(it.qty) || 0;
-            totalQty += qtyNum;
+
+      const itemRowsHtml = items.length > 0
+        ? items.map((it, i) => {
+            const q = Number(it.qty || 0);
+            totalQty += q;
             return `
               <tr>
-                <td class="c">${idx + 1}</td>
-                <td class="c">${esc(it.category)}</td>
-                <td>${esc(it.part_name)}</td>
-                <td class="c">${qtyNum.toLocaleString('id-ID')}</td>
-                <td class="c">${esc(it.unit)}</td>
+                <td class="c bold">${i + 1}</td>
                 <td class="c">${esc(it.part_no)}</td>
-              </tr>`;
+                <td>${esc(it.part_name)}</td>
+                <td class="r bold">${q.toLocaleString('id-ID')}</td>
+                <td class="c">${esc(it.unit)}</td>
+              </tr>
+            `;
           }).join('') + `
             <tr class="tot-row">
-              <td colspan="3" class="r">TOTAL QTY</td>
-              <td class="c">${totalQty.toLocaleString('id-ID')}</td>
-              <td colspan="2" class="c">${items.length} Item(s)</td>
-            </tr>`
+              <td colspan="3" class="r">TOTAL QUANTITY RECEIVED</td>
+              <td class="r">${totalQty.toLocaleString('id-ID')}</td>
+              <td class="c">${items.length} Item(s)</td>
+            </tr>
+          `
         : `
-          <tr>
-            <td class="c" colspan="6">Belum ada data barang</td>
-          </tr>
-          <tr class="tot-row">
-            <td colspan="3" class="r">TOTAL QTY</td>
-            <td class="c">0</td>
-            <td colspan="2" class="c">0 Item(s)</td>
-          </tr>`;
-
-      // ===== Baris Packing List =====
-      let totalBoxes = 0;
-      let hasBoxNum = false;
-      let totalGross = 0;
-      let totalNett = 0;
-      let hasGross = false;
-      let hasNett = false;
-
-      const builtPackingRows = packing.length > 0
-        ? packing.map(pk => {
-            const rawBox = String(pk.jumlah_box ?? '').trim();
-            const parsedBox = Number(rawBox);
-            const isBoxNumeric = rawBox !== '' && !isNaN(parsedBox);
-
-            if (isBoxNumeric) {
-              totalBoxes += parsedBox;
-              hasBoxNum = true;
-            }
-
-            const boxDisplay = rawBox !== ''
-              ? (isBoxNumeric ? parsedBox.toLocaleString('id-ID') : esc(rawBox))
-              : '-';
-
-            const rawDim = String(pk.dimensi || '').trim();
-            const dimText = rawDim
-              ? esc(rawDim) + (/cm/i.test(rawDim) ? '' : ' cm')
-              : '-';
-            const gValid = pk.gross !== undefined && pk.gross !== null && String(pk.gross).trim() !== '' && !isNaN(Number(pk.gross));
-            const nValid = pk.nett !== undefined && pk.nett !== null && String(pk.nett).trim() !== '' && !isNaN(Number(pk.nett));
-            const gVal = gValid ? Number(pk.gross) : 0;
-            const nVal = nValid ? Number(pk.nett) : 0;
-
-            if (gValid) {
-              totalGross += gVal;
-              hasGross = true;
-            }
-            if (nValid) {
-              totalNett += nVal;
-              hasNett = true;
-            }
-
-            return `
-              <tr>
-                <td class="c bold">${boxDisplay}</td>
-                <td class="c">${dimText}</td>
-                <td class="r">${gValid ? gVal.toFixed(2) : '-'}</td>
-                <td class="r">${nValid ? nVal.toFixed(2) : '-'}</td>
-              </tr>`;
-          }).join('') + `
+            <tr>
+              <td colspan="5" class="c">Belum ada item barang</td>
+            </tr>
             <tr class="tot-row">
-              <td class="c">${(hasBoxNum ? totalBoxes : packing.length).toLocaleString('id-ID')} Box(es)</td>
-              <td class="r">TOTAL WEIGHT (KG)</td>
-              <td class="r">${hasGross ? totalGross.toFixed(2) + ' kg' : '-'}</td>
-              <td class="r">${hasNett ? totalNett.toFixed(2) + ' kg' : '-'}</td>
-            </tr>`
-        : `
-          <tr>
-            <td class="c" colspan="4">Belum ada data packing list</td>
-          </tr>
-          <tr class="tot-row">
-            <td class="c">0 Box(es)</td>
-            <td class="r">TOTAL WEIGHT (KG)</td>
-            <td class="r">-</td>
-            <td class="r">-</td>
-          </tr>`;
+              <td colspan="3" class="r">TOTAL QUANTITY RECEIVED</td>
+              <td class="r">0</td>
+              <td class="c">0 Item(s)</td>
+            </tr>
+          `;
 
-      const issuedStampHtml = `
-        <div class="digital-stamp" title="Issued by ${esc(pic)} (${esc(issuedStampTime)})">
-          <div class="digital-stamp-title">ISSUED</div>
-          <div class="digital-stamp-pic">${esc(pic)}</div>
-          <div class="digital-stamp-time">${esc(issuedStampTime)}</div>
+      const receivedStampHtml = `
+        <div class="digital-stamp" title="Received by ${esc(staffName)} (${esc(receivedStampTime)})">
+          <div class="digital-stamp-title">RECEIVED</div>
+          <div class="digital-stamp-pic">${esc(staffName)}</div>
+          <div class="digital-stamp-time">${esc(receivedStampTime)}</div>
         </div>
       `;
 
-      let approvedStampHtml = '';
-      if (st === 'approved') {
-        approvedStampHtml = `
-          <div class="digital-stamp approved" title="Approved by ${esc(approverName)} (${esc(approvedStampTime)})">
-            <div class="digital-stamp-title">APPROVED</div>
-            <div class="digital-stamp-pic">${esc(approverName)}</div>
-            <div class="digital-stamp-time">${esc(approvedStampTime)}</div>
+      let ackStampHtml = '';
+      if (st === 'approved' || st === 'received') {
+        ackStampHtml = `
+          <div class="digital-stamp approved" title="Acknowledge by ${esc(atasanName)} (${esc(ackStampTime)})">
+            <div class="digital-stamp-title">ACKNOWLEDGED</div>
+            <div class="digital-stamp-pic">${esc(atasanName)}</div>
+            <div class="digital-stamp-time">${esc(ackStampTime)}</div>
           </div>
         `;
       } else if (st === 'rejected') {
-        approvedStampHtml = `
-          <div class="digital-stamp rejected" title="Rejected by ${esc(approverName)} (${esc(approvedStampTime)})">
+        ackStampHtml = `
+          <div class="digital-stamp rejected" title="Rejected by ${esc(atasanName)} (${esc(ackStampTime)})">
             <div class="digital-stamp-title">REJECTED</div>
-            <div class="digital-stamp-pic">${esc(approverName)}</div>
-            <div class="digital-stamp-time">${esc(approvedStampTime)}</div>
+            <div class="digital-stamp-pic">${esc(atasanName)}</div>
+            <div class="digital-stamp-time">${esc(ackStampTime)}</div>
           </div>
         `;
       }
 
       document.getElementById('docContent').innerHTML = `
-        <div class="top-header-grid">
-          <div class="to-block">
-            <p>TO : PURCHASING Dept.</p>
-            <p>From : G/B WORKS TECHNICAL</p>
-          </div>
+        <div class="company-header">PT SUMI RUBBER INDONESIA</div>
+        <div class="doc-title">RECEIVING REPORT</div>
 
-          <table class="sign-box">
-            <thead>
-              <tr>
-                <th>Approved</th>
-                <th>Issued</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="sign-space">${approvedStampHtml}</td>
-                <td class="sign-space">${issuedStampHtml}</td>
-              </tr>
-              <tr>
-                <td class="sign-name">${esc(approverName)}</td>
-                <td class="sign-name">${esc(pic)}</td>
-              </tr>
-            </tbody>
-          </table>
+        <table class="meta-table">
+          <tr>
+            <td class="meta-label">RR NUMBER</td>
+            <td class="meta-val bold">${esc(rrNumber)}</td>
+          </tr>
+          <tr>
+            <td class="meta-label">SUPPLIER NAME</td>
+            <td class="meta-val bold">${esc(supplierName)}</td>
+          </tr>
+          <tr>
+            <td class="meta-label">INVOICE NO.</td>
+            <td class="meta-val">${esc(invoiceNo)}</td>
+          </tr>
+          <tr>
+            <td class="meta-label">DATE</td>
+            <td class="meta-val">${esc(dateText)}</td>
+          </tr>
+        </table>
+
+        <div class="section-banner">QUANTITY RECEIVED</div>
+
+        <table class="items-table">
+          <colgroup>
+            <col style="width: 8%;" />
+            <col style="width: 24%;" />
+            <col style="width: 40%;" />
+            <col style="width: 15%;" />
+            <col style="width: 13%;" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>No.</th>
+              <th>Part Number</th>
+              <th>Part Name</th>
+              <th>Quantity</th>
+              <th>Unit</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${itemRowsHtml}
+          </tbody>
+        </table>
+
+        <div class="note-box">
+          <div class="note-label">NOTE:</div>
+          <div>${noteText ? esc(noteText).replace(/\n/g, '<br>') : '&nbsp;'}</div>
         </div>
 
-        <div class="doc-title">TRANSPORT REQUEST SHEET</div>
-
-        <!-- BLOK INFORMASI DOKUMEN -->
-        <table class="sheet-table">
+        <table class="footer-sign-table">
           <colgroup>
-            <col style="width:22%;">
-            <col style="width:28%;">
-            <col style="width:14%;">
-            <col style="width:36%;">
-          </colgroup>
-          <tr>
-            <td class="lbl-cell">Request No.</td>
-            <td class="bold">${esc(doc.request_no || '-')}</td>
-            <td class="lbl-cell c">Date</td>
-            <td class="c">${fmtDate(doc.tanggal)}</td>
-          </tr>
-          <tr>
-            <td class="lbl-cell">Request Section</td>
-            <td colspan="3">${esc(requestSectionText)}</td>
-          </tr>
-          <tr>
-            <td class="lbl-cell">Sender</td>
-            <td colspan="3">WORKS TECHNICAL SURINDO</td>
-          </tr>
-          <tr>
-            <td class="lbl-cell">The Destination</td>
-            <td colspan="3" class="dest-detail">${destParts.join('')}</td>
-          </tr>
-          <tr>
-            <td class="lbl-cell">Remarks</td>
-            <td colspan="3">${esc(remarksVal)}</td>
-          </tr>
-          <tr>
-            <td class="lbl-cell">Indicate Document</td>
-            <td colspan="3">${esc(indicateDocVal)}</td>
-          </tr>
-        </table>
-
-        <!-- JUDUL & TABEL CONTENTS -->
-        <div class="sec-title">CONTENTS</div>
-        <table class="sheet-table">
-          <colgroup>
-            <col style="width:7%;">
-            <col style="width:18%;">
-            <col style="width:35%;">
-            <col style="width:10%;">
-            <col style="width:10%;">
-            <col style="width:20%;">
+            <col style="width: 50%;" />
+            <col style="width: 50%;" />
           </colgroup>
           <thead>
             <tr>
-              <th>No</th>
-              <th>Item</th>
-              <th>Part Name</th>
-              <th>Qty</th>
-              <th>Unit</th>
-              <th>Part Number</th>
+              <th>RECEIVED BY :</th>
+              <th>ACKNOWLEDGE:</th>
             </tr>
           </thead>
           <tbody>
-            ${builtContentRows}
-          </tbody>
-        </table>
-
-        <!-- JUDUL & TABEL PACKING LIST (MULTI-BOX) -->
-        <div class="sec-title">PACKING LIST</div>
-        <table class="sheet-table">
-          <colgroup>
-            <col style="width:20%;">
-            <col style="width:40%;">
-            <col style="width:20%;">
-            <col style="width:20%;">
-          </colgroup>
-          <thead>
             <tr>
-              <th>Jumlah Box</th>
-              <th>Dimension (L x W x H)</th>
-              <th>Gross (Kg)</th>
-              <th>Nett (Kg)</th>
+              <td class="sign-space">${receivedStampHtml}</td>
+              <td class="sign-space">${ackStampHtml}</td>
             </tr>
-          </thead>
-          <tbody>
-            ${builtPackingRows}
+            <tr>
+              <td>
+                <div class="sign-person-name">${esc(staffName)}</div>
+                <div class="sign-person-role">${esc(staffRole)}</div>
+              </td>
+              <td>
+                <div class="sign-person-name">${esc(atasanName)}</div>
+                <div class="sign-person-role">${esc(atasanRole)}</div>
+              </td>
+            </tr>
           </tbody>
         </table>
 
-        <!-- BLOK SEND BY & CHARGE (NILAI DEFAULT TETAP DITAMPILKAN) -->
-        <table class="sheet-table">
-          <colgroup>
-            <col style="width:22%;">
-            <col style="width:78%;">
-          </colgroup>
-          <tr>
-            <td class="lbl-cell">Send By</td>
-            <td class="bold">${esc(DEFAULT_SEND_BY)}</td>
-          </tr>
-          <tr>
-            <td class="lbl-cell">Charge</td>
-            <td class="bold">${esc(DEFAULT_CHARGE)}</td>
-          </tr>
-        </table>
+        <div class="doc-code-row">RPC-012/00</div>
       `;
     }
 
     window.addEventListener('storage', (e) => {
-      if (e.key === 'requests') {
-        renderPreviewPage();
-      } else if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
-        window.location.href = '/index.html';
-      }
+      if (e.key === 'requests') renderRrPreview();
+      else if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
     });
 
-    renderPreviewPage();
+    renderRrPreview();
   </script>
 </body>
 </html>
