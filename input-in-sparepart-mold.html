@@ -5,19 +5,122 @@
   <title>Input IN — Spare Part &amp; Mold</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    .sidebar { width: 250px; min-width: 250px; position: relative; }
+    /* ================= SIDEBAR TOGGLE (SELARAS DENGAN DASHBOARD) ================= */
+    .sidebar {
+      transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
+      width: 250px;
+      min-width: 250px;
+      position: relative;
+    }
+    .main-content {
+      transition: margin-left 0.25s ease, width 0.25s ease;
+    }
+    body.sidebar-hidden .sidebar {
+      transform: translateX(-100%);
+      width: 0;
+      min-width: 0;
+      overflow: hidden;
+      padding: 0;
+    }
+    body.sidebar-hidden .main-content {
+      margin-left: 0;
+      width: 100%;
+    }
+    body.sidebar-hidden .topbar {
+      padding-left: 64px;
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .burger-btn-sidebar {
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px 8px;
+      border-radius: 6px;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .burger-btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .floating-burger-btn {
+      display: none;
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 1000;
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      align-items: center;
+      justify-content: center;
+    }
+    body.sidebar-hidden .floating-burger-btn {
+      display: flex;
+    }
+
+    /* ================= CUSTOM UI ================= */
     .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .item-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
     .role-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
+    .doc-status-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: #e8f0fe;
+      border: 1px solid #c7d9f8;
+      border-radius: 10px;
+      padding: 13px 18px;
+      margin-bottom: 18px;
+      font-size: 13.5px;
+      color: #0f172a;
+    }
+    .doc-status-item { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .factory-tag-pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .factory-tag-pill.gb2 {
+      background: #e0e7ff;
+      color: #3730a3;
+    }
     @media (max-width: 700px) { .form-grid-2 { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
+  <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
+
   <div class="sidebar" id="sidebarNav"></div>
 
   <div class="main-content">
     <div class="topbar">
-      <h3 style="margin:0;">Input IN Spare Part &amp; Mold</h3>
+      <div class="topbar-left">
+        <h3 style="margin:0;">Input IN Spare Part &amp; Mold</h3>
+      </div>
       <span id="roleBadge" class="role-pill">-</span>
     </div>
 
@@ -52,9 +155,24 @@
       </div>
 
       <div id="formSection" style="display:none;">
+        <div class="doc-status-banner">
+          <div class="doc-status-item">
+            <strong>Doc Number:</strong>
+            <span id="rrNumberPreview" style="font-weight:700;color:#1e3a8a;">-</span>
+          </div>
+          <div class="doc-status-item">
+            <strong>Factory Aktif:</strong>
+            <span id="formFactoryBadge" class="factory-tag-pill">Factory I</span>
+          </div>
+          <div class="doc-status-item">
+            <strong>Sistem:</strong>
+            <span>Spare Part &amp; Mold (PPC Dept.)</span>
+          </div>
+        </div>
+
         <div class="card" style="margin-bottom:16px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-            <h3 style="margin:0;">1. Data Dokumen &amp; Generate Number</h3>
+            <h3 style="margin:0;">1. Data Dokumen</h3>
             <button type="button" class="btn btn-secondary btn-small" onclick="closeFormView()">← Kembali ke Riwayat</button>
           </div>
 
@@ -70,24 +188,20 @@
               <label for="docDate">Tanggal Dokumen</label>
               <input type="date" id="docDate" onchange="resetGeneratedRR()" />
             </div>
-            <div class="form-row">
-              <label for="invoiceNo">Invoice No.</label>
-              <input type="text" id="invoiceNo" value="HIG1201" oninput="resetGeneratedRR()" />
-            </div>
-            <div class="form-row">
-              <label for="rrNumberPreview">Generated RR Number</label>
-              <div style="display:flex;gap:8px;">
-                <input type="text" id="rrNumberPreview" readonly style="font-weight:bold;background:#eff6ff;flex:1;" />
-                <button type="button" class="btn btn-primary btn-small" onclick="generateRRNumber()">Generate Number</button>
-              </div>
+            <div class="form-row" style="grid-column: 1 / -1;">
+              <label for="remarksInput">Remarks (Opsional — untuk Note pada RR Document)</label>
+              <input type="text" id="remarksInput" placeholder="Catatan tambahan untuk note pada RR Document (opsional)..." />
             </div>
           </div>
-          <div style="font-size:12.5px;color:#475569;margin-top:8px;" id="staffApproverInfo"></div>
+
+          <div style="margin-top:12px;">
+            <button type="button" class="btn btn-primary btn-small" onclick="generateRRNumber()">Generate Doc No</button>
+          </div>
         </div>
 
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-            <h3 style="margin:0;">2. Data Barang (Bisa Lebih dari Satu Barang)</h3>
+            <h3 style="margin:0;">2. Data Barang</h3>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="btn btn-primary btn-small" onclick="addCatalogRow('Spare Part')">+ Tambah Spare Part</button>
               <button type="button" class="btn btn-secondary btn-small" onclick="addCatalogRow('Mold')">+ Tambah Mold</button>
@@ -108,6 +222,19 @@
   <script src="/js/masterData.js"></script>
   <script src="/js/systemConfig.js"></script>
   <script>
+    const SIDEBAR_STATE_KEY = 'sidebar_hidden';
+
+    function applySidebarState() {
+      const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
+      document.body.classList.toggle('sidebar-hidden', isHidden);
+    }
+
+    function toggleSidebar() {
+      const nextHidden = !document.body.classList.contains('sidebar-hidden');
+      localStorage.setItem(SIDEBAR_STATE_KEY, nextHidden ? 'true' : 'false');
+      applySidebarState();
+    }
+
     const currentUser = JSON.parse(localStorage.getItem('current_user') || 'null');
     if (!currentUser || !currentUser.role) window.location.href = '/index.html';
 
@@ -140,8 +267,55 @@
       return (SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultApprover) || 'Budi Hartoko';
     }
 
+    function getCatalogOpeningStock(itemObj) {
+      return Number(
+        itemObj?.saldo_awal ??
+        itemObj?.opening_stock ??
+        itemObj?.initial_stock ??
+        itemObj?.stock ??
+        itemObj?.saldo ??
+        0
+      );
+    }
+
+    function computeCurrentStockInSPM(facKey, partNo, category) {
+      const catalog = getSparePartMoldCatalog(facKey, category);
+      const targetKey = String(partNo || '').trim().toUpperCase();
+      const masterItem = catalog.find(x => String(x.part_no || '').trim().toUpperCase() === targetKey);
+      let saldo = getCatalogOpeningStock(masterItem);
+
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]')
+        .filter(r => r.system_key === 'SPARE_PART_MOLD' && (r.factory_key || 'GB1') === facKey);
+
+      allReqs.forEach(doc => {
+        const st = String(doc.status || '').toLowerCase();
+        if (st === 'rejected') return;
+
+        (doc.items || []).forEach(it => {
+          if (String(it.part_no || '').trim().toUpperCase() !== targetKey) return;
+          if (doc.type === 'IN' && ['approved', 'received', 'completed'].includes(st)) {
+            saldo += Number(it.qty || 0);
+          } else if (doc.type === 'OUT' && ['pending', 'approved', 'completed'].includes(st)) {
+            saldo -= Number(it.qty_out ?? it.qty ?? 0);
+          }
+        });
+      });
+
+      return Math.max(0, saldo);
+    }
+
+    function syncFactoryBanner() {
+      const facKey = lockedFactory || document.getElementById('factorySelect').value || 'GB1';
+      const isGb2 = facKey === 'GB2';
+      const badge = document.getElementById('formFactoryBadge');
+      if (badge) {
+        badge.textContent = isGb2 ? 'Factory II' : 'Factory I';
+        badge.classList.toggle('gb2', isGb2);
+      }
+    }
+
     function resetGeneratedRR() {
-      document.getElementById('rrNumberPreview').value = '';
+      document.getElementById('rrNumberPreview').textContent = '-';
     }
 
     function openFormView() {
@@ -151,9 +325,10 @@
         document.getElementById('factorySelect').value = lockedFactory;
         document.getElementById('factorySelect').disabled = true;
       }
-      onFactoryChange();
+      resetGeneratedRR();
+      syncFactoryBanner();
       if (draftRows.length === 0) addCatalogRow('Spare Part');
-      generateRRNumber();
+      else renderDraftRows();
     }
 
     function closeFormView() {
@@ -167,23 +342,33 @@
         document.getElementById('factorySelect').value = lockedFactory;
       }
       const facKey = document.getElementById('factorySelect').value;
-      const cfg = SYSTEM_CONFIGS?.SPARE_PART_MOLD || {};
-      const supplierLabel = cfg.defaultSupplier?.[facKey] || 'SUMITOMO RUBBER INDUSTRIES, LTD.';
-      document.getElementById('staffApproverInfo').textContent =
-        `Received By: ${getStaffByFactory(facKey)} | Asst. Manager: ${getApproverByFactory()} | Supplier otomatis di RR Doc: ${supplierLabel}`;
+      draftRows = draftRows.map(row => {
+        const catalog = getSparePartMoldCatalog(facKey, row.item_type);
+        const found = catalog.find(x => String(x.part_no) === String(row.part_no)) || catalog[0] || {};
+        return {
+          ...row,
+          part_no: found.part_no || '',
+          part_name: found.part_name || '',
+          unit: found.unit || (row.item_type === 'Mold' ? 'SET' : 'PCS')
+        };
+      });
       resetGeneratedRR();
+      syncFactoryBanner();
       renderDraftRows();
     }
 
     function generateRRNumber() {
       const facKey = document.getElementById('factorySelect').value;
       const dateVal = document.getElementById('docDate').value;
-      const invVal = document.getElementById('invoiceNo').value.trim();
       if (!dateVal) return alert('Tanggal dokumen wajib diisi.');
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       const seqStr = getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs);
-      document.getElementById('rrNumberPreview').value = buildSparePartDocNumber({
-        factoryKey: facKey, dateStr: dateVal, seqStr, invoiceNo: invVal, direction: 'IN'
+      document.getElementById('rrNumberPreview').textContent = buildSparePartDocNumber({
+        factoryKey: facKey,
+        dateStr: dateVal,
+        seqStr,
+        invoiceNo: '',
+        direction: 'IN'
       });
     }
 
@@ -197,7 +382,7 @@
         part_no: first.part_no || '',
         part_name: first.part_name || '',
         unit: first.unit || (category === 'Mold' ? 'SET' : 'PCS'),
-        qty: 1
+        qty: ''
       });
       renderDraftRows();
     }
@@ -223,7 +408,12 @@
 
     function updateRowQty(rowId, qtyVal) {
       const row = draftRows.find(r => r.id === rowId);
-      if (row) row.qty = Math.max(0, Number(qtyVal || 0));
+      if (!row) return;
+      if (qtyVal === '' || qtyVal === null || qtyVal === undefined) {
+        row.qty = '';
+      } else {
+        row.qty = Math.max(0, Number(qtyVal));
+      }
     }
 
     function renderDraftRows() {
@@ -237,6 +427,10 @@
 
       wrap.innerHTML = draftRows.map((row, idx) => {
         const catalog = getSparePartMoldCatalog(facKey, row.item_type);
+        const masterFound = catalog.find(x => String(x.part_no) === String(row.part_no));
+        const saldoAwal = getCatalogOpeningStock(masterFound);
+        const saldoTerkini = computeCurrentStockInSPM(facKey, row.part_no, row.item_type);
+
         const optionsHtml = catalog.map(p =>
           `<option value="${escHtml(p.part_no)}" ${p.part_no === row.part_no ? 'selected' : ''}>${escHtml(p.part_no)} — ${escHtml(p.part_name)}</option>`
         ).join('');
@@ -244,25 +438,29 @@
         return `
           <div class="item-box">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <strong>Barang #${idx + 1} (${escHtml(row.item_type)})</strong>
+              <strong>Rincian Barang #${idx + 1} — ${escHtml(row.item_type)}</strong>
               <button type="button" class="btn btn-danger btn-small" onclick="removeCatalogRow(${row.id})">Hapus</button>
             </div>
             <div class="form-grid-2">
               <div class="form-row">
-                <label>Pilih ${escHtml(row.item_type)} (${escHtml(facKey)})</label>
+                <label>Daftar ${escHtml(row.item_type)} (${escHtml(facKey)})</label>
                 <select onchange="onSelectCatalogPart(${row.id}, this.value)">${optionsHtml}</select>
               </div>
               <div class="form-row">
-                <label>Part Name &amp; Unit</label>
+                <label>Nama Barang &amp; Satuan</label>
                 <input type="text" value="${escHtml(row.part_name)} (${escHtml(row.unit)})" readonly style="background:#f1f5f9;" />
               </div>
               <div class="form-row">
-                <label>Part Number</label>
+                <label>Kode Part / Mold</label>
                 <input type="text" value="${escHtml(row.part_no)}" readonly style="background:#f1f5f9;" />
               </div>
               <div class="form-row">
-                <label>Qty IN</label>
-                <input type="number" min="1" value="${escHtml(row.qty)}" onchange="updateRowQty(${row.id}, this.value)" />
+                <label>Saldo Awal Master Data</label>
+                <input type="text" value="${saldoAwal.toLocaleString('id-ID')} ${escHtml(row.unit)} (Stok Saat Ini: ${saldoTerkini.toLocaleString('id-ID')})" readonly style="background:#f1f5f9;" />
+              </div>
+              <div class="form-row" style="grid-column: 1 / -1;">
+                <label>Jumlah Masuk (Qty IN)</label>
+                <input type="number" min="1" value="${row.qty === '' ? '' : escHtml(row.qty)}" placeholder="Masukkan jumlah qty IN..." oninput="updateRowQty(${row.id}, this.value)" />
               </div>
             </div>
           </div>
@@ -274,11 +472,11 @@
       if (isSubmitting) return;
       const facKey = lockedFactory || document.getElementById('factorySelect').value;
       const tanggal = document.getElementById('docDate').value;
-      const invoiceNo = document.getElementById('invoiceNo').value.trim();
+      const remarks = document.getElementById('remarksInput').value.trim();
 
-      const validItems = draftRows.filter(r => r.part_no && r.part_name && Number(r.qty) > 0);
-      if (!tanggal || !invoiceNo || validItems.length === 0) {
-        return alert('Lengkapi tanggal, invoice no, dan minimal 1 barang dengan qty > 0.');
+      const validItems = draftRows.filter(r => r.part_no && r.part_name && r.qty !== '' && Number(r.qty) > 0);
+      if (!tanggal || validItems.length === 0) {
+        return alert('Lengkapi tanggal dokumen dan minimal 1 barang dengan jumlah qty IN > 0.');
       }
 
       isSubmitting = true;
@@ -292,12 +490,13 @@
           factoryKey: facKey,
           dateStr: tanggal,
           seqStr: String(seqNum).padStart(3, '0'),
-          invoiceNo,
+          invoiceNo: '',
           direction: 'IN'
         });
 
         const autoSupplier = SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultSupplier?.[facKey] || 'SUMITOMO RUBBER INDUSTRIES, LTD.';
         const approverName = getApproverByFactory();
+        const noteValue = remarks || '-';
 
         allReqs.push({
           id: 'spm_in_' + Date.now(),
@@ -310,7 +509,8 @@
           type: 'IN',
           seq_number: seqNum,
           tanggal,
-          invoice_no: invoiceNo,
+          remarks: noteValue,
+          note: noteValue,
           supplier_name: autoSupplier,
           received_by: getStaffByFactory(facKey),
           approver_name: approverName,
@@ -322,13 +522,17 @@
             part_no: v.part_no,
             part_name: v.part_name,
             unit: v.unit,
-            qty: Number(v.qty)
+            qty: Number(v.qty),
+            remarks: noteValue,
+            note: noteValue
           }))
         });
 
         localStorage.setItem('requests', JSON.stringify(allReqs));
         alert(`RR ${rrNo} berhasil dibuat dan menunggu persetujuan ${approverName}.`);
         draftRows = [];
+        document.getElementById('remarksInput').value = '';
+        resetGeneratedRR();
         closeFormView();
       } finally {
         isSubmitting = false;
@@ -339,14 +543,17 @@
     function previewCurrentRR() {
       const facKey = lockedFactory || document.getElementById('factorySelect').value;
       const tanggal = document.getElementById('docDate').value || new Date().toISOString().slice(0, 10);
-      const invoiceNo = document.getElementById('invoiceNo').value.trim() || '-';
-      const docNo = document.getElementById('rrNumberPreview').value || buildSparePartDocNumber({
-        factoryKey: facKey,
-        dateStr: tanggal,
-        seqStr: '001',
-        invoiceNo,
-        direction: 'IN'
-      });
+      const remarks = document.getElementById('remarksInput').value.trim() || '-';
+      const previewText = document.getElementById('rrNumberPreview').textContent;
+      const docNo = (previewText && previewText !== '-')
+        ? previewText
+        : buildSparePartDocNumber({
+            factoryKey: facKey,
+            dateStr: tanggal,
+            seqStr: '001',
+            invoiceNo: '',
+            direction: 'IN'
+          });
 
       const validItems = draftRows.filter(r => r.part_no && r.part_name);
       const previewId = 'preview_rr_draft_' + Date.now();
@@ -360,7 +567,8 @@
         factory_key: facKey,
         type: 'IN',
         tanggal,
-        invoice_no: invoiceNo,
+        remarks,
+        note: remarks,
         supplier_name: SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultSupplier?.[facKey] || 'SUMITOMO RUBBER INDUSTRIES, LTD.',
         received_by: getStaffByFactory(facKey),
         approver_name: getApproverByFactory(),
@@ -372,7 +580,9 @@
           part_no: v.part_no,
           part_name: v.part_name,
           unit: v.unit,
-          qty: Number(v.qty || 0)
+          qty: Number(v.qty || 0),
+          remarks,
+          note: remarks
         }))
       });
       localStorage.setItem('requests', JSON.stringify(allReqs));
@@ -455,13 +665,20 @@
       }).join('');
     }
 
+    window.addEventListener('pageshow', applySidebarState);
+    window.addEventListener('storage', (e) => {
+      if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
+    });
+
     renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'spm-in', handleLogout);
+    applySidebarState();
     document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | PPC Dept.`;
     document.getElementById('docDate').value = new Date().toISOString().slice(0, 10);
     if (lockedFactory) {
       document.getElementById('factorySelect').value = lockedFactory;
       document.getElementById('factorySelect').disabled = true;
     }
+    syncFactoryBanner();
     renderRRList();
   </script>
 </body>
