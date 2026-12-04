@@ -120,7 +120,7 @@
 
         <div id="masterDataInputs">
           <div class="grid-2">
-            <div class="form-row">
+            <div class="form-row" id="rowItemCatFG">
               <label>Item</label>
               <select id="inCat" disabled>
                 <option value="Final Ball">Final Ball</option>
@@ -328,19 +328,41 @@
       }
     }
 
+    function getGlobalMasterArray(varName) {
+      if (Array.isArray(window[varName])) return window[varName];
+      if (varName === 'MASTER_PARTS' && typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS)) return MASTER_PARTS;
+      if (varName === 'MASTER_PARTS2' && typeof MASTER_PARTS2 !== 'undefined' && Array.isArray(MASTER_PARTS2)) return MASTER_PARTS2;
+      if (varName === 'SPARE_PART1' && typeof SPARE_PART1 !== 'undefined' && Array.isArray(SPARE_PART1)) return SPARE_PART1;
+      if (varName === 'SPARE_PART2' && typeof SPARE_PART2 !== 'undefined' && Array.isArray(SPARE_PART2)) return SPARE_PART2;
+      if (varName === 'MOLD1' && typeof MOLD1 !== 'undefined' && Array.isArray(MOLD1)) return MOLD1;
+      if (varName === 'MOLD2' && typeof MOLD2 !== 'undefined' && Array.isArray(MOLD2)) return MOLD2;
+      return [];
+    }
+
     function getMasterPartList(kategori) {
+      const isGB2 = ACTIVE_FACTORY_KEY === 'GB2';
+
       if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
-        const defaults = ACTIVE_FACTORY_KEY === 'GB2'
-          ? (Array.isArray(window.MASTER_PARTS2) ? window.MASTER_PARTS2 : [])
-          : (Array.isArray(window.MASTER_PARTS) ? window.MASTER_PARTS : []);
-        const customKey = ACTIVE_FACTORY_KEY === 'GB2' ? 'master_parts_FINISHED_GOODS_GB2' : 'master_parts_FINISHED_GOODS_GB1';
-        const custom = readJsonArray(customKey);
-        return [...defaults, ...custom];
+        const defaults = getGlobalMasterArray(isGB2 ? 'MASTER_PARTS2' : 'MASTER_PARTS');
+        const customKey = isGB2 ? 'master_parts_FINISHED_GOODS_GB2' : 'master_parts_FINISHED_GOODS_GB1';
+        return [...defaults, ...readJsonArray(customKey)];
       }
+
       if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') {
-        if (!kategori || typeof getSparePartMoldCatalog !== 'function') return [];
-        return getSparePartMoldCatalog(ACTIVE_FACTORY_KEY, kategori);
+        const katNorm = String(kategori || '').trim().toLowerCase();
+        if (!katNorm) return [];
+
+        if (katNorm === 'mold') {
+          const defaults = getGlobalMasterArray(isGB2 ? 'MOLD2' : 'MOLD1');
+          const customKey = isGB2 ? 'master_parts_SPARE_PART_MOLD_MOLD_GB2' : 'master_parts_SPARE_PART_MOLD_MOLD_GB1';
+          return [...defaults, ...readJsonArray(customKey)];
+        }
+
+        const defaults = getGlobalMasterArray(isGB2 ? 'SPARE_PART2' : 'SPARE_PART1');
+        const customKey = isGB2 ? 'master_parts_SPARE_PART_MOLD_SPARE_PART_GB2' : 'master_parts_SPARE_PART_MOLD_SPARE_PART_GB1';
+        return [...defaults, ...readJsonArray(customKey)];
       }
+
       return [];
     }
 
@@ -427,6 +449,7 @@
         document.getElementById('rowRemarks').style.display = 'none';
         document.getElementById('rowPurpose').style.display = 'none';
         document.getElementById('rowKategoriSP').style.display = '';
+        document.getElementById('rowItemCatFG').style.display = 'none';
         document.getElementById('masterDataInputs').style.display = '';
         document.getElementById('manualInputs').classList.remove('active');
       } else {
@@ -434,6 +457,7 @@
         document.getElementById('rowRemarks').style.display = 'none';
         document.getElementById('rowPurpose').style.display = '';
         document.getElementById('rowKategoriSP').style.display = 'none';
+        document.getElementById('rowItemCatFG').style.display = '';
         document.getElementById('masterDataInputs').style.display = '';
         document.getElementById('manualInputs').classList.remove('active');
       }
@@ -487,17 +511,15 @@
         ['rmPartName', 'rmPartNo', 'rmUnit'].forEach(id => {
           document.getElementById(id).disabled = false;
         });
-      } else {
+      } else if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
         document.getElementById('inCat').disabled = false;
-        if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
+        document.getElementById('inPartSearch').disabled = false;
+        loadMasterParts(document.getElementById('inCat').value);
+      } else if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') {
+        const kat = document.getElementById('inKategoriSP').value;
+        if (kat) {
           document.getElementById('inPartSearch').disabled = false;
-          loadMasterParts(document.getElementById('inCat').value);
-        } else if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') {
-          const kat = document.getElementById('inKategoriSP').value;
-          if (kat) {
-            document.getElementById('inPartSearch').disabled = false;
-            loadMasterParts(kat);
-          }
+          loadMasterParts(kat);
         }
       }
       document.getElementById('inQty').disabled = false;
@@ -509,7 +531,8 @@
     function onKategoriChanged() {
       const kat = document.getElementById('inKategoriSP').value;
       clearSelectedPart();
-      if (!kat) {
+      currentMasterList = [];
+      if (!kat || !generatedDocNo) {
         document.getElementById('inPartSearch').disabled = true;
         return;
       }
@@ -524,9 +547,6 @@
         unit: p.unit || '-',
         category: kategori || p.category || 'Final Ball'
       }));
-      if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD' && kategori) {
-        document.getElementById('inCat').value = kategori;
-      }
     }
 
     const inPartSearchEl = document.getElementById('inPartSearch');
@@ -567,12 +587,14 @@
       if (!p) return;
       const chosenCat = ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS'
         ? (document.getElementById('inCat').value || p.category)
-        : p.category;
+        : (document.getElementById('inKategoriSP').value || p.category);
       selectedPartObj = { ...p, category: chosenCat };
       inPartSearchEl.value = `${p.part_name} (${p.part_no})`;
       document.getElementById('inPartNo').value = p.part_no;
       document.getElementById('inUnit').value = p.unit;
-      document.getElementById('inCat').value = chosenCat;
+      if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
+        document.getElementById('inCat').value = chosenCat;
+      }
       clearBtn.style.display = 'block';
       dropdownEl.classList.remove('open');
     }
@@ -622,12 +644,15 @@
           qty
         };
       } else {
+        if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD' && !document.getElementById('inKategoriSP').value) {
+          return alert('Pilih Kategori Barang (Spare Part / Mold) terlebih dahulu.');
+        }
         if (!selectedPartObj) return alert('Pilih Part terlebih dahulu.');
         const qty = parseFloat(document.getElementById('inQty').value) || 0;
         if (qty <= 0) return alert('Qty harus lebih dari 0.');
         const itemCategory = ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS'
           ? (document.getElementById('inCat').value || selectedPartObj.category)
-          : selectedPartObj.category;
+          : (document.getElementById('inKategoriSP').value || selectedPartObj.category);
         item = {
           category: itemCategory,
           part_name: selectedPartObj.part_name,
