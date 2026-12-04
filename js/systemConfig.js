@@ -2,6 +2,7 @@ const SYSTEM_CONFIGS = {
   FINISHED_GOODS: {
     key: 'FINISHED_GOODS',
     name: 'Finished Goods (Golf Ball Sample)',
+    shortName: 'finished goods',
     picDept: 'WTGB Dept.',
     landingPage: '/dashboard.html',
     factoryCodes: { GB1: 'GB1', GB2: 'GB2' },
@@ -12,6 +13,7 @@ const SYSTEM_CONFIGS = {
   SPARE_PART_MOLD: {
     key: 'SPARE_PART_MOLD',
     name: 'Spare Part & Mold',
+    shortName: 'spare part & mold',
     picDept: 'PPC Dept.',
     landingPage: '/input-in-sparepart-mold.html',
     factoryCodes: { GB1: 'J31EQ', GB2: 'J32EQ' },
@@ -22,6 +24,7 @@ const SYSTEM_CONFIGS = {
   RAW_MATERIAL: {
     key: 'RAW_MATERIAL',
     name: 'Raw Material Sample',
+    shortName: 'raw material sample',
     picDept: 'WTGB Dept.',
     landingPage: '/raw-material-sample.html',
     factoryCodes: { GB1: 'WTGB1', GB2: 'WTGB2' },
@@ -90,6 +93,22 @@ function getSidebarMenusForUser(user, systemKey) {
   ];
 }
 
+function formatSidebarPortalFactoryTitle(user, sysCfg) {
+  const portalLabel = String(sysCfg?.shortName || sysCfg?.name || 'finished goods').toLowerCase();
+  const role = String(user?.role || 'staff').toLowerCase();
+
+  if (role === 'admin' || role === 'atasan') {
+    return `${portalLabel} | Factory 1 & 2`;
+  }
+
+  const subRole = String(user?.sub_role || '').trim().toLowerCase();
+  const factoryCode = String(user?.factory_code || '').trim().toUpperCase();
+  const username = String(user?.username || '').trim().toLowerCase();
+  const isGB2 = subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2';
+
+  return `${portalLabel} | ${isGB2 ? 'Factory 2' : 'Factory 1'}`;
+}
+
 function renderSystemSidebar(sidebarEl, user, activeKey, onLogoutFn) {
   if (!sidebarEl) return;
   const sysCfg = getActiveSystemConfig();
@@ -109,7 +128,7 @@ function renderSystemSidebar(sidebarEl, user, activeKey, onLogoutFn) {
   titleEl.style.paddingRight = '0';
   titleEl.style.lineHeight = '1.3';
   titleEl.style.flex = '1';
-  titleEl.textContent = `${sysCfg.name} (${sysCfg.picDept})`;
+  titleEl.textContent = formatSidebarPortalFactoryTitle(user, sysCfg);
 
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
