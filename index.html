@@ -74,15 +74,9 @@
       width: fit-content;
     }
     .system-card h3 {
-      margin: 0 0 8px;
+      margin: 0 0 18px;
       color: #0f172a;
       font-size: 18px;
-    }
-    .system-card p {
-      margin: 0 0 16px;
-      color: #475569;
-      font-size: 13px;
-      line-height: 1.5;
     }
     .btn-select-portal {
       width: 100%;
@@ -160,7 +154,6 @@
           <div>
             <span class="system-badge">PIC: WTGB Dept.</span>
             <h3>1. Finished Goods</h3>
-            <p>Sistem Golf Ball Sample — pencatatan IN/OUT, report, data movement, dan stock opname sample.</p>
           </div>
           <button type="button" class="btn-select-portal">Pilih Finished Goods →</button>
         </div>
@@ -169,7 +162,6 @@
           <div>
             <span class="system-badge">PIC: WTGB Dept.</span>
             <h3>2. Raw Material Sample</h3>
-            <p>Input manual IN/OUT raw material sample + remarks, RR &amp; Consumption Report (Ira Sugiawati &amp; Dinar Panji).</p>
           </div>
           <button type="button" class="btn-select-portal">Pilih Raw Material →</button>
         </div>
@@ -178,7 +170,6 @@
           <div>
             <span class="system-badge">PIC: PPC Dept.</span>
             <h3>3. Spare Part &amp; Mold</h3>
-            <p>Database SPARE_PART1/2 &amp; MOLD1/2, generate RR (J31EQ / J32EQ), approval Budi Hartoko.</p>
           </div>
           <button type="button" class="btn-select-portal">Pilih Spare Part &amp; Mold →</button>
         </div>
@@ -198,7 +189,7 @@
       <form onsubmit="handleRoleLogin(event)">
         <div class="form-row">
           <label for="roleSelect">Pilih Role &amp; Factory</label>
-          <select id="roleSelect">
+          <select id="roleSelect" onchange="syncUsernameBySelection()">
             <option value="staff_gb1">Staff — Factory I (GB1)</option>
             <option value="staff_gb2">Staff — Factory II (GB2)</option>
             <option value="atasan">Atasan (Asst. Manager)</option>
@@ -208,7 +199,7 @@
 
         <div class="form-row">
           <label for="usernameInput">Username</label>
-          <input type="text" id="usernameInput" placeholder="Masukkan username" required />
+          <input type="text" id="usernameInput" placeholder="Username otomatis sesuai role" required />
         </div>
 
         <div class="form-row">
@@ -261,6 +252,39 @@
       }
     };
 
+    const SYSTEM_ROLE_USERNAMES = {
+      FINISHED_GOODS: {
+        staff_gb1: 'fgsystemgb1',
+        staff_gb2: 'fgsystemgb2',
+        atasan: 'fg_atasan',
+        admin: 'fg_admin'
+      },
+      SPARE_PART_MOLD: {
+        staff_gb1: 'spsystemgb1',
+        staff_gb2: 'spsystemgb2',
+        atasan: 'sp_atasan',
+        admin: 'sp_admin'
+      },
+      RAW_MATERIAL: {
+        staff_gb1: 'rmsystemgb1',
+        staff_gb2: 'rmsystemgb2',
+        atasan: 'rm_atasan',
+        admin: 'rm_admin'
+      }
+    };
+
+    function getDefaultUsername(sysKey, roleKey) {
+      const sysUsers = SYSTEM_ROLE_USERNAMES[sysKey] || SYSTEM_ROLE_USERNAMES.FINISHED_GOODS;
+      return sysUsers[roleKey] || '';
+    }
+
+    function syncUsernameBySelection() {
+      const selectedRoleKey = document.getElementById('roleSelect').value;
+      const roleKey = ROLE_MAP[selectedRoleKey] ? selectedRoleKey : 'staff_gb1';
+      document.getElementById('usernameInput').value = getDefaultUsername(chosenSystemKey, roleKey);
+      document.getElementById('passwordInput').value = '';
+    }
+
     function openRoleLogin(sysKey) {
       chosenSystemKey = SYSTEM_CONFIGS[sysKey] ? sysKey : 'FINISHED_GOODS';
       const cfg = SYSTEM_CONFIGS[chosenSystemKey];
@@ -273,12 +297,16 @@
       document.getElementById('selectedSystemTag').textContent = `PIC: ${cfg.picDept}`;
       document.getElementById('loginSystemTitle').textContent = `Login — ${cfg.name}`;
       document.getElementById('loginSystemDesc').textContent =
-        `Sistem ${cfg.name} (${cfg.picDept}). Pilih role lalu masuk ke Dashboard.`;
+        `Sistem ${cfg.name} (${cfg.picDept}). Pilih role lalu masukkan password.`;
+
+      syncUsernameBySelection();
+      document.getElementById('passwordInput').focus();
     }
 
     function backToPortalCards() {
       document.getElementById('roleLoginView').classList.remove('active');
       document.getElementById('portalSelectionView').style.display = 'block';
+      document.getElementById('passwordInput').value = '';
     }
 
     function handleRoleLogin(e) {
