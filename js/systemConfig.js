@@ -2,7 +2,7 @@ const SYSTEM_CONFIGS = {
   FINISHED_GOODS: {
     key: 'FINISHED_GOODS',
     name: 'Finished Goods (Golf Ball Sample)',
-    shortName: 'finished goods',
+    shortName: 'Finished Goods',
     picDept: 'WTGB Dept.',
     landingPage: '/dashboard.html',
     factoryCodes: { GB1: 'GB1', GB2: 'GB2' },
@@ -13,7 +13,7 @@ const SYSTEM_CONFIGS = {
   SPARE_PART_MOLD: {
     key: 'SPARE_PART_MOLD',
     name: 'Spare Part & Mold',
-    shortName: 'spare part & mold',
+    shortName: 'Spare Part & Mold',
     picDept: 'PPC Dept.',
     landingPage: '/input-in-sparepart-mold.html',
     factoryCodes: { GB1: 'J31EQ', GB2: 'J32EQ' },
@@ -24,7 +24,7 @@ const SYSTEM_CONFIGS = {
   RAW_MATERIAL: {
     key: 'RAW_MATERIAL',
     name: 'Raw Material Sample',
-    shortName: 'raw material sample',
+    shortName: 'Raw Material Sample',
     picDept: 'WTGB Dept.',
     landingPage: '/input-in-raw-material.html',
     factoryCodes: { GB1: 'WTGB1', GB2: 'WTGB2' },
@@ -145,8 +145,14 @@ function getSidebarMenusForUser(user, systemKey) {
   ];
 }
 
+function toTitleCaseLabel(str) {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/\b([a-z])/g, (_, ch) => ch.toUpperCase());
+}
+
 function formatSidebarPortalFactoryTitle(user, sysCfg) {
-  const portalLabel = String(sysCfg?.shortName || sysCfg?.name || 'finished goods').toLowerCase();
+  const portalLabel = toTitleCaseLabel(sysCfg?.shortName || sysCfg?.name || 'Finished Goods');
 
   if (canUserAccessAllFactories(user)) {
     return `${portalLabel} | Factory 1 & 2`;
