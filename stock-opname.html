@@ -203,18 +203,7 @@
 <body>
   <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
 
-  <div class="sidebar" id="sidebarNav">
-    <button type="button" class="burger-btn-sidebar" onclick="toggleSidebar()" title="Tutup Sidebar">✕</button>
-    <h2 id="sidebarFactoryTitle" style="padding-right: 30px;">Factory Golf Ball</h2>
-    <a href="/dashboard.html">📊 Dashboard</a>
-    <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
-    <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
-    <a href="/report.html" data-menu="report">📑 Report</a>
-    <a href="/data-movement.html" data-menu="movement">🔄 Data Movement</a>
-    <a href="/stock-opname.html" class="active" data-menu="stock-opname">📋 Stock Opname</a>
-    <a href="/master-data.html" data-menu="master-data">🗄️ Master Data</a>
-    <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
-  </div>
+  <div class="sidebar" id="sidebarNav"></div>
 
   <div class="main-content">
     <div class="topbar">
@@ -303,6 +292,7 @@
   </div>
 
   <script src="/js/masterData.js"></script>
+  <script src="/js/systemConfig.js"></script>
   <script>
     // ================= SIDEBAR TOGGLE =================
     const SIDEBAR_STATE_KEY = 'sidebar_hidden';
@@ -317,8 +307,6 @@
       localStorage.setItem(SIDEBAR_STATE_KEY, nextHidden ? 'true' : 'false');
       applySidebarState();
     }
-
-    applySidebarState();
 
     // ================= SESSION & ROLE =================
     const SESSION_STORAGE_KEY = 'current_user';
@@ -336,6 +324,9 @@
     if (!currentUser || !currentUser.role) {
       window.location.href = '/index.html';
     }
+
+    const activeSystemCfg = getActiveSystemConfig();
+    const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
 
     const userRole = currentUser?.role || '';
     const isStaff = userRole === 'staff';
@@ -355,6 +346,8 @@
         s === 'GB2' ||
         s === 'II' ||
         s === '2' ||
+        s === 'J32EQ' ||
+        s === 'WTGB2' ||
         s === 'FACTORY II' ||
         s === 'FACTORY 2' ||
         s === 'FACTORY2' ||
@@ -379,13 +372,17 @@
     const STAFF_FACTORY_KEY = resolveStaffFactory();
 
     function getFactoryLabel(factoryKey) {
-      return normalizeFactoryCode(factoryKey) === 'GB2' ? 'Factory II' : 'Factory I';
+      const code = normalizeFactoryCode(factoryKey);
+      const facCode = activeSystemCfg.factoryCodes?.[code] || code;
+      return code === 'GB2' ? `Factory II (${facCode})` : `Factory I (${facCode})`;
     }
 
     function getFactoryBadgeHtml(factoryKey) {
-      return normalizeFactoryCode(factoryKey) === 'GB2'
-        ? '<span class="badge-gb2">Factory II</span>'
-        : '<span class="badge-gb1">Factory I</span>';
+      const code = normalizeFactoryCode(factoryKey);
+      const label = getFactoryLabel(code);
+      return code === 'GB2'
+        ? `<span class="badge-gb2">${label}</span>`
+        : `<span class="badge-gb1">${label}</span>`;
     }
 
     function getDocFactoryKey(doc) {
@@ -394,7 +391,7 @@
         return normalizeFactoryCode(rawFactory);
       }
       const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
-      if (docNo.includes('-II-')) {
+      if (docNo.includes('-II-') || docNo.startsWith('J32EQ') || docNo.startsWith('WTGB2')) {
         return 'GB2';
       }
       return 'GB1';
@@ -411,27 +408,25 @@
     function applyRoleLayout() {
       if (!currentUser) return;
 
-      const sidebarTitle = document.getElementById('sidebarFactoryTitle');
+      renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'stock-opname', handleLogout);
+      applySidebarState();
+
       const topbarTitle = document.getElementById('topbarPageTitle');
       const roleBadge = document.getElementById('topbarRoleBadge');
       const wrapperFilterFactory = document.getElementById('wrapperFilterFactoryOpname');
       const thFactory = document.getElementById('thFactoryOpname');
       const filterGrid = document.getElementById('opnameFilterGrid');
 
+      topbarTitle.textContent = `Stock Opname — ${activeSystemCfg.name} (${activeSystemCfg.picDept})`;
+
+      roleBadge.classList.remove('atasan', 'admin');
       if (isStaff) {
-        const defaultName = STAFF_FACTORY_KEY === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1';
-        sidebarTitle.textContent = currentUser.factory_name || defaultName;
-        topbarTitle.textContent = `Stock Opname — ${getFactoryLabel(STAFF_FACTORY_KEY)}`;
-        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
+        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label} | ${activeSystemCfg.picDept}`;
       } else if (isAtasan) {
-        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
-        topbarTitle.textContent = 'Stock Opname — Factory I & II';
-        roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'}`;
+        roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'} | ${activeSystemCfg.picDept}`;
         roleBadge.classList.add('atasan');
       } else if (isAdmin) {
-        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
-        topbarTitle.textContent = 'Stock Opname — Factory I & II';
-        roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
+        roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'} | ${activeSystemCfg.picDept}`;
         roleBadge.classList.add('admin');
       }
 
@@ -444,28 +439,16 @@
       if (filterGrid) {
         filterGrid.classList.toggle('single-factory', !isMultiFactoryRole);
       }
-
-      const menuIn = document.querySelector('[data-menu="input-in"]');
-      const menuOut = document.querySelector('[data-menu="input-out"]');
-      const menuMaster = document.querySelector('[data-menu="master-data"]');
-
-      if (!isStaff) {
-        if (menuIn) menuIn.style.display = 'none';
-        if (menuOut) menuOut.style.display = 'none';
-        if (menuMaster) menuMaster.style.display = '';
-      } else {
-        if (menuIn) menuIn.style.display = '';
-        if (menuOut) menuOut.style.display = '';
-        if (menuMaster) menuMaster.style.display = '';
-      }
     }
 
     // ================= LOGIKA SALDO AKHIR (SINKRON DATA MOVEMENT) =================
     const STORAGE_KEYS = {
-      GB1: 'master_parts_GB1',
-      GB2: 'master_parts_GB2',
-      DELETED_GB1: 'deleted_master_parts_GB1',
-      DELETED_GB2: 'deleted_master_parts_GB2',
+      GB1: `master_parts_${ACTIVE_SYSTEM_KEY}_GB1`,
+      GB2: `master_parts_${ACTIVE_SYSTEM_KEY}_GB2`,
+      DELETED_GB1: `deleted_master_parts_${ACTIVE_SYSTEM_KEY}_GB1`,
+      DELETED_GB2: `deleted_master_parts_${ACTIVE_SYSTEM_KEY}_GB2`,
+      LEGACY_GB1: 'master_parts_GB1',
+      LEGACY_GB2: 'master_parts_GB2',
       LEGACY_PARTS: 'master_parts'
     };
 
@@ -502,6 +485,20 @@
     }
 
     function getDefaultPartsByFactory(factoryKey) {
+      if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') {
+        if (typeof getSparePartMoldCatalog === 'function') {
+          return [
+            ...getSparePartMoldCatalog(factoryKey, 'Spare Part'),
+            ...getSparePartMoldCatalog(factoryKey, 'Mold')
+          ];
+        }
+        return [];
+      }
+
+      if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
+        return [];
+      }
+
       if (factoryKey === 'GB2') {
         if (typeof MASTER_PARTS2 !== 'undefined' && Array.isArray(MASTER_PARTS2)) return MASTER_PARTS2;
         if (Array.isArray(window.MASTER_PARTS2)) return window.MASTER_PARTS2;
@@ -522,15 +519,22 @@
       const direct = readJsonArray(storageKey);
       if (direct.length > 0) return direct;
 
-      const legacy = readJsonArray(STORAGE_KEYS.LEGACY_PARTS);
-      if (!legacy.length) return [];
-      return legacy.filter(item => {
-        const itemFactory = item.factory_code || item.factoryCode || item.factory_id || item.factory;
-        if (itemFactory) {
-          return normalizeFactoryCode(itemFactory) === factoryKey;
-        }
-        return factoryKey === 'GB1';
-      });
+      if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
+        const legacyFactory = readJsonArray(factoryKey === 'GB2' ? STORAGE_KEYS.LEGACY_GB2 : STORAGE_KEYS.LEGACY_GB1);
+        if (legacyFactory.length > 0) return legacyFactory;
+
+        const legacy = readJsonArray(STORAGE_KEYS.LEGACY_PARTS);
+        if (!legacy.length) return [];
+        return legacy.filter(item => {
+          const itemFactory = item.factory_code || item.factoryCode || item.factory_id || item.factory;
+          if (itemFactory) {
+            return normalizeFactoryCode(itemFactory) === factoryKey;
+          }
+          return factoryKey === 'GB1';
+        });
+      }
+
+      return [];
     }
 
     function getMasterPartsMapForFactory(factoryKey) {
@@ -563,30 +567,10 @@
     }
 
     function isValidSystemDoc(doc) {
-      if (!doc || !doc.type) return false;
-      const docNo = getDocNumber(doc);
-      if (!docNo) return false;
-
-      if (doc.type === 'OUT') {
-        const validStatus = ['pending', 'approved', 'rejected', 'completed'].includes(doc.status || 'pending');
-        const validPrefix =
-          docNo.startsWith('OUT-I-') ||
-          docNo.startsWith('SCR-I-') ||
-          docNo.startsWith('MTP-I-') ||
-          docNo.startsWith('OUT-II-') ||
-          docNo.startsWith('SCR-II-') ||
-          docNo.startsWith('MTP-II-') ||
-          docNo.startsWith('OUT-') ||
-          docNo.startsWith('SCR-') ||
-          docNo.startsWith('MTP-');
-        return validStatus && validPrefix;
-      }
-
-      if (doc.type === 'IN') {
-        return true;
-      }
-
-      return false;
+      if (!doc || !doc.type || !getDocNumber(doc)) return false;
+      const docSys = doc.system_key || 'FINISHED_GOODS';
+      if (docSys !== ACTIVE_SYSTEM_KEY) return false;
+      return doc.type === 'IN' || doc.type === 'OUT';
     }
 
     function extractDocItems(doc) {
@@ -646,7 +630,7 @@
               : `NO_PART_${getDocNumber(doc) || docIdx}_${itemIdx}`;
 
             const qtyVal = Number(it.qty || 0);
-            const isInTx = doc.type === 'IN';
+            const isInTx = doc.type === 'IN' && (doc.status || 'approved') !== 'rejected';
             const isOutTx = doc.type === 'OUT' && (doc.status || 'pending') !== 'rejected';
             if (!isInTx && !isOutTx) return;
 
@@ -812,9 +796,9 @@
       const printedAt = new Date().toLocaleString('id-ID');
 
       const scopeLabel = !isMultiFactoryRole
-        ? (currentUser.factory_name || getFactoryLabel(STAFF_FACTORY_KEY))
+        ? getFactoryLabel(STAFF_FACTORY_KEY)
         : (factorySelection === 'ALL'
-            ? 'Factory Golf Ball 1 & 2'
+            ? 'Semua Factory (I & II)'
             : getFactoryLabel(factorySelection));
 
       let totalOpname = 0;
@@ -876,7 +860,7 @@
         <body>
           <table>
             <tr>
-              <td colspan="${colCount}" class="doc-title">LAPORAN STOCK OPNAME (SALDO AKHIR DATA MOVEMENT)</td>
+              <td colspan="${colCount}" class="doc-title">LAPORAN STOCK OPNAME — ${escHtml(activeSystemCfg.name.toUpperCase())}</td>
             </tr>
             <tr>
               <td colspan="${colCount}" class="doc-subtitle">Periode / Rentang Tanggal: ${escHtml(periodeText)}</td>
@@ -927,7 +911,7 @@
 
       const safePeriode = periodeText.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
       const fileSuffix = !isMultiFactoryRole ? STAFF_FACTORY_KEY : (factorySelection || 'ALL');
-      const fileName = `Stock_Opname_${fileSuffix}_${safePeriode || 'Periode'}.xls`;
+      const fileName = `Stock_Opname_${ACTIVE_SYSTEM_KEY}_${fileSuffix}_${safePeriode || 'Periode'}.xls`;
 
       const blob = new Blob(['\uFEFF' + excelHtml], {
         type: 'application/vnd.ms-excel;charset=utf-8;'
@@ -958,6 +942,8 @@
         e.key === STORAGE_KEYS.GB2 ||
         e.key === STORAGE_KEYS.DELETED_GB1 ||
         e.key === STORAGE_KEYS.DELETED_GB2 ||
+        e.key === STORAGE_KEYS.LEGACY_GB1 ||
+        e.key === STORAGE_KEYS.LEGACY_GB2 ||
         e.key === STORAGE_KEYS.LEGACY_PARTS
       ) {
         if (isOpnameFilterApplied) {
