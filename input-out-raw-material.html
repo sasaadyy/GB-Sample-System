@@ -132,13 +132,9 @@
           <thead>
             <tr>
               <th>Doc Number</th>
-              <th>Factory</th>
               <th>Tanggal</th>
-              <th>Item</th>
-              <th>Total Qty OUT</th>
-              <th>Remarks</th>
               <th>Status</th>
-              <th>Report &amp; Approval</th>
+              <th>Aksi</th>
             </tr>
           </thead>
           <tbody id="rmOutTableBody"></tbody>
@@ -154,7 +150,7 @@
         <div class="doc-status-banner">
           <div class="doc-status-item">
             <strong>Doc Number:</strong>
-            <span id="rmDocNoPreview" style="font-weight:700;color:#1e3a8a;">(Belum di-generate)</span>
+            <span id="rmDocNoPreview" style="font-weight:700;color:#1e3a8a;"></span>
           </div>
           <div class="doc-status-item">
             <strong>Factory Aktif:</strong>
@@ -291,16 +287,20 @@
     }
 
     function resetGeneratedRmOut() {
-      document.getElementById('rmDocNoPreview').textContent = '(Belum di-generate)';
+      document.getElementById('rmDocNoPreview').textContent = '';
+    }
+
+    function createInitialOutItems() {
+      return [{ id: Date.now() + Math.random(), part_no: '', part_name: '', unit: '', qty: 1, canDelete: false }];
     }
 
     function openRmOutForm() {
       syncFactoryHeader();
+      resetGeneratedRmOut();
       document.getElementById('rmOutHistorySection').style.display = 'none';
       document.getElementById('rmOutFormSection').style.display = 'block';
-      if (rmOutDraftItems.length === 0) addRmOutRow();
-      else renderRmOutRows();
-      generateRmOutNumber();
+      rmOutDraftItems = createInitialOutItems();
+      renderRmOutRows();
     }
 
     function closeRmOutForm() {
@@ -333,13 +333,15 @@
         part_no: '',
         part_name: '',
         unit: '',
-        qty: 1
+        qty: 1,
+        canDelete: true
       });
       renderRmOutRows();
     }
 
     function removeRmOutRow(id) {
       rmOutDraftItems = rmOutDraftItems.filter(x => x.id !== id);
+      if (rmOutDraftItems.length === 0) rmOutDraftItems = createInitialOutItems();
       renderRmOutRows();
     }
 
@@ -365,43 +367,25 @@
 
     function renderRmOutRows() {
       const wrap = document.getElementById('rmOutItemsWrap');
-      const facKey = getActiveFactoryOut();
-      const stockMap = computeRmStockByFactory(facKey);
-
-      if (rmOutDraftItems.length === 0) {
-        wrap.innerHTML = '<p style="color:#64748b;">Klik "+ Tambah Barang" untuk menambah barang.</p>';
-        return;
-      }
-
-      const rowsHtml = rmOutDraftItems.map(it => {
-        const key = String(it.part_no || '').trim().toUpperCase();
-        const stockInfo = key ? stockMap.get(key) : null;
-        const saldoVal = stockInfo ? Number(stockInfo.saldo || 0) : 0;
-        const saldoHint = key
-          ? `Saldo (${escHtml(facKey)}): <strong>${saldoVal.toLocaleString('id-ID')} ${escHtml(it.unit)}</strong>`
-          : 'Isi Part Number untuk cek saldo';
-
-        return `
-          <tr>
-            <td>
-              <input type="text" value="${escHtml(it.part_no)}" oninput="updateRmOutRow(${it.id}, 'part_no', this.value)" placeholder="Part Number" />
-              <small style="color:#475569;display:block;margin-top:3px;">${saldoHint}</small>
-            </td>
-            <td>
-              <input type="text" value="${escHtml(it.part_name)}" oninput="updateRmOutRow(${it.id}, 'part_name', this.value)" placeholder="Part Name" />
-            </td>
-            <td>
-              <input type="text" value="${escHtml(it.unit)}" oninput="updateRmOutRow(${it.id}, 'unit', this.value)" placeholder="Unit" />
-            </td>
-            <td>
-              <input type="number" min="1" value="${escHtml(it.qty)}" oninput="updateRmOutRow(${it.id}, 'qty', this.value)" />
-            </td>
-            <td style="text-align:center;">
-              <button type="button" class="btn btn-danger btn-small" onclick="removeRmOutRow(${it.id})">Hapus</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
+      const rowsHtml = rmOutDraftItems.map(it => `
+        <tr>
+          <td>
+            <input type="text" value="${escHtml(it.part_no)}" oninput="updateRmOutRow(${it.id}, 'part_no', this.value)" placeholder="Part Number" />
+          </td>
+          <td>
+            <input type="text" value="${escHtml(it.part_name)}" oninput="updateRmOutRow(${it.id}, 'part_name', this.value)" placeholder="Part Name" />
+          </td>
+          <td>
+            <input type="text" value="${escHtml(it.unit)}" oninput="updateRmOutRow(${it.id}, 'unit', this.value)" placeholder="Unit" />
+          </td>
+          <td>
+            <input type="number" min="1" value="${escHtml(it.qty)}" oninput="updateRmOutRow(${it.id}, 'qty', this.value)" />
+          </td>
+          <td style="text-align:center;">
+            ${it.canDelete ? `<button type="button" class="btn btn-danger btn-small" onclick="removeRmOutRow(${it.id})">Hapus</button>` : '-'}
+          </td>
+        </tr>
+      `).join('');
 
       wrap.innerHTML = `
         <table class="items-table">
@@ -497,9 +481,10 @@
 
         localStorage.setItem('requests', JSON.stringify(allReqs));
         alert(`Dokumen OUT ${docNo} tersimpan.`);
-        rmOutDraftItems = [];
+        rmOutDraftItems = createInitialOutItems();
         document.getElementById('rmInvoice').value = '';
         document.getElementById('rmRemarks').value = '';
+        resetGeneratedRmOut();
         closeRmOutForm();
       } finally {
         isSavingOut = false;
@@ -519,24 +504,12 @@
       renderRmOutTable();
     }
 
-    function openStoredRmOutDoc(docNo) {
-      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
-      const r = allReqs.find(x => x.system_key === 'RAW_MATERIAL' && x.type === 'OUT' && (x.request_no || x.doc_no) === docNo);
-      if (!r) return;
-      const facKey = r.factory_key || 'GB1';
-      openFlexibleReportModal({
-        title: 'CONSUMPTION REPORT — RAW MATERIAL SAMPLE',
-        docNo: r.request_no || r.doc_no,
-        factoryLabel: facKey === 'GB2' ? 'Factory II (WTGB2)' : 'Factory I (WTGB1)',
-        tanggal: r.tanggal,
-        supplierOrPic: r.supplier_name || SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultSupplier?.[facKey] || 'SUMITOMO RUBBER INDUSTRIES, LTD.',
-        receivedBy: r.received_by || SYSTEM_CONFIGS?.RAW_MATERIAL?.staffName?.[facKey] || 'Ira Sugiawati',
-        approverName: r.approver_name || SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji',
-        remarks: r.remarks || r.note || r.purpose || '-',
-        note: r.remarks || r.note || r.purpose || '-',
-        status: r.status,
-        items: r.items || []
-      });
+    function deleteRmOutDoc(docId) {
+      if (!confirm('Yakin ingin menghapus dokumen OUT ini?')) return;
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]')
+        .filter(r => !(r.system_key === 'RAW_MATERIAL' && r.type === 'OUT' && String(r.id) === String(docId)));
+      localStorage.setItem('requests', JSON.stringify(allReqs));
+      renderRmOutTable();
     }
 
     function renderRmOutTable() {
@@ -562,30 +535,23 @@
       const tbody = document.getElementById('rmOutTableBody');
 
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada riwayat Input OUT Raw Material Sample. Klik "+ Tambah Input OUT".</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Belum ada riwayat Input OUT Raw Material Sample. Klik "+ Tambah Input OUT".</td></tr>';
         return;
       }
 
       tbody.innerHTML = list.slice().reverse().map(r => {
         const docNo = r.request_no || r.doc_no;
-        const facKey = r.factory_key || 'GB1';
-        const items = r.items || [];
-        const summaryNames = items.map(it => `${it.part_no} (${it.part_name})`).join(', ');
-        const totalQty = items.reduce((sum, it) => sum + Number(it.qty_out ?? it.qty ?? 0), 0);
-        const remarksDisplay = r.remarks || r.note || r.purpose || '-';
 
         return `
           <tr>
             <td><strong>${escHtml(docNo)}</strong></td>
-            <td>${escHtml(facKey)}</td>
-            <td>${escHtml(r.tanggal)}</td>
-            <td>${escHtml(summaryNames || '-')}</td>
-            <td>${totalQty.toLocaleString('id-ID')}</td>
-            <td>${escHtml(remarksDisplay)}</td>
-            <td><strong>${escHtml(r.status)}</strong></td>
+            <td>${escHtml(r.tanggal || '-')}</td>
+            <td><strong>${escHtml(r.status || 'pending')}</strong></td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
               <a class="btn btn-primary btn-small" href="/preview-consumption-report.html?id=${encodeURIComponent(r.id)}&from=rm-out">Preview Consumption Report</a>
-              <button type="button" class="btn btn-secondary btn-small" onclick="openStoredRmOutDoc('${escHtml(docNo)}')">Consumption Report</button>
+              ${!isAtasanOrAdmin ? `
+                <button type="button" class="btn btn-danger btn-small" onclick="deleteRmOutDoc('${escHtml(r.id)}')">Hapus</button>
+              ` : ''}
               ${isAtasanOrAdmin && r.status === 'pending' ? `
                 <button type="button" class="btn btn-success btn-small" onclick="approveRmOut('${escHtml(docNo)}','approved')">Approve</button>
                 <button type="button" class="btn btn-danger btn-small" onclick="approveRmOut('${escHtml(docNo)}','rejected')">Reject</button>
