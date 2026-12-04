@@ -5,46 +5,78 @@
   <title>Input IN — Raw Material Sample (WTGB Dept.)</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
+    /* ================= SIDEBAR TOGGLE (SAMA PERSIS DENGAN DASHBOARD) ================= */
     .sidebar {
+      transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
+      width: 250px;
+      min-width: 250px;
       position: relative;
-      transition: width 0.2s ease, min-width 0.2s ease;
     }
-    .sidebar .burger-btn-sidebar,
-    .sidebar-header .burger-btn-sidebar {
-      position: absolute !important;
-      top: 14px !important;
-      right: 14px !important;
-      left: auto !important;
-      background: transparent !important;
-      border: none !important;
-      box-shadow: none !important;
-      color: rgba(255, 255, 255, 0.9) !important;
-      font-size: 20px !important;
-      line-height: 1 !important;
-      padding: 4px 8px !important;
-      border-radius: 6px !important;
-      cursor: pointer !important;
-      z-index: 25 !important;
+    .main-content {
+      transition: margin-left 0.25s ease, width 0.25s ease;
     }
-    .sidebar .burger-btn-sidebar:hover,
-    .sidebar-header .burger-btn-sidebar:hover {
-      background: rgba(255, 255, 255, 0.16) !important;
-      color: #ffffff !important;
-    }
-    body.sidebar-collapsed .sidebar,
     body.sidebar-hidden .sidebar {
-      width: 0 !important;
-      min-width: 0 !important;
-      padding: 0 !important;
-      overflow: hidden !important;
-      border: none !important;
+      transform: translateX(-100%);
+      width: 0;
+      min-width: 0;
+      overflow: hidden;
+      padding: 0;
     }
-    body.sidebar-collapsed .main-content,
     body.sidebar-hidden .main-content {
-      margin-left: 0 !important;
-      width: 100% !important;
+      margin-left: 0;
+      width: 100%;
+    }
+    body.sidebar-hidden .topbar {
+      padding-left: 64px;
     }
 
+    .sidebar-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .burger-btn-sidebar {
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px 8px;
+      border-radius: 6px;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .burger-btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .floating-burger-btn {
+      display: none;
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 1000;
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      align-items: center;
+      justify-content: center;
+    }
+    body.sidebar-hidden .floating-burger-btn {
+      display: flex;
+    }
+
+    /* ================= CUSTOM UI ================= */
     .role-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
 
     .form-top-header {
@@ -145,12 +177,13 @@
   </style>
 </head>
 <body>
+  <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
+
   <div class="sidebar" id="sidebarNav"></div>
 
   <div class="main-content">
     <div class="topbar">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <button type="button" class="burger-btn" id="burgerBtnTop" onclick="toggleSidebar()" title="Tampilkan Sidebar">☰</button>
+      <div class="topbar-left">
         <h3 style="margin:0;">Input IN Raw Material Sample (RR)</h3>
       </div>
       <span id="roleBadge" class="role-pill">-</span>
@@ -245,6 +278,19 @@
   <script src="/js/masterData.js"></script>
   <script src="/js/systemConfig.js"></script>
   <script>
+    const SIDEBAR_STATE_KEY = 'sidebar_hidden';
+
+    function applySidebarState() {
+      const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
+      document.body.classList.toggle('sidebar-hidden', isHidden);
+    }
+
+    function toggleSidebar() {
+      const nextHidden = !document.body.classList.contains('sidebar-hidden');
+      localStorage.setItem(SIDEBAR_STATE_KEY, nextHidden ? 'true' : 'false');
+      applySidebarState();
+    }
+
     const currentUser = JSON.parse(localStorage.getItem('current_user') || 'null');
     if (!currentUser || !currentUser.role) window.location.href = '/index.html';
 
@@ -268,15 +314,6 @@
       if (e) e.preventDefault();
       localStorage.removeItem('current_user');
       window.location.href = '/index.html';
-    }
-
-    function toggleSidebar() {
-      const sidebar = document.getElementById('sidebarNav');
-      const mainContent = document.querySelector('.main-content');
-      if (!sidebar) return;
-      const isHidden = sidebar.classList.toggle('collapsed');
-      document.body.classList.toggle('sidebar-collapsed', isHidden);
-      if (mainContent) mainContent.classList.toggle('expanded', isHidden);
     }
 
     function getActiveFactoryIn() {
@@ -551,21 +588,13 @@
       }).join('');
     }
 
-    renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'rm-in', handleLogout);
-    (function syncSidebarCloseBtn() {
-      const sidebar = document.getElementById('sidebarNav');
-      if (!sidebar) return;
-      sidebar.querySelectorAll('.burger-btn-sidebar').forEach((btn) => {
-        btn.textContent = '×';
-        btn.title = 'Sembunyikan Sidebar';
-        btn.onclick = (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          toggleSidebar();
-        };
-      });
-    })();
+    window.addEventListener('pageshow', applySidebarState);
+    window.addEventListener('storage', (e) => {
+      if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
+    });
 
+    renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'rm-in', handleLogout);
+    applySidebarState();
     document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | WTGB Dept.`;
     document.getElementById('rmDate').value = new Date().toISOString().slice(0, 10);
     syncFactoryHeader();
