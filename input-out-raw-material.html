@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Input OUT — Raw Material Sample (WTGB Dept.)</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .sidebar { width: 250px; min-width: 250px; position: relative; }
+    .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .rm-item-card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
+    .role-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
+    @media (max-width: 700px) { .form-grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="sidebar" id="sidebarNav"></div>
+
+  <div class="main-content">
+    <div class="topbar">
+      <h3 style="margin:0;">Input OUT Raw Material Sample (Consumption)</h3>
+      <span id="roleBadge" class="role-pill">-</span>
+    </div>
+
+    <div class="container">
+      <div class="card" id="rmOutHistorySection">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <h3 style="margin:0;">Riwayat Input OUT Raw Material Sample (<span id="rmOutCount">0</span>)</h3>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="filterFactoryOutRm" onchange="renderRmOutTable()" style="padding:7px 10px;border-radius:6px;border:1px solid #cbd5e1;">
+              <option value="ALL">Semua Factory</option>
+              <option value="GB1">Factory I (GB1)</option>
+              <option value="GB2">Factory II (GB2)</option>
+            </select>
+            <button type="button" class="btn btn-primary" onclick="openRmOutForm()">+ Tambah Input OUT</button>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Doc Number</th>
+              <th>Factory</th>
+              <th>Tanggal</th>
+              <th>Item</th>
+              <th>Total Qty OUT</th>
+              <th>Remarks</th>
+              <th>Status</th>
+              <th>Report &amp; Approval</th>
+            </tr>
+          </thead>
+          <tbody id="rmOutTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card" id="rmOutFormSection" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="margin:0;">Form Input OUT Manual Raw Material Sample</h3>
+          <button type="button" class="btn btn-secondary btn-small" onclick="closeRmOutForm()">← Kembali ke Riwayat OUT</button>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="rmFactory">Factory</label>
+            <select id="rmFactory" onchange="onRmOutContextChange()">
+              <option value="GB1">Factory I (GB1 — WTGB1)</option>
+              <option value="GB2">Factory II (GB2 — WTGB2)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="rmDate">Tanggal</label>
+            <input type="date" id="rmDate" onchange="resetGeneratedRmOut()" />
+          </div>
+          <div class="form-row">
+            <label for="rmInvoice">Invoice / Ref No.</label>
+            <input type="text" id="rmInvoice" value="TEST-01" oninput="resetGeneratedRmOut()" />
+          </div>
+          <div class="form-row">
+            <label for="rmDocNoPreview">Generated OUT Doc Number</label>
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="rmDocNoPreview" readonly style="font-weight:bold;background:#eff6ff;flex:1;" />
+              <button type="button" class="btn btn-primary btn-small" onclick="generateRmOutNumber()">Generate Number</button>
+            </div>
+          </div>
+          <div class="form-row" style="grid-column: 1 / -1;">
+            <label for="rmRemarks">Remarks</label>
+            <input type="text" id="rmRemarks" placeholder="Catatan / remarks pemakaian (consumption)..." />
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 10px;">
+          <h4 style="margin:0;">Daftar Barang Manual OUT (Bisa Lebih dari Satu Barang)</h4>
+          <button type="button" class="btn btn-primary btn-small" onclick="addRmOutRow()">+ Tambah Barang</button>
+        </div>
+
+        <div id="rmOutItemsWrap"></div>
+
+        <div style="margin-top:14px;">
+          <button type="button" class="btn btn-success" id="btnSaveRmOut" onclick="saveRawMaterialOutDoc()">Simpan Dokumen OUT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/masterData.js"></script>
+  <script src="/js/systemConfig.js"></script>
+  <script>
+    const currentUser = JSON.parse(localStorage.getItem('current_user') || 'null');
+    if (!currentUser || !currentUser.role) window.location.href = '/index.html';
+
+    const roleLower = String(currentUser.role || '').toLowerCase();
+    const isAtasanOrAdmin = ['atasan', 'admin'].includes(roleLower);
+    const lockedFactory = !isAtasanOrAdmin
+      ? (String(currentUser.factory_code || '').toUpperCase() === 'GB2' || String(currentUser.sub_role || '').toLowerCase() === 'gb2' ? 'GB2' : 'GB1')
+      : null;
+
+    let rmOutDraftItems = [];
+    let isSavingOut = false;
+
+    function escHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function handleLogout(e) {
+      if (e) e.preventDefault();
+      localStorage.removeItem('current_user');
+      window.location.href = '/index.html';
+    }
+
+    function computeRmStockByFactory(facKey) {
+      const map = new Map();
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]')
+        .filter(r => r.system_key === 'RAW_MATERIAL' && (r.factory_key || 'GB1') === facKey);
+
+      allReqs.forEach(doc => {
+        const st = String(doc.status || '').toLowerCase();
+        if (st === 'rejected') return;
+
+        const isInValid = doc.type === 'IN' && ['approved', 'received', 'completed'].includes(st);
+        const isOutActive = doc.type === 'OUT' && ['pending', 'approved', 'completed'].includes(st);
+
+        (doc.items || []).forEach(it => {
+          const key = String(it.part_no || '').trim().toUpperCase();
+          if (!key) return;
+          if (!map.has(key)) {
+            map.set(key, {
+              part_no: it.part_no,
+              part_name: it.part_name || '-',
+              unit: it.unit || 'KG',
+              saldo: 0
+            });
+          }
+          const entry = map.get(key);
+          if (it.part_name && (!entry.part_name || entry.part_name === '-')) entry.part_name = it.part_name;
+          if (it.unit) entry.unit = it.unit;
+
+          if (isInValid) entry.saldo += Number(it.qty || 0);
+          if (isOutActive) entry.saldo -= Number(it.qty_out ?? it.qty ?? 0);
+        });
+      });
+
+      return map;
+    }
+
+    function resetGeneratedRmOut() {
+      document.getElementById('rmDocNoPreview').value = '';
+    }
+
+    function onRmOutContextChange() {
+      if (lockedFactory) {
+        document.getElementById('rmFactory').value = lockedFactory;
+      }
+      resetGeneratedRmOut();
+      renderRmOutRows();
+    }
+
+    function openRmOutForm() {
+      document.getElementById('rmOutHistorySection').style.display = 'none';
+      document.getElementById('rmOutFormSection').style.display = 'block';
+      if (lockedFactory) {
+        document.getElementById('rmFactory').value = lockedFactory;
+        document.getElementById('rmFactory').disabled = true;
+      }
+      if (rmOutDraftItems.length === 0) addRmOutRow();
+      else renderRmOutRows();
+      generateRmOutNumber();
+    }
+
+    function closeRmOutForm() {
+      document.getElementById('rmOutFormSection').style.display = 'none';
+      document.getElementById('rmOutHistorySection').style.display = 'block';
+      renderRmOutTable();
+    }
+
+    function generateRmOutNumber() {
+      const facKey = lockedFactory || document.getElementById('rmFactory').value;
+      const dateVal = document.getElementById('rmDate').value;
+      const invVal = document.getElementById('rmInvoice').value.trim();
+      if (!dateVal) return alert('Tanggal wajib diisi.');
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const seqStr = getNextSyncedSequence('RAW_MATERIAL', facKey, allReqs);
+
+      document.getElementById('rmDocNoPreview').value = buildRawMaterialDocNumber({
+        factoryKey: facKey,
+        dateStr: dateVal,
+        seqStr,
+        invoiceNo: invVal,
+        direction: 'OUT'
+      });
+    }
+
+    function addRmOutRow() {
+      rmOutDraftItems.push({
+        id: Date.now() + Math.random(),
+        part_no: '',
+        part_name: '',
+        unit: 'KG',
+        qty: 1
+      });
+      renderRmOutRows();
+    }
+
+    function removeRmOutRow(id) {
+      rmOutDraftItems = rmOutDraftItems.filter(x => x.id !== id);
+      renderRmOutRows();
+    }
+
+    function updateRmOutRow(id, field, val) {
+      const item = rmOutDraftItems.find(x => x.id === id);
+      if (!item) return;
+      if (field === 'qty') {
+        item.qty = Math.max(0, Number(val || 0));
+      } else {
+        item[field] = val;
+        if (field === 'part_no') {
+          const facKey = lockedFactory || document.getElementById('rmFactory').value;
+          const stockMap = computeRmStockByFactory(facKey);
+          const found = stockMap.get(String(val || '').trim().toUpperCase());
+          if (found) {
+            if (!item.part_name.trim() && found.part_name && found.part_name !== '-') item.part_name = found.part_name;
+            if (found.unit) item.unit = found.unit;
+          }
+          renderRmOutRows();
+        }
+      }
+    }
+
+    function renderRmOutRows() {
+      const wrap = document.getElementById('rmOutItemsWrap');
+      const facKey = lockedFactory || document.getElementById('rmFactory').value;
+      const stockMap = computeRmStockByFactory(facKey);
+
+      if (rmOutDraftItems.length === 0) {
+        wrap.innerHTML = '<p style="color:#64748b;">Klik "+ Tambah Barang" untuk menambah item manual OUT.</p>';
+        return;
+      }
+
+      wrap.innerHTML = rmOutDraftItems.map((it, idx) => {
+        const key = String(it.part_no || '').trim().toUpperCase();
+        const stockInfo = key ? stockMap.get(key) : null;
+        const saldoVal = stockInfo ? Number(stockInfo.saldo || 0) : 0;
+        const saldoHint = key
+          ? `Saldo tersedia (${escHtml(facKey)}): <strong>${saldoVal.toLocaleString('id-ID')} ${escHtml(it.unit || 'KG')}</strong>`
+          : 'Isi Part Number untuk melihat saldo tersedia';
+
+        return `
+          <div class="rm-item-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong>Barang Manual OUT #${idx + 1}</strong>
+              <button type="button" class="btn btn-danger btn-small" onclick="removeRmOutRow(${it.id})">Hapus</button>
+            </div>
+            <div class="form-grid-2">
+              <div class="form-row">
+                <label>Part Number</label>
+                <input type="text" value="${escHtml(it.part_no)}" onchange="updateRmOutRow(${it.id}, 'part_no', this.value)" placeholder="Input manual Part Number" />
+                <small style="color:#475569;display:block;margin-top:4px;">${saldoHint}</small>
+              </div>
+              <div class="form-row">
+                <label>Part Name</label>
+                <input type="text" value="${escHtml(it.part_name)}" onchange="updateRmOutRow(${it.id}, 'part_name', this.value)" placeholder="Input manual nama barang" />
+              </div>
+              <div class="form-row">
+                <label>Unit</label>
+                <input type="text" value="${escHtml(it.unit)}" onchange="updateRmOutRow(${it.id}, 'unit', this.value)" placeholder="KG / PCS / L" />
+              </div>
+              <div class="form-row">
+                <label>Qty OUT</label>
+                <input type="number" min="1" value="${escHtml(it.qty)}" onchange="updateRmOutRow(${it.id}, 'qty', this.value)" />
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function saveRawMaterialOutDoc() {
+      if (isSavingOut) return;
+      const facKey = lockedFactory || document.getElementById('rmFactory').value;
+      const tanggal = document.getElementById('rmDate').value;
+      const invoiceNo = document.getElementById('rmInvoice').value.trim();
+      const remarks = document.getElementById('rmRemarks').value.trim();
+
+      const validItems = rmOutDraftItems.filter(x => x.part_no.trim() && x.part_name.trim() && Number(x.qty) > 0);
+      if (!tanggal || !invoiceNo || validItems.length === 0) {
+        return alert('Lengkapi tanggal, invoice/ref, dan minimal 1 barang manual OUT dengan qty > 0.');
+      }
+
+      const stockMap = computeRmStockByFactory(facKey);
+      for (const v of validItems) {
+        const key = String(v.part_no || '').trim().toUpperCase();
+        const stockInfo = stockMap.get(key);
+        const saldo = stockInfo ? Number(stockInfo.saldo || 0) : 0;
+        if (saldo <= 0 || Number(v.qty) > saldo) {
+          return alert(`Qty OUT untuk ${v.part_no} (${Number(v.qty)}) melebihi saldo tersedia (${saldo}).`);
+        }
+      }
+
+      isSavingOut = true;
+      const btn = document.getElementById('btnSaveRmOut');
+      if (btn) btn.disabled = true;
+
+      try {
+        const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+        const seqNum = Number(getNextSyncedSequence('RAW_MATERIAL', facKey, allReqs));
+        const docNo = buildRawMaterialDocNumber({
+          factoryKey: facKey,
+          dateStr: tanggal,
+          seqStr: String(seqNum).padStart(3, '0'),
+          invoiceNo,
+          direction: 'OUT'
+        });
+
+        const autoSupplier = SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultSupplier?.[facKey] || '-';
+        const approverName = SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji';
+        const receivedBy = SYSTEM_CONFIGS?.RAW_MATERIAL?.staffName?.[facKey] || 'Ira Sugiawati';
+
+        allReqs.push({
+          id: 'rm_out_' + Date.now(),
+          request_no: docNo,
+          doc_no: docNo,
+          system_key: 'RAW_MATERIAL',
+          pic_dept: 'WTGB Dept.',
+          factory_key: facKey,
+          factory_label: facKey === 'GB2' ? 'Factory II (WTGB2)' : 'Factory I (WTGB1)',
+          type: 'OUT',
+          seq_number: seqNum,
+          tanggal,
+          invoice_no: invoiceNo,
+          supplier_name: autoSupplier,
+          remarks: remarks || '-',
+          received_by: receivedBy,
+          approver_name: approverName,
+          status: 'pending',
+          created_at: new Date().toISOString(),
+          items: validItems.map(v => ({
+            item_type: 'Raw Material Sample',
+            category: 'Raw Material Sample',
+            part_no: v.part_no.trim(),
+            part_name: v.part_name.trim(),
+            unit: v.unit.trim() || 'KG',
+            qty: Number(v.qty),
+            qty_out: Number(v.qty),
+            remarks: remarks || '-'
+          }))
+        });
+
+        localStorage.setItem('requests', JSON.stringify(allReqs));
+        alert(`Dokumen OUT ${docNo} tersimpan.`);
+        rmOutDraftItems = [];
+        document.getElementById('rmRemarks').value = '';
+        closeRmOutForm();
+      } finally {
+        isSavingOut = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function approveRmOut(docNo, status) {
+      if (!isAtasanOrAdmin) return alert('Hanya role Atasan atau Admin yang dapat melakukan approval.');
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const idx = allReqs.findIndex(r => r.system_key === 'RAW_MATERIAL' && r.type === 'OUT' && (r.request_no || r.doc_no) === docNo);
+      if (idx === -1) return;
+      allReqs[idx].status = status;
+      allReqs[idx].approved_by = currentUser.display_name || (SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji');
+      allReqs[idx].approved_at = new Date().toISOString();
+      localStorage.setItem('requests', JSON.stringify(allReqs));
+      renderRmOutTable();
+    }
+
+    function openStoredRmOutDoc(docNo) {
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const r = allReqs.find(x => x.system_key === 'RAW_MATERIAL' && x.type === 'OUT' && (x.request_no || x.doc_no) === docNo);
+      if (!r) return;
+      const facKey = r.factory_key || 'GB1';
+      openFlexibleReportModal({
+        title: 'CONSUMPTION REPORT — RAW MATERIAL SAMPLE',
+        docNo: r.request_no || r.doc_no,
+        factoryLabel: facKey === 'GB2' ? 'Factory II (WTGB2)' : 'Factory I (WTGB1)',
+        tanggal: r.tanggal,
+        supplierOrPic: r.supplier_name || SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultSupplier?.[facKey] || '-',
+        receivedBy: r.received_by || SYSTEM_CONFIGS?.RAW_MATERIAL?.staffName?.[facKey] || 'Ira Sugiawati',
+        approverName: r.approver_name || SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji',
+        status: r.status,
+        items: r.items || []
+      });
+    }
+
+    function renderRmOutTable() {
+      const filterEl = document.getElementById('filterFactoryOutRm');
+      let selectedFilter = filterEl ? filterEl.value : 'ALL';
+      if (lockedFactory) {
+        selectedFilter = lockedFactory;
+        if (filterEl) {
+          filterEl.value = lockedFactory;
+          filterEl.style.display = 'none';
+        }
+      }
+
+      const list = JSON.parse(localStorage.getItem('requests') || '[]')
+        .filter(r => r.system_key === 'RAW_MATERIAL' && r.type === 'OUT')
+        .filter(r => selectedFilter === 'ALL' || (r.factory_key || 'GB1') === selectedFilter);
+
+      document.getElementById('rmOutCount').textContent = list.length;
+      const tbody = document.getElementById('rmOutTableBody');
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada riwayat Input OUT Raw Material Sample. Klik "+ Tambah Input OUT".</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.slice().reverse().map(r => {
+        const docNo = r.request_no || r.doc_no;
+        const facKey = r.factory_key || 'GB1';
+        const items = r.items || [];
+        const summaryNames = items.map(it => `${it.part_no} (${it.part_name})`).join(', ');
+        const totalQty = items.reduce((sum, it) => sum + Number(it.qty_out ?? it.qty ?? 0), 0);
+
+        return `
+          <tr>
+            <td><strong>${escHtml(docNo)}</strong></td>
+            <td>${escHtml(facKey)}</td>
+            <td>${escHtml(r.tanggal)}</td>
+            <td>${escHtml(summaryNames || '-')}</td>
+            <td>${totalQty.toLocaleString('id-ID')}</td>
+            <td>${escHtml(r.remarks || '-')}</td>
+            <td><strong>${escHtml(r.status)}</strong></td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-small" onclick="openStoredRmOutDoc('${escHtml(docNo)}')">Consumption Report</button>
+              ${isAtasanOrAdmin && r.status === 'pending' ? `
+                <button type="button" class="btn btn-success btn-small" onclick="approveRmOut('${escHtml(docNo)}','approved')">Approve</button>
+                <button type="button" class="btn btn-danger btn-small" onclick="approveRmOut('${escHtml(docNo)}','rejected')">Reject</button>
+              ` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'rm-out', handleLogout);
+    document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | WTGB Dept.`;
+    document.getElementById('rmDate').value = new Date().toISOString().slice(0, 10);
+    if (lockedFactory) {
+      document.getElementById('rmFactory').value = lockedFactory;
+      document.getElementById('rmFactory').disabled = true;
+    }
+    renderRmOutTable();
+  </script>
+</body>
+</html>
