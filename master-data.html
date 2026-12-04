@@ -83,8 +83,13 @@
       background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe;
     }
     .form-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-    @media (max-width: 900px) { .form-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 560px) { .form-grid-4 { grid-template-columns: 1fr; } }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 900px) {
+      .form-grid-4, .form-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .form-grid-4, .form-grid-3 { grid-template-columns: 1fr; }
+    }
     .center-col { text-align: center; }
   </style>
 </head>
@@ -106,7 +111,7 @@
     <div class="container">
       <div class="card" id="adminAddMasterCard" style="margin-bottom: 16px;">
         <h3 style="margin-top: 0;">Tambah / Simpan Master Barang</h3>
-        <div class="form-grid-4">
+        <div id="adminAddFormGrid" class="form-grid-4">
           <div class="form-row">
             <label for="mdFactory">Factory</label>
             <select id="mdFactory">
@@ -114,7 +119,7 @@
               <option value="GB2">Factory II</option>
             </select>
           </div>
-          <div class="form-row">
+          <div class="form-row" id="mdCategoryRow">
             <label for="mdCategory">Kategori</label>
             <select id="mdCategory"></select>
           </div>
@@ -126,15 +131,9 @@
             <label for="mdPartName">Part Name</label>
             <input type="text" id="mdPartName" placeholder="Nama barang" />
           </div>
-        </div>
-        <div class="form-grid-4" style="margin-top: 8px;">
           <div class="form-row">
             <label for="mdUnit">Unit</label>
             <input type="text" id="mdUnit" placeholder="Contoh: PCS" />
-          </div>
-          <div class="form-row" style="grid-column: span 3;">
-            <label for="mdSearch">Cari Master Data</label>
-            <input type="text" id="mdSearch" placeholder="Cari Part Number / Part Name / Kategori..." oninput="renderMasterTable()" />
           </div>
         </div>
         <div style="margin-top: 12px;">
@@ -155,23 +154,21 @@
           </div>
         </div>
 
-        <div id="nonAdminSearchBox" style="display:none;margin-bottom:14px;">
-          <div class="form-row" style="margin-bottom:0;">
-            <label for="mdSearchNonAdmin">Cari Master Data</label>
-            <input type="text" id="mdSearchNonAdmin" placeholder="Cari Part Number / Part Name / Kategori..." oninput="syncSearchAndRender(this.value)" />
-          </div>
+        <div class="form-row" style="margin-bottom:14px;">
+          <label for="mdSearch">Cari Master Data</label>
+          <input type="text" id="mdSearch" placeholder="Cari Part Number / Part Name / Kategori..." oninput="renderMasterTable()" />
         </div>
 
         <table>
           <thead>
-            <tr>
+            <tr id="mdTableHeadRow">
               <th class="center-col">No</th>
               <th>Factory</th>
               <th>Kategori</th>
               <th>Part Number</th>
               <th>Part Name</th>
               <th class="center-col">Unit</th>
-              <th class="center-col">Aksi</th>
+              <th class="center-col" id="mdActionHeader">Aksi</th>
             </tr>
           </thead>
           <tbody id="mdTableBody"></tbody>
@@ -207,8 +204,10 @@
     };
     const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
     const roleLower = String(currentUser.role || '').toLowerCase();
+    const isStaffRole = roleLower === 'staff';
     const canAddOrDeleteMaster = roleLower === 'admin';
     const isMultiFactory = roleLower === 'admin' || roleLower === 'atasan';
+    const hideCategoryOnAdd = ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS';
 
     function escHtml(v) {
       return String(v ?? '').replace(/[&<>"']/g, c => ({
@@ -257,8 +256,27 @@
     }
 
     function initCategoryOptions() {
+      const catRow = document.getElementById('mdCategoryRow');
+      const formGrid = document.getElementById('adminAddFormGrid');
       const sel = document.getElementById('mdCategory');
+
+      if (hideCategoryOnAdd) {
+        if (catRow) catRow.style.display = 'none';
+        if (formGrid) {
+          formGrid.classList.remove('form-grid-4');
+          formGrid.classList.add('form-grid-3');
+        }
+        if (sel) sel.innerHTML = `<option value="Finished Goods">Finished Goods</option>`;
+        return;
+      }
+
+      if (catRow) catRow.style.display = '';
+      if (formGrid) {
+        formGrid.classList.remove('form-grid-3');
+        formGrid.classList.add('form-grid-4');
+      }
       if (!sel) return;
+
       if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') {
         sel.innerHTML = `
           <option value="Spare Part">Spare Part</option>
@@ -268,6 +286,13 @@
         sel.innerHTML = `<option value="Raw Material Sample">Raw Material Sample</option>`;
       } else {
         sel.innerHTML = `<option value="Finished Goods">Finished Goods</option>`;
+      }
+    }
+
+    function initActionColumnVisibility() {
+      const actionTh = document.getElementById('mdActionHeader');
+      if (actionTh) {
+        actionTh.style.display = isStaffRole ? 'none' : '';
       }
     }
 
@@ -418,7 +443,9 @@
       const facKey = isMultiFactory
         ? normalizeFac(document.getElementById('mdFactory').value)
         : getUserLockedFactory();
-      const category = document.getElementById('mdCategory').value;
+      const category = hideCategoryOnAdd
+        ? 'Finished Goods'
+        : (document.getElementById('mdCategory')?.value || 'Spare Part');
       const partNo = document.getElementById('mdPartNo').value.trim();
       const partName = document.getElementById('mdPartName').value.trim();
       const unit = document.getElementById('mdUnit').value.trim() || 'PCS';
@@ -462,20 +489,9 @@
       renderMasterTable();
     }
 
-    function syncSearchAndRender(val) {
-      const mainSearch = document.getElementById('mdSearch');
-      const altSearch = document.getElementById('mdSearchNonAdmin');
-      if (mainSearch && mainSearch.value !== val) mainSearch.value = val;
-      if (altSearch && altSearch.value !== val) altSearch.value = val;
-      renderMasterTable();
-    }
-
     function renderMasterTable() {
-      const kw = (
-        document.getElementById('mdSearch')?.value ||
-        document.getElementById('mdSearchNonAdmin')?.value ||
-        ''
-      ).trim().toLowerCase();
+      const kw = (document.getElementById('mdSearch')?.value || '').trim().toLowerCase();
+      const colSpan = isStaffRole ? 6 : 7;
 
       const list = getAllMasterDataByScope().filter(x => {
         if (!kw) return true;
@@ -491,7 +507,7 @@
       document.getElementById('mdCount').textContent = list.length;
       const tbody = document.getElementById('mdTableBody');
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Tidak ada data master.</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center;">Tidak ada data master.</td></tr>`;
         return;
       }
 
@@ -503,11 +519,13 @@
           <td><strong>${escHtml(x.part_no)}</strong></td>
           <td>${escHtml(x.part_name)}</td>
           <td class="center-col">${escHtml(x.unit)}</td>
-          <td class="center-col">
-            ${!x.isSeed && canAddOrDeleteMaster
-              ? `<button type="button" class="btn btn-danger btn-small" onclick="deleteCustomMaster('${escHtml(x.factory_key)}', '${escHtml(x.item_type)}', '${escHtml(x.part_no)}')">Hapus</button>`
-              : '-'}
-          </td>
+          ${!isStaffRole ? `
+            <td class="center-col">
+              ${!x.isSeed && canAddOrDeleteMaster
+                ? `<button type="button" class="btn btn-danger btn-small" onclick="deleteCustomMaster('${escHtml(x.factory_key)}', '${escHtml(x.item_type)}', '${escHtml(x.part_no)}')">Hapus</button>`
+                : '-'}
+            </td>
+          ` : ''}
         </tr>
       `).join('');
     }
@@ -523,8 +541,8 @@
     applySidebarState();
     initCategoryOptions();
     initFactoryControls();
+    initActionColumnVisibility();
     document.getElementById('adminAddMasterCard').style.display = canAddOrDeleteMaster ? '' : 'none';
-    document.getElementById('nonAdminSearchBox').style.display = canAddOrDeleteMaster ? 'none' : 'block';
     document.getElementById('topbarPageTitle').textContent = `Master Data — ${activeSystemCfg.name}`;
     document.getElementById('topbarRoleBadge').textContent = `${currentUser.display_name || currentUser.role} | ${activeSystemCfg.picDept}`;
     renderMasterTable();
