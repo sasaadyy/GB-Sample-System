@@ -174,6 +174,25 @@
       border-radius: 6px;
       font-size: 13px;
     }
+
+    .step-lock-hint {
+      font-size: 12.5px;
+      color: #b45309;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    .items-locked-overlay input,
+    .items-locked-overlay button:not(.btn-danger) {
+      opacity: 0.65;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
   </style>
 </head>
 <body>
@@ -225,7 +244,7 @@
         <div class="doc-status-banner">
           <div class="doc-status-item">
             <strong>Doc Number:</strong>
-            <span id="rmDocNoPreview" style="font-weight:700;color:#1e3a8a;"></span>
+            <span id="rmDocNoPreview" style="font-weight:700;color:#1e3a8a;">-</span>
           </div>
           <div class="doc-status-item">
             <strong>Factory Aktif:</strong>
@@ -241,11 +260,11 @@
           <h3 class="section-card-title">1. Data Dokumen</h3>
           <div class="form-grid-2">
             <div class="form-row">
-              <label for="rmDate">Tanggal</label>
+              <label for="rmDate">Tanggal <span style="color:#dc2626;">*</span></label>
               <input type="date" id="rmDate" onchange="resetGeneratedRmIn()" />
             </div>
             <div class="form-row">
-              <label for="rmInvoice">Invoice</label>
+              <label for="rmInvoice">Invoice <span style="color:#dc2626;">*</span></label>
               <input type="text" id="rmInvoice" value="" oninput="resetGeneratedRmIn()" placeholder="Masukkan nomor invoice..." />
             </div>
             <div class="form-row" style="grid-column: 1 / -1;">
@@ -259,16 +278,20 @@
           </div>
         </div>
 
-        <div class="section-card-box">
+        <div class="section-card-box" id="rmItemsSectionBox">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
             <h3 class="section-card-title" style="margin:0;">2. Data Barang</h3>
-            <button type="button" class="btn btn-primary btn-small" onclick="addRmInRow()">+ Tambah Barang</button>
+            <button type="button" class="btn btn-primary btn-small" id="btnAddRmInRow" onclick="addRmInRow()">+ Tambah Barang</button>
+          </div>
+
+          <div id="rmStepLockHint" class="step-lock-hint">
+            Isi <strong>Tanggal</strong> dan <strong>Invoice</strong>, lalu klik <strong>Generate Doc No</strong> terlebih dahulu sebelum mengisi Data Barang.
           </div>
 
           <div id="rmInItemsWrap"></div>
 
           <div style="margin-top:18px;">
-            <button type="button" class="btn btn-success" id="btnSaveRmIn" onclick="saveRawMaterialInDoc()">Simpan Dokumen IN</button>
+            <button type="button" class="btn btn-success" id="btnSaveRmIn" onclick="saveRawMaterialInDoc()" disabled>Simpan Dokumen IN</button>
           </div>
         </div>
       </div>
@@ -302,6 +325,7 @@
 
     let selectedFactoryIn = lockedFactory || 'GB1';
     let rmInDraftItems = [];
+    let generatedDocNo = '';
     let isSavingIn = false;
 
     function escHtml(v) {
@@ -339,8 +363,38 @@
       }
     }
 
+    function isValidItemsReady() {
+      return rmInDraftItems.some(x =>
+        String(x.part_no || '').trim() !== '' &&
+        String(x.part_name || '').trim() !== '' &&
+        String(x.unit || '').trim() !== '' &&
+        Number(x.qty || 0) > 0
+      );
+    }
+
+    function syncFormStepState() {
+      const docReady = Boolean(generatedDocNo);
+      const dateVal = String(document.getElementById('rmDate')?.value || '').trim();
+      const invVal = String(document.getElementById('rmInvoice')?.value || '').trim();
+
+      const hintEl = document.getElementById('rmStepLockHint');
+      const addRowBtn = document.getElementById('btnAddRmInRow');
+      const itemsWrap = document.getElementById('rmInItemsWrap');
+      const saveBtn = document.getElementById('btnSaveRmIn');
+
+      if (hintEl) hintEl.style.display = docReady ? 'none' : 'block';
+      if (addRowBtn) addRowBtn.disabled = !docReady;
+      if (itemsWrap) itemsWrap.classList.toggle('items-locked-overlay', !docReady);
+
+      if (saveBtn) {
+        saveBtn.disabled = isSavingIn || !docReady || !dateVal || !invVal || !isValidItemsReady();
+      }
+    }
+
     function resetGeneratedRmIn() {
-      document.getElementById('rmDocNoPreview').textContent = '';
+      generatedDocNo = '';
+      document.getElementById('rmDocNoPreview').textContent = '-';
+      syncFormStepState();
     }
 
     function createInitialInItems() {
@@ -354,6 +408,7 @@
       document.getElementById('rmInFormSection').style.display = 'block';
       rmInDraftItems = createInitialInItems();
       renderRmInRows();
+      syncFormStepState();
     }
 
     function closeRmInForm() {
@@ -365,22 +420,38 @@
 
     function generateRmInNumber() {
       const facKey = getActiveFactoryIn();
-      const dateVal = document.getElementById('rmDate').value;
-      const invVal = document.getElementById('rmInvoice').value.trim();
-      if (!dateVal) return alert('Tanggal wajib diisi.');
+      const dateVal = String(document.getElementById('rmDate').value || '').trim();
+      const invVal = String(document.getElementById('rmInvoice').value || '').trim();
+
+      if (!dateVal && !invVal) {
+        return alert('Tanggal dan No Invoice wajib diisi terlebih dahulu sebelum Generate Doc No.');
+      }
+      if (!dateVal) {
+        return alert('Tanggal wajib diisi terlebih dahulu sebelum Generate Doc No.');
+      }
+      if (!invVal) {
+        return alert('No Invoice wajib diisi terlebih dahulu sebelum Generate Doc No.');
+      }
+
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       const seqStr = getNextSyncedSequence('RAW_MATERIAL', facKey, allReqs);
 
-      document.getElementById('rmDocNoPreview').textContent = buildRawMaterialDocNumber({
+      generatedDocNo = buildRawMaterialDocNumber({
         factoryKey: facKey,
         dateStr: dateVal,
         seqStr,
         invoiceNo: invVal,
         direction: 'IN'
       });
+
+      document.getElementById('rmDocNoPreview').textContent = generatedDocNo;
+      syncFormStepState();
     }
 
     function addRmInRow() {
+      if (!generatedDocNo) {
+        return alert('Generate Doc No terlebih dahulu sebelum menambah barang.');
+      }
       rmInDraftItems.push({
         id: Date.now() + Math.random(),
         part_no: '',
@@ -390,34 +461,40 @@
         canDelete: true
       });
       renderRmInRows();
+      syncFormStepState();
     }
 
     function removeRmInRow(id) {
       rmInDraftItems = rmInDraftItems.filter(x => x.id !== id);
       if (rmInDraftItems.length === 0) rmInDraftItems = createInitialInItems();
       renderRmInRows();
+      syncFormStepState();
     }
 
     function updateRmInRow(id, field, val) {
       const item = rmInDraftItems.find(x => x.id === id);
       if (item) item[field] = field === 'qty' ? Math.max(0, Number(val || 0)) : val;
+      syncFormStepState();
     }
 
     function renderRmInRows() {
       const wrap = document.getElementById('rmInItemsWrap');
+      const docReady = Boolean(generatedDocNo);
+      const disabledAttr = docReady ? '' : 'disabled';
+
       const rowsHtml = rmInDraftItems.map(it => `
         <tr>
           <td>
-            <input type="text" value="${escHtml(it.part_no)}" oninput="updateRmInRow(${it.id}, 'part_no', this.value)" placeholder="Part Number" />
+            <input type="text" value="${escHtml(it.part_no)}" ${disabledAttr} oninput="updateRmInRow(${it.id}, 'part_no', this.value)" placeholder="Part Number" />
           </td>
           <td>
-            <input type="text" value="${escHtml(it.part_name)}" oninput="updateRmInRow(${it.id}, 'part_name', this.value)" placeholder="Part Name" />
+            <input type="text" value="${escHtml(it.part_name)}" ${disabledAttr} oninput="updateRmInRow(${it.id}, 'part_name', this.value)" placeholder="Part Name" />
           </td>
           <td>
-            <input type="text" value="${escHtml(it.unit)}" oninput="updateRmInRow(${it.id}, 'unit', this.value)" placeholder="Unit" />
+            <input type="text" value="${escHtml(it.unit)}" ${disabledAttr} oninput="updateRmInRow(${it.id}, 'unit', this.value)" placeholder="Unit" />
           </td>
           <td>
-            <input type="number" min="1" value="${escHtml(it.qty)}" oninput="updateRmInRow(${it.id}, 'qty', this.value)" />
+            <input type="number" min="1" value="${escHtml(it.qty)}" ${disabledAttr} oninput="updateRmInRow(${it.id}, 'qty', this.value)" />
           </td>
           <td style="text-align:center;">
             ${it.canDelete ? `<button type="button" class="btn btn-danger btn-small" onclick="removeRmInRow(${it.id})">Hapus</button>` : '-'}
@@ -444,29 +521,46 @@
     function saveRawMaterialInDoc() {
       if (isSavingIn) return;
       const facKey = getActiveFactoryIn();
-      const tanggal = document.getElementById('rmDate').value;
-      const invoiceNo = document.getElementById('rmInvoice').value.trim();
-      const remarks = document.getElementById('rmRemarks').value.trim();
+      const tanggal = String(document.getElementById('rmDate').value || '').trim();
+      const invoiceNo = String(document.getElementById('rmInvoice').value || '').trim();
+      const remarks = String(document.getElementById('rmRemarks').value || '').trim();
 
-      const validItems = rmInDraftItems.filter(x => x.part_no.trim() && x.part_name.trim() && Number(x.qty) > 0);
-      if (!tanggal || validItems.length === 0) {
-        return alert('Lengkapi tanggal dan minimal 1 barang dengan qty > 0.');
+      if (!tanggal) {
+        return alert('Tanggal wajib diisi.');
+      }
+      if (!invoiceNo) {
+        return alert('No Invoice wajib diisi.');
+      }
+      if (!generatedDocNo) {
+        return alert('Silakan klik tombol Generate Doc No terlebih dahulu.');
+      }
+
+      const hasIncompleteRow = rmInDraftItems.some(x => {
+        const hasAnyField = String(x.part_no || '').trim() || String(x.part_name || '').trim() || String(x.unit || '').trim();
+        const isComplete = String(x.part_no || '').trim() && String(x.part_name || '').trim() && String(x.unit || '').trim() && Number(x.qty || 0) > 0;
+        return hasAnyField && !isComplete;
+      });
+      if (hasIncompleteRow) {
+        return alert('Lengkapi Part Number, Part Name, Unit, dan Qty IN (> 0) pada baris barang yang diisi.');
+      }
+
+      const validItems = rmInDraftItems.filter(x =>
+        String(x.part_no || '').trim() &&
+        String(x.part_name || '').trim() &&
+        String(x.unit || '').trim() &&
+        Number(x.qty || 0) > 0
+      );
+      if (validItems.length === 0) {
+        return alert('Lengkapi minimal 1 data barang (Part Number, Part Name, Unit, dan Qty IN > 0) sebelum menyimpan.');
       }
 
       isSavingIn = true;
-      const btn = document.getElementById('btnSaveRmIn');
-      if (btn) btn.disabled = true;
+      syncFormStepState();
 
       try {
         const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
         const seqNum = Number(getNextSyncedSequence('RAW_MATERIAL', facKey, allReqs));
-        const docNo = buildRawMaterialDocNumber({
-          factoryKey: facKey,
-          dateStr: tanggal,
-          seqStr: String(seqNum).padStart(3, '0'),
-          invoiceNo,
-          direction: 'IN'
-        });
+        const docNo = generatedDocNo;
 
         const autoSupplier = SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultSupplier?.[facKey] || 'SUMITOMO RUBBER INDUSTRIES, LTD.';
         const approverName = SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji';
@@ -514,7 +608,7 @@
         closeRmInForm();
       } finally {
         isSavingIn = false;
-        if (btn) btn.disabled = false;
+        syncFormStepState();
       }
     }
 
@@ -598,6 +692,7 @@
     document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | WTGB Dept.`;
     document.getElementById('rmDate').value = new Date().toISOString().slice(0, 10);
     syncFactoryHeader();
+    syncFormStepState();
     renderRmInTable();
   </script>
 </body>
