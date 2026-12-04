@@ -132,13 +132,9 @@
           <thead>
             <tr>
               <th>Doc Number</th>
-              <th>Factory</th>
               <th>Tanggal</th>
-              <th>Item</th>
-              <th>Total Qty IN</th>
-              <th>Remarks</th>
               <th>Status</th>
-              <th>Report &amp; Approval</th>
+              <th>Aksi</th>
             </tr>
           </thead>
           <tbody id="rmInTableBody"></tbody>
@@ -154,7 +150,7 @@
         <div class="doc-status-banner">
           <div class="doc-status-item">
             <strong>Doc Number:</strong>
-            <span id="rmDocNoPreview" style="font-weight:700;color:#1e3a8a;">(Belum di-generate)</span>
+            <span id="rmDocNoPreview" style="font-weight:700;color:#1e3a8a;"></span>
           </div>
           <div class="doc-status-item">
             <strong>Factory Aktif:</strong>
@@ -256,16 +252,20 @@
     }
 
     function resetGeneratedRmIn() {
-      document.getElementById('rmDocNoPreview').textContent = '(Belum di-generate)';
+      document.getElementById('rmDocNoPreview').textContent = '';
+    }
+
+    function createInitialInItems() {
+      return [{ id: Date.now() + Math.random(), part_no: '', part_name: '', unit: '', qty: 1, canDelete: false }];
     }
 
     function openRmInForm() {
       syncFactoryHeader();
+      resetGeneratedRmIn();
       document.getElementById('rmInHistorySection').style.display = 'none';
       document.getElementById('rmInFormSection').style.display = 'block';
-      if (rmInDraftItems.length === 0) addRmInRow();
-      else renderRmInRows();
-      generateRmInNumber();
+      rmInDraftItems = createInitialInItems();
+      renderRmInRows();
     }
 
     function closeRmInForm() {
@@ -298,13 +298,15 @@
         part_no: '',
         part_name: '',
         unit: '',
-        qty: 1
+        qty: 1,
+        canDelete: true
       });
       renderRmInRows();
     }
 
     function removeRmInRow(id) {
       rmInDraftItems = rmInDraftItems.filter(x => x.id !== id);
+      if (rmInDraftItems.length === 0) rmInDraftItems = createInitialInItems();
       renderRmInRows();
     }
 
@@ -315,11 +317,6 @@
 
     function renderRmInRows() {
       const wrap = document.getElementById('rmInItemsWrap');
-      if (rmInDraftItems.length === 0) {
-        wrap.innerHTML = '<p style="color:#64748b;">Klik "+ Tambah Barang" untuk menambah barang.</p>';
-        return;
-      }
-
       const rowsHtml = rmInDraftItems.map(it => `
         <tr>
           <td>
@@ -335,7 +332,7 @@
             <input type="number" min="1" value="${escHtml(it.qty)}" oninput="updateRmInRow(${it.id}, 'qty', this.value)" />
           </td>
           <td style="text-align:center;">
-            <button type="button" class="btn btn-danger btn-small" onclick="removeRmInRow(${it.id})">Hapus</button>
+            ${it.canDelete ? `<button type="button" class="btn btn-danger btn-small" onclick="removeRmInRow(${it.id})">Hapus</button>` : '-'}
           </td>
         </tr>
       `).join('');
@@ -422,9 +419,10 @@
 
         localStorage.setItem('requests', JSON.stringify(allReqs));
         alert(`Dokumen IN ${docNo} tersimpan.`);
-        rmInDraftItems = [];
+        rmInDraftItems = createInitialInItems();
         document.getElementById('rmInvoice').value = '';
         document.getElementById('rmRemarks').value = '';
+        resetGeneratedRmIn();
         closeRmInForm();
       } finally {
         isSavingIn = false;
@@ -444,24 +442,12 @@
       renderRmInTable();
     }
 
-    function openStoredRmInDoc(docNo) {
-      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
-      const r = allReqs.find(x => x.system_key === 'RAW_MATERIAL' && x.type === 'IN' && (x.request_no || x.doc_no) === docNo);
-      if (!r) return;
-      const facKey = r.factory_key || 'GB1';
-      openFlexibleReportModal({
-        title: 'RECEIVING REPORT (RR) — RAW MATERIAL SAMPLE',
-        docNo: r.request_no || r.doc_no,
-        factoryLabel: facKey === 'GB2' ? 'Factory II (WTGB2)' : 'Factory I (WTGB1)',
-        tanggal: r.tanggal,
-        supplierOrPic: r.supplier_name || SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultSupplier?.[facKey] || 'SUMITOMO RUBBER INDUSTRIES, LTD.',
-        receivedBy: r.received_by || SYSTEM_CONFIGS?.RAW_MATERIAL?.staffName?.[facKey] || 'Ira Sugiawati',
-        approverName: r.approver_name || SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji',
-        remarks: r.remarks || r.note || '-',
-        note: r.remarks || r.note || '-',
-        status: r.status,
-        items: r.items || []
-      });
+    function deleteRmInDoc(docId) {
+      if (!confirm('Yakin ingin menghapus dokumen IN ini?')) return;
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]')
+        .filter(r => !(r.system_key === 'RAW_MATERIAL' && r.type === 'IN' && String(r.id) === String(docId)));
+      localStorage.setItem('requests', JSON.stringify(allReqs));
+      renderRmInTable();
     }
 
     function renderRmInTable() {
@@ -487,29 +473,23 @@
       const tbody = document.getElementById('rmInTableBody');
 
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada riwayat Input IN Raw Material Sample. Klik "+ Tambah Input IN".</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Belum ada riwayat Input IN Raw Material Sample. Klik "+ Tambah Input IN".</td></tr>';
         return;
       }
 
       tbody.innerHTML = list.slice().reverse().map(r => {
         const docNo = r.request_no || r.doc_no;
-        const facKey = r.factory_key || 'GB1';
-        const items = r.items || [];
-        const summaryNames = items.map(it => `${it.part_no} (${it.part_name})`).join(', ');
-        const totalQty = items.reduce((sum, it) => sum + Number(it.qty ?? 0), 0);
 
         return `
           <tr>
             <td><strong>${escHtml(docNo)}</strong></td>
-            <td>${escHtml(facKey)}</td>
-            <td>${escHtml(r.tanggal)}</td>
-            <td>${escHtml(summaryNames || '-')}</td>
-            <td>${totalQty.toLocaleString('id-ID')}</td>
-            <td>${escHtml(r.remarks || r.note || '-')}</td>
-            <td><strong>${escHtml(r.status)}</strong></td>
+            <td>${escHtml(r.tanggal || '-')}</td>
+            <td><strong>${escHtml(r.status || 'pending')}</strong></td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
               <a class="btn btn-primary btn-small" href="/preview-rr.html?id=${encodeURIComponent(r.id)}&from=rm-in">Preview RR</a>
-              <button type="button" class="btn btn-secondary btn-small" onclick="openStoredRmInDoc('${escHtml(docNo)}')">RR Doc</button>
+              ${!isAtasanOrAdmin ? `
+                <button type="button" class="btn btn-danger btn-small" onclick="deleteRmInDoc('${escHtml(r.id)}')">Hapus</button>
+              ` : ''}
               ${isAtasanOrAdmin && r.status === 'pending' ? `
                 <button type="button" class="btn btn-success btn-small" onclick="approveRmIn('${escHtml(docNo)}','approved')">Approve</button>
                 <button type="button" class="btn btn-danger btn-small" onclick="approveRmIn('${escHtml(docNo)}','rejected')">Reject</button>
