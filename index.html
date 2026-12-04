@@ -138,6 +138,17 @@
       font-weight: 700;
       cursor: pointer;
     }
+    .login-error-msg {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 13px;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
@@ -199,15 +210,16 @@
 
         <div class="form-row">
           <label for="usernameInput">Username</label>
-          <input type="text" id="usernameInput" placeholder="Username otomatis sesuai role" required />
+          <input type="text" id="usernameInput" placeholder="Username otomatis sesuai role" oninput="hideLoginError()" required />
         </div>
 
         <div class="form-row">
           <label for="passwordInput">Password</label>
-          <input type="password" id="passwordInput" placeholder="Masukkan password" required />
+          <input type="password" id="passwordInput" placeholder="Masukkan password" oninput="hideLoginError()" required />
         </div>
 
         <button type="submit" class="btn-select-portal">Masuk ke Sistem</button>
+        <div id="loginErrorMsg" class="login-error-msg"></div>
       </form>
     </div>
   </div>
@@ -252,37 +264,52 @@
       }
     };
 
-    const SYSTEM_ROLE_USERNAMES = {
+    // Edit password masing-masing akun di sini sesuai kebutuhan
+    const SYSTEM_CREDENTIALS = {
       FINISHED_GOODS: {
-        staff_gb1: 'fgsystemgb1',
-        staff_gb2: 'fgsystemgb2',
-        atasan: 'fg_atasan',
-        admin: 'fg_admin'
+        staff_gb1: { username: 'fgsystemgb1', password: 'fgsystemgb1' },
+        staff_gb2: { username: 'fgsystemgb2', password: 'fgsystemgb2' },
+        atasan: { username: 'fg_atasan', password: 'fg_atasan' },
+        admin: { username: 'fg_admin', password: 'fg_admin' }
       },
       SPARE_PART_MOLD: {
-        staff_gb1: 'spsystemgb1',
-        staff_gb2: 'spsystemgb2',
-        atasan: 'sp_atasan',
-        admin: 'sp_admin'
+        staff_gb1: { username: 'spsystemgb1', password: 'spsystemgb1' },
+        staff_gb2: { username: 'spsystemgb2', password: 'spsystemgb2' },
+        atasan: { username: 'sp_atasan', password: 'sp_atasan' },
+        admin: { username: 'sp_admin', password: 'sp_admin' }
       },
       RAW_MATERIAL: {
-        staff_gb1: 'rmsystemgb1',
-        staff_gb2: 'rmsystemgb2',
-        atasan: 'rm_atasan',
-        admin: 'rm_admin'
+        staff_gb1: { username: 'rmsystemgb1', password: 'rmsystemgb1' },
+        staff_gb2: { username: 'rmsystemgb2', password: 'rmsystemgb2' },
+        atasan: { username: 'rm_atasan', password: 'rm_atasan' },
+        admin: { username: 'rm_admin', password: 'rm_admin' }
       }
     };
 
-    function getDefaultUsername(sysKey, roleKey) {
-      const sysUsers = SYSTEM_ROLE_USERNAMES[sysKey] || SYSTEM_ROLE_USERNAMES.FINISHED_GOODS;
-      return sysUsers[roleKey] || '';
+    function showLoginError(message) {
+      const el = document.getElementById('loginErrorMsg');
+      el.textContent = message;
+      el.style.display = 'block';
+    }
+
+    function hideLoginError() {
+      const el = document.getElementById('loginErrorMsg');
+      el.textContent = '';
+      el.style.display = 'none';
+    }
+
+    function getCredentialFor(sysKey, roleKey) {
+      const sysCreds = SYSTEM_CREDENTIALS[sysKey] || SYSTEM_CREDENTIALS.FINISHED_GOODS;
+      return sysCreds[roleKey] || null;
     }
 
     function syncUsernameBySelection() {
       const selectedRoleKey = document.getElementById('roleSelect').value;
       const roleKey = ROLE_MAP[selectedRoleKey] ? selectedRoleKey : 'staff_gb1';
-      document.getElementById('usernameInput').value = getDefaultUsername(chosenSystemKey, roleKey);
+      const cred = getCredentialFor(chosenSystemKey, roleKey);
+      document.getElementById('usernameInput').value = cred ? cred.username : '';
       document.getElementById('passwordInput').value = '';
+      hideLoginError();
     }
 
     function openRoleLogin(sysKey) {
@@ -307,15 +334,28 @@
       document.getElementById('roleLoginView').classList.remove('active');
       document.getElementById('portalSelectionView').style.display = 'block';
       document.getElementById('passwordInput').value = '';
+      hideLoginError();
     }
 
     function handleRoleLogin(e) {
       e.preventDefault();
+      hideLoginError();
+
       const selectedRoleKey = document.getElementById('roleSelect').value;
       const roleKey = ROLE_MAP[selectedRoleKey] ? selectedRoleKey : 'staff_gb1';
       const username = document.getElementById('usernameInput').value.trim();
-      const password = document.getElementById('passwordInput').value.trim();
-      if (!username || !password) return;
+      const password = document.getElementById('passwordInput').value;
+
+      if (!username || !password) {
+        showLoginError('Username dan password wajib diisi.');
+        return;
+      }
+
+      const expectedCred = getCredentialFor(chosenSystemKey, roleKey);
+      if (!expectedCred || username !== expectedCred.username || password !== expectedCred.password) {
+        showLoginError('Username atau password tidak sesuai untuk role dan sistem yang dipilih.');
+        return;
+      }
 
       const roleData = ROLE_MAP[roleKey];
       const cfg = SYSTEM_CONFIGS[chosenSystemKey] || SYSTEM_CONFIGS.FINISHED_GOODS;
