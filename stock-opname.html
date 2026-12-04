@@ -333,7 +333,7 @@
     };
     const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
 
-    const userRole = currentUser?.role || '';
+    const userRole = String(currentUser?.role || '').toLowerCase();
     const isStaff = userRole === 'staff';
     const isAtasan = userRole === 'atasan';
     const isAdmin = userRole === 'admin';
@@ -346,6 +346,9 @@
     }
 
     function normalizeFactoryCode(val) {
+      if (typeof normalizeFactoryKey === 'function') {
+        return normalizeFactoryKey(val);
+      }
       const s = String(val ?? '').trim().toUpperCase();
       if (
         s === 'GB2' ||
@@ -364,6 +367,9 @@
     }
 
     function resolveStaffFactory() {
+      if (typeof isGB2User === 'function') {
+        return isGB2User(currentUser) ? 'GB2' : 'GB1';
+      }
       const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
       const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
       const username = String(currentUser?.username || '').trim().toLowerCase();
@@ -421,6 +427,7 @@
       const topbarTitle = document.getElementById('topbarPageTitle');
       const roleBadge = document.getElementById('topbarRoleBadge');
       const wrapperFilterFactory = document.getElementById('wrapperFilterFactoryOpname');
+      const filterFactoryEl = document.getElementById('filterFactoryOpname');
       const thFactory = document.getElementById('thFactoryOpname');
       const filterGrid = document.getElementById('opnameFilterGrid');
 
@@ -435,6 +442,13 @@
       } else if (isAdmin) {
         roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'} | ${activeSystemCfg.picDept}`;
         roleBadge.classList.add('admin');
+      }
+
+      if (filterFactoryEl) {
+        const optGB1 = filterFactoryEl.querySelector('option[value="GB1"]');
+        const optGB2 = filterFactoryEl.querySelector('option[value="GB2"]');
+        if (optGB1) optGB1.textContent = getFactoryLabel('GB1');
+        if (optGB2) optGB2.textContent = getFactoryLabel('GB2');
       }
 
       if (wrapperFilterFactory) {
@@ -629,6 +643,9 @@
           if (getDocFactoryKey(doc) !== factoryScope) return;
           if (hasDateFilter && !isWithinDateRange(doc.tanggal, startVal, endVal)) return;
 
+          const st = String(doc.status || '').toLowerCase();
+          if (st === 'rejected') return;
+
           const items = extractDocItems(doc);
           items.forEach((it, itemIdx) => {
             const rawPartNo = String(it.part_no ?? '').trim();
@@ -637,8 +654,8 @@
               : `NO_PART_${getDocNumber(doc) || docIdx}_${itemIdx}`;
 
             const qtyVal = Number(it.qty || 0);
-            const isInTx = doc.type === 'IN' && (doc.status || 'approved') !== 'rejected';
-            const isOutTx = doc.type === 'OUT' && (doc.status || 'pending') !== 'rejected';
+            const isInTx = doc.type === 'IN';
+            const isOutTx = doc.type === 'OUT';
             if (!isInTx && !isOutTx) return;
 
             const masterInfo = partMap.get(key);
