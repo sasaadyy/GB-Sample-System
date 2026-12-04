@@ -660,7 +660,6 @@
     const currentUser = getCurrentUser();
     if (!currentUser || !currentUser.role) {
       window.location.href = '/index.html';
-      throw new Error('Unauthorized');
     }
 
     const activeSys = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
@@ -899,7 +898,6 @@
 
     function getDocTypeBadgeText(r) {
       if (r.type === 'IN') {
-        if (isTwoCardSystem()) return 'IN';
         return 'IN';
       }
       if (r.type === 'OUT') {
@@ -1077,10 +1075,15 @@
         const lookupKey = escAttr(getDocLookupKey(r));
         const items = getDocItems(r);
         const totalQty = items.reduce((acc, it) => acc + Number(it.qty || 0), 0);
+        const idParam = encodeURIComponent(String(r.id ?? ''));
 
         let viewBtn = '';
         if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS' && r.type === 'OUT' && subType === 'export') {
-          viewBtn = `<a href="/preview.html?id=${encodeURIComponent(String(r.id ?? ''))}&from=dashboard" class="btn btn-secondary btn-small">Preview TR</a>`;
+          viewBtn = `<a href="/preview-transport-request.html?id=${idParam}&from=dashboard" class="btn btn-secondary btn-small">Preview TR</a>`;
+        } else if (r.type === 'IN' && isTwoCardSystem()) {
+          viewBtn = `<a href="/preview-rr.html?id=${idParam}&from=dashboard" class="btn btn-secondary btn-small">Preview RR</a>`;
+        } else if (r.type === 'OUT' && ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
+          viewBtn = `<a href="/preview-consumption-report.html?id=${idParam}&from=dashboard" class="btn btn-secondary btn-small">Preview Report</a>`;
         } else {
           const btnLabel = r.type === 'IN'
             ? 'Detail IN'
@@ -1281,13 +1284,18 @@
         else statusBadge = `<span class="badge" style="background:#e2e8f0;color:#334155;">${escAttr(formatStatusDisplayText(st))}</span>`;
 
         const lookupKey = escAttr(getDocLookupKey(r));
+        const idParam = encodeURIComponent(String(r.id ?? ''));
         let detailOrPreviewBtn = '';
 
         if (r.type === 'OUT' && subType === 'export' && ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
-          detailOrPreviewBtn = `<a href="/preview.html?id=${encodeURIComponent(String(r.id ?? ''))}&from=dashboard" class="btn btn-primary btn-small">Preview TR</a>`;
+          detailOrPreviewBtn = `<a href="/preview-transport-request.html?id=${idParam}&from=dashboard" class="btn btn-primary btn-small">Preview TR</a>`;
           if (st === 'rejected') {
             detailOrPreviewBtn += `<button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Info Reject</button>`;
           }
+        } else if (r.type === 'IN' && isTwoCardSystem()) {
+          detailOrPreviewBtn = `<a href="/preview-rr.html?id=${idParam}&from=dashboard" class="btn btn-primary btn-small">Preview RR</a>`;
+        } else if (r.type === 'OUT' && ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
+          detailOrPreviewBtn = `<a href="/preview-consumption-report.html?id=${idParam}&from=dashboard" class="btn btn-primary btn-small">Preview Report</a>`;
         } else if (r.type === 'OUT' && subType === 'scrap' && !isTwoCardSystem()) {
           detailOrPreviewBtn = `<button type="button" class="btn btn-primary btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Detail Scrap</button>`;
         } else if (r.type === 'OUT' && subType === 'move_produksi' && !isTwoCardSystem()) {
