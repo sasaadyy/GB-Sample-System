@@ -6,37 +6,43 @@
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     .sidebar {
-      width: 250px;
-      min-width: 250px;
       position: relative;
       transition: width 0.2s ease, min-width 0.2s ease;
     }
+    .sidebar .burger-btn-sidebar,
+    .sidebar-header .burger-btn-sidebar {
+      position: absolute !important;
+      top: 14px !important;
+      right: 14px !important;
+      left: auto !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      color: rgba(255, 255, 255, 0.9) !important;
+      font-size: 20px !important;
+      line-height: 1 !important;
+      padding: 4px 8px !important;
+      border-radius: 6px !important;
+      cursor: pointer !important;
+      z-index: 25 !important;
+    }
+    .sidebar .burger-btn-sidebar:hover,
+    .sidebar-header .burger-btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.16) !important;
+      color: #ffffff !important;
+    }
+    body.sidebar-collapsed .sidebar,
     body.sidebar-hidden .sidebar {
-      width: 0;
-      min-width: 0;
-      padding: 0;
-      overflow: hidden;
-      border: none;
+      width: 0 !important;
+      min-width: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      border: none !important;
     }
+    body.sidebar-collapsed .main-content,
     body.sidebar-hidden .main-content {
-      margin-left: 0;
-      width: 100%;
-    }
-    .reopen-sidebar-btn {
-      display: none;
-      background: #1e3a8a;
-      color: #ffffff;
-      border: none;
-      border-radius: 7px;
-      padding: 6px 10px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    body.sidebar-hidden .reopen-sidebar-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
+      margin-left: 0 !important;
+      width: 100% !important;
     }
 
     .role-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
@@ -144,7 +150,7 @@
   <div class="main-content">
     <div class="topbar">
       <div style="display:flex;align-items:center;gap:10px;">
-        <button type="button" id="btnShowSidebar" class="reopen-sidebar-btn" onclick="toggleRmSidebar(false)">☰</button>
+        <button type="button" class="burger-btn" id="burgerBtnTop" onclick="toggleSidebar()" title="Tampilkan Sidebar">☰</button>
         <h3 style="margin:0;">Input IN Raw Material Sample (RR)</h3>
       </div>
       <span id="roleBadge" class="role-pill">-</span>
@@ -264,40 +270,13 @@
       window.location.href = '/index.html';
     }
 
-    function toggleRmSidebar(forceHide) {
-      const shouldHide = typeof forceHide === 'boolean'
-        ? forceHide
-        : !document.body.classList.contains('sidebar-hidden');
-      document.body.classList.toggle('sidebar-hidden', shouldHide);
-    }
-
-    function bindSidebarHideButton() {
-      const sidebarEl = document.getElementById('sidebarNav');
-      if (!sidebarEl) return;
-
-      // Sembunyikan tombol kotak duplikat di luar sidebar jika ada, pertahankan tombol × di dalam sidebar
-      document.querySelectorAll('button, a, div, span').forEach(el => {
-        if (sidebarEl.contains(el)) return;
-        const txt = (el.textContent || '').trim();
-        if (txt === '×' && el.children.length === 0) {
-          const rect = el.getBoundingClientRect();
-          if (rect.top < 140 && rect.left < 320) {
-            el.style.display = 'none';
-          }
-        }
-      });
-
-      sidebarEl.addEventListener('click', function (e) {
-        const targetBtn = e.target.closest('button, a, span, i');
-        if (!targetBtn) return;
-        const txt = (targetBtn.textContent || '').trim();
-        const aria = (targetBtn.getAttribute('aria-label') || targetBtn.title || '').toLowerCase();
-        if (txt === '×' || aria.includes('hide') || aria.includes('close') || aria.includes('sidebar')) {
-          e.preventDefault();
-          e.stopPropagation();
-          toggleRmSidebar(true);
-        }
-      }, true);
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebarNav');
+      const mainContent = document.querySelector('.main-content');
+      if (!sidebar) return;
+      const isHidden = sidebar.classList.toggle('collapsed');
+      document.body.classList.toggle('sidebar-collapsed', isHidden);
+      if (mainContent) mainContent.classList.toggle('expanded', isHidden);
     }
 
     function getActiveFactoryIn() {
@@ -573,7 +552,20 @@
     }
 
     renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'rm-in', handleLogout);
-    bindSidebarHideButton();
+    (function syncSidebarCloseBtn() {
+      const sidebar = document.getElementById('sidebarNav');
+      if (!sidebar) return;
+      sidebar.querySelectorAll('.burger-btn-sidebar').forEach((btn) => {
+        btn.textContent = '×';
+        btn.title = 'Sembunyikan Sidebar';
+        btn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleSidebar();
+        };
+      });
+    })();
+
     document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | WTGB Dept.`;
     document.getElementById('rmDate').value = new Date().toISOString().slice(0, 10);
     syncFactoryHeader();
