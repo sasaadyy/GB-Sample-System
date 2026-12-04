@@ -8,6 +8,7 @@
     .sidebar { width: 250px; min-width: 250px; position: relative; }
     .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .item-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
+    .role-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
     @media (max-width: 700px) { .form-grid-2 { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -24,7 +25,14 @@
       <div class="card" id="historySection">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
           <h3 style="margin:0;">Riwayat Input IN / RR (<span id="rrCount">0</span>)</h3>
-          <button type="button" class="btn btn-primary" onclick="openFormView()">+ Tambah Input</button>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="filterFactoryHistory" onchange="renderRRList()" style="padding:7px 10px;border-radius:6px;border:1px solid #cbd5e1;">
+              <option value="ALL">Semua Factory</option>
+              <option value="GB1">Factory I (GB1)</option>
+              <option value="GB2">Factory II (GB2)</option>
+            </select>
+            <button type="button" class="btn btn-primary" onclick="openFormView()">+ Tambah Input</button>
+          </div>
         </div>
 
         <table>
@@ -60,11 +68,11 @@
             </div>
             <div class="form-row">
               <label for="docDate">Tanggal Dokumen</label>
-              <input type="date" id="docDate" />
+              <input type="date" id="docDate" onchange="resetGeneratedRR()" />
             </div>
             <div class="form-row">
               <label for="invoiceNo">Invoice No.</label>
-              <input type="text" id="invoiceNo" value="HIG1201" />
+              <input type="text" id="invoiceNo" value="HIG1201" oninput="resetGeneratedRR()" />
             </div>
             <div class="form-row">
               <label for="rrNumberPreview">Generated RR Number</label>
@@ -89,7 +97,7 @@
           <div id="itemsContainer"></div>
 
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
-            <button type="button" class="btn btn-success" onclick="submitInSparePartMold()">Simpan IN &amp; Ajukan Approval</button>
+            <button type="button" class="btn btn-success" id="btnSubmitInSPM" onclick="submitInSparePartMold()">Simpan IN &amp; Ajukan Approval</button>
             <button type="button" class="btn btn-primary" onclick="previewCurrentRR()">Preview RR Doc</button>
           </div>
         </div>
@@ -103,8 +111,20 @@
     const currentUser = JSON.parse(localStorage.getItem('current_user') || 'null');
     if (!currentUser || !currentUser.role) window.location.href = '/index.html';
 
-    const isAtasanOrAdmin = ['atasan', 'admin'].includes(currentUser.role);
+    const roleLower = String(currentUser.role || '').toLowerCase();
+    const isAtasanOrAdmin = ['atasan', 'admin'].includes(roleLower);
+    const lockedFactory = !isAtasanOrAdmin
+      ? (String(currentUser.factory_code || '').toUpperCase() === 'GB2' || String(currentUser.sub_role || '').toLowerCase() === 'gb2' ? 'GB2' : 'GB1')
+      : null;
+
     let draftRows = [];
+    let isSubmitting = false;
+
+    function escHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
 
     function handleLogout(e) {
       if (e) e.preventDefault();
@@ -113,12 +133,24 @@
     }
 
     function getStaffByFactory(facKey) {
-      return SYSTEM_CONFIGS.SPARE_PART_MOLD.staffName[facKey] || 'Linda Apriyani';
+      return (SYSTEM_CONFIGS?.SPARE_PART_MOLD?.staffName?.[facKey]) || 'Linda Apriyani';
+    }
+
+    function getApproverByFactory() {
+      return (SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultApprover) || 'Budi Hartoko';
+    }
+
+    function resetGeneratedRR() {
+      document.getElementById('rrNumberPreview').value = '';
     }
 
     function openFormView() {
       document.getElementById('historySection').style.display = 'none';
       document.getElementById('formSection').style.display = 'block';
+      if (lockedFactory) {
+        document.getElementById('factorySelect').value = lockedFactory;
+        document.getElementById('factorySelect').disabled = true;
+      }
       onFactoryChange();
       if (draftRows.length === 0) addCatalogRow('Spare Part');
       generateRRNumber();
@@ -131,17 +163,23 @@
     }
 
     function onFactoryChange() {
+      if (lockedFactory) {
+        document.getElementById('factorySelect').value = lockedFactory;
+      }
       const facKey = document.getElementById('factorySelect').value;
-      const cfg = SYSTEM_CONFIGS.SPARE_PART_MOLD;
+      const cfg = SYSTEM_CONFIGS?.SPARE_PART_MOLD || {};
+      const supplierLabel = cfg.defaultSupplier?.[facKey] || '-';
       document.getElementById('staffApproverInfo').textContent =
-        `Received By: ${getStaffByFactory(facKey)} | Asst. Manager: ${cfg.defaultApprover} | Supplier otomatis di RR Doc: ${cfg.defaultSupplier[facKey]}`;
+        `Received By: ${getStaffByFactory(facKey)} | Asst. Manager: ${getApproverByFactory()} | Supplier otomatis di RR Doc: ${supplierLabel}`;
+      resetGeneratedRR();
       renderDraftRows();
     }
 
     function generateRRNumber() {
       const facKey = document.getElementById('factorySelect').value;
       const dateVal = document.getElementById('docDate').value;
-      const invVal = document.getElementById('invoiceNo').value;
+      const invVal = document.getElementById('invoiceNo').value.trim();
+      if (!dateVal) return alert('Tanggal dokumen wajib diisi.');
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       const seqStr = getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs);
       document.getElementById('rrNumberPreview').value = buildSparePartDocNumber({
@@ -178,14 +216,14 @@
       if (found) {
         row.part_no = found.part_no;
         row.part_name = found.part_name;
-        row.unit = found.unit || 'PCS';
+        row.unit = found.unit || (row.item_type === 'Mold' ? 'SET' : 'PCS');
       }
       renderDraftRows();
     }
 
     function updateRowQty(rowId, qtyVal) {
       const row = draftRows.find(r => r.id === rowId);
-      if (row) row.qty = Number(qtyVal || 0);
+      if (row) row.qty = Math.max(0, Number(qtyVal || 0));
     }
 
     function renderDraftRows() {
@@ -200,31 +238,31 @@
       wrap.innerHTML = draftRows.map((row, idx) => {
         const catalog = getSparePartMoldCatalog(facKey, row.item_type);
         const optionsHtml = catalog.map(p =>
-          `<option value="${p.part_no}" ${p.part_no === row.part_no ? 'selected' : ''}>${p.part_no} — ${p.part_name}</option>`
+          `<option value="${escHtml(p.part_no)}" ${p.part_no === row.part_no ? 'selected' : ''}>${escHtml(p.part_no)} — ${escHtml(p.part_name)}</option>`
         ).join('');
 
         return `
           <div class="item-box">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <strong>Barang #${idx + 1} (${row.item_type})</strong>
+              <strong>Barang #${idx + 1} (${escHtml(row.item_type)})</strong>
               <button type="button" class="btn btn-danger btn-small" onclick="removeCatalogRow(${row.id})">Hapus</button>
             </div>
             <div class="form-grid-2">
               <div class="form-row">
-                <label>Pilih ${row.item_type} (${facKey})</label>
+                <label>Pilih ${escHtml(row.item_type)} (${escHtml(facKey)})</label>
                 <select onchange="onSelectCatalogPart(${row.id}, this.value)">${optionsHtml}</select>
               </div>
               <div class="form-row">
                 <label>Part Name &amp; Unit</label>
-                <input type="text" value="${row.part_name} (${row.unit})" readonly style="background:#f1f5f9;" />
+                <input type="text" value="${escHtml(row.part_name)} (${escHtml(row.unit)})" readonly style="background:#f1f5f9;" />
               </div>
               <div class="form-row">
                 <label>Part Number</label>
-                <input type="text" value="${row.part_no}" readonly style="background:#f1f5f9;" />
+                <input type="text" value="${escHtml(row.part_no)}" readonly style="background:#f1f5f9;" />
               </div>
               <div class="form-row">
                 <label>Qty IN</label>
-                <input type="number" min="1" value="${row.qty}" onchange="updateRowQty(${row.id}, this.value)" />
+                <input type="number" min="1" value="${escHtml(row.qty)}" onchange="updateRowQty(${row.id}, this.value)" />
               </div>
             </div>
           </div>
@@ -233,85 +271,131 @@
     }
 
     function submitInSparePartMold() {
-      const facKey = document.getElementById('factorySelect').value;
+      if (isSubmitting) return;
+      const facKey = lockedFactory || document.getElementById('factorySelect').value;
       const tanggal = document.getElementById('docDate').value;
       const invoiceNo = document.getElementById('invoiceNo').value.trim();
-      let rrNo = document.getElementById('rrNumberPreview').value.trim();
 
       const validItems = draftRows.filter(r => r.part_no && r.part_name && Number(r.qty) > 0);
       if (!tanggal || !invoiceNo || validItems.length === 0) {
         return alert('Lengkapi tanggal, invoice no, dan minimal 1 barang dengan qty > 0.');
       }
 
-      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
-      const seqNum = Number(getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs));
-      if (!rrNo) {
-        rrNo = buildSparePartDocNumber({
-          factoryKey: facKey, dateStr: tanggal, seqStr: String(seqNum).padStart(3, '0'), invoiceNo, direction: 'IN'
+      isSubmitting = true;
+      const btn = document.getElementById('btnSubmitInSPM');
+      if (btn) btn.disabled = true;
+
+      try {
+        const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+        const seqNum = Number(getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs));
+        const rrNo = buildSparePartDocNumber({
+          factoryKey: facKey,
+          dateStr: tanggal,
+          seqStr: String(seqNum).padStart(3, '0'),
+          invoiceNo,
+          direction: 'IN'
         });
+
+        const autoSupplier = SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultSupplier?.[facKey] || '-';
+        const approverName = getApproverByFactory();
+
+        allReqs.push({
+          id: 'spm_in_' + Date.now(),
+          request_no: rrNo,
+          doc_no: rrNo,
+          system_key: 'SPARE_PART_MOLD',
+          pic_dept: 'PPC Dept.',
+          factory_key: facKey,
+          factory_label: facKey === 'GB2' ? 'Factory II (GB2 — J32EQ)' : 'Factory I (GB1 — J31EQ)',
+          type: 'IN',
+          seq_number: seqNum,
+          tanggal,
+          invoice_no: invoiceNo,
+          supplier_name: autoSupplier,
+          received_by: getStaffByFactory(facKey),
+          approver_name: approverName,
+          status: 'pending',
+          created_at: new Date().toISOString(),
+          items: validItems.map(v => ({
+            item_type: v.item_type,
+            category: v.item_type,
+            part_no: v.part_no,
+            part_name: v.part_name,
+            unit: v.unit,
+            qty: Number(v.qty)
+          }))
+        });
+
+        localStorage.setItem('requests', JSON.stringify(allReqs));
+        alert(`RR ${rrNo} berhasil dibuat dan menunggu persetujuan ${approverName}.`);
+        draftRows = [];
+        closeFormView();
+      } finally {
+        isSubmitting = false;
+        if (btn) btn.disabled = false;
       }
-
-      const autoSupplier = SYSTEM_CONFIGS.SPARE_PART_MOLD.defaultSupplier[facKey] || '-';
-
-      allReqs.push({
-        request_no: rrNo,
-        doc_no: rrNo,
-        system_key: 'SPARE_PART_MOLD',
-        pic_dept: 'PPC Dept.',
-        factory_key: facKey,
-        type: 'IN',
-        seq_number: seqNum,
-        tanggal,
-        invoice_no: invoiceNo,
-        supplier_name: autoSupplier,
-        received_by: getStaffByFactory(facKey),
-        approver_name: 'Budi Hartoko',
-        status: 'pending',
-        created_at: new Date().toISOString(),
-        items: validItems.map(v => ({
-          item_type: v.item_type,
-          category: v.item_type,
-          part_no: v.part_no,
-          part_name: v.part_name,
-          unit: v.unit,
-          qty: Number(v.qty)
-        }))
-      });
-
-      localStorage.setItem('requests', JSON.stringify(allReqs));
-      alert(`RR ${rrNo} berhasil dibuat dan menunggu persetujuan Budi Hartoko.`);
-      draftRows = [];
-      closeFormView();
     }
 
     function previewCurrentRR() {
-      const facKey = document.getElementById('factorySelect').value;
+      const facKey = lockedFactory || document.getElementById('factorySelect').value;
+      const docNo = document.getElementById('rrNumberPreview').value || '-';
       openFlexibleReportModal({
         title: 'RECEIVING REPORT (RR) — SPARE PART & MOLD',
-        docNo: document.getElementById('rrNumberPreview').value,
+        docNo,
         factoryLabel: facKey === 'GB2' ? 'Factory II (J32EQ)' : 'Factory I (J31EQ)',
         tanggal: document.getElementById('docDate').value,
-        supplierOrPic: SYSTEM_CONFIGS.SPARE_PART_MOLD.defaultSupplier[facKey] || '-',
+        supplierOrPic: SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultSupplier?.[facKey] || '-',
         receivedBy: getStaffByFactory(facKey),
-        approverName: 'Budi Hartoko',
+        approverName: getApproverByFactory(),
         status: 'pending',
         items: draftRows
       });
     }
 
-    function approveRR(docNo, status) {
+    function openStoredRRDoc(docNo) {
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
-      const idx = allReqs.findIndex(r => (r.request_no || r.doc_no) === docNo);
+      const r = allReqs.find(x => x.system_key === 'SPARE_PART_MOLD' && x.type === 'IN' && (x.request_no || x.doc_no) === docNo);
+      if (!r) return;
+      openFlexibleReportModal({
+        title: 'RECEIVING REPORT (RR) — SPARE PART & MOLD',
+        docNo: r.request_no || r.doc_no,
+        factoryLabel: r.factory_key,
+        tanggal: r.tanggal,
+        supplierOrPic: r.supplier_name || SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultSupplier?.[r.factory_key] || '-',
+        receivedBy: r.received_by || getStaffByFactory(r.factory_key),
+        approverName: r.approver_name || getApproverByFactory(),
+        status: r.status,
+        items: r.items || []
+      });
+    }
+
+    function approveRR(docNo, status) {
+      if (!isAtasanOrAdmin) return alert('Hanya role Atasan atau Admin yang dapat melakukan approval.');
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const idx = allReqs.findIndex(r => r.system_key === 'SPARE_PART_MOLD' && r.type === 'IN' && (r.request_no || r.doc_no) === docNo);
       if (idx === -1) return;
       allReqs[idx].status = status;
-      allReqs[idx].approved_by = 'Budi Hartoko';
+      allReqs[idx].approved_by = currentUser.display_name || getApproverByFactory();
+      allReqs[idx].approved_at = new Date().toISOString();
       localStorage.setItem('requests', JSON.stringify(allReqs));
       renderRRList();
     }
 
     function renderRRList() {
+      const filterEl = document.getElementById('filterFactoryHistory');
+      let selectedFilter = filterEl ? filterEl.value : 'ALL';
+      if (lockedFactory) {
+        selectedFilter = lockedFactory;
+        if (filterEl) {
+          filterEl.value = lockedFactory;
+          filterEl.style.display = 'none';
+        }
+      }
+
       const list = JSON.parse(localStorage.getItem('requests') || '[]')
-        .filter(r => r.system_key === 'SPARE_PART_MOLD' && r.type === 'IN');
+        .filter(r => r.system_key === 'SPARE_PART_MOLD' && r.type === 'IN')
+        .filter(r => selectedFilter === 'ALL' || (r.factory_key || 'GB1') === selectedFilter);
+
       document.getElementById('rrCount').textContent = list.length;
       const tbody = document.getElementById('rrListBody');
 
@@ -322,29 +406,20 @@
 
       tbody.innerHTML = list.slice().reverse().map(r => {
         const docNo = r.request_no || r.doc_no;
+        const facKey = r.factory_key || 'GB1';
         return `
           <tr>
-            <td><strong>${docNo}</strong></td>
-            <td>${r.factory_key}</td>
-            <td>${r.tanggal}</td>
-            <td>${r.received_by || getStaffByFactory(r.factory_key)}</td>
-            <td>${r.approver_name || 'Budi Hartoko'}</td>
-            <td><strong>${r.status}</strong></td>
+            <td><strong>${escHtml(docNo)}</strong></td>
+            <td>${escHtml(facKey)}</td>
+            <td>${escHtml(r.tanggal)}</td>
+            <td>${escHtml(r.received_by || getStaffByFactory(facKey))}</td>
+            <td>${escHtml(r.approver_name || getApproverByFactory())}</td>
+            <td><strong>${escHtml(r.status)}</strong></td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary btn-small" onclick='openFlexibleReportModal(${JSON.stringify({
-                title: "RECEIVING REPORT (RR) — SPARE PART & MOLD",
-                docNo,
-                factoryLabel: r.factory_key,
-                tanggal: r.tanggal,
-                supplierOrPic: r.supplier_name || SYSTEM_CONFIGS.SPARE_PART_MOLD.defaultSupplier[r.factory_key] || "-",
-                receivedBy: r.received_by || getStaffByFactory(r.factory_key),
-                approverName: "Budi Hartoko",
-                status: r.status,
-                items: r.items || []
-              })})'>RR Doc</button>
+              <button type="button" class="btn btn-primary btn-small" onclick="openStoredRRDoc('${escHtml(docNo)}')">RR Doc</button>
               ${isAtasanOrAdmin && r.status === 'pending' ? `
-                <button type="button" class="btn btn-success btn-small" onclick="approveRR('${docNo}','approved')">Approve</button>
-                <button type="button" class="btn btn-danger btn-small" onclick="approveRR('${docNo}','rejected')">Reject</button>
+                <button type="button" class="btn btn-success btn-small" onclick="approveRR('${escHtml(docNo)}','approved')">Approve</button>
+                <button type="button" class="btn btn-danger btn-small" onclick="approveRR('${escHtml(docNo)}','rejected')">Reject</button>
               ` : ''}
             </td>
           </tr>
@@ -355,8 +430,9 @@
     renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'spm-in', handleLogout);
     document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | PPC Dept.`;
     document.getElementById('docDate').value = new Date().toISOString().slice(0, 10);
-    if (currentUser.role === 'staff' && currentUser.factory_code === 'GB2') {
-      document.getElementById('factorySelect').value = 'GB2';
+    if (lockedFactory) {
+      document.getElementById('factorySelect').value = lockedFactory;
+      document.getElementById('factorySelect').disabled = true;
     }
     renderRRList();
   </script>
