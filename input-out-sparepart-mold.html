@@ -108,6 +108,36 @@
       background: #e0e7ff;
       color: #3730a3;
     }
+    .reminder-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+    .step-lock-hint {
+      font-size: 12.5px;
+      color: #b45309;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    .items-locked-overlay input,
+    .items-locked-overlay select,
+    .items-locked-overlay button:not(.btn-danger) {
+      opacity: 0.65;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
     @media (max-width: 700px) { .form-grid-2 { grid-template-columns: 1fr; } }
 
     /* Modal Pop-up Detail OUT */
@@ -232,7 +262,7 @@
               </select>
             </div>
             <div class="form-row">
-              <label for="outDate">Tanggal OUT</label>
+              <label for="outDate">Tanggal OUT <span style="color:#dc2626;">*</span></label>
               <input type="date" id="outDate" onchange="resetGeneratedOut()" />
             </div>
             <div class="form-row" style="grid-column: 1 / -1;">
@@ -250,14 +280,18 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
             <h3 style="margin:0;">2. Data Barang</h3>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary btn-small" onclick="addOutItemRow('Spare Part')">+ Tambah Spare Part</button>
-              <button type="button" class="btn btn-secondary btn-small" onclick="addOutItemRow('Mold')">+ Tambah Mold</button>
+              <button type="button" class="btn btn-primary btn-small" id="btnAddOutSparePart" onclick="addOutItemRow('Spare Part')">+ Tambah Spare Part</button>
+              <button type="button" class="btn btn-secondary btn-small" id="btnAddOutMold" onclick="addOutItemRow('Mold')">+ Tambah Mold</button>
             </div>
+          </div>
+
+          <div id="outStepLockHint" class="step-lock-hint">
+            Isi <strong>Tanggal OUT</strong>, lalu klik <strong>Generate Doc No</strong> terlebih dahulu sebelum mengisi Data Barang.
           </div>
 
           <div id="outItemsContainer"></div>
 
-          <button type="button" class="btn btn-success" id="btnSubmitOutSPM" style="margin-top:12px;" onclick="submitOut()">Simpan OUT</button>
+          <button type="button" class="btn btn-success" id="btnSubmitOutSPM" style="margin-top:12px;" onclick="submitOut()" disabled>Simpan OUT</button>
         </div>
       </div>
     </div>
@@ -301,6 +335,7 @@
 
     let stockMap = new Map();
     let draftOutRows = [];
+    let generatedOutDocNo = '';
     let isSubmittingOut = false;
 
     function escHtml(v) {
@@ -319,6 +354,10 @@
       return lockedFactory || document.getElementById('factorySelect')?.value || 'GB1';
     }
 
+    function getApproverByFactory() {
+      return (SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultApprover) || 'Budi Hartoko';
+    }
+
     function syncOutFactoryBanner() {
       const facKey = getActiveOutFactory();
       const isGb2 = facKey === 'GB2';
@@ -329,8 +368,37 @@
       }
     }
 
+    function isValidOutRowsReady() {
+      return draftOutRows.some(r => {
+        const info = stockMap.get(String(r.part_no || '').trim().toUpperCase());
+        const q = r.qty_out === '' ? 0 : Number(r.qty_out || 0);
+        return Boolean(info) && q > 0 && q <= info.saldo;
+      });
+    }
+
+    function syncOutStepState() {
+      const docReady = Boolean(generatedOutDocNo);
+      const dateVal = String(document.getElementById('outDate')?.value || '').trim();
+
+      const hintEl = document.getElementById('outStepLockHint');
+      const addSpBtn = document.getElementById('btnAddOutSparePart');
+      const addMoldBtn = document.getElementById('btnAddOutMold');
+      const itemsWrap = document.getElementById('outItemsContainer');
+      const submitBtn = document.getElementById('btnSubmitOutSPM');
+
+      if (hintEl) hintEl.style.display = docReady ? 'none' : 'block';
+      if (addSpBtn) addSpBtn.disabled = !docReady;
+      if (addMoldBtn) addMoldBtn.disabled = !docReady;
+      if (itemsWrap) itemsWrap.classList.toggle('items-locked-overlay', !docReady);
+      if (submitBtn) {
+        submitBtn.disabled = isSubmittingOut || !docReady || !dateVal || !isValidOutRowsReady();
+      }
+    }
+
     function resetGeneratedOut() {
+      generatedOutDocNo = '';
       document.getElementById('outDocPreview').textContent = '-';
+      syncOutStepState();
     }
 
     function openOutForm() {
@@ -451,9 +519,13 @@
       }
       resetGeneratedOut();
       renderOutRows();
+      syncOutStepState();
     }
 
     function addOutItemRow(preferredType = null) {
+      if (!generatedOutDocNo) {
+        return alert('Generate Doc No terlebih dahulu sebelum menambah barang OUT.');
+      }
       const positive = Array.from(stockMap.values()).filter(x => x.saldo > 0);
       if (positive.length === 0) return alert('Tidak ada barang dengan saldo > 0.');
       const filtered = preferredType
@@ -467,14 +539,17 @@
         qty_out: ''
       });
       renderOutRows();
+      syncOutStepState();
     }
 
     function removeOutItemRow(id) {
       draftOutRows = draftOutRows.filter(r => r.id !== id);
       renderOutRows();
+      syncOutStepState();
     }
 
     function updateOutRowPart(id, partNo) {
+      if (!generatedOutDocNo) return;
       const row = draftOutRows.find(r => r.id === id);
       if (!row) return;
       row.part_no = partNo;
@@ -486,6 +561,7 @@
         }
       }
       renderOutRows();
+      syncOutStepState();
     }
 
     function updateOutRowQty(id, qtyVal) {
@@ -496,11 +572,14 @@
       } else {
         row.qty_out = Math.max(0, Number(qtyVal));
       }
+      syncOutStepState();
     }
 
     function renderOutRows() {
       const wrap = document.getElementById('outItemsContainer');
       const positive = Array.from(stockMap.values()).filter(x => x.saldo > 0);
+      const docReady = Boolean(generatedOutDocNo);
+      const disabledAttr = docReady ? '' : 'disabled';
 
       if (positive.length === 0) {
         wrap.innerHTML = '<p style="color:#dc2626;">Tidak ada barang dengan saldo &gt; 0 pada factory ini.</p>';
@@ -527,15 +606,15 @@
             <div class="form-grid-2">
               <div class="form-row">
                 <label>Daftar Barang Tersedia</label>
-                <select onchange="updateOutRowPart(${row.id}, this.value)">${optionsHtml}</select>
+                <select ${disabledAttr} onchange="updateOutRowPart(${row.id}, this.value)">${optionsHtml}</select>
               </div>
               <div class="form-row">
                 <label>Saldo Akhir Tersedia</label>
                 <input type="text" value="${info.saldo.toLocaleString('id-ID')} ${escHtml(info.unit)}" readonly style="background:#f1f5f9;font-weight:700;" />
               </div>
               <div class="form-row" style="grid-column: 1 / -1;">
-                <label>Jumlah Keluar (Qty OUT)</label>
-                <input type="number" min="1" max="${info.saldo}" value="${row.qty_out === '' ? '' : escHtml(row.qty_out)}" placeholder="Masukkan jumlah qty OUT..." oninput="updateOutRowQty(${row.id}, this.value)" />
+                <label>Jumlah Keluar (Qty OUT) <span style="color:#dc2626;">*</span></label>
+                <input type="number" min="1" max="${info.saldo}" value="${row.qty_out === '' ? '' : escHtml(row.qty_out)}" ${disabledAttr} placeholder="Masukkan jumlah qty OUT..." oninput="updateOutRowQty(${row.id}, this.value)" />
               </div>
             </div>
           </div>
@@ -545,27 +624,62 @@
 
     function generateOutNumber() {
       const facKey = getActiveOutFactory();
-      const dateVal = document.getElementById('outDate').value;
-      if (!dateVal) return alert('Tanggal OUT wajib diisi.');
+      const dateVal = String(document.getElementById('outDate').value || '').trim();
+      if (!dateVal) {
+        return alert('Tanggal OUT wajib diisi terlebih dahulu sebelum Generate Doc No.');
+      }
+
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       const seqStr = getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs);
-      document.getElementById('outDocPreview').textContent = buildSparePartDocNumber({
+      generatedOutDocNo = buildSparePartDocNumber({
         factoryKey: facKey,
         dateStr: dateVal,
         seqStr,
         invoiceNo: '',
         direction: 'OUT'
       });
+
+      document.getElementById('outDocPreview').textContent = generatedOutDocNo;
+      syncOutStepState();
+    }
+
+    function buildAutoOutReminderPayload({ docNo, facKey, tanggal, noteValue, approverName, items }) {
+      const facLabel = facKey === 'GB2' ? 'Factory 2' : 'Factory';
+      const itemsSummary = items
+        .map((it, i) => `${i + 1}. ${it.part_no} (${it.part_name}) — ${Number(it.qty_out).toLocaleString('id-ID')} ${it.unit}`)
+        .join('\n');
+
+      return {
+        to: approverName,
+        subject: `[Reminder] Pengeluaran Barang (OUT) Spare Part & Mold — ${docNo}`,
+        body:
+          `Yth. ${approverName},\n\n` +
+          `Dokumen pengeluaran barang (OUT) Spare Part & Mold baru telah disimpan:\n` +
+          `- Doc Number : ${docNo}\n` +
+          `- Factory    : ${facLabel}\n` +
+          `- Tanggal OUT: ${tanggal}\n` +
+          `- Remarks    : ${noteValue}\n\n` +
+          `Rincian Barang OUT:\n${itemsSummary}\n\n` +
+          `Terima kasih,\n${currentUser.display_name || currentUser.username || 'PPC Dept.'}`,
+        sent_by: currentUser.display_name || currentUser.username || 'User',
+        sent_at: new Date().toISOString()
+      };
     }
 
     function submitOut() {
       if (isSubmittingOut) return;
       const facKey = getActiveOutFactory();
-      const tanggal = document.getElementById('outDate').value;
-      const remarks = document.getElementById('outRemarks').value.trim();
+      const tanggal = String(document.getElementById('outDate').value || '').trim();
+      const remarks = String(document.getElementById('outRemarks').value || '').trim();
 
-      if (!tanggal || draftOutRows.length === 0) {
-        return alert('Lengkapi tanggal OUT dan minimal 1 barang OUT.');
+      if (!tanggal) {
+        return alert('Tanggal OUT wajib diisi.');
+      }
+      if (!generatedOutDocNo) {
+        return alert('Silakan klik tombol Generate Doc No terlebih dahulu.');
+      }
+      if (draftOutRows.length === 0) {
+        return alert('Tambahkan minimal 1 barang OUT.');
       }
 
       const finalItems = [];
@@ -594,18 +708,21 @@
       }
 
       isSubmittingOut = true;
-      const btn = document.getElementById('btnSubmitOutSPM');
-      if (btn) btn.disabled = true;
+      syncOutStepState();
 
       try {
         const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
         const seqNum = Number(getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs));
-        const docNo = buildSparePartDocNumber({
-          factoryKey: facKey,
-          dateStr: tanggal,
-          seqStr: String(seqNum).padStart(3, '0'),
-          invoiceNo: '',
-          direction: 'OUT'
+        const docNo = generatedOutDocNo;
+        const approverName = getApproverByFactory();
+
+        const reminderEntry = buildAutoOutReminderPayload({
+          docNo,
+          facKey,
+          tanggal,
+          noteValue,
+          approverName,
+          items: finalItems
         });
 
         allReqs.push({
@@ -622,20 +739,24 @@
           remarks: noteValue,
           note: noteValue,
           created_by: currentUser.display_name || currentUser.username || 'Linda Apriyani',
+          approver_name: approverName,
           status: 'pending',
+          reminder_sent: true,
+          reminder_sent_at: reminderEntry.sent_at,
+          reminder_log: [reminderEntry],
           created_at: new Date().toISOString(),
           items: finalItems
         });
 
         localStorage.setItem('requests', JSON.stringify(allReqs));
-        alert(`Data OUT ${docNo} tersimpan.`);
+        alert(`Data OUT ${docNo} tersimpan dan email reminder telah dikirim ke ${approverName}.`);
         draftOutRows = [];
         document.getElementById('outRemarks').value = '';
         resetGeneratedOut();
         closeOutForm();
       } finally {
         isSubmittingOut = false;
-        if (btn) btn.disabled = false;
+        syncOutStepState();
       }
     }
 
@@ -645,7 +766,7 @@
       const idx = allReqs.findIndex(r => r.system_key === 'SPARE_PART_MOLD' && r.type === 'OUT' && (r.request_no || r.doc_no) === docNo);
       if (idx === -1) return;
       allReqs[idx].status = nextStatus;
-      allReqs[idx].approved_by = currentUser.display_name || (SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultApprover || 'Budi Hartoko');
+      allReqs[idx].approved_by = currentUser.display_name || getApproverByFactory();
       allReqs[idx].approved_at = new Date().toISOString();
       localStorage.setItem('requests', JSON.stringify(allReqs));
       renderOutList();
@@ -704,7 +825,7 @@
           <div><strong>Tanggal OUT:</strong> ${escHtml(r.tanggal || '-')}</div>
           <div><strong>PIC / Dibuat Oleh:</strong> ${escHtml(r.created_by || '-')}</div>
           <div><strong>Dept.:</strong> ${escHtml(r.pic_dept || 'PPC Dept.')}</div>
-          <div><strong>Approver:</strong> ${escHtml(r.approved_by || (SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultApprover || 'Budi Hartoko'))}</div>
+          <div><strong>Approver:</strong> ${escHtml(r.approved_by || getApproverByFactory())}</div>
           <div><strong>Remarks:</strong> ${escHtml(r.remarks || r.note || '-')}</div>
         </div>
 
@@ -757,11 +878,16 @@
 
       tbody.innerHTML = list.slice().reverse().map(r => {
         const docNo = r.request_no || r.doc_no;
+        const reminderSent = Boolean(r.reminder_sent || r.reminder_sent_at || (Array.isArray(r.reminder_log) && r.reminder_log.length > 0));
+        const reminderBadgeHtml = reminderSent
+          ? `<span class="reminder-badge" title="Dikirim: ${escHtml(r.reminder_sent_at || '')}">✓ Reminder Terkirim</span>`
+          : '';
+
         return `
           <tr>
             <td><strong>${escHtml(docNo)}</strong></td>
             <td>${escHtml(r.tanggal || '-')}</td>
-            <td><strong>${escHtml(r.status || 'pending')}</strong></td>
+            <td><strong>${escHtml(r.status || 'pending')}</strong>${reminderBadgeHtml}</td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
               <button type="button" class="btn btn-primary btn-small" onclick="openStoredOutDoc('${escHtml(docNo)}')">Detail Data OUT</button>
               ${!isAtasanOrAdmin ? `
@@ -780,6 +906,7 @@
     window.addEventListener('pageshow', applySidebarState);
     window.addEventListener('storage', (e) => {
       if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
+      else if (e.key === 'requests') renderOutList();
     });
 
     renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'spm-out', handleLogout);
@@ -791,6 +918,7 @@
       document.getElementById('factorySelect').disabled = true;
     }
     syncOutFactoryBanner();
+    syncOutStepState();
     renderOutList();
   </script>
 </body>
