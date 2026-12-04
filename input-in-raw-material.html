@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Input IN — Raw Material Sample (WTGB Dept.)</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .sidebar { width: 250px; min-width: 250px; position: relative; }
+    .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .rm-item-card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
+    .role-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
+    @media (max-width: 700px) { .form-grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="sidebar" id="sidebarNav"></div>
+
+  <div class="main-content">
+    <div class="topbar">
+      <h3 style="margin:0;">Input IN Raw Material Sample (RR)</h3>
+      <span id="roleBadge" class="role-pill">-</span>
+    </div>
+
+    <div class="container">
+      <div class="card" id="rmInHistorySection">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <h3 style="margin:0;">Riwayat Input IN Raw Material Sample (<span id="rmInCount">0</span>)</h3>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="filterFactoryInRm" onchange="renderRmInTable()" style="padding:7px 10px;border-radius:6px;border:1px solid #cbd5e1;">
+              <option value="ALL">Semua Factory</option>
+              <option value="GB1">Factory I (GB1)</option>
+              <option value="GB2">Factory II (GB2)</option>
+            </select>
+            <button type="button" class="btn btn-primary" onclick="openRmInForm()">+ Tambah Input IN</button>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Doc Number</th>
+              <th>Factory</th>
+              <th>Tanggal</th>
+              <th>Item</th>
+              <th>Total Qty IN</th>
+              <th>Remarks</th>
+              <th>Status</th>
+              <th>Report &amp; Approval</th>
+            </tr>
+          </thead>
+          <tbody id="rmInTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card" id="rmInFormSection" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="margin:0;">Form Input IN Manual Raw Material Sample</h3>
+          <button type="button" class="btn btn-secondary btn-small" onclick="closeRmInForm()">← Kembali ke Riwayat IN</button>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="rmFactory">Factory</label>
+            <select id="rmFactory" onchange="onRmInContextChange()">
+              <option value="GB1">Factory I (GB1 — WTGB1)</option>
+              <option value="GB2">Factory II (GB2 — WTGB2)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="rmDate">Tanggal</label>
+            <input type="date" id="rmDate" onchange="resetGeneratedRmIn()" />
+          </div>
+          <div class="form-row">
+            <label for="rmInvoice">Invoice / Ref No.</label>
+            <input type="text" id="rmInvoice" value="TEST-01" oninput="resetGeneratedRmIn()" />
+          </div>
+          <div class="form-row">
+            <label for="rmDocNoPreview">Generated RR Doc Number</label>
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="rmDocNoPreview" readonly style="font-weight:bold;background:#eff6ff;flex:1;" />
+              <button type="button" class="btn btn-primary btn-small" onclick="generateRmInNumber()">Generate Number</button>
+            </div>
+          </div>
+          <div class="form-row" style="grid-column: 1 / -1;">
+            <label for="rmRemarks">Remarks</label>
+            <input type="text" id="rmRemarks" placeholder="Catatan / remarks penerimaan barang..." />
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 10px;">
+          <h4 style="margin:0;">Daftar Barang Manual IN (Bisa Lebih dari Satu Barang)</h4>
+          <button type="button" class="btn btn-primary btn-small" onclick="addRmInRow()">+ Tambah Barang</button>
+        </div>
+
+        <div id="rmInItemsWrap"></div>
+
+        <div style="margin-top:14px;">
+          <button type="button" class="btn btn-success" id="btnSaveRmIn" onclick="saveRawMaterialInDoc()">Simpan Dokumen IN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/masterData.js"></script>
+  <script src="/js/systemConfig.js"></script>
+  <script>
+    const currentUser = JSON.parse(localStorage.getItem('current_user') || 'null');
+    if (!currentUser || !currentUser.role) window.location.href = '/index.html';
+
+    const roleLower = String(currentUser.role || '').toLowerCase();
+    const isAtasanOrAdmin = ['atasan', 'admin'].includes(roleLower);
+    const lockedFactory = !isAtasanOrAdmin
+      ? (String(currentUser.factory_code || '').toUpperCase() === 'GB2' || String(currentUser.sub_role || '').toLowerCase() === 'gb2' ? 'GB2' : 'GB1')
+      : null;
+
+    let rmInDraftItems = [];
+    let isSavingIn = false;
+
+    function escHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function handleLogout(e) {
+      if (e) e.preventDefault();
+      localStorage.removeItem('current_user');
+      window.location.href = '/index.html';
+    }
+
+    function resetGeneratedRmIn() {
+      document.getElementById('rmDocNoPreview').value = '';
+    }
+
+    function onRmInContextChange() {
+      if (lockedFactory) {
+        document.getElementById('rmFactory').value = lockedFactory;
+      }
+      resetGeneratedRmIn();
+    }
+
+    function openRmInForm() {
+      document.getElementById('rmInHistorySection').style.display = 'none';
+      document.getElementById('rmInFormSection').style.display = 'block';
+      if (lockedFactory) {
+        document.getElementById('rmFactory').value = lockedFactory;
+        document.getElementById('rmFactory').disabled = true;
+      }
+      if (rmInDraftItems.length === 0) addRmInRow();
+      generateRmInNumber();
+    }
+
+    function closeRmInForm() {
+      document.getElementById('rmInFormSection').style.display = 'none';
+      document.getElementById('rmInHistorySection').style.display = 'block';
+      renderRmInTable();
+    }
+
+    function generateRmInNumber() {
+      const facKey = lockedFactory || document.getElementById('rmFactory').value;
+      const dateVal = document.getElementById('rmDate').value;
+      const invVal = document.getElementById('rmInvoice').value.trim();
+      if (!dateVal) return alert('Tanggal wajib diisi.');
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const seqStr = getNextSyncedSequence('RAW_MATERIAL', facKey, allReqs);
+
+      document.getElementById('rmDocNoPreview').value = buildRawMaterialDocNumber({
+        factoryKey: facKey,
+        dateStr: dateVal,
+        seqStr,
+        invoiceNo: invVal,
+        direction: 'IN'
+      });
+    }
+
+    function addRmInRow() {
+      rmInDraftItems.push({
+        id: Date.now() + Math.random(),
+        part_no: '',
+        part_name: '',
+        unit: 'KG',
+        qty: 1
+      });
+      renderRmInRows();
+    }
+
+    function removeRmInRow(id) {
+      rmInDraftItems = rmInDraftItems.filter(x => x.id !== id);
+      renderRmInRows();
+    }
+
+    function updateRmInRow(id, field, val) {
+      const item = rmInDraftItems.find(x => x.id === id);
+      if (item) item[field] = field === 'qty' ? Math.max(0, Number(val || 0)) : val;
+    }
+
+    function renderRmInRows() {
+      const wrap = document.getElementById('rmInItemsWrap');
+      if (rmInDraftItems.length === 0) {
+        wrap.innerHTML = '<p style="color:#64748b;">Klik "+ Tambah Barang" untuk menambah item manual IN.</p>';
+        return;
+      }
+
+      wrap.innerHTML = rmInDraftItems.map((it, idx) => `
+        <div class="rm-item-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong>Barang Manual IN #${idx + 1}</strong>
+            <button type="button" class="btn btn-danger btn-small" onclick="removeRmInRow(${it.id})">Hapus</button>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label>Part Number</label>
+              <input type="text" value="${escHtml(it.part_no)}" onchange="updateRmInRow(${it.id}, 'part_no', this.value)" placeholder="Input manual Part Number" />
+            </div>
+            <div class="form-row">
+              <label>Part Name</label>
+              <input type="text" value="${escHtml(it.part_name)}" onchange="updateRmInRow(${it.id}, 'part_name', this.value)" placeholder="Input manual nama barang" />
+            </div>
+            <div class="form-row">
+              <label>Unit</label>
+              <input type="text" value="${escHtml(it.unit)}" onchange="updateRmInRow(${it.id}, 'unit', this.value)" placeholder="KG / PCS / L" />
+            </div>
+            <div class="form-row">
+              <label>Qty IN</label>
+              <input type="number" min="1" value="${escHtml(it.qty)}" onchange="updateRmInRow(${it.id}, 'qty', this.value)" />
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function saveRawMaterialInDoc() {
+      if (isSavingIn) return;
+      const facKey = lockedFactory || document.getElementById('rmFactory').value;
+      const tanggal = document.getElementById('rmDate').value;
+      const invoiceNo = document.getElementById('rmInvoice').value.trim();
+      const remarks = document.getElementById('rmRemarks').value.trim();
+
+      const validItems = rmInDraftItems.filter(x => x.part_no.trim() && x.part_name.trim() && Number(x.qty) > 0);
+      if (!tanggal || !invoiceNo || validItems.length === 0) {
+        return alert('Lengkapi tanggal, invoice/ref, dan minimal 1 barang manual dengan qty > 0.');
+      }
+
+      isSavingIn = true;
+      const btn = document.getElementById('btnSaveRmIn');
+      if (btn) btn.disabled = true;
+
+      try {
+        const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+        const seqNum = Number(getNextSyncedSequence('RAW_MATERIAL', facKey, allReqs));
+        const docNo = buildRawMaterialDocNumber({
+          factoryKey: facKey,
+          dateStr: tanggal,
+          seqStr: String(seqNum).padStart(3, '0'),
+          invoiceNo,
+          direction: 'IN'
+        });
+
+        const autoSupplier = SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultSupplier?.[facKey] || '-';
+        const approverName = SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji';
+        const receivedBy = SYSTEM_CONFIGS?.RAW_MATERIAL?.staffName?.[facKey] || 'Ira Sugiawati';
+
+        allReqs.push({
+          id: 'rm_in_' + Date.now(),
+          request_no: docNo,
+          doc_no: docNo,
+          system_key: 'RAW_MATERIAL',
+          pic_dept: 'WTGB Dept.',
+          factory_key: facKey,
+          factory_label: facKey === 'GB2' ? 'Factory II (WTGB2)' : 'Factory I (WTGB1)',
+          type: 'IN',
+          seq_number: seqNum,
+          tanggal,
+          invoice_no: invoiceNo,
+          supplier_name: autoSupplier,
+          remarks: remarks || '-',
+          received_by: receivedBy,
+          approver_name: approverName,
+          status: 'pending',
+          created_at: new Date().toISOString(),
+          items: validItems.map(v => ({
+            item_type: 'Raw Material Sample',
+            category: 'Raw Material Sample',
+            part_no: v.part_no.trim(),
+            part_name: v.part_name.trim(),
+            unit: v.unit.trim() || 'KG',
+            qty: Number(v.qty),
+            qty_out: 0,
+            remarks: remarks || '-'
+          }))
+        });
+
+        localStorage.setItem('requests', JSON.stringify(allReqs));
+        alert(`Dokumen IN ${docNo} tersimpan.`);
+        rmInDraftItems = [];
+        document.getElementById('rmRemarks').value = '';
+        closeRmInForm();
+      } finally {
+        isSavingIn = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function approveRmIn(docNo, status) {
+      if (!isAtasanOrAdmin) return alert('Hanya role Atasan atau Admin yang dapat melakukan approval.');
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const idx = allReqs.findIndex(r => r.system_key === 'RAW_MATERIAL' && r.type === 'IN' && (r.request_no || r.doc_no) === docNo);
+      if (idx === -1) return;
+      allReqs[idx].status = status;
+      allReqs[idx].approved_by = currentUser.display_name || (SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji');
+      allReqs[idx].approved_at = new Date().toISOString();
+      localStorage.setItem('requests', JSON.stringify(allReqs));
+      renderRmInTable();
+    }
+
+    function openStoredRmInDoc(docNo) {
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const r = allReqs.find(x => x.system_key === 'RAW_MATERIAL' && x.type === 'IN' && (x.request_no || x.doc_no) === docNo);
+      if (!r) return;
+      const facKey = r.factory_key || 'GB1';
+      openFlexibleReportModal({
+        title: 'RECEIVING REPORT (RR) — RAW MATERIAL SAMPLE',
+        docNo: r.request_no || r.doc_no,
+        factoryLabel: facKey === 'GB2' ? 'Factory II (WTGB2)' : 'Factory I (WTGB1)',
+        tanggal: r.tanggal,
+        supplierOrPic: r.supplier_name || SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultSupplier?.[facKey] || '-',
+        receivedBy: r.received_by || SYSTEM_CONFIGS?.RAW_MATERIAL?.staffName?.[facKey] || 'Ira Sugiawati',
+        approverName: r.approver_name || SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji',
+        status: r.status,
+        items: r.items || []
+      });
+    }
+
+    function renderRmInTable() {
+      const filterEl = document.getElementById('filterFactoryInRm');
+      let selectedFilter = filterEl ? filterEl.value : 'ALL';
+      if (lockedFactory) {
+        selectedFilter = lockedFactory;
+        if (filterEl) {
+          filterEl.value = lockedFactory;
+          filterEl.style.display = 'none';
+        }
+      }
+
+      const list = JSON.parse(localStorage.getItem('requests') || '[]')
+        .filter(r => r.system_key === 'RAW_MATERIAL' && r.type === 'IN')
+        .filter(r => selectedFilter === 'ALL' || (r.factory_key || 'GB1') === selectedFilter);
+
+      document.getElementById('rmInCount').textContent = list.length;
+      const tbody = document.getElementById('rmInTableBody');
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada riwayat Input IN Raw Material Sample. Klik "+ Tambah Input IN".</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.slice().reverse().map(r => {
+        const docNo = r.request_no || r.doc_no;
+        const facKey = r.factory_key || 'GB1';
+        const items = r.items || [];
+        const summaryNames = items.map(it => `${it.part_no} (${it.part_name})`).join(', ');
+        const totalQty = items.reduce((sum, it) => sum + Number(it.qty ?? 0), 0);
+
+        return `
+          <tr>
+            <td><strong>${escHtml(docNo)}</strong></td>
+            <td>${escHtml(facKey)}</td>
+            <td>${escHtml(r.tanggal)}</td>
+            <td>${escHtml(summaryNames || '-')}</td>
+            <td>${totalQty.toLocaleString('id-ID')}</td>
+            <td>${escHtml(r.remarks || '-')}</td>
+            <td><strong>${escHtml(r.status)}</strong></td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-small" onclick="openStoredRmInDoc('${escHtml(docNo)}')">RR Doc</button>
+              ${isAtasanOrAdmin && r.status === 'pending' ? `
+                <button type="button" class="btn btn-success btn-small" onclick="approveRmIn('${escHtml(docNo)}','approved')">Approve</button>
+                <button type="button" class="btn btn-danger btn-small" onclick="approveRmIn('${escHtml(docNo)}','rejected')">Reject</button>
+              ` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'rm-in', handleLogout);
+    document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | WTGB Dept.`;
+    document.getElementById('rmDate').value = new Date().toISOString().slice(0, 10);
+    if (lockedFactory) {
+      document.getElementById('rmFactory').value = lockedFactory;
+      document.getElementById('rmFactory').disabled = true;
+    }
+    renderRmInTable();
+  </script>
+</body>
+</html>
