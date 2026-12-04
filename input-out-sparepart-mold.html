@@ -5,10 +5,109 @@
   <title>Input OUT — Spare Part &amp; Mold</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    .sidebar { width: 250px; min-width: 250px; position: relative; }
+    /* ================= SIDEBAR TOGGLE (SELARAS DENGAN DASHBOARD) ================= */
+    .sidebar {
+      transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
+      width: 250px;
+      min-width: 250px;
+      position: relative;
+    }
+    .main-content {
+      transition: margin-left 0.25s ease, width 0.25s ease;
+    }
+    body.sidebar-hidden .sidebar {
+      transform: translateX(-100%);
+      width: 0;
+      min-width: 0;
+      overflow: hidden;
+      padding: 0;
+    }
+    body.sidebar-hidden .main-content {
+      margin-left: 0;
+      width: 100%;
+    }
+    body.sidebar-hidden .topbar {
+      padding-left: 64px;
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .burger-btn-sidebar {
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px 8px;
+      border-radius: 6px;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .burger-btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .floating-burger-btn {
+      display: none;
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 1000;
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      align-items: center;
+      justify-content: center;
+    }
+    body.sidebar-hidden .floating-burger-btn {
+      display: flex;
+    }
+
+    /* ================= CUSTOM UI ================= */
     .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .out-item-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
     .role-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
+    .doc-status-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: #e8f0fe;
+      border: 1px solid #c7d9f8;
+      border-radius: 10px;
+      padding: 13px 18px;
+      margin-bottom: 18px;
+      font-size: 13.5px;
+      color: #0f172a;
+    }
+    .doc-status-item { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .factory-tag-pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .factory-tag-pill.gb2 {
+      background: #e0e7ff;
+      color: #3730a3;
+    }
     @media (max-width: 700px) { .form-grid-2 { grid-template-columns: 1fr; } }
 
     /* Modal Pop-up Detail OUT */
@@ -61,11 +160,15 @@
   </style>
 </head>
 <body>
+  <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
+
   <div class="sidebar" id="sidebarNav"></div>
 
   <div class="main-content">
     <div class="topbar">
-      <h3 style="margin:0;">Input OUT Spare Part &amp; Mold</h3>
+      <div class="topbar-left">
+        <h3 style="margin:0;">Input OUT Spare Part &amp; Mold</h3>
+      </div>
       <span id="roleBadge" class="role-pill">-</span>
     </div>
 
@@ -100,46 +203,65 @@
         </table>
       </div>
 
-      <!-- FORM INPUT OUT (MULTI-BARANG, HANYA BARANG BERSALDO > 0) -->
-      <div class="card" id="outFormSection" style="display:none;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <h3 style="margin:0;">Form Pengeluaran Barang (OUT)</h3>
-          <button type="button" class="btn btn-secondary btn-small" onclick="closeOutForm()">← Kembali ke Riwayat</button>
+      <!-- FORM INPUT OUT -->
+      <div id="outFormSection" style="display:none;">
+        <div class="doc-status-banner">
+          <div class="doc-status-item">
+            <strong>Doc Number:</strong>
+            <span id="outDocPreview" style="font-weight:700;color:#1e3a8a;">-</span>
+          </div>
+          <div class="doc-status-item">
+            <strong>Factory Aktif:</strong>
+            <span id="formOutFactoryBadge" class="factory-tag-pill">Factory I</span>
+          </div>
+          <div class="doc-status-item">
+            <strong>Sistem:</strong>
+            <span>Spare Part &amp; Mold (PPC Dept.)</span>
+          </div>
         </div>
 
-        <div class="form-grid-2">
-          <div class="form-row">
-            <label for="factorySelect">Factory</label>
-            <select id="factorySelect" onchange="onOutContextChange()">
-              <option value="GB1">Factory I (GB1 — J31EQ)</option>
-              <option value="GB2">Factory II (GB2 — J32EQ)</option>
-            </select>
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="margin:0;">1. Data Dokumen</h3>
+            <button type="button" class="btn btn-secondary btn-small" onclick="closeOutForm()">← Kembali ke Riwayat</button>
           </div>
-          <div class="form-row">
-            <label for="outDate">Tanggal OUT</label>
-            <input type="date" id="outDate" onchange="resetGeneratedOut()" />
-          </div>
-          <div class="form-row">
-            <label for="invoiceRef">Ref / Invoice No.</label>
-            <input type="text" id="invoiceRef" value="HIG1201" oninput="resetGeneratedOut()" />
-          </div>
-          <div class="form-row">
-            <label for="outDocPreview">Generated OUT Number</label>
-            <div style="display:flex;gap:8px;">
-              <input type="text" id="outDocPreview" readonly style="font-weight:bold;background:#eff6ff;flex:1;" />
-              <button type="button" class="btn btn-primary btn-small" onclick="generateOutNumber()">Generate Number</button>
+
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label for="factorySelect">Factory</label>
+              <select id="factorySelect" onchange="onOutContextChange()">
+                <option value="GB1">Factory I (GB1 — J31EQ)</option>
+                <option value="GB2">Factory II (GB2 — J32EQ)</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="outDate">Tanggal OUT</label>
+              <input type="date" id="outDate" onchange="resetGeneratedOut()" />
+            </div>
+            <div class="form-row" style="grid-column: 1 / -1;">
+              <label for="outRemarks">Remarks (Opsional)</label>
+              <input type="text" id="outRemarks" placeholder="Catatan / remarks pengeluaran barang (opsional)..." />
             </div>
           </div>
+
+          <div style="margin-top:12px;">
+            <button type="button" class="btn btn-primary btn-small" onclick="generateOutNumber()">Generate Doc No</button>
+          </div>
         </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 10px;">
-          <h4 style="margin:0;">Daftar Barang OUT (Bisa Lebih dari Satu Barang)</h4>
-          <button type="button" class="btn btn-primary btn-small" onclick="addOutItemRow()">+ Tambah Barang OUT</button>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <h3 style="margin:0;">2. Data Barang</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-small" onclick="addOutItemRow('Spare Part')">+ Tambah Spare Part</button>
+              <button type="button" class="btn btn-secondary btn-small" onclick="addOutItemRow('Mold')">+ Tambah Mold</button>
+            </div>
+          </div>
+
+          <div id="outItemsContainer"></div>
+
+          <button type="button" class="btn btn-success" id="btnSubmitOutSPM" style="margin-top:12px;" onclick="submitOut()">Simpan OUT</button>
         </div>
-
-        <div id="outItemsContainer"></div>
-
-        <button type="button" class="btn btn-success" id="btnSubmitOutSPM" style="margin-top:12px;" onclick="submitOut()">Simpan OUT</button>
       </div>
     </div>
   </div>
@@ -158,6 +280,19 @@
   <script src="/js/masterData.js"></script>
   <script src="/js/systemConfig.js"></script>
   <script>
+    const SIDEBAR_STATE_KEY = 'sidebar_hidden';
+
+    function applySidebarState() {
+      const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
+      document.body.classList.toggle('sidebar-hidden', isHidden);
+    }
+
+    function toggleSidebar() {
+      const nextHidden = !document.body.classList.contains('sidebar-hidden');
+      localStorage.setItem(SIDEBAR_STATE_KEY, nextHidden ? 'true' : 'false');
+      applySidebarState();
+    }
+
     const currentUser = JSON.parse(localStorage.getItem('current_user') || 'null');
     if (!currentUser || !currentUser.role) window.location.href = '/index.html';
 
@@ -183,8 +318,22 @@
       window.location.href = '/index.html';
     }
 
+    function getActiveOutFactory() {
+      return lockedFactory || document.getElementById('factorySelect')?.value || 'GB1';
+    }
+
+    function syncOutFactoryBanner() {
+      const facKey = getActiveOutFactory();
+      const isGb2 = facKey === 'GB2';
+      const badge = document.getElementById('formOutFactoryBadge');
+      if (badge) {
+        badge.textContent = isGb2 ? 'Factory II' : 'Factory I';
+        badge.classList.toggle('gb2', isGb2);
+      }
+    }
+
     function resetGeneratedOut() {
-      document.getElementById('outDocPreview').value = '';
+      document.getElementById('outDocPreview').textContent = '-';
     }
 
     function openOutForm() {
@@ -194,8 +343,9 @@
         document.getElementById('factorySelect').value = lockedFactory;
         document.getElementById('factorySelect').disabled = true;
       }
+      resetGeneratedOut();
+      syncOutFactoryBanner();
       onOutContextChange();
-      generateOutNumber();
     }
 
     function closeOutForm() {
@@ -250,7 +400,7 @@
         const st = String(doc.status || '').toLowerCase();
         if (st === 'rejected') return;
 
-        const isInValid = doc.type === 'IN';
+        const isInValid = doc.type === 'IN' && ['approved', 'received', 'completed'].includes(st);
         const isOutActive = doc.type === 'OUT' && ['pending', 'approved', 'completed'].includes(st);
 
         (doc.items || []).forEach(it => {
@@ -278,7 +428,8 @@
       if (lockedFactory) {
         document.getElementById('factorySelect').value = lockedFactory;
       }
-      const facKey = document.getElementById('factorySelect').value;
+      const facKey = getActiveOutFactory();
+      syncOutFactoryBanner();
       stockMap = computeStockByFactory(facKey);
       const positive = Array.from(stockMap.values()).filter(x => x.saldo > 0);
       if (positive.length === 0) {
@@ -286,26 +437,37 @@
       } else if (draftOutRows.length === 0) {
         draftOutRows.push({
           id: Date.now() + Math.random(),
+          item_type: positive[0].item_type || 'Spare Part',
           part_no: positive[0].part_no,
-          qty_out: 1
+          qty_out: ''
         });
       } else {
         draftOutRows = draftOutRows.map(r => {
           const exists = positive.some(p => p.part_no === r.part_no);
-          return exists ? r : { ...r, part_no: positive[0].part_no, qty_out: 1 };
+          return exists ? r : {
+            ...r,
+            item_type: positive[0].item_type || 'Spare Part',
+            part_no: positive[0].part_no,
+            qty_out: ''
+          };
         });
       }
       resetGeneratedOut();
       renderOutRows();
     }
 
-    function addOutItemRow() {
+    function addOutItemRow(preferredType = null) {
       const positive = Array.from(stockMap.values()).filter(x => x.saldo > 0);
       if (positive.length === 0) return alert('Tidak ada barang dengan saldo > 0.');
+      const filtered = preferredType
+        ? positive.filter(x => String(x.item_type || '').toLowerCase().includes(preferredType.toLowerCase()))
+        : positive;
+      const chosen = (filtered && filtered.length > 0 ? filtered[0] : positive[0]);
       draftOutRows.push({
         id: Date.now() + Math.random(),
-        part_no: positive[0].part_no,
-        qty_out: 1
+        item_type: chosen.item_type || preferredType || 'Spare Part',
+        part_no: chosen.part_no,
+        qty_out: ''
       });
       renderOutRows();
     }
@@ -320,13 +482,23 @@
       if (!row) return;
       row.part_no = partNo;
       const info = stockMap.get(String(partNo).trim().toUpperCase());
-      if (info && Number(row.qty_out) > info.saldo) row.qty_out = Math.max(1, info.saldo);
+      if (info) {
+        row.item_type = info.item_type || row.item_type || 'Spare Part';
+        if (row.qty_out !== '' && Number(row.qty_out) > info.saldo) {
+          row.qty_out = info.saldo;
+        }
+      }
       renderOutRows();
     }
 
     function updateOutRowQty(id, qtyVal) {
       const row = draftOutRows.find(r => r.id === id);
-      if (row) row.qty_out = Math.max(0, Number(qtyVal || 0));
+      if (!row) return;
+      if (qtyVal === '' || qtyVal === null || qtyVal === undefined) {
+        row.qty_out = '';
+      } else {
+        row.qty_out = Math.max(0, Number(qtyVal));
+      }
     }
 
     function renderOutRows() {
@@ -339,30 +511,34 @@
       }
 
       if (draftOutRows.length === 0) {
-        wrap.innerHTML = '<p style="color:#64748b;">Klik "+ Tambah Barang OUT".</p>';
+        wrap.innerHTML = '<p style="color:#64748b;">Klik "+ Tambah Spare Part" atau "+ Tambah Mold".</p>';
         return;
       }
 
       wrap.innerHTML = draftOutRows.map((row, idx) => {
         const info = stockMap.get(String(row.part_no).trim().toUpperCase()) || positive[0];
         const optionsHtml = positive.map(p =>
-          `<option value="${escHtml(p.part_no)}" ${p.part_no === row.part_no ? 'selected' : ''}>${escHtml(p.part_no)} — ${escHtml(p.part_name)} [Saldo: ${p.saldo.toLocaleString('id-ID')} ${escHtml(p.unit)}]</option>`
+          `<option value="${escHtml(p.part_no)}" ${p.part_no === row.part_no ? 'selected' : ''}>${escHtml(p.part_no)} — ${escHtml(p.part_name)}</option>`
         ).join('');
 
         return `
           <div class="out-item-box">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <strong>Barang OUT #${idx + 1}</strong>
+              <strong>Rincian Barang OUT #${idx + 1} — ${escHtml(info.item_type || row.item_type || 'Barang')}</strong>
               <button type="button" class="btn btn-danger btn-small" onclick="removeOutItemRow(${row.id})">Hapus</button>
             </div>
             <div class="form-grid-2">
               <div class="form-row">
-                <label>Pilih Barang (Saldo &gt; 0)</label>
+                <label>Daftar Barang Tersedia</label>
                 <select onchange="updateOutRowPart(${row.id}, this.value)">${optionsHtml}</select>
               </div>
               <div class="form-row">
-                <label>Qty OUT (Maks Saldo: ${info.saldo.toLocaleString('id-ID')} ${escHtml(info.unit)})</label>
-                <input type="number" min="1" max="${info.saldo}" value="${escHtml(row.qty_out)}" onchange="updateOutRowQty(${row.id}, this.value)" />
+                <label>Saldo Akhir Tersedia</label>
+                <input type="text" value="${info.saldo.toLocaleString('id-ID')} ${escHtml(info.unit)}" readonly style="background:#f1f5f9;font-weight:700;" />
+              </div>
+              <div class="form-row" style="grid-column: 1 / -1;">
+                <label>Jumlah Keluar (Qty OUT)</label>
+                <input type="number" min="1" max="${info.saldo}" value="${row.qty_out === '' ? '' : escHtml(row.qty_out)}" placeholder="Masukkan jumlah qty OUT..." oninput="updateOutRowQty(${row.id}, this.value)" />
               </div>
             </div>
           </div>
@@ -371,33 +547,41 @@
     }
 
     function generateOutNumber() {
-      const facKey = document.getElementById('factorySelect').value;
+      const facKey = getActiveOutFactory();
       const dateVal = document.getElementById('outDate').value;
-      const invVal = document.getElementById('invoiceRef').value.trim();
       if (!dateVal) return alert('Tanggal OUT wajib diisi.');
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       const seqStr = getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs);
-      document.getElementById('outDocPreview').value = buildSparePartDocNumber({
-        factoryKey: facKey, dateStr: dateVal, seqStr, invoiceNo: invVal, direction: 'OUT'
+      document.getElementById('outDocPreview').textContent = buildSparePartDocNumber({
+        factoryKey: facKey,
+        dateStr: dateVal,
+        seqStr,
+        invoiceNo: '',
+        direction: 'OUT'
       });
     }
 
     function submitOut() {
       if (isSubmittingOut) return;
-      const facKey = lockedFactory || document.getElementById('factorySelect').value;
+      const facKey = getActiveOutFactory();
       const tanggal = document.getElementById('outDate').value;
-      const invoiceNo = document.getElementById('invoiceRef').value.trim();
+      const remarks = document.getElementById('outRemarks').value.trim();
 
-      if (!tanggal || !invoiceNo || draftOutRows.length === 0) {
-        return alert('Lengkapi tanggal, ref/invoice, dan minimal 1 barang OUT.');
+      if (!tanggal || draftOutRows.length === 0) {
+        return alert('Lengkapi tanggal OUT dan minimal 1 barang OUT.');
       }
 
       const finalItems = [];
+      const noteValue = remarks || '-';
+
       for (const r of draftOutRows) {
         const info = stockMap.get(String(r.part_no).trim().toUpperCase());
-        const q = Number(r.qty_out || 0);
-        if (!info || q <= 0 || q > info.saldo) {
-          return alert(`Qty OUT untuk ${r.part_no || 'item'} tidak valid (Maks: ${info ? info.saldo : 0}).`);
+        const q = r.qty_out === '' ? 0 : Number(r.qty_out || 0);
+        if (!info || q <= 0) {
+          return alert(`Masukkan Qty OUT (> 0) untuk ${r.part_no || 'barang'}.`);
+        }
+        if (q > info.saldo) {
+          return alert(`Qty OUT untuk ${info.part_no} (${q}) melebihi saldo akhir tersedia (${info.saldo}).`);
         }
         finalItems.push({
           item_type: info.item_type,
@@ -406,7 +590,9 @@
           part_name: info.part_name,
           unit: info.unit,
           qty_out: q,
-          qty: q
+          qty: q,
+          remarks: noteValue,
+          note: noteValue
         });
       }
 
@@ -421,7 +607,7 @@
           factoryKey: facKey,
           dateStr: tanggal,
           seqStr: String(seqNum).padStart(3, '0'),
-          invoiceNo,
+          invoiceNo: '',
           direction: 'OUT'
         });
 
@@ -436,7 +622,8 @@
           type: 'OUT',
           seq_number: seqNum,
           tanggal,
-          invoice_no: invoiceNo,
+          remarks: noteValue,
+          note: noteValue,
           created_by: currentUser.display_name || currentUser.username || 'Linda Apriyani',
           status: 'approved',
           created_at: new Date().toISOString(),
@@ -446,6 +633,8 @@
         localStorage.setItem('requests', JSON.stringify(allReqs));
         alert(`Data OUT ${docNo} tersimpan.`);
         draftOutRows = [];
+        document.getElementById('outRemarks').value = '';
+        resetGeneratedOut();
         closeOutForm();
       } finally {
         isSubmittingOut = false;
@@ -508,10 +697,10 @@
           <div><strong>Status:</strong> ${escHtml(String(r.status || 'approved').toUpperCase())}</div>
           <div><strong>Factory:</strong> ${escHtml(facText)}</div>
           <div><strong>Tanggal OUT:</strong> ${escHtml(r.tanggal || '-')}</div>
-          <div><strong>Ref / Invoice No.:</strong> ${escHtml(r.invoice_no || '-')}</div>
           <div><strong>PIC / Dibuat Oleh:</strong> ${escHtml(r.created_by || '-')}</div>
           <div><strong>Dept.:</strong> ${escHtml(r.pic_dept || 'PPC Dept.')}</div>
           <div><strong>Approver:</strong> ${escHtml(r.approved_by || (SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultApprover || 'Budi Hartoko'))}</div>
+          <div><strong>Remarks:</strong> ${escHtml(r.remarks || r.note || '-')}</div>
         </div>
 
         <table>
@@ -586,13 +775,20 @@
       }).join('');
     }
 
+    window.addEventListener('pageshow', applySidebarState);
+    window.addEventListener('storage', (e) => {
+      if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
+    });
+
     renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'spm-out', handleLogout);
+    applySidebarState();
     document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | PPC Dept.`;
     document.getElementById('outDate').value = new Date().toISOString().slice(0, 10);
     if (lockedFactory) {
       document.getElementById('factorySelect').value = lockedFactory;
       document.getElementById('factorySelect').disabled = true;
     }
+    syncOutFactoryBanner();
     renderOutList();
   </script>
 </body>
