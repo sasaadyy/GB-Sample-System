@@ -44,13 +44,93 @@ function getActiveSystemConfig() {
   return SYSTEM_CONFIGS[getActiveSystemKey()] || SYSTEM_CONFIGS.FINISHED_GOODS;
 }
 
-/**
- * Mengambil catalog array dari masterData.js:
- * - GB1 + 'Spare Part' -> SPARE_PART1
- * - GB2 + 'Spare Part' -> SPARE_PART2
- * - GB1 + 'Mold' -> MOLD1
- * - GB2 + 'Mold' -> MOLD2
- */
+function getSidebarMenusForUser(user, systemKey) {
+  const role = user?.role || 'staff';
+
+  if (role === 'atasan' || role === 'admin') {
+    return [
+      { href: '/dashboard.html', label: '📊 Dashboard', key: 'dashboard' },
+      { href: '/report.html', label: '📑 Report', key: 'report' },
+      { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
+      { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' },
+      { href: '/master-data.html', label: '🗄️ Master Data', key: 'master-data' }
+    ];
+  }
+
+  if (systemKey === 'RAW_MATERIAL') {
+    return [
+      { href: '/dashboard.html', label: '📊 Dashboard', key: 'dashboard' },
+      { href: '/raw-material-sample.html?mode=IN', label: '📥 Raw Material IN', key: 'rm-in' },
+      { href: '/raw-material-sample.html?mode=OUT', label: '📤 Raw Material OUT', key: 'rm-out' },
+      { href: '/report.html', label: '📑 Report', key: 'report' },
+      { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
+      { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' }
+    ];
+  }
+
+  if (systemKey === 'SPARE_PART_MOLD') {
+    return [
+      { href: '/dashboard.html', label: '📊 Dashboard', key: 'dashboard' },
+      { href: '/input-in-sparepart-mold.html', label: '📥 Input IN', key: 'spm-in' },
+      { href: '/input-out-sparepart-mold.html', label: '📤 Input OUT', key: 'spm-out' },
+      { href: '/report.html', label: '📑 Report', key: 'report' },
+      { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
+      { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' }
+    ];
+  }
+
+  return [
+    { href: '/dashboard.html', label: '📊 Dashboard', key: 'dashboard' },
+    { href: '/input-in.html', label: '📥 Input IN', key: 'input-in' },
+    { href: '/input-out.html', label: '📤 Input OUT', key: 'input-out' },
+    { href: '/report.html', label: '📑 Report', key: 'report' },
+    { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
+    { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' },
+    { href: '/master-data.html', label: '🗄️ Master Data', key: 'master-data' }
+  ];
+}
+
+function renderSystemSidebar(sidebarEl, user, activeKey, onLogoutFn) {
+  if (!sidebarEl) return;
+  const sysCfg = getActiveSystemConfig();
+  const menus = getSidebarMenusForUser(user, sysCfg.key);
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'burger-btn-sidebar';
+  closeBtn.title = 'Tutup Sidebar';
+  closeBtn.textContent = '✕';
+  closeBtn.onclick = () => {
+    if (typeof toggleSidebar === 'function') toggleSidebar();
+  };
+
+  const titleEl = document.createElement('h2');
+  titleEl.id = 'sidebarFactoryTitle';
+  titleEl.style.paddingRight = '30px';
+  titleEl.textContent = `${sysCfg.name} (${sysCfg.picDept})`;
+
+  sidebarEl.innerHTML = '';
+  sidebarEl.appendChild(closeBtn);
+  sidebarEl.appendChild(titleEl);
+
+  menus.forEach(m => {
+    const a = document.createElement('a');
+    a.href = m.href;
+    a.textContent = m.label;
+    if (m.key === activeKey) a.classList.add('active');
+    sidebarEl.appendChild(a);
+  });
+
+  const logoutA = document.createElement('a');
+  logoutA.href = '/index.html';
+  logoutA.style.marginTop = 'auto';
+  logoutA.textContent = '🚪 Logout';
+  logoutA.onclick = (e) => {
+    if (typeof onLogoutFn === 'function') onLogoutFn(e);
+  };
+  sidebarEl.appendChild(logoutA);
+}
+
 function getSparePartMoldCatalog(factoryKey, category) {
   const isGB2 = String(factoryKey || '').toUpperCase() === 'GB2';
   const isMold = String(category || '').toLowerCase() === 'mold';
@@ -69,19 +149,6 @@ function getSparePartMoldCatalog(factoryKey, category) {
   return Array.isArray(list) ? list : [];
 }
 
-function getInitialSaldoByPartNo(factoryKey, partNo) {
-  const target = String(partNo || '').trim().toUpperCase();
-  if (!target) return 0;
-
-  const allLists = [
-    ...getSparePartMoldCatalog(factoryKey, 'Spare Part'),
-    ...getSparePartMoldCatalog(factoryKey, 'Mold')
-  ];
-
-  const found = allLists.find(x => String(x.part_no || '').trim().toUpperCase() === target);
-  return found ? Number(found.saldo_awal || 0) : 0;
-}
-
 function formatYYMM(dateStr) {
   const d = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
   const yy = String(d.getFullYear()).slice(-2);
@@ -97,9 +164,6 @@ function formatYYMMDD(dateStr) {
   return `${yy}${mm}${dd}`;
 }
 
-/**
- * Sequence sinkron antar IN & OUT per sistem + factory, namun ditambah pembeda -IN / -OUT
- */
 function getNextSyncedSequence(systemKey, factoryKey, existingDocs = []) {
   let maxSeq = 0;
   (existingDocs || []).forEach((doc) => {
