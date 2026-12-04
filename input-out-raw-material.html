@@ -166,12 +166,92 @@
     }
     .btn-navy:hover { background: #1e40af; }
 
+    .btn-reminder {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+    .btn-reminder:hover {
+      background: #fde68a;
+    }
+
+    .reminder-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
     .out-item-box {
       border: 1px solid #cbd5e1;
       border-radius: 10px;
       padding: 14px 16px;
       margin-bottom: 12px;
       background: #f8fafc;
+    }
+
+    /* ================= MODAL REMINDER EMAIL ================= */
+    .reminder-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 2100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .reminder-modal-backdrop.open {
+      display: flex;
+    }
+    .reminder-modal-card {
+      width: 100%;
+      max-width: 600px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 22px 24px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.25);
+    }
+    .reminder-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .reminder-modal-card .form-row {
+      margin-bottom: 14px;
+    }
+    .reminder-modal-card input,
+    .reminder-modal-card textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .reminder-modal-card textarea {
+      min-height: 130px;
+      resize: vertical;
+    }
+    .reminder-modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
     }
   </style>
 </head>
@@ -274,6 +354,45 @@
     </div>
   </div>
 
+  <!-- MODAL KIRIM EMAIL REMINDER -->
+  <div class="reminder-modal-backdrop" id="reminderEmailModal" onclick="handleReminderBackdrop(event)">
+    <div class="reminder-modal-card">
+      <div class="reminder-modal-header">
+        <h3 style="margin:0;">✉️ Kirim Email Reminder — Consumption Report</h3>
+        <button type="button" class="btn btn-secondary btn-small" onclick="closeReminderModal()">✕ Tutup</button>
+      </div>
+
+      <form onsubmit="sendReminderEmail(event)">
+        <div class="form-row">
+          <label for="reminderTo">Kepada (Approver / PIC Email)</label>
+          <input type="text" id="reminderTo" placeholder="contoh: dinar.panji@sumirubber.co.id" required />
+        </div>
+
+        <div class="form-row">
+          <label for="reminderCc">CC (Opsional)</label>
+          <input type="text" id="reminderCc" placeholder="contoh: purch.dept@sumirubber.co.id" />
+        </div>
+
+        <div class="form-row">
+          <label for="reminderSubject">Subject Email</label>
+          <input type="text" id="reminderSubject" required />
+        </div>
+
+        <div class="form-row">
+          <label for="reminderBody">Pesan Reminder</label>
+          <textarea id="reminderBody" required></textarea>
+        </div>
+
+        <div id="reminderLastInfo" style="font-size:12px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;display:none;"></div>
+
+        <div class="reminder-modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeReminderModal()">Batal</button>
+          <button type="submit" class="btn btn-primary">Kirim Reminder</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="/js/masterData.js"></script>
   <script src="/js/systemConfig.js"></script>
   <script>
@@ -303,6 +422,7 @@
     let rmStockMap = new Map();
     let rmOutDraftItems = [];
     let isSavingOut = false;
+    let activeReminderDocId = null;
 
     function escHtml(v) {
       return String(v ?? '').replace(/[&<>"']/g, c => ({
@@ -606,6 +726,8 @@
           received_by: receivedBy,
           approver_name: approverName,
           status: 'pending',
+          reminder_sent_at: null,
+          reminder_log: [],
           created_at: new Date().toISOString(),
           items: validItems.map(v => ({
             item_type: 'Raw Material Sample',
@@ -632,6 +754,100 @@
         isSavingOut = false;
         if (btn) btn.disabled = false;
       }
+    }
+
+    function openReminderModal(docId) {
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const doc = allReqs.find(r => String(r.id) === String(docId));
+      if (!doc) return alert('Dokumen OUT tidak ditemukan.');
+
+      activeReminderDocId = String(doc.id);
+      const docNo = doc.request_no || doc.doc_no || '-';
+      const approverName = doc.approver_name || (SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji');
+      const facLabel = (doc.factory_key || 'GB1') === 'GB2' ? 'Factory II' : 'Factory I';
+      const itemsSummary = (doc.items || [])
+        .map((it, i) => `${i + 1}. ${it.part_no || '-'} (${it.part_name || '-'}) — ${Number(it.qty_out ?? it.qty ?? 0).toLocaleString('id-ID')} ${it.unit || 'KG'}`)
+        .join('\n');
+
+      const lastLog = Array.isArray(doc.reminder_log) && doc.reminder_log.length > 0
+        ? doc.reminder_log[doc.reminder_log.length - 1]
+        : null;
+
+      document.getElementById('reminderTo').value = lastLog?.to || approverName;
+      document.getElementById('reminderCc').value = lastLog?.cc || '';
+      document.getElementById('reminderSubject').value = `[Reminder] Approval Consumption Report Raw Material Sample — ${docNo}`;
+      document.getElementById('reminderBody').value =
+        `Yth. ${approverName},\n\n` +
+        `Mohon tindak lanjut / persetujuan untuk dokumen Consumption Report Raw Material Sample berikut:\n` +
+        `- Doc Number : ${docNo}\n` +
+        `- Factory    : ${facLabel}\n` +
+        `- Tanggal    : ${doc.tanggal || '-'}\n` +
+        `- Status     : ${String(doc.status || 'pending').toUpperCase()}\n` +
+        `- Remarks    : ${doc.remarks || doc.note || '-'}\n\n` +
+        `Rincian Barang:\n${itemsSummary || '-'}\n\n` +
+        `Terima kasih,\n${currentUser.display_name || currentUser.username || 'WTGB Dept.'}`;
+
+      const infoEl = document.getElementById('reminderLastInfo');
+      if (lastLog || doc.reminder_sent_at) {
+        const sentTime = lastLog?.sent_at || doc.reminder_sent_at;
+        infoEl.style.display = 'block';
+        infoEl.textContent = `Reminder terakhir dikirim ke ${lastLog?.to || approverName} pada ${new Date(sentTime).toLocaleString('id-ID')} (${(doc.reminder_log || []).length}x terkirim).`;
+      } else {
+        infoEl.style.display = 'none';
+        infoEl.textContent = '';
+      }
+
+      document.getElementById('reminderEmailModal').classList.add('open');
+    }
+
+    function closeReminderModal() {
+      activeReminderDocId = null;
+      document.getElementById('reminderEmailModal').classList.remove('open');
+    }
+
+    function handleReminderBackdrop(e) {
+      if (e.target && e.target.id === 'reminderEmailModal') {
+        closeReminderModal();
+      }
+    }
+
+    function sendReminderEmail(e) {
+      e.preventDefault();
+      if (!activeReminderDocId) return;
+
+      const toVal = document.getElementById('reminderTo').value.trim();
+      const ccVal = document.getElementById('reminderCc').value.trim();
+      const subjVal = document.getElementById('reminderSubject').value.trim();
+      const bodyVal = document.getElementById('reminderBody').value.trim();
+
+      if (!toVal || !subjVal || !bodyVal) {
+        return alert('Lengkapi tujuan email, subject, dan pesan reminder.');
+      }
+
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const idx = allReqs.findIndex(r => String(r.id) === String(activeReminderDocId));
+      if (idx === -1) return alert('Dokumen tidak ditemukan.');
+
+      const sentAt = new Date().toISOString();
+      const logEntry = {
+        to: toVal,
+        cc: ccVal,
+        subject: subjVal,
+        body: bodyVal,
+        sent_by: currentUser.display_name || currentUser.username || 'User',
+        sent_at: sentAt
+      };
+
+      const existingLog = Array.isArray(allReqs[idx].reminder_log) ? allReqs[idx].reminder_log : [];
+      existingLog.push(logEntry);
+      allReqs[idx].reminder_log = existingLog;
+      allReqs[idx].reminder_sent_at = sentAt;
+
+      localStorage.setItem('requests', JSON.stringify(allReqs));
+      const docNo = allReqs[idx].request_no || allReqs[idx].doc_no || '-';
+      closeReminderModal();
+      renderRmOutTable();
+      alert(`Email reminder untuk dokumen ${docNo} berhasil dikirim ke ${toVal}.`);
     }
 
     function approveRmOut(docNo, status) {
@@ -683,14 +899,19 @@
 
       tbody.innerHTML = list.slice().reverse().map(r => {
         const docNo = r.request_no || r.doc_no;
+        const reminderCount = Array.isArray(r.reminder_log) ? r.reminder_log.length : (r.reminder_sent_at ? 1 : 0);
+        const reminderBadgeHtml = reminderCount > 0
+          ? `<span class="reminder-badge" title="Terakhir dikirim: ${escHtml(r.reminder_sent_at || '')}">✓ Reminder (${reminderCount}x)</span>`
+          : '';
 
         return `
           <tr>
             <td><strong>${escHtml(docNo)}</strong></td>
             <td>${escHtml(r.tanggal || '-')}</td>
-            <td><strong>${escHtml(r.status || 'pending')}</strong></td>
+            <td><strong>${escHtml(r.status || 'pending')}</strong>${reminderBadgeHtml}</td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
               <a class="btn btn-primary btn-small" href="/preview-consumption-report.html?id=${encodeURIComponent(r.id)}&from=rm-out">Preview Consumption Report</a>
+              <button type="button" class="btn btn-reminder btn-small" onclick="openReminderModal('${escHtml(r.id)}')">✉️ Reminder</button>
               ${!isAtasanOrAdmin ? `
                 <button type="button" class="btn btn-danger btn-small" onclick="deleteRmOutDoc('${escHtml(r.id)}')">Hapus</button>
               ` : ''}
@@ -707,6 +928,7 @@
     window.addEventListener('pageshow', applySidebarState);
     window.addEventListener('storage', (e) => {
       if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
+      else if (e.key === 'requests') renderRmOutTable();
     });
 
     renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'rm-out', handleLogout);
