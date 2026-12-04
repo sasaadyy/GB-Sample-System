@@ -75,10 +75,10 @@
     <div class="container">
       <div class="multi-factory-tabs" id="multiFactoryTabs">
         <button type="button" class="factory-tab-btn active-gb1" id="tabFactoryGB1" onclick="switchFactoryPage('GB1')">
-          🏭 Data Movement Factory I (GB1)
+          🏭 Data Movement Factory I
         </button>
         <button type="button" class="factory-tab-btn" id="tabFactoryGB2" onclick="switchFactoryPage('GB2')">
-          🏭 Data Movement Factory II (GB2)
+          🏭 Data Movement Factory II
         </button>
       </div>
 
@@ -185,7 +185,6 @@
     const currentUser = getCurrentUser();
     if (!currentUser || !currentUser.role) {
       window.location.href = '/index.html';
-      throw new Error('Unauthorized');
     }
 
     const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
@@ -196,7 +195,7 @@
     };
     const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
 
-    const userRole = currentUser?.role || '';
+    const userRole = String(currentUser?.role || '').toLowerCase();
     const isAtasan = userRole === 'atasan';
     const isStaff = userRole === 'staff';
     const isAdmin = userRole === 'admin';
@@ -209,8 +208,23 @@
     }
 
     function normalizeFactoryCode(val) {
+      if (typeof normalizeFactoryKey === 'function') {
+        return normalizeFactoryKey(val);
+      }
       const s = String(val ?? '').trim().toUpperCase();
-      if (s === 'GB2' || s === 'II' || s === '2' || s === 'J32EQ' || s === 'WTGB2') return 'GB2';
+      if (
+        s === 'GB2' ||
+        s === 'II' ||
+        s === '2' ||
+        s === 'J32EQ' ||
+        s === 'WTGB2' ||
+        s === 'FACTORY II' ||
+        s === 'FACTORY 2' ||
+        s === 'FACTORY2' ||
+        s === 'FACTORY GOLF BALL 2'
+      ) {
+        return 'GB2';
+      }
       return 'GB1';
     }
 
@@ -226,15 +240,32 @@
     })();
 
     function getRoleScopeInfo() {
+      if (hasSplitFactoryPages) {
+        return { mode: 'single', lockedFactory: selectedMultiFactory };
+      }
+      if (typeof isGB2User === 'function') {
+        return { mode: 'single', lockedFactory: isGB2User(currentUser) ? 'GB2' : 'GB1' };
+      }
       const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
       const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
       const username = String(currentUser?.username || '').trim().toLowerCase();
-
-      if (hasSplitFactoryPages) return { mode: 'single', lockedFactory: selectedMultiFactory };
       if (subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2') {
         return { mode: 'single', lockedFactory: 'GB2' };
       }
       return { mode: 'single', lockedFactory: 'GB1' };
+    }
+
+    function getFactoryLabel(factoryKey) {
+      const code = normalizeFactoryCode(factoryKey);
+      const facCode = activeSystemCfg.factoryCodes?.[code] || code;
+      return code === 'GB2' ? `Factory II (${facCode})` : `Factory I (${facCode})`;
+    }
+
+    function getFactoryBadgeHtml(factoryKey) {
+      const code = normalizeFactoryCode(factoryKey);
+      return code === 'GB2'
+        ? `<span class="badge-gb2">${getFactoryLabel(code)}</span>`
+        : `<span class="badge-gb1">${getFactoryLabel(code)}</span>`;
     }
 
     function syncFactoryTabButtons() {
@@ -247,6 +278,8 @@
         return;
       }
       tabsWrap.classList.add('visible');
+      btnGB1.textContent = `🏭 Data Movement ${getFactoryLabel('GB1')}`;
+      btnGB2.textContent = `🏭 Data Movement ${getFactoryLabel('GB2')}`;
       btnGB1.className = `factory-tab-btn ${selectedMultiFactory === 'GB1' ? 'active-gb1' : ''}`;
       btnGB2.className = `factory-tab-btn ${selectedMultiFactory === 'GB2' ? 'active-gb2' : ''}`;
     }
@@ -264,24 +297,11 @@
     }
 
     function getDocFactoryKey(doc) {
-      const raw = doc?.factory_key || doc?.factory_code || doc?.factory;
+      const raw = doc?.factory_key || doc?.factory_code || doc?.factoryCode || doc?.factory;
       if (raw) return normalizeFactoryCode(raw);
-      const docNo = String(doc?.request_no || doc?.doc_no || '').toUpperCase();
+      const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
       if (docNo.includes('-II-') || docNo.startsWith('J32EQ') || docNo.startsWith('WTGB2')) return 'GB2';
       return 'GB1';
-    }
-
-    function getFactoryLabel(factoryKey) {
-      const code = normalizeFactoryCode(factoryKey);
-      const facCode = activeSystemCfg.factoryCodes?.[code] || code;
-      return code === 'GB2' ? `Factory II (${facCode})` : `Factory I (${facCode})`;
-    }
-
-    function getFactoryBadgeHtml(factoryKey) {
-      const code = normalizeFactoryCode(factoryKey);
-      return code === 'GB2'
-        ? `<span class="badge-gb2">${getFactoryLabel(code)}</span>`
-        : `<span class="badge-gb1">${getFactoryLabel(code)}</span>`;
     }
 
     function applyRoleLayout() {
@@ -369,6 +389,16 @@
       return map;
     }
 
+    function extractMovementItems(doc) {
+      if (Array.isArray(doc.items) && doc.items.length > 0) {
+        return doc.items;
+      }
+      if (doc.item) {
+        return [doc.item];
+      }
+      return [];
+    }
+
     function isWithinDateRange(docTanggal, startVal, endVal) {
       if (!startVal && !endVal) return true;
       const tgl = String(docTanggal || '').trim();
@@ -383,25 +413,24 @@
       const map = new Map();
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
 
-      allReqs.forEach(doc => {
-        if ((doc.system_key || 'FINISHED_GOODS') !== ACTIVE_SYSTEM_KEY) return;
+      allReqs.forEach((doc, docIdx) => {
+        if (!doc || (doc.system_key || 'FINISHED_GOODS') !== ACTIVE_SYSTEM_KEY) return;
         if (getDocFactoryKey(doc) !== factoryScope) return;
         if (!isWithinDateRange(doc.tanggal, startVal, endVal)) return;
-        if (doc.status === 'rejected') return;
+        if (String(doc.status || '').toLowerCase() === 'rejected') return;
 
         const isIn = doc.type === 'IN';
         const isOut = doc.type === 'OUT';
         if (!isIn && !isOut) return;
 
-        (doc.items || []).forEach(it => {
-          const partNo = String(it.part_no || '').trim();
-          if (!partNo) return;
-          const key = partNo.toUpperCase();
-          const mInfo = masterMap.get(key);
+        extractMovementItems(doc).forEach((it, itemIdx) => {
+          const rawPartNo = String(it.part_no || '').trim();
+          const key = rawPartNo ? rawPartNo.toUpperCase() : `ITEM_${docIdx}_${itemIdx}`;
+          const mInfo = rawPartNo ? masterMap.get(key) : null;
 
           if (!map.has(key)) {
             map.set(key, {
-              part_no: mInfo?.part_no || partNo,
+              part_no: mInfo?.part_no || (rawPartNo || '-'),
               part_name: mInfo?.part_name || it.part_name || '-',
               unit: mInfo?.unit || it.unit || '-',
               stock_awal: 0,
