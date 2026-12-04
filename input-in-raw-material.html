@@ -11,24 +11,6 @@
       position: relative;
       transition: width 0.2s ease, min-width 0.2s ease;
     }
-    .sidebar-hide-x {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      background: transparent;
-      border: none;
-      color: rgba(255, 255, 255, 0.88);
-      font-size: 20px;
-      line-height: 1;
-      padding: 2px 6px;
-      border-radius: 6px;
-      cursor: pointer;
-      z-index: 20;
-    }
-    .sidebar-hide-x:hover {
-      background: rgba(255, 255, 255, 0.14);
-      color: #ffffff;
-    }
     body.sidebar-hidden .sidebar {
       width: 0;
       min-width: 0;
@@ -289,26 +271,33 @@
       document.body.classList.toggle('sidebar-hidden', shouldHide);
     }
 
-    function mountDashboardSidebarHideButton() {
+    function bindSidebarHideButton() {
       const sidebarEl = document.getElementById('sidebarNav');
       if (!sidebarEl) return;
 
-      const existing = sidebarEl.querySelectorAll('.sidebar-hide-x, [data-sidebar-close], .sidebar-close, .btn-close-sidebar');
-      existing.forEach(el => el.remove());
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'sidebar-hide-x';
-      btn.title = 'Sembunyikan Sidebar';
-      btn.setAttribute('aria-label', 'Sembunyikan Sidebar');
-      btn.textContent = '×';
-      btn.addEventListener('click', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        toggleRmSidebar(true);
+      // Sembunyikan tombol kotak duplikat di luar sidebar jika ada, pertahankan tombol × di dalam sidebar
+      document.querySelectorAll('button, a, div, span').forEach(el => {
+        if (sidebarEl.contains(el)) return;
+        const txt = (el.textContent || '').trim();
+        if (txt === '×' && el.children.length === 0) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < 140 && rect.left < 320) {
+            el.style.display = 'none';
+          }
+        }
       });
 
-      sidebarEl.prepend(btn);
+      sidebarEl.addEventListener('click', function (e) {
+        const targetBtn = e.target.closest('button, a, span, i');
+        if (!targetBtn) return;
+        const txt = (targetBtn.textContent || '').trim();
+        const aria = (targetBtn.getAttribute('aria-label') || targetBtn.title || '').toLowerCase();
+        if (txt === '×' || aria.includes('hide') || aria.includes('close') || aria.includes('sidebar')) {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleRmSidebar(true);
+        }
+      }, true);
     }
 
     function getActiveFactoryIn() {
@@ -584,7 +573,7 @@
     }
 
     renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'rm-in', handleLogout);
-    mountDashboardSidebarHideButton();
+    bindSidebarHideButton();
     document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | WTGB Dept.`;
     document.getElementById('rmDate').value = new Date().toISOString().slice(0, 10);
     syncFactoryHeader();
