@@ -145,13 +145,17 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 14px;
     }
+    .overview-metrics-grid.two-cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     @media (max-width: 1080px) {
       .overview-metrics-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
     @media (max-width: 600px) {
-      .overview-metrics-grid {
+      .overview-metrics-grid,
+      .overview-metrics-grid.two-cols {
         grid-template-columns: 1fr;
       }
     }
@@ -422,7 +426,7 @@
     <div class="container">
       <!-- PANEL RINGKASAN DOKUMEN PER KATEGORI -->
       <div class="overview-banner">
-        <div class="overview-metrics-grid">
+        <div class="overview-metrics-grid" id="overviewMetricsGrid">
           <div class="metric-tile" style="--accent: #059669; --icon-bg: #ecfdf5;">
             <div class="metric-top">
               <span class="metric-label">Transaksi IN</span>
@@ -432,31 +436,42 @@
             <div id="ovTransaksiInSub" class="metric-sub">Status: Received</div>
           </div>
 
-          <div class="metric-tile" style="--accent: #2563eb; --icon-bg: #eff6ff;">
+          <div class="metric-tile" id="cardTransaksiOutGeneral" style="display:none; --accent: #2563eb; --icon-bg: #eff6ff;">
             <div class="metric-top">
-              <span class="metric-label" id="tile2Label">OUT Export</span>
-              <span class="metric-icon">📦</span>
+              <span class="metric-label">Transaksi OUT</span>
+              <span class="metric-icon">📤</span>
             </div>
-            <div class="metric-value"><span id="ovOutExportDocs" style="font-size:24px; font-weight:800; color:#2563eb; margin-left:0;">0</span><span>Dokumen</span></div>
-            <div id="ovOutExportSub" class="metric-sub">Approved: 0 • Waiting Approval: 0</div>
+            <div class="metric-value"><span id="ovTransaksiOutDocs" style="font-size:24px; font-weight:800; color:#2563eb; margin-left:0;">0</span><span>Dokumen</span></div>
+            <div id="ovTransaksiOutSub" class="metric-sub">Approved: 0 • Waiting Approval: 0</div>
           </div>
 
-          <div class="metric-tile" style="--accent: #dc2626; --icon-bg: #fef2f2;">
-            <div class="metric-top">
-              <span class="metric-label" id="tile3Label">OUT Scrap</span>
-              <span class="metric-icon">🗑️</span>
+          <div id="fgOutSubCards" style="display:contents;">
+            <div class="metric-tile" style="--accent: #2563eb; --icon-bg: #eff6ff;">
+              <div class="metric-top">
+                <span class="metric-label">OUT Export</span>
+                <span class="metric-icon">📦</span>
+              </div>
+              <div class="metric-value"><span id="ovOutExportDocs" style="font-size:24px; font-weight:800; color:#2563eb; margin-left:0;">0</span><span>Dokumen</span></div>
+              <div id="ovOutExportSub" class="metric-sub">Approved: 0 • Waiting Approval: 0</div>
             </div>
-            <div class="metric-value"><span id="ovOutScrapDocs" style="font-size:24px; font-weight:800; color:#dc2626; margin-left:0;">0</span><span>Dokumen</span></div>
-            <div id="ovOutScrapSub" class="metric-sub">Approved: 0 • Waiting Approval: 0</div>
-          </div>
 
-          <div class="metric-tile" style="--accent: #0d9488; --icon-bg: #f0fdfa;">
-            <div class="metric-top">
-              <span class="metric-label" id="tile4Label">OUT Move to Produksi</span>
-              <span class="metric-icon">🏭</span>
+            <div class="metric-tile" style="--accent: #dc2626; --icon-bg: #fef2f2;">
+              <div class="metric-top">
+                <span class="metric-label">OUT Scrap</span>
+                <span class="metric-icon">🗑️</span>
+              </div>
+              <div class="metric-value"><span id="ovOutScrapDocs" style="font-size:24px; font-weight:800; color:#dc2626; margin-left:0;">0</span><span>Dokumen</span></div>
+              <div id="ovOutScrapSub" class="metric-sub">Approved: 0 • Waiting Approval: 0</div>
             </div>
-            <div class="metric-value"><span id="ovOutMoveProdDocs" style="font-size:24px; font-weight:800; color:#0d9488; margin-left:0;">0</span><span>Dokumen</span></div>
-            <div id="ovOutMoveProdSub" class="metric-sub">Approved: 0 • Waiting Approval: 0</div>
+
+            <div class="metric-tile" style="--accent: #0d9488; --icon-bg: #f0fdfa;">
+              <div class="metric-top">
+                <span class="metric-label">OUT Move to Produksi</span>
+                <span class="metric-icon">🏭</span>
+              </div>
+              <div class="metric-value"><span id="ovOutMoveProdDocs" style="font-size:24px; font-weight:800; color:#0d9488; margin-left:0;">0</span><span>Dokumen</span></div>
+              <div id="ovOutMoveProdSub" class="metric-sub">Approved: 0 • Waiting Approval: 0</div>
+            </div>
           </div>
         </div>
 
@@ -665,6 +680,10 @@
 
     let pendingRejectKey = null;
 
+    function isTwoCardSystem() {
+      return ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD' || ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL';
+    }
+
     function handleLogout(e) {
       if (e) e.preventDefault();
       localStorage.removeItem(SESSION_STORAGE_KEY);
@@ -749,45 +768,37 @@
 
     // ================= KONFIGURASI UI BERDASARKAN SISTEM & ROLE =================
     function applySystemSpecificLabels() {
-      const tile2Label = document.getElementById('tile2Label');
-      const tile3Label = document.getElementById('tile3Label');
-      const tile4Label = document.getElementById('tile4Label');
+      const gridEl = document.getElementById('overviewMetricsGrid');
+      const generalOutCard = document.getElementById('cardTransaksiOutGeneral');
+      const fgSubCards = document.getElementById('fgOutSubCards');
       const typeFilterEl = document.getElementById('filterDocType');
       const queueSubEl = document.getElementById('approvalQueueSubtitle');
       const ratioHeaderEl = document.getElementById('ratioHeaderLabel');
 
-      if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') {
-        tile2Label.textContent = 'OUT Pemakaian / Reguler';
-        tile3Label.textContent = 'OUT Scrap';
-        tile4Label.textContent = 'OUT Move to Produksi';
-        queueSubEl.innerHTML = 'Tinjau rincian dokumen IN (RR) / OUT Spare Part &amp; Mold lalu pilih <strong>Approve</strong> atau <strong>Reject</strong>.';
-        ratioHeaderEl.innerHTML = '<strong>Status Approval Dokumen (Approved vs Waiting Approval)</strong>';
+      if (isTwoCardSystem()) {
+        gridEl.classList.add('two-cols');
+        generalOutCard.style.display = '';
+        fgSubCards.style.display = 'none';
+        queueSubEl.innerHTML = 'Tinjau rincian dokumen IN / OUT lalu pilih <strong>Approve</strong> atau <strong>Reject</strong>.';
+        ratioHeaderEl.innerHTML = '<strong>Status Approval Dokumen IN &amp; OUT (Approved vs Waiting Approval)</strong>';
         typeFilterEl.innerHTML = `
           <option value="all">Semua Tipe</option>
-          <option value="IN">IN (Receiving)</option>
-          <option value="OUT_EXPORT">OUT Reguler</option>
-          <option value="OUT_SCRAP">OUT Scrap</option>
-          <option value="OUT_MOVE_PRODUKSI">OUT Move to Produksi</option>
-        `;
-      } else if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
-        tile2Label.textContent = 'OUT Consumption';
-        tile3Label.textContent = 'OUT Scrap';
-        tile4Label.textContent = 'OUT Move to Produksi';
-        queueSubEl.innerHTML = 'Tinjau rincian dokumen IN (RR) / OUT Consumption Raw Material Sample lalu pilih <strong>Approve</strong> atau <strong>Reject</strong>.';
-        ratioHeaderEl.innerHTML = '<strong>Status Approval Dokumen (Approved vs Waiting Approval)</strong>';
-        typeFilterEl.innerHTML = `
-          <option value="all">Semua Tipe</option>
-          <option value="IN">IN (Receiving)</option>
-          <option value="OUT_EXPORT">OUT Consumption</option>
-          <option value="OUT_SCRAP">OUT Scrap</option>
-          <option value="OUT_MOVE_PRODUKSI">OUT Move to Produksi</option>
+          <option value="IN">IN</option>
+          <option value="OUT">OUT</option>
         `;
       } else {
-        tile2Label.textContent = 'OUT Export';
-        tile3Label.textContent = 'OUT Scrap';
-        tile4Label.textContent = 'OUT Move to Produksi';
+        gridEl.classList.remove('two-cols');
+        generalOutCard.style.display = 'none';
+        fgSubCards.style.display = 'contents';
         queueSubEl.innerHTML = 'Tinjau rincian barang keluar (OUT Export / OUT Scrap / Move to Produksi) lalu pilih <strong>Approve</strong> atau <strong>Reject</strong>.';
         ratioHeaderEl.innerHTML = '<strong>Status Seluruh Dokumen OUT (Approved vs Waiting Approval)</strong>';
+        typeFilterEl.innerHTML = `
+          <option value="all">Semua Tipe</option>
+          <option value="IN">IN</option>
+          <option value="OUT_EXPORT">OUT Export</option>
+          <option value="OUT_SCRAP">OUT Scrap</option>
+          <option value="OUT_MOVE_PRODUKSI">OUT Move to Produksi</option>
+        `;
       }
     }
 
@@ -871,7 +882,7 @@
       const st = String(doc.status || '').toLowerCase();
       if (doc.type === 'IN') {
         if (!st || st === 'received') return 'received';
-        return st; // pending / approved / rejected / completed
+        return st;
       }
       return st || 'pending';
     }
@@ -888,17 +899,14 @@
 
     function getDocTypeBadgeText(r) {
       if (r.type === 'IN') {
-        if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD' || ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
-          return 'IN (RR)';
-        }
+        if (isTwoCardSystem()) return 'IN';
         return 'IN';
       }
       if (r.type === 'OUT') {
+        if (isTwoCardSystem()) return 'OUT';
         const sub = getOutSubType(r);
         if (sub === 'scrap') return 'OUT (Scrap)';
         if (sub === 'move_produksi') return 'OUT (Move to Produksi)';
-        if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') return 'OUT (Reguler)';
-        if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') return 'OUT (Consumption)';
         return 'OUT (Export)';
       }
       return r.type || '-';
@@ -947,6 +955,10 @@
       let inApprovedOrReceivedDocs = 0;
       let inWaitingDocs = 0;
 
+      let totalOutDocs = 0;
+      let outApprovedDocs = 0;
+      let outWaitingDocs = 0;
+
       let exportTotalDocs = 0;
       let exportApprovedDocs = 0;
       let exportWaitingDocs = 0;
@@ -976,16 +988,19 @@
           if (isApproved || st === 'received') inApprovedOrReceivedDocs += 1;
           if (isWaiting) inWaitingDocs += 1;
 
-          if (ACTIVE_SYSTEM_KEY !== 'FINISHED_GOODS') {
+          if (isTwoCardSystem()) {
             if (isApproved) totalApprovalApprovedDocs += 1;
             if (isWaiting) totalApprovalWaitingDocs += 1;
           }
         } else if (r.type === 'OUT') {
-          const subType = getOutSubType(r);
+          totalOutDocs += 1;
+          if (isApproved) outApprovedDocs += 1;
+          if (isWaiting) outWaitingDocs += 1;
 
           if (isApproved) totalApprovalApprovedDocs += 1;
           if (isWaiting) totalApprovalWaitingDocs += 1;
 
+          const subType = getOutSubType(r);
           if (subType === 'export') {
             exportTotalDocs += 1;
             if (isApproved) exportApprovedDocs += 1;
@@ -1006,6 +1021,9 @@
       document.getElementById('ovTransaksiInSub').textContent = ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS'
         ? 'Status: Received'
         : `Approved: ${inApprovedOrReceivedDocs.toLocaleString('id-ID')} • Waiting Approval: ${inWaitingDocs.toLocaleString('id-ID')}`;
+
+      document.getElementById('ovTransaksiOutDocs').textContent = totalOutDocs.toLocaleString('id-ID');
+      document.getElementById('ovTransaksiOutSub').textContent = `Approved: ${outApprovedDocs.toLocaleString('id-ID')} • Waiting Approval: ${outWaitingDocs.toLocaleString('id-ID')}`;
 
       document.getElementById('ovOutExportDocs').textContent = exportTotalDocs.toLocaleString('id-ID');
       document.getElementById('ovOutExportSub').textContent = `Approved: ${exportApprovedDocs.toLocaleString('id-ID')} • Waiting Approval: ${exportWaitingDocs.toLocaleString('id-ID')}`;
@@ -1210,6 +1228,7 @@
         .filter(r => {
           const subType = getOutSubType(r);
           if (typeFilter === 'IN' && r.type !== 'IN') return false;
+          if (typeFilter === 'OUT' && r.type !== 'OUT') return false;
           if (typeFilter === 'OUT_EXPORT' && !(r.type === 'OUT' && subType === 'export')) return false;
           if (typeFilter === 'OUT_SCRAP' && !(r.type === 'OUT' && subType === 'scrap')) return false;
           if (typeFilter === 'OUT_MOVE_PRODUKSI' && !(r.type === 'OUT' && subType === 'move_produksi')) return false;
@@ -1269,9 +1288,9 @@
           if (st === 'rejected') {
             detailOrPreviewBtn += `<button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Info Reject</button>`;
           }
-        } else if (r.type === 'OUT' && subType === 'scrap') {
+        } else if (r.type === 'OUT' && subType === 'scrap' && !isTwoCardSystem()) {
           detailOrPreviewBtn = `<button type="button" class="btn btn-primary btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Detail Scrap</button>`;
-        } else if (r.type === 'OUT' && subType === 'move_produksi') {
+        } else if (r.type === 'OUT' && subType === 'move_produksi' && !isTwoCardSystem()) {
           detailOrPreviewBtn = `<button type="button" class="btn btn-primary btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Detail Produksi</button>`;
         } else if (r.type === 'OUT') {
           detailOrPreviewBtn = `<button type="button" class="btn btn-primary btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Detail OUT</button>`;
@@ -1327,8 +1346,8 @@
 
       const isIN = doc.type === 'IN';
       const subType = getOutSubType(doc);
-      const scrap = subType === 'scrap';
-      const moveProd = subType === 'move_produksi';
+      const scrap = !isTwoCardSystem() && subType === 'scrap';
+      const moveProd = !isTwoCardSystem() && subType === 'move_produksi';
       const st = getEffectiveDocStatus(doc);
 
       document.getElementById('detailModalTitle').textContent = isIN
