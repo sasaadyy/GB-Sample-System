@@ -5,24 +5,14 @@
   <title>Input IN — Spare Part &amp; Mold</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    .sidebar { width: 250px; min-width: 250px; }
+    .sidebar { width: 250px; min-width: 250px; position: relative; }
     .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .item-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
     @media (max-width: 700px) { .form-grid-2 { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <div class="sidebar">
-    <h2>PPC Dept.</h2>
-    <a href="/dashboard.html">📊 Dashboard</a>
-    <a href="/input-in-sparepart-mold.html" class="active">📥 Input IN (RR)</a>
-    <a href="/input-out-sparepart-mold.html">📤 Input OUT</a>
-    <a href="/raw-material-sample.html">🧪 Raw Material Sample</a>
-    <a href="/report.html">📑 Report</a>
-    <a href="/data-movement.html">🔄 Data Movement</a>
-    <a href="/stock-opname.html">📋 Stock Opname</a>
-    <a href="/index.html" style="margin-top:auto;">🚪 Logout</a>
-  </div>
+  <div class="sidebar" id="sidebarNav"></div>
 
   <div class="main-content">
     <div class="topbar">
@@ -31,7 +21,6 @@
     </div>
 
     <div class="container">
-      <!-- TAMPILAN AWAL: RIWAYAT DATA IN + TOMBOL TAMBAH INPUT -->
       <div class="card" id="historySection">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
           <h3 style="margin:0;">Riwayat Input IN / RR (<span id="rrCount">0</span>)</h3>
@@ -44,7 +33,6 @@
               <th>RR Number</th>
               <th>Factory</th>
               <th>Tanggal</th>
-              <th>Supplier</th>
               <th>Received By</th>
               <th>Approver</th>
               <th>Status</th>
@@ -55,48 +43,43 @@
         </table>
       </div>
 
-      <!-- FORM INPUT IN (MUNCUL SETELAH KLIK "+ TAMBAH INPUT") -->
       <div id="formSection" style="display:none;">
         <div class="card" style="margin-bottom:16px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-            <h3 style="margin:0;">1. Data Dokumen &amp; Generate RR Number</h3>
+            <h3 style="margin:0;">1. Data Dokumen &amp; Generate Number</h3>
             <button type="button" class="btn btn-secondary btn-small" onclick="closeFormView()">← Kembali ke Riwayat</button>
           </div>
 
           <div class="form-grid-2">
             <div class="form-row">
               <label for="factorySelect">Factory</label>
-              <select id="factorySelect" onchange="onDocContextChange()">
+              <select id="factorySelect" onchange="onFactoryChange()">
                 <option value="GB1">Factory I (GB1 — J31EQ)</option>
                 <option value="GB2">Factory II (GB2 — J32EQ)</option>
               </select>
             </div>
             <div class="form-row">
               <label for="docDate">Tanggal Dokumen</label>
-              <input type="date" id="docDate" onchange="onDocContextChange()" />
+              <input type="date" id="docDate" />
             </div>
             <div class="form-row">
               <label for="invoiceNo">Invoice No.</label>
-              <input type="text" id="invoiceNo" value="HIG1201" oninput="generateRRPreview()" />
-            </div>
-            <div class="form-row">
-              <label for="supplierName">Supplier Name (Default)</label>
-              <input type="text" id="supplierName" />
+              <input type="text" id="invoiceNo" value="HIG1201" />
             </div>
             <div class="form-row">
               <label for="rrNumberPreview">Generated RR Number</label>
-              <input type="text" id="rrNumberPreview" readonly style="font-weight:bold;background:#eff6ff;" />
-            </div>
-            <div class="form-row">
-              <label>Received By &amp; Asst. Manager</label>
-              <input type="text" id="staffApproverInfo" readonly style="background:#f8fafc;" />
+              <div style="display:flex;gap:8px;">
+                <input type="text" id="rrNumberPreview" readonly style="font-weight:bold;background:#eff6ff;flex:1;" />
+                <button type="button" class="btn btn-primary btn-small" onclick="generateRRNumber()">Generate Number</button>
+              </div>
             </div>
           </div>
+          <div style="font-size:12.5px;color:#475569;margin-top:8px;" id="staffApproverInfo"></div>
         </div>
 
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-            <h3 style="margin:0;">2. Data Barang (Pilih Spare Part atau Mold)</h3>
+            <h3 style="margin:0;">2. Data Barang (Bisa Lebih dari Satu Barang)</h3>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="btn btn-primary btn-small" onclick="addCatalogRow('Spare Part')">+ Tambah Spare Part</button>
               <button type="button" class="btn btn-secondary btn-small" onclick="addCatalogRow('Mold')">+ Tambah Mold</button>
@@ -123,11 +106,22 @@
     const isAtasanOrAdmin = ['atasan', 'admin'].includes(currentUser.role);
     let draftRows = [];
 
+    function handleLogout(e) {
+      if (e) e.preventDefault();
+      localStorage.removeItem('current_user');
+      window.location.href = '/index.html';
+    }
+
+    function getStaffByFactory(facKey) {
+      return SYSTEM_CONFIGS.SPARE_PART_MOLD.staffName[facKey] || 'Linda Apriyani';
+    }
+
     function openFormView() {
       document.getElementById('historySection').style.display = 'none';
       document.getElementById('formSection').style.display = 'block';
-      onDocContextChange();
+      onFactoryChange();
       if (draftRows.length === 0) addCatalogRow('Spare Part');
+      generateRRNumber();
     }
 
     function closeFormView() {
@@ -136,21 +130,15 @@
       renderRRList();
     }
 
-    function getStaffByFactory(facKey) {
-      return SYSTEM_CONFIGS.SPARE_PART_MOLD.staffName[facKey] || 'Linda Apriyani';
-    }
-
-    function onDocContextChange() {
+    function onFactoryChange() {
       const facKey = document.getElementById('factorySelect').value;
       const cfg = SYSTEM_CONFIGS.SPARE_PART_MOLD;
-      document.getElementById('supplierName').value = cfg.defaultSupplier[facKey] || '';
-      document.getElementById('staffApproverInfo').value =
-        `Received By: ${getStaffByFactory(facKey)} | Asst. Manager: ${cfg.defaultApprover}`;
-      generateRRPreview();
+      document.getElementById('staffApproverInfo').textContent =
+        `Received By: ${getStaffByFactory(facKey)} | Asst. Manager: ${cfg.defaultApprover} | Supplier otomatis di RR Doc: ${cfg.defaultSupplier[facKey]}`;
       renderDraftRows();
     }
 
-    function generateRRPreview() {
+    function generateRRNumber() {
       const facKey = document.getElementById('factorySelect').value;
       const dateVal = document.getElementById('docDate').value;
       const invVal = document.getElementById('invoiceNo').value;
@@ -212,13 +200,13 @@
       wrap.innerHTML = draftRows.map((row, idx) => {
         const catalog = getSparePartMoldCatalog(facKey, row.item_type);
         const optionsHtml = catalog.map(p =>
-          `<option value="${p.part_no}" ${p.part_no === row.part_no ? 'selected' : ''}>${p.part_no} — ${p.part_name} (${p.item || row.item_type})</option>`
+          `<option value="${p.part_no}" ${p.part_no === row.part_no ? 'selected' : ''}>${p.part_no} — ${p.part_name}</option>`
         ).join('');
 
         return `
           <div class="item-box">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <strong>Item #${idx + 1} — Pilihan: ${row.item_type}</strong>
+              <strong>Barang #${idx + 1} (${row.item_type})</strong>
               <button type="button" class="btn btn-danger btn-small" onclick="removeCatalogRow(${row.id})">Hapus</button>
             </div>
             <div class="form-grid-2">
@@ -248,19 +236,22 @@
       const facKey = document.getElementById('factorySelect').value;
       const tanggal = document.getElementById('docDate').value;
       const invoiceNo = document.getElementById('invoiceNo').value.trim();
-      const supplierName = document.getElementById('supplierName').value.trim();
+      let rrNo = document.getElementById('rrNumberPreview').value.trim();
 
       const validItems = draftRows.filter(r => r.part_no && r.part_name && Number(r.qty) > 0);
       if (!tanggal || !invoiceNo || validItems.length === 0) {
-        return alert('Lengkapi tanggal, invoice no, dan qty > 0.');
+        return alert('Lengkapi tanggal, invoice no, dan minimal 1 barang dengan qty > 0.');
       }
 
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       const seqNum = Number(getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs));
-      const seqStr = String(seqNum).padStart(3, '0');
-      const rrNo = buildSparePartDocNumber({
-        factoryKey: facKey, dateStr: tanggal, seqStr, invoiceNo, direction: 'IN'
-      });
+      if (!rrNo) {
+        rrNo = buildSparePartDocNumber({
+          factoryKey: facKey, dateStr: tanggal, seqStr: String(seqNum).padStart(3, '0'), invoiceNo, direction: 'IN'
+        });
+      }
+
+      const autoSupplier = SYSTEM_CONFIGS.SPARE_PART_MOLD.defaultSupplier[facKey] || '-';
 
       allReqs.push({
         request_no: rrNo,
@@ -272,7 +263,7 @@
         seq_number: seqNum,
         tanggal,
         invoice_no: invoiceNo,
-        supplier_name: supplierName,
+        supplier_name: autoSupplier,
         received_by: getStaffByFactory(facKey),
         approver_name: 'Budi Hartoko',
         status: 'pending',
@@ -300,7 +291,7 @@
         docNo: document.getElementById('rrNumberPreview').value,
         factoryLabel: facKey === 'GB2' ? 'Factory II (J32EQ)' : 'Factory I (J31EQ)',
         tanggal: document.getElementById('docDate').value,
-        supplierOrPic: document.getElementById('supplierName').value,
+        supplierOrPic: SYSTEM_CONFIGS.SPARE_PART_MOLD.defaultSupplier[facKey] || '-',
         receivedBy: getStaffByFactory(facKey),
         approverName: 'Budi Hartoko',
         status: 'pending',
@@ -325,7 +316,7 @@
       const tbody = document.getElementById('rrListBody');
 
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada riwayat RR. Klik "+ Tambah Input" untuk membuat.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Belum ada riwayat RR. Klik "+ Tambah Input".</td></tr>';
         return;
       }
 
@@ -336,7 +327,6 @@
             <td><strong>${docNo}</strong></td>
             <td>${r.factory_key}</td>
             <td>${r.tanggal}</td>
-            <td>${r.supplier_name || '-'}</td>
             <td>${r.received_by || getStaffByFactory(r.factory_key)}</td>
             <td>${r.approver_name || 'Budi Hartoko'}</td>
             <td><strong>${r.status}</strong></td>
@@ -346,7 +336,7 @@
                 docNo,
                 factoryLabel: r.factory_key,
                 tanggal: r.tanggal,
-                supplierOrPic: r.supplier_name,
+                supplierOrPic: r.supplier_name || SYSTEM_CONFIGS.SPARE_PART_MOLD.defaultSupplier[r.factory_key] || "-",
                 receivedBy: r.received_by || getStaffByFactory(r.factory_key),
                 approverName: "Budi Hartoko",
                 status: r.status,
@@ -362,6 +352,7 @@
       }).join('');
     }
 
+    renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'spm-in', handleLogout);
     document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | PPC Dept.`;
     document.getElementById('docDate').value = new Date().toISOString().slice(0, 10);
     if (currentUser.role === 'staff' && currentUser.factory_code === 'GB2') {
