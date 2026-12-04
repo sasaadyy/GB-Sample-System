@@ -294,8 +294,8 @@
   <script src="/js/masterData.js"></script>
   <script src="/js/systemConfig.js"></script>
   <script>
-    // ================= SIDEBAR TOGGLE =================
     const SIDEBAR_STATE_KEY = 'sidebar_hidden';
+    const SESSION_STORAGE_KEY = 'current_user';
 
     function applySidebarState() {
       const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
@@ -307,9 +307,6 @@
       localStorage.setItem(SIDEBAR_STATE_KEY, nextHidden ? 'true' : 'false');
       applySidebarState();
     }
-
-    // ================= SESSION & ROLE =================
-    const SESSION_STORAGE_KEY = 'current_user';
 
     function getCurrentUser() {
       try {
@@ -323,9 +320,15 @@
     const currentUser = getCurrentUser();
     if (!currentUser || !currentUser.role) {
       window.location.href = '/index.html';
+      throw new Error('Unauthorized');
     }
 
-    const activeSystemCfg = getActiveSystemConfig();
+    const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
+      key: 'FINISHED_GOODS',
+      name: 'Finished Goods (Golf Ball Sample)',
+      picDept: 'WTGB Dept.',
+      factoryCodes: { GB1: 'GB1', GB2: 'GB2' }
+    };
     const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
 
     const userRole = currentUser?.role || '';
@@ -408,7 +411,9 @@
     function applyRoleLayout() {
       if (!currentUser) return;
 
-      renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'stock-opname', handleLogout);
+      if (typeof renderSystemSidebar === 'function') {
+        renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'stock-opname', handleLogout);
+      }
       applySidebarState();
 
       const topbarTitle = document.getElementById('topbarPageTitle');
@@ -417,196 +422,9 @@
       const thFactory = document.getElementById('thFactoryOpname');
       const filterGrid = document.getElementById('opnameFilterGrid');
 
-      topbarTitle.textContent = `Stock Opname — ${activeSystemCfg.name} (${activeSystemCfg.picDept})`;
-
-      roleBadge.classList.remove('atasan', 'admin');
-      if (isStaff) {
-        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label} | ${activeSystemCfg.picDept}`;
-      } else if (isAtasan) {
-        roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'} | ${activeSystemCfg.picDept}`;
-        roleBadge.classList.add('atasan');
-      } else if (isAdmin) {
-        roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'} | ${activeSystemCfg.picDept}`;
-        roleBadge.classList.add('admin');
-      }
-
-      if (wrapperFilterFactory) {
-        wrapperFilterFactory.style.display = isMultiFactoryRole ? '' : 'none';
-      }
-      if (thFactory) {
-        thFactory.style.display = isMultiFactoryRole ? '' : 'none';
-      }
-      if (filterGrid) {
-        filterGrid.classList.toggle('single-factory', !isMultiFactoryRole);
-      }
-    }
-
-    // ================= LOGIKA SALDO AKHIR (SINKRON DATA MOVEMENT) =================
-    const STORAGE_KEYS = {
-      GB1: `master_parts_${ACTIVE_SYSTEM_KEY}_GB1`,
-      GB2: `master_parts_${ACTIVE_SYSTEM_KEY}_GB2`,
-      DELETED_GB1: `deleted_master_parts_${ACTIVE_SYSTEM_KEY}_GB1`,
-      DELETED_GB2: `deleted_master_parts_${ACTIVE_SYSTEM_KEY}_GB2`,
-      LEGACY_GB1: 'master_parts_GB1',
-      LEGACY_GB2: 'master_parts_GB2',
-      LEGACY_PARTS: 'master_parts'
-    };
-
-    const STOCK_AWAL_DEFAULT = 0;
-    let isOpnameFilterApplied = false;
-    let appliedOpnameState = {
-      factorySelection: 'ALL',
-      startVal: '',
-      endVal: ''
-    };
-    let baseOpnameRows = [];
-    let filteredOpnameRows = [];
-
-    const escHtml = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
-    }[ch]));
-
-    function normalizePartKey(partNo) {
-      return String(partNo ?? '').trim().toUpperCase();
-    }
-
-    function readJsonArray(storageKey) {
-      try {
-        const raw = localStorage.getItem(storageKey);
-        const parsed = raw ? JSON.parse(raw) : null;
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (_) {
-        return [];
-      }
-    }
-
-    function getDefaultPartsByFactory(factoryKey) {
-      if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') {
-        if (typeof getSparePartMoldCatalog === 'function') {
-          return [
-            ...getSparePartMoldCatalog(factoryKey, 'Spare Part'),
-            ...getSparePartMoldCatalog(factoryKey, 'Mold')
-          ];
-        }
-        return [];
-      }
-
-      if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
-        return [];
-      }
-
-      if (factoryKey === 'GB2') {
-        if (typeof MASTER_PARTS2 !== 'undefined' && Array.isArray(MASTER_PARTS2)) return MASTER_PARTS2;
-        if (Array.isArray(window.MASTER_PARTS2)) return window.MASTER_PARTS2;
-        if (typeof master_parts2 !== 'undefined' && Array.isArray(master_parts2)) return master_parts2;
-        if (Array.isArray(window.master_parts2)) return window.master_parts2;
-        return [];
-      }
-
-      if (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS)) return MASTER_PARTS;
-      if (Array.isArray(window.MASTER_PARTS)) return window.MASTER_PARTS;
-      if (typeof master_parts !== 'undefined' && Array.isArray(master_parts)) return master_parts;
-      if (Array.isArray(window.master_parts)) return window.master_parts;
-      return [];
-    }
-
-    function getCustomPartsByFactory(factoryKey) {
-      const storageKey = factoryKey === 'GB2' ? STORAGE_KEYS.GB2 : STORAGE_KEYS.GB1;
-      const direct = readJsonArray(storageKey);
-      if (direct.length > 0) return direct;
-
-      if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
-        const legacyFactory = readJsonArray(factoryKey === 'GB2' ? STORAGE_KEYS.LEGACY_GB2 : STORAGE_KEYS.LEGACY_GB1);
-        if (legacyFactory.length > 0) return legacyFactory;
-
-        const legacy = readJsonArray(STORAGE_KEYS.LEGACY_PARTS);
-        if (!legacy.length) return [];
-        return legacy.filter(item => {
-          const itemFactory = item.factory_code || item.factoryCode || item.factory_id || item.factory;
-          if (itemFactory) {
-            return normalizeFactoryCode(itemFactory) === factoryKey;
-          }
-          return factoryKey === 'GB1';
-        });
-      }
-
-      return [];
-    }
-
-    function getMasterPartsMapForFactory(factoryKey) {
-      const deletedKey = factoryKey === 'GB2' ? STORAGE_KEYS.DELETED_GB2 : STORAGE_KEYS.DELETED_GB1;
-      const deletedSet = new Set(readJsonArray(deletedKey).map(k => String(k).trim().toUpperCase()));
-
-      const defaults = getDefaultPartsByFactory(factoryKey);
-      const stored = getCustomPartsByFactory(factoryKey);
-      const mapByPartNo = new Map();
-
-      [...defaults, ...stored].forEach(p => {
-        const key = normalizePartKey(p?.part_no);
-        if (!key) return;
-        const partName = String(p.part_name ?? '').trim();
-        const combinedKey = `${key}__${partName.toUpperCase()}`;
-        if (deletedSet.has(combinedKey)) return;
-
-        mapByPartNo.set(key, {
-          part_name: partName || '-',
-          part_no: String(p.part_no).trim(),
-          unit: String(p.unit ?? '').trim() || '-'
-        });
-      });
-
-      return mapByPartNo;
-    }
-
-    function getDocNumber(doc) {
-      return doc?.request_no || doc?.doc_no || doc?.doc_number || '';
-    }
-
-    function isValidSystemDoc(doc) {
-      if (!doc || !doc.type || !getDocNumber(doc)) return false;
-      const docSys = doc.system_key || 'FINISHED_GOODS';
-      if (docSys !== ACTIVE_SYSTEM_KEY) return false;
-      return doc.type === 'IN' || doc.type === 'OUT';
-    }
-
-    function extractDocItems(doc) {
-      if (Array.isArray(doc.items) && doc.items.length > 0) {
-        return doc.items.map(it => ({
-          part_name: it.part_name || '-',
-          part_no: it.part_no || '',
-          unit: it.unit || '-',
-          qty: doc.type === 'IN'
-            ? Number(it.qty || 0)
-            : Number(it.qty_out ?? it.qty ?? 0)
-        }));
-      }
-      if (doc.item) {
-        return [{
-          part_name: doc.item.part_name || '-',
-          part_no: doc.item.part_no || '',
-          unit: doc.item.unit || '-',
-          qty: Number(doc.item.qty ?? doc.item.qty_out ?? 0)
-        }];
-      }
-      return [];
-    }
-
-    function isWithinDateRange(docTanggal, startVal, endVal) {
-      const tgl = String(docTanggal || '').trim();
-      if (!tgl) return false;
-      if (startVal && tgl < startVal) return false;
-      if (endVal && tgl > endVal) return false;
-      return true;
-    }
-
-    function formatRangeLabel(startVal, endVal) {
-      if (!startVal && !endVal) return 'Semua Tanggal';
-      if (startVal && endVal) return `${startVal} s/d ${endVal}`;
-      if (startVal) return `Mulai ${startVal} s/d Terbaru`;
+      topbarTitle.textContent = `Stock Opname — ${activeSystemCfg.name} (${activeSystemCfg.picDept})`;  roleBadge.classList.remove('atasan', 'admin'); if (isStaff) { roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label || 'Staff'} | ${activeSystemCfg.picDept}`; } else if (isAtasan) { roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'} | ${activeSystemCfg.picDept}`; roleBadge.classList.add('atasan'); } else if (isAdmin) { roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'} | ${activeSystemCfg.picDept}`; roleBadge.classList.add('admin'); }  if (wrapperFilterFactory) { wrapperFilterFactory.style.display = isMultiFactoryRole ? '' : 'none'; } if (thFactory) { thFactory.style.display = isMultiFactoryRole ? '' : 'none'; } if (filterGrid) { filterGrid.classList.toggle('single-factory', !isMultiFactoryRole); } }  const STORAGE_KEYS = { GB1: `master_parts_${ACTIVE_SYSTEM_KEY}_GB1`,
+      GB2: `master_parts_${ACTIVE_SYSTEM_KEY}_GB2`, DELETED_GB1: `deleted_master_parts_${ACTIVE_SYSTEM_KEY}_GB1`,
+      DELETED_GB2: `deleted_master_parts_${ACTIVE_SYSTEM_KEY}_GB2`, LEGACY_GB1: 'master_parts_GB1', LEGACY_GB2: 'master_parts_GB2', LEGACY_PARTS: 'master_parts' };  const STOCK_AWAL_DEFAULT = 0; let isOpnameFilterApplied = false; let appliedOpnameState = { factorySelection: 'ALL', startVal: '', endVal: '' }; let baseOpnameRows = []; let filteredOpnameRows = [];  const escHtml = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));  function normalizePartKey(partNo) { return String(partNo ?? '').trim().toUpperCase(); }  function readJsonArray(storageKey) { try { const raw = localStorage.getItem(storageKey); const parsed = raw ? JSON.parse(raw) : null; return Array.isArray(parsed) ? parsed : []; } catch (_) { return []; } }  function getDefaultPartsByFactory(factoryKey) { if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') { if (typeof getSparePartMoldCatalog === 'function') { return [ ...getSparePartMoldCatalog(factoryKey, 'Spare Part'), ...getSparePartMoldCatalog(factoryKey, 'Mold') ]; } return []; }  if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') { return []; }  if (factoryKey === 'GB2') { if (typeof MASTER_PARTS2 !== 'undefined' && Array.isArray(MASTER_PARTS2)) return MASTER_PARTS2; if (Array.isArray(window.MASTER_PARTS2)) return window.MASTER_PARTS2; return []; }  if (typeof MASTER_PARTS !== 'undefined' && Array.isArray(MASTER_PARTS)) return MASTER_PARTS; if (Array.isArray(window.MASTER_PARTS)) return window.MASTER_PARTS; return []; }  function getCustomPartsByFactory(factoryKey) { const storageKey = factoryKey === 'GB2' ? STORAGE_KEYS.GB2 : STORAGE_KEYS.GB1; const direct = readJsonArray(storageKey); if (direct.length > 0) return direct;  if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') { const legacyFactory = readJsonArray(factoryKey === 'GB2' ? STORAGE_KEYS.LEGACY_GB2 : STORAGE_KEYS.LEGACY_GB1); if (legacyFactory.length > 0) return legacyFactory;  const legacy = readJsonArray(STORAGE_KEYS.LEGACY_PARTS); if (!legacy.length) return []; return legacy.filter(item => { const itemFactory = item.factory_code \vert{}\vert{} item.factoryCode \vert{}\vert{} item.factory_id \vert{}\vert{} item.factory; if (itemFactory) { return normalizeFactoryCode(itemFactory) === factoryKey; } return factoryKey === 'GB1'; }); }  return []; }  function getMasterPartsMapForFactory(factoryKey) { const deletedKey = factoryKey === 'GB2' ? STORAGE_KEYS.DELETED_GB2 : STORAGE_KEYS.DELETED_GB1; const deletedSet = new Set(readJsonArray(deletedKey).map(k => String(k).trim().toUpperCase()));  const defaults = getDefaultPartsByFactory(factoryKey); const stored = getCustomPartsByFactory(factoryKey); const mapByPartNo = new Map();  [...defaults, ...stored].forEach(p => { const key = normalizePartKey(p?.part_no); if (!key) return; const partName = String(p.part_name ?? '').trim(); const combinedKey = `${key}__${partName.toUpperCase()}`; if (deletedSet.has(combinedKey)) return;  mapByPartNo.set(key, { part_name: partName \vert{}\vert{} '-', part_no: String(p.part_no).trim(), unit: String(p.unit ?? '').trim() \vert{}\vert{} '-' }); });  return mapByPartNo; }  function getDocNumber(doc) { return doc?.request_no \vert{}\vert{} doc?.doc_no \vert{}\vert{} doc?.doc_number \vert{}\vert{} ''; }  function isValidSystemDoc(doc) { if (!doc \vert{}\vert{} !doc.type \vert{}\vert{} !getDocNumber(doc)) return false; const docSys = doc.system_key \vert{}\vert{} 'FINISHED_GOODS'; if (docSys !== ACTIVE_SYSTEM_KEY) return false; return doc.type === 'IN' \vert{}\vert{} doc.type === 'OUT'; }  function extractDocItems(doc) { if (Array.isArray(doc.items) && doc.items.length > 0) { return doc.items.map(it => ({ part_name: it.part_name \vert{}\vert{} '-', part_no: it.part_no \vert{}\vert{} '', unit: it.unit \vert{}\vert{} '-', qty: doc.type === 'IN' ? Number(it.qty \vert{}\vert{} 0) : Number(it.qty_out ?? it.qty ?? 0) })); } if (doc.item) { return [{ part_name: doc.item.part_name \vert{}\vert{} '-', part_no: doc.item.part_no \vert{}\vert{} '', unit: doc.item.unit \vert{}\vert{} '-', qty: Number(doc.item.qty ?? doc.item.qty_out ?? 0) }]; } return []; }  function isWithinDateRange(docTanggal, startVal, endVal) { const tgl = String(docTanggal \vert{}\vert{} '').trim(); if (!tgl) return false; if (startVal && tgl < startVal) return false; if (endVal && tgl > endVal) return false; return true; }  function formatRangeLabel(startVal, endVal) { if (!startVal && !endVal) return 'Semua Tanggal'; if (startVal && endVal) return `${startVal} s/d ${endVal}`; if (startVal) return `Mulai ${startVal} s/d Terbaru`;
       return `Awal s/d ${endVal}`;
     }
 
@@ -627,7 +445,7 @@
             const rawPartNo = String(it.part_no ?? '').trim();
             const key = rawPartNo
               ? normalizePartKey(rawPartNo)
-              : `NO_PART_${getDocNumber(doc) || docIdx}_${itemIdx}`;
+              : `NO_PART_${getDocNumber(doc) \vert{}\vert{} docIdx}_${itemIdx}`;
 
             const qtyVal = Number(it.qty || 0);
             const isInTx = doc.type === 'IN' && (doc.status || 'approved') !== 'rejected';
@@ -673,7 +491,7 @@
       return Array.from(movementMap.values()).map(r => {
         const saldoAkhir = Number(r.stock_awal || 0) + Number(r.qty_in || 0) - Number(r.qty_out || 0);
         return {
-          tanggal: startVal && endVal ? `${startVal} s/d ${endVal}` : (r.tanggal || tanggalRef),
+          tanggal: startVal && endVal ? `${startVal} s/d${endVal}` : (r.tanggal || tanggalRef),
           factory_key: r.factory_key,
           factory_label: r.factory_label,
           part_no: r.part_no,
@@ -774,8 +592,7 @@
         return `
           <tr>
             <td class="center-col">${idx + 1}</td>
-            <td>${escHtml(r.tanggal)}</td>
-            ${isMultiFactoryRole ? `<td>${getFactoryBadgeHtml(r.factory_key)}</td>` : ''}
+            <td>${escHtml(r.tanggal)}</td>${isMultiFactoryRole ? `<td>${getFactoryBadgeHtml(r.factory_key)}</td>` : ''}
             <td>${escHtml(r.part_no)}</td>
             <td><strong>${escHtml(r.part_name)}</strong></td>
             <td class="center-col">${escHtml(r.unit)}</td>
@@ -811,8 +628,7 @@
         return `
           <tr style="background-color:${bg};">
             <td style="text-align:center;">${idx + 1}</td>
-            <td style="text-align:center;">${escHtml(r.tanggal)}</td>
-            ${isMultiFactoryRole ? `<td style="text-align:center;">${escHtml(r.factory_label)}</td>` : ''}
+            <td style="text-align:center;">${escHtml(r.tanggal)}</td>${isMultiFactoryRole ? `<td style="text-align:center;">${escHtml(r.factory_label)}</td>` : ''}
             <td>${escHtml(r.part_no)}</td>
             <td>${escHtml(r.part_name)}</td>
             <td style="text-align:center;">${escHtml(r.unit)}</td>
@@ -839,123 +655,4 @@
             table.opn-table th {
               background-color: #1e3a8a;
               color: #ffffff;
-              font-weight: bold;
-              border: 1px solid #0f172a;
-              padding: 8px;
-              text-align: center;
-            }
-            table.opn-table td {
-              border: 1px solid #cbd5e1;
-              padding: 6px 8px;
-              vertical-align: middle;
-            }
-            tr.total-row td {
-              background-color: #e2e8f0;
-              font-weight: bold;
-              border: 1px solid #0f172a;
-              padding: 8px;
-            }
-          </style>
-        </head>
-        <body>
-          <table>
-            <tr>
-              <td colspan="${colCount}" class="doc-title">LAPORAN STOCK OPNAME — ${escHtml(activeSystemCfg.name.toUpperCase())}</td>
-            </tr>
-            <tr>
-              <td colspan="${colCount}" class="doc-subtitle">Periode / Rentang Tanggal: ${escHtml(periodeText)}</td>
-            </tr>
-            <tr><td colspan="${colCount}"></td></tr>
-            <tr>
-              <td class="meta-label">Factory</td>
-              <td colspan="${colCount - 1}">: ${escHtml(scopeLabel)}</td>
-            </tr>
-            <tr>
-              <td class="meta-label">Rentang Tanggal</td>
-              <td colspan="${colCount - 1}">: ${escHtml(periodeText)}</td>
-            </tr>
-            <tr>
-              <td class="meta-label">Filter Pencarian</td>
-              <td colspan="${colCount - 1}">: ${escHtml(keywordVal || 'Semua Barang')}</td>
-            </tr>
-            <tr>
-              <td class="meta-label">Tanggal Cetak</td>
-              <td colspan="${colCount - 1}">: ${escHtml(printedAt)}</td>
-            </tr>
-            <tr><td colspan="${colCount}"></td></tr>
-          </table>
-
-          <table class="opn-table" border="1">
-            <thead>
-              <tr>
-                <th>No</th>
-                <th>Tanggal</th>
-                ${isMultiFactoryRole ? '<th>Factory</th>' : ''}
-                <th>Part Number</th>
-                <th>Part Name</th>
-                <th>Unit</th>
-                <th>Stock Opname</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHtml}
-              <tr class="total-row">
-                <td colspan="${totalLabelColspan}" style="text-align:right;">TOTAL STOCK OPNAME (${filteredOpnameRows.length} Item)</td>
-                <td style="text-align:right;">${totalOpname.toLocaleString('id-ID')}</td>
-              </tr>
-            </tbody>
-          </table>
-        </body>
-        </html>
-      `;
-
-      const safePeriode = periodeText.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
-      const fileSuffix = !isMultiFactoryRole ? STAFF_FACTORY_KEY : (factorySelection || 'ALL');
-      const fileName = `Stock_Opname_${ACTIVE_SYSTEM_KEY}_${fileSuffix}_${safePeriode || 'Periode'}.xls`;
-
-      const blob = new Blob(['\uFEFF' + excelHtml], {
-        type: 'application/vnd.ms-excel;charset=utf-8;'
-      });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    }
-
-    window.addEventListener('pageshow', () => {
-      applySidebarState();
-      syncOpnameResultVisibility();
-      if (isOpnameFilterApplied) {
-        computeAppliedOpnameData();
-        renderFilteredOpnameRows();
-      }
-    });
-    window.addEventListener('storage', (e) => {
-      if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
-      if (
-        e.key === 'requests' ||
-        e.key === STORAGE_KEYS.GB1 ||
-        e.key === STORAGE_KEYS.GB2 ||
-        e.key === STORAGE_KEYS.DELETED_GB1 ||
-        e.key === STORAGE_KEYS.DELETED_GB2 ||
-        e.key === STORAGE_KEYS.LEGACY_GB1 ||
-        e.key === STORAGE_KEYS.LEGACY_GB2 ||
-        e.key === STORAGE_KEYS.LEGACY_PARTS
-      ) {
-        if (isOpnameFilterApplied) {
-          computeAppliedOpnameData();
-          renderFilteredOpnameRows();
-        }
-      }
-      if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
-    });
-
-    applyRoleLayout();
-    syncOpnameResultVisibility();
-  </script>
-</body>
-</html>
+              font-
