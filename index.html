@@ -122,6 +122,33 @@
       font-size: 14px;
       box-sizing: border-box;
     }
+    .password-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .password-input-wrap input {
+      padding-right: 44px;
+    }
+    .toggle-pw-btn {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: none;
+      color: #475569;
+      font-size: 15px;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .toggle-pw-btn:hover {
+      background: #f1f5f9;
+      color: #1e3a8a;
+    }
     .top-actions {
       display: flex;
       justify-content: space-between;
@@ -215,7 +242,17 @@
 
         <div class="form-row">
           <label for="passwordInput">Password</label>
-          <input type="password" id="passwordInput" placeholder="Masukkan password" oninput="hideLoginError()" required />
+          <div class="password-input-wrap">
+            <input type="password" id="passwordInput" placeholder="Masukkan password" oninput="hideLoginError()" required />
+            <button
+              type="button"
+              class="toggle-pw-btn"
+              id="togglePwBtn"
+              onclick="togglePasswordVisibility()"
+              title="Tampilkan password"
+              aria-label="Tampilkan atau sembunyikan password"
+            >👁️</button>
+          </div>
         </div>
 
         <button type="submit" class="btn-select-portal">Masuk ke Sistem</button>
@@ -264,7 +301,6 @@
       }
     };
 
-    // Edit password masing-masing akun di sini sesuai kebutuhan
     const SYSTEM_CREDENTIALS = {
       FINISHED_GOODS: {
         staff_gb1: { username: 'fgsystemgb1', password: 'fgsystemgb1' },
@@ -285,6 +321,22 @@
         admin: { username: 'rm_admin', password: 'rm_admin' }
       }
     };
+
+    function setPasswordVisibility(isVisible) {
+      const pwInput = document.getElementById('passwordInput');
+      const toggleBtn = document.getElementById('togglePwBtn');
+      if (!pwInput || !toggleBtn) return;
+
+      pwInput.type = isVisible ? 'text' : 'password';
+      toggleBtn.textContent = isVisible ? '🙈' : '👁️';
+      toggleBtn.title = isVisible ? 'Sembunyikan password' : 'Tampilkan password';
+    }
+
+    function togglePasswordVisibility() {
+      const pwInput = document.getElementById('passwordInput');
+      if (!pwInput) return;
+      setPasswordVisibility(pwInput.type === 'password');
+    }
 
     function showLoginError(message) {
       const el = document.getElementById('loginErrorMsg');
@@ -309,6 +361,7 @@
       const cred = getCredentialFor(chosenSystemKey, roleKey);
       document.getElementById('usernameInput').value = cred ? cred.username : '';
       document.getElementById('passwordInput').value = '';
+      setPasswordVisibility(false);
       hideLoginError();
     }
 
@@ -334,6 +387,7 @@
       document.getElementById('roleLoginView').classList.remove('active');
       document.getElementById('portalSelectionView').style.display = 'block';
       document.getElementById('passwordInput').value = '';
+      setPasswordVisibility(false);
       hideLoginError();
     }
 
