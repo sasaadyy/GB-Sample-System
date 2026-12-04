@@ -179,11 +179,13 @@
     }
     .portal-footer {
       margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px solid #cbd5e1;
       text-align: center;
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.5px;
-      color: #64748b;
+      letter-spacing: 0.6px;
+      color: #475569;
     }
   </style>
 </head>
@@ -200,25 +202,25 @@
         <div class="system-card" onclick="openRoleLogin('FINISHED_GOODS')">
           <div>
             <span class="system-badge">PIC: WTGB Dept.</span>
-            <h3>FG System - Export Sample</h3>
+            <h3>Export Sample</h3>
           </div>
-          <button type="button" class="btn-select-portal">Pilih FG System →</button>
+          <button type="button" class="btn-select-portal">Pilih Export Sample →</button>
         </div>
 
         <div class="system-card" onclick="openRoleLogin('RAW_MATERIAL')">
           <div>
             <span class="system-badge">PIC: WTGB Dept.</span>
-            <h3>Raw Material - Import Sample</h3>
+            <h3>Import Sample</h3>
           </div>
-          <button type="button" class="btn-select-portal">Pilih Raw Material →</button>
+          <button type="button" class="btn-select-portal">Pilih Import Sample →</button>
         </div>
 
         <div class="system-card" onclick="openRoleLogin('SPARE_PART_MOLD')">
           <div>
             <span class="system-badge">PIC: PPC Dept.</span>
-            <h3>SP Mold - Import FOC Spare Part &amp; Mold</h3>
+            <h3>Import FOC Spare Part &amp; Mold</h3>
           </div>
-          <button type="button" class="btn-select-portal">Pilih SP Mold →</button>
+          <button type="button" class="btn-select-portal">Pilih Import FOC Spare Part &amp; Mold →</button>
         </div>
       </div>
     </div>
@@ -239,7 +241,7 @@
           <select id="roleSelect" onchange="syncUsernameBySelection()">
             <option value="staff_gb1">Staff — Factory I (GB1)</option>
             <option value="staff_gb2">Staff — Factory II (GB2)</option>
-            <option value="atasan">Atasan (Asst. Manager)</option>
+            <option value="atasan">Atasan</option>
             <option value="admin">Admin</option>
           </select>
         </div>
@@ -269,15 +271,21 @@
       </form>
     </div>
 
-    <div class="portal-footer">
+    <footer class="portal-footer">
       PT SUMI RUBBER INDONESIA | CREATED BY: PURCH DEPT.
-    </div>
+    </footer>
   </div>
 
   <script src="/js/masterData.js"></script>
   <script src="/js/systemConfig.js"></script>
   <script>
     let chosenSystemKey = 'FINISHED_GOODS';
+
+    const PORTAL_DISPLAY_NAMES = {
+      FINISHED_GOODS: 'Export Sample',
+      RAW_MATERIAL: 'Import Sample',
+      SPARE_PART_MOLD: 'Import FOC Spare Part & Mold'
+    };
 
     const ROLE_MAP = {
       staff_gb1: {
@@ -301,8 +309,8 @@
         sub_role: 'all',
         factory_code: 'ALL',
         factory_name: 'Factory Golf Ball 1 & 2',
-        role_label: 'Atasan (Asst. Manager)',
-        display_name: 'Atasan (Asst. Manager)'
+        role_label: 'Atasan',
+        display_name: 'Atasan'
       },
       admin: {
         role: 'admin',
@@ -381,6 +389,7 @@
     function openRoleLogin(sysKey) {
       chosenSystemKey = SYSTEM_CONFIGS[sysKey] ? sysKey : 'FINISHED_GOODS';
       const cfg = SYSTEM_CONFIGS[chosenSystemKey];
+      const portalTitle = PORTAL_DISPLAY_NAMES[chosenSystemKey] || cfg.name;
 
       document.getElementById('portalSelectionView').style.display = 'none';
       const loginCard = document.getElementById('roleLoginView');
@@ -388,9 +397,9 @@
 
       document.getElementById('roleSelect').value = 'staff_gb1';
       document.getElementById('selectedSystemTag').textContent = `PIC: ${cfg.picDept}`;
-      document.getElementById('loginSystemTitle').textContent = `Login — ${cfg.name}`;
+      document.getElementById('loginSystemTitle').textContent = `Login — ${portalTitle}`;
       document.getElementById('loginSystemDesc').textContent =
-        `Sistem ${cfg.name} (${cfg.picDept}). Pilih role lalu masukkan password.`;
+        `Sistem ${portalTitle} (${cfg.picDept}). Pilih role lalu masukkan password.`;
 
       syncUsernameBySelection();
       document.getElementById('passwordInput').focus();
@@ -426,6 +435,7 @@
 
       const roleData = ROLE_MAP[roleKey];
       const cfg = SYSTEM_CONFIGS[chosenSystemKey] || SYSTEM_CONFIGS.FINISHED_GOODS;
+      const portalTitle = PORTAL_DISPLAY_NAMES[chosenSystemKey] || cfg.name;
 
       let approverName = cfg.defaultApprover;
       let staffDocName = cfg.staffName?.[roleData.factory_code] || username;
@@ -447,7 +457,7 @@
         display_name: roleData.display_name,
         username,
         system_key: chosenSystemKey,
-        system_name: cfg.name,
+        system_name: portalTitle,
         pic_dept: cfg.picDept,
         staff_doc_name: staffDocName,
         approver_name: approverName,
