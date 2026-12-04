@@ -26,7 +26,7 @@ const SYSTEM_CONFIGS = {
     name: 'Raw Material Sample',
     shortName: 'raw material sample',
     picDept: 'WTGB Dept.',
-    landingPage: '/raw-material-sample.html',
+    landingPage: '/input-in-raw-material.html',
     factoryCodes: { GB1: 'WTGB1', GB2: 'WTGB2' },
     defaultSupplier: { GB1: 'Raw Material Supplier GB1', GB2: 'Raw Material Supplier GB2' },
     staffName: { GB1: 'Ira Sugiawati', GB2: 'Ira Sugiawati' },
@@ -63,8 +63,8 @@ function getSidebarMenusForUser(user, systemKey) {
   if (systemKey === 'RAW_MATERIAL') {
     return [
       { href: '/dashboard.html', label: '📊 Dashboard', key: 'dashboard' },
-      { href: '/raw-material-sample.html?mode=IN', label: '📥 Raw Material IN', key: 'rm-in' },
-      { href: '/raw-material-sample.html?mode=OUT', label: '📤 Raw Material OUT', key: 'rm-out' },
+      { href: '/input-in-raw-material.html', label: '📥 Raw Material IN', key: 'rm-in' },
+      { href: '/input-out-raw-material.html', label: '📤 Raw Material OUT', key: 'rm-out' },
       { href: '/report.html', label: '📑 Report', key: 'report' },
       { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
       { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' }
