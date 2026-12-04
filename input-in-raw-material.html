@@ -11,6 +11,24 @@
       position: relative;
       transition: width 0.2s ease, min-width 0.2s ease;
     }
+    .sidebar-hide-x {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 20px;
+      line-height: 1;
+      padding: 2px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      z-index: 20;
+    }
+    .sidebar-hide-x:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
     body.sidebar-hidden .sidebar {
       width: 0;
       min-width: 0;
@@ -24,11 +42,11 @@
     }
     .reopen-sidebar-btn {
       display: none;
-      background: #ffffff;
-      color: #1e293b;
-      border: 1px solid #cbd5e1;
+      background: #1e3a8a;
+      color: #ffffff;
+      border: none;
       border-radius: 7px;
-      padding: 5px 10px;
+      padding: 6px 10px;
       font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
@@ -144,7 +162,7 @@
   <div class="main-content">
     <div class="topbar">
       <div style="display:flex;align-items:center;gap:10px;">
-        <button type="button" id="btnShowSidebar" class="reopen-sidebar-btn" onclick="toggleRmSidebar(false)">☰ Menu</button>
+        <button type="button" id="btnShowSidebar" class="reopen-sidebar-btn" onclick="toggleRmSidebar(false)">☰</button>
         <h3 style="margin:0;">Input IN Raw Material Sample (RR)</h3>
       </div>
       <span id="roleBadge" class="role-pill">-</span>
@@ -271,32 +289,26 @@
       document.body.classList.toggle('sidebar-hidden', shouldHide);
     }
 
-    function bindSidebarHideDelegation() {
+    function mountDashboardSidebarHideButton() {
       const sidebarEl = document.getElementById('sidebarNav');
       if (!sidebarEl) return;
 
-      sidebarEl.addEventListener('click', function (e) {
-        const closeBtn = e.target.closest(
-          '[data-toggle="sidebar"], [data-sidebar-close], .sidebar-close, .btn-close-sidebar, .close-btn, button[aria-label*="close" i], button[aria-label*="hide" i], button[title*="close" i], button[title*="hide" i]'
-        );
-        if (closeBtn) {
-          e.preventDefault();
-          e.stopPropagation();
-          toggleRmSidebar(true);
-          return;
-        }
+      const existing = sidebarEl.querySelectorAll('.sidebar-hide-x, [data-sidebar-close], .sidebar-close, .btn-close-sidebar');
+      existing.forEach(el => el.remove());
 
-        const rect = this.getBoundingClientRect();
-        const clickedTarget = e.target.closest('button, a, span, i');
-        if (clickedTarget && clickedTarget.textContent.trim() === '×') {
-          const tRect = clickedTarget.getBoundingClientRect();
-          if (tRect.top - rect.top < 70 && rect.right - tRect.right < 70) {
-            e.preventDefault();
-            e.stopPropagation();
-            toggleRmSidebar(true);
-          }
-        }
-      }, true);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sidebar-hide-x';
+      btn.title = 'Sembunyikan Sidebar';
+      btn.setAttribute('aria-label', 'Sembunyikan Sidebar');
+      btn.textContent = '×';
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleRmSidebar(true);
+      });
+
+      sidebarEl.prepend(btn);
     }
 
     function getActiveFactoryIn() {
@@ -572,7 +584,7 @@
     }
 
     renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'rm-in', handleLogout);
-    bindSidebarHideDelegation();
+    mountDashboardSidebarHideButton();
     document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | WTGB Dept.`;
     document.getElementById('rmDate').value = new Date().toISOString().slice(0, 10);
     syncFactoryHeader();
