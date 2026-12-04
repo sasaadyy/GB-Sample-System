@@ -323,10 +323,15 @@
       window.location.href = '/index.html';
     }
 
-    const activeSystemCfg = getActiveSystemConfig();
+    const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
+      key: 'FINISHED_GOODS',
+      name: 'Finished Goods (Golf Ball Sample)',
+      picDept: 'WTGB Dept.',
+      factoryCodes: { GB1: 'GB1', GB2: 'GB2' }
+    };
     const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
 
-    const userRole = currentUser?.role || '';
+    const userRole = String(currentUser?.role || '').toLowerCase();
     const isAtasan = userRole === 'atasan';
     const isStaff = userRole === 'staff';
     const isAdmin = userRole === 'admin';
@@ -359,6 +364,9 @@
     }
 
     function normalizeFactoryCode(val) {
+      if (typeof normalizeFactoryKey === 'function') {
+        return normalizeFactoryKey(val);
+      }
       const s = String(val ?? '').trim().toUpperCase();
       if (
         s === 'GB2' ||
@@ -377,13 +385,15 @@
     }
 
     function getRoleScopeInfo() {
-      const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
-      const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
-      const username = String(currentUser?.username || '').trim().toLowerCase();
-
       if (isAtasan || isAdmin) {
         return { mode: 'multi', lockedFactory: null };
       }
+      if (typeof isGB2User === 'function') {
+        return { mode: 'single', lockedFactory: isGB2User(currentUser) ? 'GB2' : 'GB1' };
+      }
+      const subRole = String(currentUser?.sub_role || '').trim().toLowerCase();
+      const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
+      const username = String(currentUser?.username || '').trim().toLowerCase();
       if (subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2') {
         return { mode: 'single', lockedFactory: 'GB2' };
       }
@@ -424,7 +434,9 @@
     function applyRoleLayout() {
       if (!currentUser) return;
 
-      renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'report', handleLogout);
+      if (typeof renderSystemSidebar === 'function') {
+        renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'report', handleLogout);
+      }
       applySidebarState();
       populateTypeFilterOptions();
 
@@ -447,6 +459,13 @@
       } else if (isAdmin) {
         roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'} | ${activeSystemCfg.picDept}`;
         roleBadge.classList.add('admin');
+      }
+
+      if (filterFactoryEl) {
+        const optGB1 = filterFactoryEl.querySelector('option[value="GB1"]');
+        const optGB2 = filterFactoryEl.querySelector('option[value="GB2"]');
+        if (optGB1) optGB1.textContent = getFactoryLabel('GB1');
+        if (optGB2) optGB2.textContent = getFactoryLabel('GB2');
       }
 
       if (scopeInfo.mode === 'single') {
@@ -486,14 +505,23 @@
 
     function getTypeDisplayLabel(doc) {
       if (doc.type === 'OUT') {
-        if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') return 'OUT (Consumption)';
-        if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') return 'OUT (Spare Part / Mold)';
+        if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') return 'OUT';
+        if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') return 'OUT';
         const sub = getOutSubType(doc);
         if (sub === 'scrap') return 'OUT (Scrap)';
         if (sub === 'move_produksi') return 'OUT (Move to Produksi)';
         return 'OUT (Export)';
       }
       return doc.type || '-';
+    }
+
+    function formatStatusDisplayText(statusVal, docType) {
+      const raw = String(statusVal || (docType === 'IN' ? 'received' : 'pending')).toLowerCase();
+      if (raw === 'pending') return 'Waiting Approval';
+      if (raw === 'approved' || raw === 'completed') return 'Approved';
+      if (raw === 'rejected') return 'Rejected';
+      if (raw === 'received') return 'Received';
+      return statusVal || '-';
     }
 
     function getDocRemarksText(doc) {
@@ -523,7 +551,7 @@
     function isDocInActiveSystem(doc) {
       if (!doc || !doc.type || !getDocNumber(doc)) return false;
       const docSys = doc.system_key || 'FINISHED_GOODS';
-      return docSys === ACTIVE_SYSTEM_KEY;
+      return docSys === ACTIVE_SYSTEM_KEY && (doc.type === 'IN' || doc.type === 'OUT');
     }
 
     function normalizeDocItems(doc) {
@@ -537,6 +565,16 @@
           remarks: it.remarks || ''
         }));
       }
+      if (doc.item) {
+        return [{
+          item: doc.item.item_type || doc.item.category || doc.item.item || activeSystemCfg.name,
+          part_name: doc.item.part_name || '-',
+          part_no: doc.item.part_no || '-',
+          unit: doc.item.unit || '',
+          qty: doc.type === 'IN' ? Number(doc.item.qty || 0) : Number(doc.item.qty_out ?? doc.item.qty ?? 0),
+          remarks: doc.item.remarks || ''
+        }];
+      }
       return [];
     }
 
@@ -544,10 +582,12 @@
       let totalIn = 0;
       let totalOutAll = 0;
       validReqs.forEach(r => {
+        const st = String(r.status || (r.type === 'IN' ? 'received' : 'pending')).toLowerCase();
+        if (st === 'rejected') return;
         const items = normalizeDocItems(r);
-        if (r.type === 'IN' && (r.status || 'approved') !== 'rejected') {
+        if (r.type === 'IN') {
           items.forEach(it => { totalIn += Number(it.qty || 0); });
-        } else if (r.type === 'OUT' && (r.status || 'pending') !== 'rejected') {
+        } else if (r.type === 'OUT') {
           items.forEach(it => { totalOutAll += Number(it.qty || 0); });
         }
       });
@@ -643,7 +683,7 @@
         const typeLabel = getTypeDisplayLabel(r);
         const pic = r.received_by || r.surindo_pic || r.pic || r.pic_dept || activeSystemCfg.picDept;
         const baseRemarks = getDocRemarksText(r);
-        const status = r.status || (r.type === 'IN' ? 'approved' : 'pending');
+        const status = formatStatusDisplayText(r.status, r.type);
 
         items.forEach(it => {
           rawRows.push({
@@ -755,6 +795,29 @@
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     }
+
+    window.addEventListener('pageshow', () => {
+      applySidebarState();
+      updateSummaryFromCurrentScope();
+      if (isFilterApplied) {
+        computeAppliedReportData();
+        renderFilteredTableRows();
+      }
+    });
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
+      if (e.key === 'requests') {
+        updateSummaryFromCurrentScope();
+        if (isFilterApplied) {
+          computeAppliedReportData();
+          renderFilteredTableRows();
+        }
+      }
+      if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
+        window.location.href = '/index.html';
+      }
+    });
 
     applyRoleLayout();
     syncResultVisibility();
