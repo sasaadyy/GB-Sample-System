@@ -168,7 +168,7 @@
       }
       const facKey = document.getElementById('factorySelect').value;
       const cfg = SYSTEM_CONFIGS?.SPARE_PART_MOLD || {};
-      const supplierLabel = cfg.defaultSupplier?.[facKey] || '-';
+      const supplierLabel = cfg.defaultSupplier?.[facKey] || 'SUMITOMO RUBBER INDUSTRIES, LTD.';
       document.getElementById('staffApproverInfo').textContent =
         `Received By: ${getStaffByFactory(facKey)} | Asst. Manager: ${getApproverByFactory()} | Supplier otomatis di RR Doc: ${supplierLabel}`;
       resetGeneratedRR();
@@ -296,7 +296,7 @@
           direction: 'IN'
         });
 
-        const autoSupplier = SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultSupplier?.[facKey] || '-';
+        const autoSupplier = SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultSupplier?.[facKey] || 'SUMITOMO RUBBER INDUSTRIES, LTD.';
         const approverName = getApproverByFactory();
 
         allReqs.push({
@@ -338,18 +338,45 @@
 
     function previewCurrentRR() {
       const facKey = lockedFactory || document.getElementById('factorySelect').value;
-      const docNo = document.getElementById('rrNumberPreview').value || '-';
-      openFlexibleReportModal({
-        title: 'RECEIVING REPORT (RR) — SPARE PART & MOLD',
-        docNo,
-        factoryLabel: facKey === 'GB2' ? 'Factory II (J32EQ)' : 'Factory I (J31EQ)',
-        tanggal: document.getElementById('docDate').value,
-        supplierOrPic: SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultSupplier?.[facKey] || '-',
-        receivedBy: getStaffByFactory(facKey),
-        approverName: getApproverByFactory(),
-        status: 'pending',
-        items: draftRows
+      const tanggal = document.getElementById('docDate').value || new Date().toISOString().slice(0, 10);
+      const invoiceNo = document.getElementById('invoiceNo').value.trim() || '-';
+      const docNo = document.getElementById('rrNumberPreview').value || buildSparePartDocNumber({
+        factoryKey: facKey,
+        dateStr: tanggal,
+        seqStr: '001',
+        invoiceNo,
+        direction: 'IN'
       });
+
+      const validItems = draftRows.filter(r => r.part_no && r.part_name);
+      const previewId = 'preview_rr_draft_' + Date.now();
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      allReqs.push({
+        id: previewId,
+        request_no: docNo,
+        doc_no: docNo,
+        system_key: 'SPARE_PART_MOLD',
+        pic_dept: 'PPC Dept.',
+        factory_key: facKey,
+        type: 'IN',
+        tanggal,
+        invoice_no: invoiceNo,
+        supplier_name: SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultSupplier?.[facKey] || 'SUMITOMO RUBBER INDUSTRIES, LTD.',
+        received_by: getStaffByFactory(facKey),
+        approver_name: getApproverByFactory(),
+        status: 'pending',
+        created_at: new Date().toISOString(),
+        items: validItems.map(v => ({
+          item_type: v.item_type,
+          category: v.item_type,
+          part_no: v.part_no,
+          part_name: v.part_name,
+          unit: v.unit,
+          qty: Number(v.qty || 0)
+        }))
+      });
+      localStorage.setItem('requests', JSON.stringify(allReqs));
+      window.location.href = `/preview-rr.html?id=${encodeURIComponent(previewId)}&from=spm-in`;
     }
 
     function openStoredRRDoc(docNo) {
@@ -393,7 +420,7 @@
       }
 
       const list = JSON.parse(localStorage.getItem('requests') || '[]')
-        .filter(r => r.system_key === 'SPARE_PART_MOLD' && r.type === 'IN')
+        .filter(r => r.system_key === 'SPARE_PART_MOLD' && r.type === 'IN' && !String(r.id || '').startsWith('preview_rr_draft_'))
         .filter(r => selectedFilter === 'ALL' || (r.factory_key || 'GB1') === selectedFilter);
 
       document.getElementById('rrCount').textContent = list.length;
@@ -416,7 +443,8 @@
             <td>${escHtml(r.approver_name || getApproverByFactory())}</td>
             <td><strong>${escHtml(r.status)}</strong></td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary btn-small" onclick="openStoredRRDoc('${escHtml(docNo)}')">RR Doc</button>
+              <a class="btn btn-primary btn-small" href="/preview-rr.html?id=${encodeURIComponent(r.id)}&from=spm-in">Preview RR</a>
+              <button type="button" class="btn btn-secondary btn-small" onclick="openStoredRRDoc('${escHtml(docNo)}')">RR Doc</button>
               ${isAtasanOrAdmin && r.status === 'pending' ? `
                 <button type="button" class="btn btn-success btn-small" onclick="approveRR('${escHtml(docNo)}','approved')">Approve</button>
                 <button type="button" class="btn btn-danger btn-small" onclick="approveRR('${escHtml(docNo)}','rejected')">Reject</button>
