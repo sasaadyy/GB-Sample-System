@@ -5,7 +5,6 @@
   <title>Database OUT</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    /* ================= SIDEBAR TOGGLE ================= */
     .sidebar {
       transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
       width: 250px;
@@ -30,21 +29,27 @@
       padding-left: 64px;
     }
 
+    .sidebar-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
     .burger-btn-sidebar {
-      position: absolute;
-      top: 15px;
-      right: 15px;
       background: transparent;
       border: none;
       color: white;
       font-size: 20px;
       cursor: pointer;
-      padding: 5px;
-      border-radius: 4px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      line-height: 1;
+      flex-shrink: 0;
       transition: background 0.15s;
     }
     .burger-btn-sidebar:hover {
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.14);
     }
 
     .floating-burger-btn {
@@ -229,18 +234,7 @@
 <body>
   <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
 
-  <div class="sidebar" id="sidebarNav">
-    <button type="button" class="burger-btn-sidebar" onclick="toggleSidebar()" title="Tutup Sidebar">✕</button>
-    <h2 id="sidebarFactoryTitle" style="padding-right: 30px;">Factory Golf Ball</h2>
-    <a href="/dashboard.html">📊 Dashboard</a>
-    <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
-    <a href="/input-out.html" class="active" data-menu="input-out">📤 Input OUT</a>
-    <a href="/report.html" data-menu="report">📑 Report</a>
-    <a href="/data-movement.html" data-menu="movement">🔄 Data Movement</a>
-    <a href="/stock-opname.html" data-menu="stock-opname">📋 Stock Opname</a>
-    <a href="/master-data.html" data-menu="master-data">🗄️ Master Data</a>
-    <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
-  </div>
+  <div class="sidebar" id="sidebarNav"></div>
 
   <div class="main-content">
     <div class="topbar">
@@ -295,7 +289,6 @@
     </div>
   </div>
 
-  <!-- MODAL DETAIL DATA SCRAP / MOVE TO PRODUKSI -->
   <div class="detail-modal-overlay" id="nonExportDetailModal" onclick="handleBackdropClick(event)">
     <div class="detail-modal-box">
       <div class="detail-modal-header">
@@ -329,9 +322,11 @@
     </div>
   </div>
 
+  <script src="/js/masterData.js"></script>
+  <script src="/js/systemConfig.js"></script>
   <script>
-    // ================= SIDEBAR TOGGLE =================
     const SIDEBAR_STATE_KEY = 'sidebar_hidden';
+    const SESSION_STORAGE_KEY = 'current_user';
 
     function applySidebarState() {
       const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
@@ -343,11 +338,6 @@
       localStorage.setItem(SIDEBAR_STATE_KEY, nextHidden ? 'true' : 'false');
       applySidebarState();
     }
-
-    applySidebarState();
-
-    // ================= SESSION & ROLE =================
-    const SESSION_STORAGE_KEY = 'current_user';
 
     function getCurrentUser() {
       try {
@@ -361,7 +351,16 @@
     const currentUser = getCurrentUser();
     if (!currentUser || !currentUser.role) {
       window.location.href = '/index.html';
+      throw new Error('Unauthorized');
     }
+
+    const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
+      key: 'FINISHED_GOODS',
+      name: 'Finished Goods (Golf Ball Sample)',
+      picDept: 'WTGB Dept.',
+      factoryCodes: { GB1: 'GB1', GB2: 'GB2' }
+    };
+    const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
 
     const userRole = currentUser?.role || '';
     const isAtasan = userRole === 'atasan';
@@ -380,6 +379,8 @@
         s === 'GB2' ||
         s === 'II' ||
         s === '2' ||
+        s === 'J32EQ' ||
+        s === 'WTGB2' ||
         s === 'FACTORY II' ||
         s === 'FACTORY 2' ||
         s === 'FACTORY2' ||
@@ -410,20 +411,24 @@
         return normalizeFactoryCode(rawFactory);
       }
       const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
-      if (docNo.includes('-II-')) {
+      if (docNo.includes('-II-') || docNo.startsWith('J32EQ') || docNo.startsWith('WTGB2')) {
         return 'GB2';
       }
       return 'GB1';
     }
 
     function getFactoryLabel(factoryKey) {
-      return normalizeFactoryCode(factoryKey) === 'GB2' ? 'Factory II' : 'Factory I';
+      const code = normalizeFactoryCode(factoryKey);
+      const facCode = activeSystemCfg.factoryCodes?.[code] || code;
+      return code === 'GB2' ? `Factory II (${facCode})` : `Factory I (${facCode})`;
     }
 
     function getFactoryBadgeHtml(factoryKey) {
-      return normalizeFactoryCode(factoryKey) === 'GB2'
-        ? '<span class="badge-gb2">Factory II</span>'
-        : '<span class="badge-gb1">Factory I</span>';
+      const code = normalizeFactoryCode(factoryKey);
+      const label = getFactoryLabel(code);
+      return code === 'GB2'
+        ? `<span class="badge-gb2">${label}</span>`
+        : `<span class="badge-gb1">${label}</span>`;
     }
 
     function getEffectiveFactoryScope() {
@@ -436,7 +441,11 @@
     function applyRoleLayout() {
       if (!currentUser) return;
 
-      const sidebarTitle = document.getElementById('sidebarFactoryTitle');
+      if (typeof renderSystemSidebar === 'function') {
+        renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'input-out', handleLogout);
+      }
+      applySidebarState();
+
       const topbarTitle = document.getElementById('topbarPageTitle');
       const roleBadge = document.getElementById('topbarRoleBadge');
       const btnTambahOut = document.getElementById('btnTambahOut');
@@ -444,17 +453,24 @@
       const filterEl = document.getElementById('filterFactoryOut');
       const thFactory = document.getElementById('thFactoryOut');
 
+      if (filterEl) {
+        const optGB1 = filterEl.querySelector('option[value="GB1"]');
+        const optGB2 = filterEl.querySelector('option[value="GB2"]');
+        if (optGB1) optGB1.textContent = getFactoryLabel('GB1');
+        if (optGB2) optGB2.textContent = getFactoryLabel('GB2');
+      }
+
+      roleBadge.classList.remove('atasan', 'admin');
+
       if (isStaff) {
-        const defaultName = scopeInfo.lockedFactory === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1';
-        sidebarTitle.textContent = currentUser.factory_name || defaultName;
-        topbarTitle.textContent = `Database Barang Keluar (OUT) — ${getFactoryLabel(scopeInfo.lockedFactory)}`;
+        topbarTitle.textContent = `Database Barang Keluar (OUT) — ${activeSystemCfg.name} (${getFactoryLabel(scopeInfo.lockedFactory)})`;
         roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
       } else if (isAtasan) {
-        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        topbarTitle.textContent = `Database Barang Keluar (OUT) — ${activeSystemCfg.name}`;
         roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'}`;
         roleBadge.classList.add('atasan');
       } else if (isAdmin) {
-        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        topbarTitle.textContent = `Database Barang Keluar (OUT) — ${activeSystemCfg.name}`;
         roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
         roleBadge.classList.add('admin');
       }
@@ -470,34 +486,13 @@
         if (thFactory) thFactory.style.display = '';
       }
 
-      const menuIn = document.querySelector('[data-menu="input-in"]');
-      const menuOut = document.querySelector('[data-menu="input-out"]');
-      const menuOpname = document.querySelector('[data-menu="stock-opname"]');
-      const menuMaster = document.querySelector('[data-menu="master-data"]');
-
-      if (isAtasan) {
-        if (menuIn) menuIn.style.display = 'none';
-        if (menuOut) menuOut.style.display = 'none';
-        if (menuOpname) menuOpname.style.display = '';
-        if (menuMaster) menuMaster.style.display = 'none';
-      } else if (isAdmin) {
-        if (menuIn) menuIn.style.display = 'none';
-        if (menuOut) menuOut.style.display = 'none';
-        if (menuOpname) menuOpname.style.display = '';
-        if (menuMaster) menuMaster.style.display = '';
-      } else if (isStaff) {
-        if (menuIn) menuIn.style.display = '';
-        if (menuOut) menuOut.style.display = '';
-        if (menuOpname) menuOpname.style.display = '';
-        if (menuMaster) menuMaster.style.display = '';
-      }
-
       if (btnTambahOut) {
         btnTambahOut.style.display = isStaff ? '' : 'none';
       }
     }
 
     let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+    const tbody = document.getElementById('tableOUTBody');
 
     const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
@@ -515,6 +510,8 @@
     function getPurposeLabel(kind) {
       if (kind === 'scrap') return 'Scrap / Disposal';
       if (kind === 'move_produksi') return 'Move to Produksi';
+      if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') return 'Reguler / Pemakaian';
+      if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') return 'Consumption';
       return 'Export';
     }
 
@@ -522,7 +519,6 @@
       return `<span class="purpose-badge ${kind}">${esc(getPurposeLabel(kind))}</span>`;
     }
 
-    // Status di data tetap 'pending', tampilan label 'Waiting Approval'
     function getStatusDisplayLabel(status) {
       const norm = String(status || 'pending').toLowerCase();
       if (norm === 'pending') return 'Waiting Approval';
@@ -555,8 +551,9 @@
 
       return list.filter(r => {
         if (!r || r.type !== 'OUT') return false;
+        if ((r.system_key || 'FINISHED_GOODS') !== ACTIVE_SYSTEM_KEY) return false;
         const statusKey = String(r.status || 'pending').toLowerCase();
-        if (!['pending', 'approved', 'completed'].includes(statusKey)) return false;
+        if (!['pending', 'approved', 'completed', 'rejected'].includes(statusKey)) return false;
         if (!r.request_no) return false;
         if (scope !== 'ALL' && getDocFactoryKey(r) !== scope) return false;
 
@@ -582,9 +579,6 @@
       });
     }
 
-    let dataOUT = getFilteredOUT(allRequests);
-    const tbody = document.getElementById('tableOUTBody');
-
     function resetFilterOut() {
       const scopeInfo = getRoleScopeInfo();
       if (scopeInfo.mode === 'multi') {
@@ -598,7 +592,7 @@
       const scopeInfo = getRoleScopeInfo();
       const showFactoryCol = scopeInfo.mode === 'multi';
       allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-      dataOUT = getFilteredOUT(allRequests);
+      const dataOUT = getFilteredOUT(allRequests);
 
       document.getElementById('outDocCountLabel').textContent = dataOUT.length.toLocaleString('id-ID');
       const colSpan = showFactoryCol ? 7 : 6;
@@ -620,14 +614,17 @@
         if (statusKey === 'pending') badge = `<span class="badge" style="background:#fef3c7;color:#92400e;">${esc(statusLabel)}</span>`;
         else if (statusKey === 'approved') badge = `<span class="badge" style="background:#d1fae5;color:#065f46;">${esc(statusLabel)}</span>`;
         else if (statusKey === 'completed') badge = `<span class="badge" style="background:#dbeafe;color:#1e40af;">${esc(statusLabel)}</span>`;
+        else if (statusKey === 'rejected') badge = `<span class="badge" style="background:#fee2e2;color:#991b1b;">${esc(statusLabel)}</span>`;
 
         let aksiDetail = '';
         if (kind === 'scrap') {
           aksiDetail = `<button type="button" class="btn btn-primary btn-small" onclick="lihatDetailNonExport('${esc(r.id)}', 'scrap')">Detail Scrap</button>`;
         } else if (kind === 'move_produksi') {
           aksiDetail = `<button type="button" class="btn btn-primary btn-small" onclick="lihatDetailNonExport('${esc(r.id)}', 'move_produksi')">Detail Move to Produksi</button>`;
-        } else {
+        } else if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
           aksiDetail = `<a href="/preview.html?id=${encodeURIComponent(String(r.id ?? ''))}&from=input-out" class="btn btn-primary btn-small">Preview TR</a>`;
+        } else {
+          aksiDetail = `<button type="button" class="btn btn-primary btn-small" onclick="lihatDetailNonExport('${esc(r.id)}', 'export')">Detail OUT</button>`;
         }
 
         const deleteBtn = isStaff
@@ -640,8 +637,8 @@
           <tr>
             <td><strong>${esc(r.request_no)}</strong></td>
             ${factoryTd}
-            <td>${esc(r.tanggal)}</td>
-            <td>${esc(r.surindo_pic)}</td>
+            <td>${esc(r.tanggal || '-')}</td>
+            <td>${esc(r.surindo_pic || r.pic || '-')}</td>
             <td>${getPurposeBadgeHtml(kind)}</td>
             <td>${badge}</td>
             <td>
@@ -657,6 +654,10 @@
       const doc = allRequests.find(r => String(r.id) === String(id));
       if (!doc) return alert('Data tidak ditemukan.');
 
+      if ((doc.system_key || 'FINISHED_GOODS') !== ACTIVE_SYSTEM_KEY) {
+        return alert('Dokumen ini milik sistem lain.');
+      }
+
       const scopeInfo = getRoleScopeInfo();
       const factoryKey = getDocFactoryKey(doc);
       if (scopeInfo.mode === 'single' && factoryKey !== scopeInfo.lockedFactory) {
@@ -665,21 +666,22 @@
 
       const kind = forcedKind || getOutKind(doc);
       const isMoveProd = kind === 'move_produksi';
+      const isScrap = kind === 'scrap';
       const statusText = getStatusDisplayLabel(doc.status || 'pending');
       const remarksVal = resolveDocRemarks(doc, kind);
 
       document.getElementById('detailModalTitle').textContent = isMoveProd
         ? '🏭 Detail Data Move to Produksi'
-        : '🗑️ Detail Data Scrap / Disposal';
+        : (isScrap ? '🗑️ Detail Data Scrap / Disposal' : '📤 Detail Data Barang Keluar (OUT)');
 
       document.getElementById('detailItemsHeading').textContent = isMoveProd
         ? 'Daftar Barang Move to Produksi'
-        : 'Daftar Barang Scrap';
+        : (isScrap ? 'Daftar Barang Scrap' : 'Daftar Barang Keluar (OUT)');
 
       document.getElementById('detailMetaGrid').innerHTML = `
         <div class="detail-meta-item"><strong>Doc Number:</strong> ${esc(doc.request_no || '-')}</div>
         <div class="detail-meta-item"><strong>Tanggal:</strong> ${esc(doc.tanggal || '-')}</div>
-        <div class="detail-meta-item"><strong>PIC:</strong> ${esc(doc.surindo_pic || '-')}</div>
+        <div class="detail-meta-item"><strong>PIC:</strong> ${esc(doc.surindo_pic || doc.pic || '-')}</div>
         <div class="detail-meta-item"><strong>Jenis OUT:</strong> ${esc(getPurposeLabel(kind))}</div>
         <div class="detail-meta-item"><strong>Factory:</strong> ${esc(getFactoryLabel(factoryKey))}</div>
         <div class="detail-meta-item"><strong>Status:</strong> ${esc(statusText)}</div>
@@ -700,7 +702,7 @@
           return `
             <tr>
               <td style="text-align:center;">${idx + 1}</td>
-              <td>${esc(it.category || '-')}</td>
+              <td>${esc(it.item_type || it.item || it.category || '-')}</td>
               <td><strong>${esc(it.part_name || '-')}</strong></td>
               <td>${esc(it.part_no || '-')}</td>
               <td style="text-align:right;">${qtyNum.toLocaleString('id-ID')}</td>
@@ -737,6 +739,10 @@
       const scopeInfo = getRoleScopeInfo();
       const targetDoc = allRequests.find(r => String(r.id) === String(id));
       if (!targetDoc) return alert('Dokumen tidak ditemukan.');
+
+      if ((targetDoc.system_key || 'FINISHED_GOODS') !== ACTIVE_SYSTEM_KEY) {
+        return alert('Dokumen ini milik sistem lain.');
+      }
 
       if (scopeInfo.mode === 'single' && getDocFactoryKey(targetDoc) !== scopeInfo.lockedFactory) {
         return alert('Anda tidak memiliki izin menghapus dokumen factory lain.');
