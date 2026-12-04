@@ -166,13 +166,12 @@
     }
     .btn-navy:hover { background: #1e40af; }
 
-    .items-table input {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 7px 9px;
+    .out-item-box {
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-size: 13px;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      background: #f8fafc;
     }
   </style>
 </head>
@@ -301,6 +300,7 @@
       : null;
 
     let selectedFactoryOut = lockedFactory || 'GB1';
+    let rmStockMap = new Map();
     let rmOutDraftItems = [];
     let isSavingOut = false;
 
@@ -342,13 +342,13 @@
     function computeRmStockByFactory(facKey) {
       const map = new Map();
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]')
-        .filter(r => r.system_key === 'RAW_MATERIAL' && (r.factory_key || 'GB1') === facKey);
+        .filter(r => r.system_key === 'RAW_MATERIAL' && (r.factory_key || 'GB1') === facKey && !String(r.id || '').startsWith('preview_'));
 
       allReqs.forEach(doc => {
         const st = String(doc.status || '').toLowerCase();
         if (st === 'rejected') return;
 
-        const isInValid = doc.type === 'IN' && ['approved', 'received', 'completed'].includes(st);
+        const isInValid = doc.type === 'IN';
         const isOutActive = doc.type === 'OUT' && ['pending', 'approved', 'completed'].includes(st);
 
         (doc.items || []).forEach(it => {
@@ -356,15 +356,15 @@
           if (!key) return;
           if (!map.has(key)) {
             map.set(key, {
-              part_no: it.part_no,
-              part_name: it.part_name || '-',
-              unit: it.unit || '',
+              part_no: String(it.part_no).trim(),
+              part_name: String(it.part_name || '').trim() || '-',
+              unit: String(it.unit || '').trim() || 'KG',
               saldo: 0
             });
           }
           const entry = map.get(key);
-          if (it.part_name && (!entry.part_name || entry.part_name === '-')) entry.part_name = it.part_name;
-          if (it.unit) entry.unit = it.unit;
+          if (it.part_name && (!entry.part_name || entry.part_name === '-')) entry.part_name = String(it.part_name).trim();
+          if (it.unit && String(it.unit).trim()) entry.unit = String(it.unit).trim();
 
           if (isInValid) entry.saldo += Number(it.qty || 0);
           if (isOutActive) entry.saldo -= Number(it.qty_out ?? it.qty ?? 0);
@@ -374,20 +374,31 @@
       return map;
     }
 
+    function getPositiveStockItems() {
+      return Array.from(rmStockMap.values()).filter(x => Number(x.saldo || 0) > 0);
+    }
+
     function resetGeneratedRmOut() {
       document.getElementById('rmDocNoPreview').textContent = '';
     }
 
     function createInitialOutItems() {
-      return [{ id: Date.now() + Math.random(), part_no: '', part_name: '', unit: '', qty: 1, canDelete: false }];
+      const positive = getPositiveStockItems();
+      if (positive.length === 0) return [];
+      return [{
+        id: Date.now() + Math.random(),
+        part_no: positive[0].part_no,
+        qty: ''
+      }];
     }
 
     function openRmOutForm() {
       syncFactoryHeader();
       resetGeneratedRmOut();
+      rmStockMap = computeRmStockByFactory(getActiveFactoryOut());
+      rmOutDraftItems = createInitialOutItems();
       document.getElementById('rmOutHistorySection').style.display = 'none';
       document.getElementById('rmOutFormSection').style.display = 'block';
-      rmOutDraftItems = createInitialOutItems();
       renderRmOutRows();
     }
 
@@ -416,79 +427,96 @@
     }
 
     function addRmOutRow() {
+      const positive = getPositiveStockItems();
+      if (positive.length === 0) {
+        return alert('Tidak ada Part Number dari data IN yang memiliki saldo tersedia.');
+      }
       rmOutDraftItems.push({
         id: Date.now() + Math.random(),
-        part_no: '',
-        part_name: '',
-        unit: '',
-        qty: 1,
-        canDelete: true
+        part_no: positive[0].part_no,
+        qty: ''
       });
       renderRmOutRows();
     }
 
     function removeRmOutRow(id) {
       rmOutDraftItems = rmOutDraftItems.filter(x => x.id !== id);
-      if (rmOutDraftItems.length === 0) rmOutDraftItems = createInitialOutItems();
       renderRmOutRows();
     }
 
-    function updateRmOutRow(id, field, val) {
+    function onSelectRmOutPart(id, chosenPartNo) {
       const item = rmOutDraftItems.find(x => x.id === id);
       if (!item) return;
-      if (field === 'qty') {
-        item.qty = Math.max(0, Number(val || 0));
+      item.part_no = chosenPartNo;
+      const info = rmStockMap.get(String(chosenPartNo || '').trim().toUpperCase());
+      if (info && item.qty !== '' && Number(item.qty) > Number(info.saldo || 0)) {
+        item.qty = Number(info.saldo || 0);
+      }
+      renderRmOutRows();
+    }
+
+    function updateRmOutQty(id, val) {
+      const item = rmOutDraftItems.find(x => x.id === id);
+      if (!item) return;
+      if (val === '' || val === null || val === undefined) {
+        item.qty = '';
       } else {
-        item[field] = val;
-        if (field === 'part_no') {
-          const facKey = getActiveFactoryOut();
-          const stockMap = computeRmStockByFactory(facKey);
-          const found = stockMap.get(String(val || '').trim().toUpperCase());
-          if (found) {
-            if (!item.part_name.trim() && found.part_name && found.part_name !== '-') item.part_name = found.part_name;
-            if (!item.unit.trim() && found.unit) item.unit = found.unit;
-          }
-          renderRmOutRows();
-        }
+        item.qty = Math.max(0, Number(val));
       }
     }
 
     function renderRmOutRows() {
       const wrap = document.getElementById('rmOutItemsWrap');
-      const rowsHtml = rmOutDraftItems.map(it => `
-        <tr>
-          <td>
-            <input type="text" value="${escHtml(it.part_no)}" oninput="updateRmOutRow(${it.id}, 'part_no', this.value)" placeholder="Part Number" />
-          </td>
-          <td>
-            <input type="text" value="${escHtml(it.part_name)}" oninput="updateRmOutRow(${it.id}, 'part_name', this.value)" placeholder="Part Name" />
-          </td>
-          <td>
-            <input type="text" value="${escHtml(it.unit)}" oninput="updateRmOutRow(${it.id}, 'unit', this.value)" placeholder="Unit" />
-          </td>
-          <td>
-            <input type="number" min="1" value="${escHtml(it.qty)}" oninput="updateRmOutRow(${it.id}, 'qty', this.value)" />
-          </td>
-          <td style="text-align:center;">
-            ${it.canDelete ? `<button type="button" class="btn btn-danger btn-small" onclick="removeRmOutRow(${it.id})">Hapus</button>` : '-'}
-          </td>
-        </tr>
-      `).join('');
+      const positive = getPositiveStockItems();
 
-      wrap.innerHTML = `
-        <table class="items-table">
-          <thead>
-            <tr>
-              <th>Part Number</th>
-              <th>Part Name</th>
-              <th>Unit</th>
-              <th style="width:130px;">Qty OUT</th>
-              <th style="width:90px;text-align:center;">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      `;
+      if (positive.length === 0) {
+        wrap.innerHTML = '<p style="color:#dc2626;margin:0;">Belum ada Part Number pada data IN yang memiliki saldo tersedia (&gt; 0).</p>';
+        return;
+      }
+
+      if (rmOutDraftItems.length === 0) {
+        wrap.innerHTML = '<p style="color:#64748b;margin:0;">Klik "+ Tambah Barang" untuk memilih Part Number bersaldo.</p>';
+        return;
+      }
+
+      wrap.innerHTML = rmOutDraftItems.map((it, idx) => {
+        const info = rmStockMap.get(String(it.part_no || '').trim().toUpperCase()) || positive[0];
+        const saldoIn = Number(info.saldo || 0);
+        const optionsHtml = positive.map(p =>
+          `<option value="${escHtml(p.part_no)}" ${p.part_no === info.part_no ? 'selected' : ''}>${escHtml(p.part_no)}</option>`
+        ).join('');
+
+        return `
+          <div class="out-item-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <strong>Barang OUT #${idx + 1}</strong>
+              <button type="button" class="btn btn-danger btn-small" onclick="removeRmOutRow(${it.id})">Hapus</button>
+            </div>
+            <div class="form-grid-2">
+              <div class="form-row">
+                <label>Part Number (Bersaldo IN)</label>
+                <select onchange="onSelectRmOutPart(${it.id}, this.value)">${optionsHtml}</select>
+              </div>
+              <div class="form-row">
+                <label>Part Name</label>
+                <input type="text" value="${escHtml(info.part_name)}" readonly style="background:#f1f5f9;" />
+              </div>
+              <div class="form-row">
+                <label>Unit</label>
+                <input type="text" value="${escHtml(info.unit)}" readonly style="background:#f1f5f9;" />
+              </div>
+              <div class="form-row">
+                <label>Saldo IN Tersedia</label>
+                <input type="text" value="${saldoIn.toLocaleString('id-ID')} ${escHtml(info.unit)}" readonly style="background:#eff6ff;color:#1e3a8a;font-weight:700;" />
+              </div>
+              <div class="form-row" style="grid-column: 1 / -1;">
+                <label>Qty OUT (Maks. ${saldoIn.toLocaleString('id-ID')} ${escHtml(info.unit)})</label>
+                <input type="number" min="1" max="${saldoIn}" step="any" value="${it.qty === '' ? '' : escHtml(it.qty)}" placeholder="Masukkan Qty OUT (1 s/d ${saldoIn})..." oninput="updateRmOutQty(${it.id}, this.value)" />
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function saveRawMaterialOutDoc() {
@@ -498,19 +526,35 @@
       const invoiceNo = document.getElementById('rmInvoice').value.trim();
       const remarks = document.getElementById('rmRemarks').value.trim();
 
-      const validItems = rmOutDraftItems.filter(x => x.part_no.trim() && x.part_name.trim() && Number(x.qty) > 0);
-      if (!tanggal || validItems.length === 0) {
-        return alert('Lengkapi tanggal dan minimal 1 barang dengan qty > 0.');
+      rmStockMap = computeRmStockByFactory(facKey);
+
+      if (!tanggal || rmOutDraftItems.length === 0) {
+        return alert('Lengkapi tanggal dan minimal 1 barang OUT.');
       }
 
-      const stockMap = computeRmStockByFactory(facKey);
-      for (const v of validItems) {
-        const key = String(v.part_no || '').trim().toUpperCase();
-        const stockInfo = stockMap.get(key);
-        const saldo = stockInfo ? Number(stockInfo.saldo || 0) : 0;
-        if (saldo <= 0 || Number(v.qty) > saldo) {
-          return alert(`Qty OUT untuk ${v.part_no} (${Number(v.qty)}) melebihi saldo tersedia (${saldo}).`);
+      const validItems = [];
+      for (const r of rmOutDraftItems) {
+        const key = String(r.part_no || '').trim().toUpperCase();
+        const info = rmStockMap.get(key);
+        const qtyOut = r.qty === '' ? 0 : Number(r.qty || 0);
+
+        if (!info || Number(info.saldo || 0) <= 0) {
+          return alert(`Part Number ${r.part_no || '-'} tidak memiliki saldo IN tersedia.`);
         }
+        if (qtyOut <= 0) {
+          return alert(`Masukkan Qty OUT (> 0) untuk ${info.part_no}.`);
+        }
+        if (qtyOut > Number(info.saldo)) {
+          return alert(`Qty OUT untuk ${info.part_no} (${qtyOut}) tidak boleh melebihi Saldo IN (${Number(info.saldo)}).`);
+        }
+
+        validItems.push({
+          part_no: info.part_no,
+          part_name: info.part_name,
+          unit: info.unit,
+          qty: qtyOut,
+          qty_out: qtyOut
+        });
       }
 
       isSavingOut = true;
@@ -556,11 +600,11 @@
           items: validItems.map(v => ({
             item_type: 'Raw Material Sample',
             category: 'Raw Material Sample',
-            part_no: v.part_no.trim(),
-            part_name: v.part_name.trim(),
-            unit: v.unit.trim(),
-            qty: Number(v.qty),
-            qty_out: Number(v.qty),
+            part_no: v.part_no,
+            part_name: v.part_name,
+            unit: v.unit,
+            qty: v.qty,
+            qty_out: v.qty_out,
             remarks: remarksValue,
             note: remarksValue,
             purpose: remarksValue
@@ -569,7 +613,7 @@
 
         localStorage.setItem('requests', JSON.stringify(allReqs));
         alert(`Dokumen OUT ${docNo} tersimpan.`);
-        rmOutDraftItems = createInitialOutItems();
+        rmOutDraftItems = [];
         document.getElementById('rmInvoice').value = '';
         document.getElementById('rmRemarks').value = '';
         resetGeneratedRmOut();
