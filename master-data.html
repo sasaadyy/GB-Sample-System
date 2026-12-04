@@ -32,22 +32,18 @@
 
     <div class="container">
       <div class="card" id="adminAddMasterCard" style="margin-bottom: 16px;">
-        <h3 style="margin-top: 0;">Tambah / Simpan Master Barang (Admin &amp; Staff)</h3>
+        <h3 style="margin-top: 0;">Tambah / Simpan Master Barang</h3>
         <div class="form-grid-4">
           <div class="form-row">
             <label for="mdFactory">Factory</label>
             <select id="mdFactory" onchange="renderMasterTable()">
-              <option value="GB1">Factory I (GB1)</option>
-              <option value="GB2">Factory II (GB2)</option>
+              <option value="GB1">Factory I</option>
+              <option value="GB2">Factory II</option>
             </select>
           </div>
           <div class="form-row">
             <label for="mdCategory">Kategori</label>
-            <select id="mdCategory">
-              <option value="Spare Part">Spare Part</option>
-              <option value="Mold">Mold</option>
-              <option value="Finished Goods">Finished Goods</option>
-            </select>
+            <select id="mdCategory"></select>
           </div>
           <div class="form-row">
             <label for="mdPartNo">Part Number</label>
@@ -61,7 +57,7 @@
         <div class="form-grid-4" style="margin-top: 8px;">
           <div class="form-row">
             <label for="mdUnit">Unit</label>
-            <input type="text" id="mdUnit" value="PCS" />
+            <input type="text" id="mdUnit" placeholder="Contoh: PCS" />
           </div>
           <div class="form-row" style="grid-column: span 3;">
             <label for="mdSearch">Cari Master Data</label>
@@ -99,9 +95,16 @@
     const currentUser = JSON.parse(localStorage.getItem('current_user') || 'null');
     if (!currentUser || !currentUser.role) window.location.href = '/index.html';
 
-    const activeSystemCfg = getActiveSystemConfig();
+    const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
+      key: 'FINISHED_GOODS',
+      name: 'Finished Goods (Golf Ball Sample)',
+      picDept: 'WTGB Dept.',
+      factoryCodes: { GB1: 'GB1', GB2: 'GB2' }
+    };
     const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
-    const canEditMaster = currentUser.role === 'admin' || currentUser.role === 'staff';
+    const roleLower = String(currentUser.role || '').toLowerCase();
+    const canEditMaster = roleLower === 'admin' || roleLower === 'staff';
+    const isMultiFactory = roleLower === 'admin' || roleLower === 'atasan';
 
     function handleLogout(e) {
       if (e) e.preventDefault();
@@ -109,27 +112,80 @@
       window.location.href = '/index.html';
     }
 
+    function normalizeFac(val) {
+      return typeof normalizeFactoryKey === 'function'
+        ? normalizeFactoryKey(val)
+        : (String(val || '').toUpperCase() === 'GB2' ? 'GB2' : 'GB1');
+    }
+
+    function getFactoryDisplayLabel(facKey) {
+      const code = normalizeFac(facKey);
+      const facCode = activeSystemCfg.factoryCodes?.[code] || code;
+      return code === 'GB2' ? `Factory II (${facCode})` : `Factory I (${facCode})`;
+    }
+
+    function initCategoryOptions() {
+      const sel = document.getElementById('mdCategory');
+      if (!sel) return;
+      if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') {
+        sel.innerHTML = `
+          <option value="Spare Part">Spare Part</option>
+          <option value="Mold">Mold</option>
+        `;
+      } else if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
+        sel.innerHTML = `<option value="Raw Material Sample">Raw Material Sample</option>`;
+      } else {
+        sel.innerHTML = `<option value="Finished Goods">Finished Goods</option>`;
+      }
+    }
+
+    function initFactoryControl() {
+      const mdFac = document.getElementById('mdFactory');
+      if (!mdFac) return;
+      const opt1 = mdFac.querySelector('option[value="GB1"]');
+      const opt2 = mdFac.querySelector('option[value="GB2"]');
+      if (opt1) opt1.textContent = getFactoryDisplayLabel('GB1');
+      if (opt2) opt2.textContent = getFactoryDisplayLabel('GB2');
+
+      if (!isMultiFactory) {
+        const locked = (typeof isGB2User === 'function' && isGB2User(currentUser)) ? 'GB2' : 'GB1';
+        mdFac.value = locked;
+        mdFac.disabled = true;
+      } else {
+        mdFac.disabled = false;
+      }
+    }
+
     function getStorageKey(facKey) {
-      return `master_parts_${ACTIVE_SYSTEM_KEY}_${facKey}`;
+      return `master_parts_${ACTIVE_SYSTEM_KEY}_${normalizeFac(facKey)}`;
     }
 
     function getCombinedMasterList(facKey) {
+      const normFac = normalizeFac(facKey);
       let custom = [];
       try {
-        const raw = JSON.parse(localStorage.getItem(getStorageKey(facKey)) || '[]');
+        const raw = JSON.parse(localStorage.getItem(getStorageKey(normFac)) || '[]');
         if (Array.isArray(raw)) custom = raw;
       } catch (_) {}
 
-      const seed = ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD'
-        ? [...getSparePartMoldCatalog(facKey, 'Spare Part'), ...getSparePartMoldCatalog(facKey, 'Mold')]
-        : [];
+      let seed = [];
+      if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD' && typeof getSparePartMoldCatalog === 'function') {
+        seed = [
+          ...getSparePartMoldCatalog(normFac, 'Spare Part'),
+          ...getSparePartMoldCatalog(normFac, 'Mold')
+        ];
+      } else if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
+        seed = normFac === 'GB2'
+          ? (Array.isArray(window.MASTER_PARTS2) ? window.MASTER_PARTS2 : [])
+          : (Array.isArray(window.MASTER_PARTS) ? window.MASTER_PARTS : []);
+      }
 
       const map = new Map();
       seed.forEach(s => {
         if (!s.part_no) return;
         map.set(String(s.part_no).trim().toUpperCase(), {
-          factory_key: facKey,
-          item_type: s.item || 'Spare Part',
+          factory_key: normFac,
+          item_type: s.item || (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS' ? 'Finished Goods' : 'Spare Part'),
           part_no: s.part_no,
           part_name: s.part_name,
           unit: s.unit || 'PCS',
@@ -140,8 +196,8 @@
       custom.forEach(c => {
         if (!c.part_no) return;
         map.set(String(c.part_no).trim().toUpperCase(), {
-          factory_key: facKey,
-          item_type: c.item_type || 'Spare Part',
+          factory_key: normFac,
+          item_type: c.item_type || (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS' ? 'Finished Goods' : 'Spare Part'),
           part_no: c.part_no,
           part_name: c.part_name,
           unit: c.unit || 'PCS',
@@ -154,7 +210,9 @@
 
     function saveMasterItem() {
       if (!canEditMaster) return alert('Hanya Admin / Staff yang dapat menambah master data.');
-      const facKey = document.getElementById('mdFactory').value;
+      const facKey = isMultiFactory
+        ? normalizeFac(document.getElementById('mdFactory').value)
+        : ((typeof isGB2User === 'function' && isGB2User(currentUser)) ? 'GB2' : 'GB1');
       const category = document.getElementById('mdCategory').value;
       const partNo = document.getElementById('mdPartNo').value.trim();
       const partName = document.getElementById('mdPartName').value.trim();
@@ -177,7 +235,9 @@
 
     function deleteCustomMaster(partNo) {
       if (!canEditMaster) return;
-      const facKey = document.getElementById('mdFactory').value;
+      const facKey = isMultiFactory
+        ? normalizeFac(document.getElementById('mdFactory').value)
+        : ((typeof isGB2User === 'function' && isGB2User(currentUser)) ? 'GB2' : 'GB1');
       const customKey = getStorageKey(facKey);
       const next = JSON.parse(localStorage.getItem(customKey) || '[]')
         .filter(x => String(x.part_no).toUpperCase() !== String(partNo).toUpperCase());
@@ -186,7 +246,7 @@
     }
 
     function renderMasterTable() {
-      const facKey = document.getElementById('mdFactory').value;
+      const facKey = normalizeFac(document.getElementById('mdFactory').value);
       const kw = (document.getElementById('mdSearch').value || '').trim().toLowerCase();
       const list = getCombinedMasterList(facKey).filter(x =>
         !kw ||
@@ -204,7 +264,7 @@
       tbody.innerHTML = list.map((x, idx) => `
         <tr>
           <td class="center-col">${idx + 1}</td>
-          <td>${x.factory_key}</td>
+          <td>${getFactoryDisplayLabel(x.factory_key)}</td>
           <td>${x.item_type}</td>
           <td><strong>${x.part_no}</strong></td>
           <td>${x.part_name}</td>
@@ -218,7 +278,11 @@
       `).join('');
     }
 
-    renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'master-data', handleLogout);
+    if (typeof renderSystemSidebar === 'function') {
+      renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'master-data', handleLogout);
+    }
+    initCategoryOptions();
+    initFactoryControl();
     document.getElementById('adminAddMasterCard').style.display = canEditMaster ? '' : 'none';
     document.getElementById('topbarPageTitle').textContent = `Master Data — ${activeSystemCfg.name}`;
     document.getElementById('topbarRoleBadge').textContent = `${currentUser.display_name || currentUser.role} | ${activeSystemCfg.picDept}`;
