@@ -43,7 +43,7 @@
               <th>Tanggal</th>
               <th>Item</th>
               <th>Total Qty OUT</th>
-              <th>Remarks</th>
+              <th>Remarks / Purpose</th>
               <th>Status</th>
               <th>Report &amp; Approval</th>
             </tr>
@@ -82,8 +82,8 @@
             </div>
           </div>
           <div class="form-row" style="grid-column: 1 / -1;">
-            <label for="rmRemarks">Remarks</label>
-            <input type="text" id="rmRemarks" placeholder="Catatan / remarks pemakaian (consumption)..." />
+            <label for="rmRemarks">Remarks / Purpose</label>
+            <input type="text" id="rmRemarks" placeholder="Catatan / remarks / purpose pemakaian (consumption)..." />
           </div>
         </div>
 
@@ -331,9 +331,10 @@
           direction: 'OUT'
         });
 
-        const autoSupplier = SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultSupplier?.[facKey] || '-';
+        const autoSupplier = SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultSupplier?.[facKey] || 'SUMITOMO RUBBER INDUSTRIES, LTD.';
         const approverName = SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji';
         const receivedBy = SYSTEM_CONFIGS?.RAW_MATERIAL?.staffName?.[facKey] || 'Ira Sugiawati';
+        const remarksValue = remarks || '-';
 
         allReqs.push({
           id: 'rm_out_' + Date.now(),
@@ -348,7 +349,8 @@
           tanggal,
           invoice_no: invoiceNo,
           supplier_name: autoSupplier,
-          remarks: remarks || '-',
+          remarks: remarksValue,
+          purpose: remarksValue,
           received_by: receivedBy,
           approver_name: approverName,
           status: 'pending',
@@ -361,7 +363,8 @@
             unit: v.unit.trim() || 'KG',
             qty: Number(v.qty),
             qty_out: Number(v.qty),
-            remarks: remarks || '-'
+            remarks: remarksValue,
+            purpose: remarksValue
           }))
         });
 
@@ -382,7 +385,7 @@
       const idx = allReqs.findIndex(r => r.system_key === 'RAW_MATERIAL' && r.type === 'OUT' && (r.request_no || r.doc_no) === docNo);
       if (idx === -1) return;
       allReqs[idx].status = status;
-      allReqs[idx].approved_by = currentUser.display_name || (SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji');
+      allReqs[idx].approved_by = SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji';
       allReqs[idx].approved_at = new Date().toISOString();
       localStorage.setItem('requests', JSON.stringify(allReqs));
       renderRmOutTable();
@@ -398,7 +401,7 @@
         docNo: r.request_no || r.doc_no,
         factoryLabel: facKey === 'GB2' ? 'Factory II (WTGB2)' : 'Factory I (WTGB1)',
         tanggal: r.tanggal,
-        supplierOrPic: r.supplier_name || SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultSupplier?.[facKey] || '-',
+        supplierOrPic: r.supplier_name || SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultSupplier?.[facKey] || 'SUMITOMO RUBBER INDUSTRIES, LTD.',
         receivedBy: r.received_by || SYSTEM_CONFIGS?.RAW_MATERIAL?.staffName?.[facKey] || 'Ira Sugiawati',
         approverName: r.approver_name || SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji',
         status: r.status,
@@ -418,7 +421,7 @@
       }
 
       const list = JSON.parse(localStorage.getItem('requests') || '[]')
-        .filter(r => r.system_key === 'RAW_MATERIAL' && r.type === 'OUT')
+        .filter(r => r.system_key === 'RAW_MATERIAL' && r.type === 'OUT' && !String(r.id || '').startsWith('preview_cr_draft_'))
         .filter(r => selectedFilter === 'ALL' || (r.factory_key || 'GB1') === selectedFilter);
 
       document.getElementById('rmOutCount').textContent = list.length;
@@ -435,6 +438,7 @@
         const items = r.items || [];
         const summaryNames = items.map(it => `${it.part_no} (${it.part_name})`).join(', ');
         const totalQty = items.reduce((sum, it) => sum + Number(it.qty_out ?? it.qty ?? 0), 0);
+        const remarksDisplay = r.remarks || r.purpose || '-';
 
         return `
           <tr>
@@ -443,10 +447,11 @@
             <td>${escHtml(r.tanggal)}</td>
             <td>${escHtml(summaryNames || '-')}</td>
             <td>${totalQty.toLocaleString('id-ID')}</td>
-            <td>${escHtml(r.remarks || '-')}</td>
+            <td>${escHtml(remarksDisplay)}</td>
             <td><strong>${escHtml(r.status)}</strong></td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary btn-small" onclick="openStoredRmOutDoc('${escHtml(docNo)}')">Consumption Report</button>
+              <a class="btn btn-primary btn-small" href="/preview-consumption-report.html?id=${encodeURIComponent(r.id)}&from=rm-out">Preview Consumption Report</a>
+              <button type="button" class="btn btn-secondary btn-small" onclick="openStoredRmOutDoc('${escHtml(docNo)}')">Consumption Report</button>
               ${isAtasanOrAdmin && r.status === 'pending' ? `
                 <button type="button" class="btn btn-success btn-small" onclick="approveRmOut('${escHtml(docNo)}','approved')">Approve</button>
                 <button type="button" class="btn btn-danger btn-small" onclick="approveRmOut('${escHtml(docNo)}','rejected')">Reject</button>
