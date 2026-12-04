@@ -190,21 +190,7 @@
 <body>
   <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
 
-  <div class="sidebar" id="sidebarNav">
-    <button type="button" class="burger-btn-sidebar" onclick="toggleSidebar()" title="Tutup Sidebar">✕</button>
-    <h2 id="sidebarFactoryTitle" style="padding-right: 30px;">Factory Golf Ball</h2>
-    <a href="/dashboard.html">📊 Dashboard</a>
-    <a href="/input-in.html" data-menu="input-in">📥 Input IN</a>
-    <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
-    <a href="/input-in-sparepart-mold.html" data-menu="spm-in">🔧 IN Spare Part &amp; Mold</a>
-    <a href="/input-out-sparepart-mold.html" data-menu="spm-out">⚙️ OUT Spare Part &amp; Mold</a>
-    <a href="/raw-material-sample.html" data-menu="raw-material">🧪 Raw Material Sample</a>
-    <a href="/report.html" class="active" data-menu="report">📑 Report</a>
-    <a href="/data-movement.html" data-menu="movement">🔄 Data Movement</a>
-    <a href="/stock-opname.html" data-menu="stock-opname">📋 Stock Opname</a>
-    <a href="/master-data.html" data-menu="master-data">🗄️ Master Data</a>
-    <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
-  </div>
+  <div class="sidebar" id="sidebarNav"></div>
 
   <div class="main-content">
     <div class="topbar">
@@ -244,13 +230,7 @@
           </div>
           <div class="form-row filter-col-type">
             <label for="filterType">Filter Tipe</label>
-            <select id="filterType">
-              <option value="all">Semua Tipe</option>
-              <option value="IN">IN</option>
-              <option value="OUT_EXPORT">OUT Export</option>
-              <option value="OUT_SCRAP">OUT Scrap</option>
-              <option value="OUT_MOVE_PRODUKSI">OUT Move to Produksi</option>
-            </select>
+            <select id="filterType"></select>
           </div>
           <div class="form-row filter-col-date">
             <label for="startDate">Dari Tanggal</label>
@@ -312,6 +292,7 @@
     </div>
   </div>
 
+  <script src="/js/masterData.js"></script>
   <script src="/js/systemConfig.js"></script>
   <script>
     const SIDEBAR_STATE_KEY = 'sidebar_hidden';
@@ -327,8 +308,6 @@
       localStorage.setItem(SIDEBAR_STATE_KEY, nextHidden ? 'true' : 'false');
       applySidebarState();
     }
-
-    applySidebarState();
 
     function getCurrentUser() {
       try {
@@ -356,6 +335,27 @@
       if (e) e.preventDefault();
       localStorage.removeItem(SESSION_STORAGE_KEY);
       window.location.href = '/index.html';
+    }
+
+    function populateTypeFilterOptions() {
+      const selectEl = document.getElementById('filterType');
+      if (!selectEl) return;
+
+      if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
+        selectEl.innerHTML = `
+          <option value="all">Semua Tipe</option>
+          <option value="IN">IN</option>
+          <option value="OUT_EXPORT">OUT Export</option>
+          <option value="OUT_SCRAP">OUT Scrap</option>
+          <option value="OUT_MOVE_PRODUKSI">OUT Move to Produksi</option>
+        `;
+      } else {
+        selectEl.innerHTML = `
+          <option value="all">Semua Tipe</option>
+          <option value="IN">IN</option>
+          <option value="OUT">OUT</option>
+        `;
+      }
     }
 
     function normalizeFactoryCode(val) {
@@ -424,7 +424,10 @@
     function applyRoleLayout() {
       if (!currentUser) return;
 
-      const sidebarTitle = document.getElementById('sidebarFactoryTitle');
+      renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'report', handleLogout);
+      applySidebarState();
+      populateTypeFilterOptions();
+
       const topbarTitle = document.getElementById('topbarPageTitle');
       const roleBadge = document.getElementById('topbarRoleBadge');
       const scopeInfo = getRoleScopeInfo();
@@ -433,9 +436,9 @@
       const thFactoryReport = document.getElementById('thFactoryReport');
       const filterGridReport = document.getElementById('filterGridReport');
 
-      sidebarTitle.textContent = `${activeSystemCfg.name} — ${activeSystemCfg.picDept}`;
       topbarTitle.textContent = `Report ${activeSystemCfg.name} (${activeSystemCfg.picDept})`;
 
+      roleBadge.classList.remove('atasan', 'admin');
       if (isStaff) {
         roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label} | ${activeSystemCfg.picDept}`;
       } else if (isAtasan) {
