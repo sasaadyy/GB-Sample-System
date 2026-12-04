@@ -387,7 +387,7 @@
       if (positive.length === 0) return [];
       return [{
         id: Date.now() + Math.random(),
-        part_no: positive[0].part_no,
+        part_no: '',
         qty: ''
       }];
     }
@@ -433,7 +433,7 @@
       }
       rmOutDraftItems.push({
         id: Date.now() + Math.random(),
-        part_no: positive[0].part_no,
+        part_no: '',
         qty: ''
       });
       renderRmOutRows();
@@ -480,11 +480,18 @@
       }
 
       wrap.innerHTML = rmOutDraftItems.map((it, idx) => {
-        const info = rmStockMap.get(String(it.part_no || '').trim().toUpperCase()) || positive[0];
-        const saldoIn = Number(info.saldo || 0);
-        const optionsHtml = positive.map(p =>
-          `<option value="${escHtml(p.part_no)}" ${p.part_no === info.part_no ? 'selected' : ''}>${escHtml(p.part_no)}</option>`
-        ).join('');
+        const hasSelected = Boolean(String(it.part_no || '').trim());
+        const info = hasSelected ? rmStockMap.get(String(it.part_no || '').trim().toUpperCase()) : null;
+        const saldoIn = info ? Number(info.saldo || 0) : 0;
+        const partNameText = info ? info.part_name : '';
+        const unitText = info ? info.unit : '';
+
+        const optionsHtml = [
+          `<option value="" ${!hasSelected ? 'selected' : ''}>-- Pilih Part Number --</option>`,
+          ...positive.map(p =>
+            `<option value="${escHtml(p.part_no)}" ${p.part_no === it.part_no ? 'selected' : ''}>${escHtml(p.part_no)}</option>`
+          )
+        ].join('');
 
         return `
           <div class="out-item-box">
@@ -499,19 +506,19 @@
               </div>
               <div class="form-row">
                 <label>Part Name</label>
-                <input type="text" value="${escHtml(info.part_name)}" readonly style="background:#f1f5f9;" />
+                <input type="text" value="${escHtml(partNameText)}" placeholder="Otomatis terisi..." readonly style="background:#f1f5f9;" />
               </div>
               <div class="form-row">
                 <label>Unit</label>
-                <input type="text" value="${escHtml(info.unit)}" readonly style="background:#f1f5f9;" />
+                <input type="text" value="${escHtml(unitText)}" placeholder="Otomatis terisi..." readonly style="background:#f1f5f9;" />
               </div>
               <div class="form-row">
                 <label>Saldo IN Tersedia</label>
-                <input type="text" value="${saldoIn.toLocaleString('id-ID')} ${escHtml(info.unit)}" readonly style="background:#eff6ff;color:#1e3a8a;font-weight:700;" />
+                <input type="text" value="${info ? `${saldoIn.toLocaleString('id-ID')} ${escHtml(unitText)}` : ''}" placeholder="Otomatis terisi..." readonly style="background:#eff6ff;color:#1e3a8a;font-weight:700;" />
               </div>
               <div class="form-row" style="grid-column: 1 / -1;">
-                <label>Qty OUT (Maks. ${saldoIn.toLocaleString('id-ID')} ${escHtml(info.unit)})</label>
-                <input type="number" min="1" max="${saldoIn}" step="any" value="${it.qty === '' ? '' : escHtml(it.qty)}" placeholder="Masukkan Qty OUT (1 s/d ${saldoIn})..." oninput="updateRmOutQty(${it.id}, this.value)" />
+                <label>Qty OUT${info ? ` (Maks. ${saldoIn.toLocaleString('id-ID')} ${escHtml(unitText)})` : ''}</label>
+                <input type="number" min="1" ${info ? `max="${saldoIn}"` : ''} step="any" value="${it.qty === '' ? '' : escHtml(it.qty)}" placeholder="${info ? `Masukkan Qty OUT (1 s/d ${saldoIn})...` : 'Pilih Part Number terlebih dahulu...'}" oninput="updateRmOutQty(${it.id}, this.value)" />
               </div>
             </div>
           </div>
@@ -535,6 +542,9 @@
       const validItems = [];
       for (const r of rmOutDraftItems) {
         const key = String(r.part_no || '').trim().toUpperCase();
+        if (!key) {
+          return alert('Pilih Part Number terlebih dahulu.');
+        }
         const info = rmStockMap.get(key);
         const qtyOut = r.qty === '' ? 0 : Number(r.qty || 0);
 
