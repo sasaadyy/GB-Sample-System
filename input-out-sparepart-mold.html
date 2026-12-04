@@ -10,6 +10,54 @@
     .out-item-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
     .role-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
     @media (max-width: 700px) { .form-grid-2 { grid-template-columns: 1fr; } }
+
+    /* Modal Pop-up Detail OUT */
+    .detail-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .detail-modal-backdrop.open {
+      display: flex;
+    }
+    .detail-modal-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 20px 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+      border: 1px solid #cbd5e1;
+    }
+    .detail-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .detail-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+      font-size: 13px;
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 600px) {
+      .detail-meta-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -93,6 +141,17 @@
 
         <button type="button" class="btn btn-success" id="btnSubmitOutSPM" style="margin-top:12px;" onclick="submitOut()">Simpan OUT</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL POP-UP DETAIL DATA OUT -->
+  <div class="detail-modal-backdrop" id="outDetailModal" onclick="handleBackdropClick(event)">
+    <div class="detail-modal-card">
+      <div class="detail-modal-header">
+        <h3 style="margin:0;">Detail Pengeluaran Barang (OUT) — Spare Part &amp; Mold</h3>
+        <button type="button" class="btn btn-secondary btn-small" onclick="closeOutDetailModal()">✕ Tutup</button>
+      </div>
+      <div id="outDetailBody"></div>
     </div>
   </div>
 
@@ -191,7 +250,7 @@
         const st = String(doc.status || '').toLowerCase();
         if (st === 'rejected') return;
 
-        const isInApproved = doc.type === 'IN' && ['approved', 'received', 'completed'].includes(st);
+        const isInValid = doc.type === 'IN';
         const isOutActive = doc.type === 'OUT' && ['pending', 'approved', 'completed'].includes(st);
 
         (doc.items || []).forEach(it => {
@@ -207,7 +266,7 @@
             });
           }
           const entry = map.get(key);
-          if (isInApproved) entry.saldo += Number(it.qty || 0);
+          if (isInValid) entry.saldo += Number(it.qty || 0);
           if (isOutActive) entry.saldo -= Number(it.qty_out ?? it.qty ?? 0);
         });
       });
@@ -275,7 +334,7 @@
       const positive = Array.from(stockMap.values()).filter(x => x.saldo > 0);
 
       if (positive.length === 0) {
-        wrap.innerHTML = '<p style="color:#dc2626;">Tidak ada barang dengan saldo &gt; 0 pada factory ini (pastikan dokumen IN sudah di-approve).</p>';
+        wrap.innerHTML = '<p style="color:#dc2626;">Tidak ada barang dengan saldo &gt; 0 pada factory ini.</p>';
         return;
       }
 
@@ -378,14 +437,14 @@
           seq_number: seqNum,
           tanggal,
           invoice_no: invoiceNo,
-          created_by: currentUser.display_name || currentUser.username || '-',
+          created_by: currentUser.display_name || currentUser.username || 'Linda Apriyani',
           status: 'approved',
           created_at: new Date().toISOString(),
           items: finalItems
         });
 
         localStorage.setItem('requests', JSON.stringify(allReqs));
-        alert(`Dokumen OUT ${docNo} tersimpan.`);
+        alert(`Data OUT ${docNo} tersimpan.`);
         draftOutRows = [];
         closeOutForm();
       } finally {
@@ -400,26 +459,83 @@
       const idx = allReqs.findIndex(r => r.system_key === 'SPARE_PART_MOLD' && r.type === 'OUT' && (r.request_no || r.doc_no) === docNo);
       if (idx === -1) return;
       allReqs[idx].status = nextStatus;
-      allReqs[idx].approved_by = currentUser.display_name || currentUser.role;
+      allReqs[idx].approved_by = currentUser.display_name || (SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultApprover || 'Budi Hartoko');
+      allReqs[idx].approved_at = new Date().toISOString();
       localStorage.setItem('requests', JSON.stringify(allReqs));
       renderOutList();
+    }
+
+    function closeOutDetailModal() {
+      const modal = document.getElementById('outDetailModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target && e.target.id === 'outDetailModal') {
+        closeOutDetailModal();
+      }
     }
 
     function openStoredOutDoc(docNo) {
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       const r = allReqs.find(x => x.system_key === 'SPARE_PART_MOLD' && x.type === 'OUT' && (x.request_no || x.doc_no) === docNo);
       if (!r) return;
-      openFlexibleReportModal({
-        title: 'PENGELUARAN BARANG (OUT) — SPARE PART & MOLD',
-        docNo: r.request_no || r.doc_no,
-        factoryLabel: r.factory_key,
-        tanggal: r.tanggal,
-        supplierOrPic: r.invoice_no || r.created_by || '-',
-        receivedBy: r.created_by || '-',
-        approverName: r.approved_by || (SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultApprover || 'Budi Hartoko'),
-        status: r.status,
-        items: r.items || []
-      });
+
+      const items = Array.isArray(r.items) ? r.items : [];
+      const totalQty = items.reduce((acc, it) => acc + Number(it.qty_out ?? it.qty ?? 0), 0);
+      const rowsHtml = items.length > 0
+        ? items.map((it, idx) => {
+            const q = Number(it.qty_out ?? it.qty ?? 0);
+            return `
+              <tr>
+                <td style="text-align:center;">${idx + 1}</td>
+                <td>${escHtml(it.item_type || it.category || 'Spare Part')}</td>
+                <td><strong>${escHtml(it.part_no || '-')}</strong></td>
+                <td>${escHtml(it.part_name || '-')}</td>
+                <td style="text-align:center;">${escHtml(it.unit || 'PCS')}</td>
+                <td style="text-align:right;font-weight:700;">${q.toLocaleString('id-ID')}</td>
+              </tr>
+            `;
+          }).join('')
+        : '<tr><td colspan="6" style="text-align:center;">Tidak ada rincian barang.</td></tr>';
+
+      const facKey = r.factory_key || 'GB1';
+      const facText = facKey === 'GB2' ? 'Factory II (GB2 — J32EQ)' : 'Factory I (GB1 — J31EQ)';
+
+      document.getElementById('outDetailBody').innerHTML = `
+        <div class="detail-meta-grid">
+          <div><strong>Doc Number:</strong> ${escHtml(r.request_no || r.doc_no || '-')}</div>
+          <div><strong>Status:</strong> ${escHtml(String(r.status || 'approved').toUpperCase())}</div>
+          <div><strong>Factory:</strong> ${escHtml(facText)}</div>
+          <div><strong>Tanggal OUT:</strong> ${escHtml(r.tanggal || '-')}</div>
+          <div><strong>Ref / Invoice No.:</strong> ${escHtml(r.invoice_no || '-')}</div>
+          <div><strong>PIC / Dibuat Oleh:</strong> ${escHtml(r.created_by || '-')}</div>
+          <div><strong>Dept.:</strong> ${escHtml(r.pic_dept || 'PPC Dept.')}</div>
+          <div><strong>Approver:</strong> ${escHtml(r.approved_by || (SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultApprover || 'Budi Hartoko'))}</div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th style="width:45px;text-align:center;">No</th>
+              <th>Kategori</th>
+              <th>Part Number</th>
+              <th>Part Name</th>
+              <th style="text-align:center;">Unit</th>
+              <th style="text-align:right;">Qty OUT</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+            <tr style="background:#f1f5f9;font-weight:700;">
+              <td colspan="5" style="text-align:right;">TOTAL QTY OUT</td>
+              <td style="text-align:right;">${totalQty.toLocaleString('id-ID')}</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+
+      document.getElementById('outDetailModal').classList.add('open');
     }
 
     function renderOutList() {
