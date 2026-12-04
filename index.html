@@ -228,34 +228,52 @@
 
     const ROLE_MAP = {
       staff_gb1: {
-        role: 'staff', sub_role: 'gb1', factory_code: 'GB1',
-        factory_name: 'Factory Golf Ball 1', role_label: 'Staff GB1', display_name: 'Staff GB1'
+        role: 'staff',
+        sub_role: 'gb1',
+        factory_code: 'GB1',
+        factory_name: 'Factory Golf Ball 1',
+        role_label: 'Staff GB1',
+        display_name: 'Staff GB1'
       },
       staff_gb2: {
-        role: 'staff', sub_role: 'gb2', factory_code: 'GB2',
-        factory_name: 'Factory Golf Ball 2', role_label: 'Staff GB2', display_name: 'Staff GB2'
+        role: 'staff',
+        sub_role: 'gb2',
+        factory_code: 'GB2',
+        factory_name: 'Factory Golf Ball 2',
+        role_label: 'Staff GB2',
+        display_name: 'Staff GB2'
       },
       atasan: {
-        role: 'atasan', sub_role: 'all', factory_code: 'ALL',
-        factory_name: 'Factory Golf Ball 1 & 2', role_label: 'Atasan', display_name: 'Atasan'
+        role: 'atasan',
+        sub_role: 'all',
+        factory_code: 'ALL',
+        factory_name: 'Factory Golf Ball 1 & 2',
+        role_label: 'Atasan (Asst. Manager)',
+        display_name: 'Atasan (Asst. Manager)'
       },
       admin: {
-        role: 'admin', sub_role: 'all', factory_code: 'ALL',
-        factory_name: 'Factory Golf Ball 1 & 2', role_label: 'Admin', display_name: 'Admin'
+        role: 'admin',
+        sub_role: 'all',
+        factory_code: 'ALL',
+        factory_name: 'Factory Golf Ball 1 & 2',
+        role_label: 'Admin',
+        display_name: 'Admin'
       }
     };
 
     function openRoleLogin(sysKey) {
-      chosenSystemKey = sysKey;
-      const cfg = SYSTEM_CONFIGS[sysKey];
+      chosenSystemKey = SYSTEM_CONFIGS[sysKey] ? sysKey : 'FINISHED_GOODS';
+      const cfg = SYSTEM_CONFIGS[chosenSystemKey];
+
       document.getElementById('portalSelectionView').style.display = 'none';
       const loginCard = document.getElementById('roleLoginView');
       loginCard.classList.add('active');
 
+      document.getElementById('roleSelect').value = 'staff_gb1';
       document.getElementById('selectedSystemTag').textContent = `PIC: ${cfg.picDept}`;
       document.getElementById('loginSystemTitle').textContent = `Login — ${cfg.name}`;
       document.getElementById('loginSystemDesc').textContent =
-        `Sistem ${cfg.name} (${cfg.picDept}). Silakan login sesuai role Anda.`;
+        `Sistem ${cfg.name} (${cfg.picDept}). Pilih role lalu masuk ke Dashboard.`;
     }
 
     function backToPortalCards() {
@@ -265,16 +283,18 @@
 
     function handleRoleLogin(e) {
       e.preventDefault();
-      const roleKey = document.getElementById('roleSelect').value;
+      const selectedRoleKey = document.getElementById('roleSelect').value;
+      const roleKey = ROLE_MAP[selectedRoleKey] ? selectedRoleKey : 'staff_gb1';
       const username = document.getElementById('usernameInput').value.trim();
       const password = document.getElementById('passwordInput').value.trim();
       if (!username || !password) return;
 
       const roleData = ROLE_MAP[roleKey];
-      const cfg = SYSTEM_CONFIGS[chosenSystemKey];
+      const cfg = SYSTEM_CONFIGS[chosenSystemKey] || SYSTEM_CONFIGS.FINISHED_GOODS;
 
       let approverName = cfg.defaultApprover;
-      let staffDocName = username;
+      let staffDocName = cfg.staffName?.[roleData.factory_code] || username;
+
       if (chosenSystemKey === 'SPARE_PART_MOLD') {
         approverName = 'Budi Hartoko';
         staffDocName = roleKey === 'staff_gb2' ? 'Bella Sri Wahyuni' : 'Linda Apriyani';
@@ -284,7 +304,12 @@
       }
 
       const sessionObj = {
-        ...roleData,
+        role: roleData.role,
+        sub_role: roleData.sub_role,
+        factory_code: roleData.factory_code,
+        factory_name: roleData.factory_name,
+        role_label: roleData.role_label,
+        display_name: roleData.display_name,
         username,
         system_key: chosenSystemKey,
         system_name: cfg.name,
@@ -296,7 +321,7 @@
 
       localStorage.setItem('active_system', chosenSystemKey);
       localStorage.setItem('current_user', JSON.stringify(sessionObj));
-      window.location.href = cfg.landingPage;
+      window.location.href = '/dashboard.html';
     }
   </script>
 </body>
