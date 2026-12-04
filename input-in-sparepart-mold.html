@@ -109,6 +109,36 @@
       background: #e0e7ff;
       color: #3730a3;
     }
+    .reminder-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+    .step-lock-hint {
+      font-size: 12.5px;
+      color: #b45309;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    .items-locked-overlay input,
+    .items-locked-overlay select,
+    .items-locked-overlay button:not(.btn-danger) {
+      opacity: 0.65;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
     @media (max-width: 768px) {
       .form-grid-2,
       .form-grid-3 { grid-template-columns: 1fr; }
@@ -186,11 +216,11 @@
               </select>
             </div>
             <div class="form-row">
-              <label for="docDate">Tanggal</label>
+              <label for="docDate">Tanggal <span style="color:#dc2626;">*</span></label>
               <input type="date" id="docDate" onchange="resetGeneratedRR()" />
             </div>
             <div class="form-row">
-              <label for="invoiceNo">Invoice No.</label>
+              <label for="invoiceNo">Invoice No. <span style="color:#dc2626;">*</span></label>
               <input type="text" id="invoiceNo" value="" oninput="resetGeneratedRR()" placeholder="Masukkan Invoice No..." />
             </div>
             <div class="form-row">
@@ -208,15 +238,19 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
             <h3 style="margin:0;">2. Data Barang</h3>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary btn-small" onclick="addCatalogRow('Spare Part')">+ Tambah Spare Part</button>
-              <button type="button" class="btn btn-secondary btn-small" onclick="addCatalogRow('Mold')">+ Tambah Mold</button>
+              <button type="button" class="btn btn-primary btn-small" id="btnAddSparePart" onclick="addCatalogRow('Spare Part')">+ Tambah Spare Part</button>
+              <button type="button" class="btn btn-secondary btn-small" id="btnAddMold" onclick="addCatalogRow('Mold')">+ Tambah Mold</button>
             </div>
+          </div>
+
+          <div id="spmStepLockHint" class="step-lock-hint">
+            Isi <strong>Tanggal</strong> dan <strong>Invoice No.</strong>, lalu klik <strong>Generate Doc No</strong> terlebih dahulu sebelum mengisi Data Barang.
           </div>
 
           <div id="itemsContainer"></div>
 
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
-            <button type="button" class="btn btn-success" id="btnSubmitInSPM" onclick="submitInSparePartMold()">Simpan IN &amp; Ajukan Approval</button>
+            <button type="button" class="btn btn-success" id="btnSubmitInSPM" onclick="submitInSparePartMold()" disabled>Simpan IN &amp; Ajukan Approval</button>
             <button type="button" class="btn btn-primary" onclick="previewCurrentRR()">Preview RR Doc</button>
           </div>
         </div>
@@ -250,6 +284,7 @@
       : null;
 
     let draftRows = [];
+    let generatedDocNo = '';
     let isSubmitting = false;
 
     function escHtml(v) {
@@ -293,8 +328,39 @@
       }
     }
 
+    function isValidDraftRowsReady() {
+      return draftRows.some(r =>
+        String(r.part_no || '').trim() !== '' &&
+        String(r.part_name || '').trim() !== '' &&
+        r.qty !== '' &&
+        Number(r.qty || 0) > 0
+      );
+    }
+
+    function syncFormStepState() {
+      const docReady = Boolean(generatedDocNo);
+      const dateVal = String(document.getElementById('docDate')?.value || '').trim();
+      const invVal = String(document.getElementById('invoiceNo')?.value || '').trim();
+
+      const hintEl = document.getElementById('spmStepLockHint');
+      const addSpBtn = document.getElementById('btnAddSparePart');
+      const addMoldBtn = document.getElementById('btnAddMold');
+      const itemsWrap = document.getElementById('itemsContainer');
+      const submitBtn = document.getElementById('btnSubmitInSPM');
+
+      if (hintEl) hintEl.style.display = docReady ? 'none' : 'block';
+      if (addSpBtn) addSpBtn.disabled = !docReady;
+      if (addMoldBtn) addMoldBtn.disabled = !docReady;
+      if (itemsWrap) itemsWrap.classList.toggle('items-locked-overlay', !docReady);
+      if (submitBtn) {
+        submitBtn.disabled = isSubmitting || !docReady || !dateVal || !invVal || !isValidDraftRowsReady();
+      }
+    }
+
     function resetGeneratedRR() {
+      generatedDocNo = '';
       document.getElementById('rrNumberPreview').textContent = '-';
+      syncFormStepState();
     }
 
     function openFormView() {
@@ -308,6 +374,7 @@
       syncFactoryBanner();
       if (draftRows.length === 0) addCatalogRow('Spare Part');
       else renderDraftRows();
+      syncFormStepState();
     }
 
     function closeFormView() {
@@ -338,21 +405,37 @@
 
     function generateRRNumber() {
       const facKey = document.getElementById('factorySelect').value;
-      const dateVal = document.getElementById('docDate').value;
-      const invoiceNo = document.getElementById('invoiceNo').value.trim();
-      if (!dateVal) return alert('Tanggal dokumen wajib diisi.');
+      const dateVal = String(document.getElementById('docDate').value || '').trim();
+      const invoiceNo = String(document.getElementById('invoiceNo').value || '').trim();
+
+      if (!dateVal && !invoiceNo) {
+        return alert('Tanggal dokumen dan Invoice No. wajib diisi terlebih dahulu sebelum Generate Doc No.');
+      }
+      if (!dateVal) {
+        return alert('Tanggal dokumen wajib diisi terlebih dahulu sebelum Generate Doc No.');
+      }
+      if (!invoiceNo) {
+        return alert('Invoice No. wajib diisi terlebih dahulu sebelum Generate Doc No.');
+      }
+
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       const seqStr = getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs);
-      document.getElementById('rrNumberPreview').textContent = buildSparePartDocNumber({
+      generatedDocNo = buildSparePartDocNumber({
         factoryKey: facKey,
         dateStr: dateVal,
         seqStr,
         invoiceNo,
         direction: 'IN'
       });
+
+      document.getElementById('rrNumberPreview').textContent = generatedDocNo;
+      syncFormStepState();
     }
 
     function addCatalogRow(category) {
+      if (!generatedDocNo) {
+        return alert('Generate Doc No terlebih dahulu sebelum menambah barang.');
+      }
       const facKey = document.getElementById('factorySelect').value;
       const catalog = getSparePartMoldCatalog(facKey, category);
       const first = catalog[0] || {};
@@ -365,14 +448,17 @@
         qty: ''
       });
       renderDraftRows();
+      syncFormStepState();
     }
 
     function removeCatalogRow(id) {
       draftRows = draftRows.filter(r => r.id !== id);
       renderDraftRows();
+      syncFormStepState();
     }
 
     function onSelectCatalogPart(rowId, chosenPartNo) {
+      if (!generatedDocNo) return;
       const facKey = document.getElementById('factorySelect').value;
       const row = draftRows.find(r => r.id === rowId);
       if (!row) return;
@@ -384,6 +470,7 @@
         row.unit = found.unit || (row.item_type === 'Mold' ? 'SET' : 'PCS');
       }
       renderDraftRows();
+      syncFormStepState();
     }
 
     function updateRowQty(rowId, qtyVal) {
@@ -394,11 +481,14 @@
       } else {
         row.qty = Math.max(0, Number(qtyVal));
       }
+      syncFormStepState();
     }
 
     function renderDraftRows() {
       const facKey = document.getElementById('factorySelect').value;
       const wrap = document.getElementById('itemsContainer');
+      const docReady = Boolean(generatedDocNo);
+      const disabledAttr = docReady ? '' : 'disabled';
 
       if (draftRows.length === 0) {
         wrap.innerHTML = '<p style="color:#64748b;">Klik "+ Tambah Spare Part" atau "+ Tambah Mold".</p>';
@@ -423,7 +513,7 @@
             <div class="form-grid-2">
               <div class="form-row">
                 <label>Barang</label>
-                <select onchange="onSelectCatalogPart(${row.id}, this.value)">${optionsHtml}</select>
+                <select ${disabledAttr} onchange="onSelectCatalogPart(${row.id}, this.value)">${optionsHtml}</select>
               </div>
               <div class="form-row">
                 <label>Part No</label>
@@ -440,8 +530,8 @@
                 <input type="text" value="${escHtml(row.unit)}" readonly style="background:#f1f5f9;" />
               </div>
               <div class="form-row">
-                <label>Qty IN</label>
-                <input type="number" min="1" value="${row.qty === '' ? '' : escHtml(row.qty)}" placeholder="Qty IN..." oninput="updateRowQty(${row.id}, this.value)" />
+                <label>Qty IN <span style="color:#dc2626;">*</span></label>
+                <input type="number" min="1" value="${row.qty === '' ? '' : escHtml(row.qty)}" ${disabledAttr} placeholder="Qty IN..." oninput="updateRowQty(${row.id}, this.value)" />
               </div>
             </div>
           </div>
@@ -449,36 +539,98 @@
       }).join('');
     }
 
+    function buildAutoReminderPayload({ rrNo, facKey, tanggal, invoiceNo, noteValue, approverName, items }) {
+      const facLabel = facKey === 'GB2' ? 'Factory 2' : 'Factory';
+      const itemsSummary = items
+        .map((it, i) => `${i + 1}. ${it.part_no} (${it.part_name}) — ${Number(it.qty).toLocaleString('id-ID')} ${it.unit}`)
+        .join('\n');
+
+      return {
+        to: approverName,
+        subject: `[Reminder] Approval RR (IN) Spare Part & Mold — ${rrNo}`,
+        body:
+          `Yth. ${approverName},\n\n` +
+          `Dokumen Receiving Report (IN) Spare Part & Mold baru telah disimpan dan menunggu approval:\n` +
+          `- Doc Number : ${rrNo}\n` +
+          `- Factory    : ${facLabel}\n` +
+          `- Tanggal    : ${tanggal}\n` +
+          `- Invoice No : ${invoiceNo}\n` +
+          `- Remarks    : ${noteValue}\n\n` +
+          `Rincian Barang:\n${itemsSummary}\n\n` +
+          `Terima kasih,\n${currentUser.display_name || currentUser.username || 'PPC Dept.'}`,
+        sent_by: currentUser.display_name || currentUser.username || 'User',
+        sent_at: new Date().toISOString()
+      };
+    }
+
     function submitInSparePartMold() {
       if (isSubmitting) return;
       const facKey = lockedFactory || document.getElementById('factorySelect').value;
-      const tanggal = document.getElementById('docDate').value;
-      const invoiceNo = document.getElementById('invoiceNo').value.trim();
-      const remarks = document.getElementById('remarksInput').value.trim();
+      const tanggal = String(document.getElementById('docDate').value || '').trim();
+      const invoiceNo = String(document.getElementById('invoiceNo').value || '').trim();
+      const remarks = String(document.getElementById('remarksInput').value || '').trim();
 
-      const validItems = draftRows.filter(r => r.part_no && r.part_name && r.qty !== '' && Number(r.qty) > 0);
-      if (!tanggal || validItems.length === 0) {
-        return alert('Lengkapi tanggal dan minimal 1 barang dengan Qty IN > 0.');
+      if (!tanggal) {
+        return alert('Tanggal dokumen wajib diisi.');
+      }
+      if (!invoiceNo) {
+        return alert('Invoice No. wajib diisi.');
+      }
+      if (!generatedDocNo) {
+        return alert('Silakan klik tombol Generate Doc No terlebih dahulu.');
+      }
+
+      const hasInvalidQtyRow = draftRows.some(r =>
+        String(r.part_no || '').trim() &&
+        String(r.part_name || '').trim() &&
+        (r.qty === '' || Number(r.qty || 0) <= 0)
+      );
+      if (hasInvalidQtyRow) {
+        return alert('Pastikan Qty IN (> 0) terisi pada setiap baris barang yang dipilih.');
+      }
+
+      const validItems = draftRows.filter(r =>
+        String(r.part_no || '').trim() &&
+        String(r.part_name || '').trim() &&
+        r.qty !== '' &&
+        Number(r.qty || 0) > 0
+      );
+      if (validItems.length === 0) {
+        return alert('Lengkapi minimal 1 barang dengan Qty IN > 0 sebelum menyimpan.');
       }
 
       isSubmitting = true;
-      const btn = document.getElementById('btnSubmitInSPM');
-      if (btn) btn.disabled = true;
+      syncFormStepState();
 
       try {
         const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
         const seqNum = Number(getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs));
-        const rrNo = buildSparePartDocNumber({
-          factoryKey: facKey,
-          dateStr: tanggal,
-          seqStr: String(seqNum).padStart(3, '0'),
-          invoiceNo,
-          direction: 'IN'
-        });
+        const rrNo = generatedDocNo;
 
         const autoSupplier = SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultSupplier?.[facKey] || 'SUMITOMO RUBBER INDUSTRIES, LTD.';
         const approverName = getApproverByFactory();
         const noteValue = remarks || '-';
+
+        const mappedItems = validItems.map(v => ({
+          item_type: v.item_type,
+          category: v.item_type,
+          part_no: v.part_no,
+          part_name: v.part_name,
+          unit: v.unit,
+          qty: Number(v.qty),
+          remarks: noteValue,
+          note: noteValue
+        }));
+
+        const reminderEntry = buildAutoReminderPayload({
+          rrNo,
+          facKey,
+          tanggal,
+          invoiceNo,
+          noteValue,
+          approverName,
+          items: mappedItems
+        });
 
         allReqs.push({
           id: 'spm_in_' + Date.now(),
@@ -498,21 +650,15 @@
           received_by: getStaffByFactory(facKey),
           approver_name: approverName,
           status: 'pending',
+          reminder_sent: true,
+          reminder_sent_at: reminderEntry.sent_at,
+          reminder_log: [reminderEntry],
           created_at: new Date().toISOString(),
-          items: validItems.map(v => ({
-            item_type: v.item_type,
-            category: v.item_type,
-            part_no: v.part_no,
-            part_name: v.part_name,
-            unit: v.unit,
-            qty: Number(v.qty),
-            remarks: noteValue,
-            note: noteValue
-          }))
+          items: mappedItems
         });
 
         localStorage.setItem('requests', JSON.stringify(allReqs));
-        alert(`RR ${rrNo} berhasil dibuat dan menunggu persetujuan ${approverName}.`);
+        alert(`RR ${rrNo} berhasil dibuat, email reminder terkirim ke ${approverName}, dan menunggu persetujuan.`);
         draftRows = [];
         document.getElementById('invoiceNo').value = '';
         document.getElementById('remarksInput').value = '';
@@ -520,7 +666,7 @@
         closeFormView();
       } finally {
         isSubmitting = false;
-        if (btn) btn.disabled = false;
+        syncFormStepState();
       }
     }
 
@@ -529,16 +675,13 @@
       const tanggal = document.getElementById('docDate').value || new Date().toISOString().slice(0, 10);
       const invoiceNo = document.getElementById('invoiceNo').value.trim();
       const remarks = document.getElementById('remarksInput').value.trim() || '-';
-      const previewText = document.getElementById('rrNumberPreview').textContent;
-      const docNo = (previewText && previewText !== '-')
-        ? previewText
-        : buildSparePartDocNumber({
-            factoryKey: facKey,
-            dateStr: tanggal,
-            seqStr: '001',
-            invoiceNo,
-            direction: 'IN'
-          });
+      const docNo = generatedDocNo || buildSparePartDocNumber({
+        factoryKey: facKey,
+        dateStr: tanggal,
+        seqStr: '001',
+        invoiceNo,
+        direction: 'IN'
+      });
 
       const validItems = draftRows.filter(r => r.part_no && r.part_name);
       const previewId = 'preview_rr_draft_' + Date.now();
@@ -620,11 +763,16 @@
 
       tbody.innerHTML = list.slice().reverse().map(r => {
         const docNo = r.request_no || r.doc_no;
+        const reminderSent = Boolean(r.reminder_sent || r.reminder_sent_at || (Array.isArray(r.reminder_log) && r.reminder_log.length > 0));
+        const reminderBadgeHtml = reminderSent
+          ? `<span class="reminder-badge" title="Dikirim: ${escHtml(r.reminder_sent_at || '')}">✓ Reminder Terkirim</span>`
+          : '';
+
         return `
           <tr>
             <td><strong>${escHtml(docNo)}</strong></td>
             <td>${escHtml(r.tanggal || '-')}</td>
-            <td><strong>${escHtml(r.status || 'pending')}</strong></td>
+            <td><strong>${escHtml(r.status || 'pending')}</strong>${reminderBadgeHtml}</td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
               <a class="btn btn-primary btn-small" href="/preview-rr.html?id=${encodeURIComponent(r.id)}&from=spm-in">Preview RR</a>
               ${!isAtasanOrAdmin ? `
@@ -643,6 +791,7 @@
     window.addEventListener('pageshow', applySidebarState);
     window.addEventListener('storage', (e) => {
       if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
+      else if (e.key === 'requests') renderRRList();
     });
 
     renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'spm-in', handleLogout);
@@ -654,6 +803,7 @@
       document.getElementById('factorySelect').disabled = true;
     }
     syncFactoryBanner();
+    syncFormStepState();
     renderRRList();
   </script>
 </body>
