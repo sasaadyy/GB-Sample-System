@@ -366,25 +366,34 @@
       return [];
     }
 
-    function getNextSeqNumber(existingDocs) {
-      if (typeof getNextSyncedSequence === 'function') {
-        return getNextSyncedSequence(ACTIVE_SYSTEM_KEY, ACTIVE_FACTORY_KEY, existingDocs);
+    function extractDocSeq(doc) {
+      const directSeq = Number(doc?.seq_number);
+      if (!Number.isNaN(directSeq) && directSeq > 0) return directSeq;
+
+      const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').trim();
+      const match = docNo.match(/(\d{3,})(?!.*\d)/);
+      if (match) {
+        const n = Number(match[1]);
+        if (!Number.isNaN(n) && n > 0) return n;
       }
+      return 0;
+    }
+
+    function getNextSeqNumber(existingDocs) {
       let maxSeq = 0;
       (existingDocs || []).forEach(doc => {
         if ((doc.system_key || 'FINISHED_GOODS') !== ACTIVE_SYSTEM_KEY) return;
         if ((doc.factory_key || 'GB1') !== ACTIVE_FACTORY_KEY) return;
-        const n = Number(doc.seq_number || 0);
-        if (!Number.isNaN(n) && n > maxSeq) maxSeq = n;
+        if (doc.type && doc.type !== 'IN') return;
+        const n = extractDocSeq(doc);
+        if (n > maxSeq) maxSeq = n;
       });
       return String(maxSeq + 1).padStart(3, '0');
     }
 
-    function formatYYMMShort(dateStr) {
+    function formatYY(dateStr) {
       const d = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
-      const yy = String(d.getFullYear()).slice(-2);
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      return `${yy}-${mm}`;
+      return String(d.getFullYear()).slice(-2);
     }
 
     function buildDocNumberIN(dateVal, invoiceVal, existingDocs) {
@@ -414,9 +423,9 @@
         };
       }
       const facRomawi = ACTIVE_FACTORY_KEY === 'GB2' ? 'II' : 'I';
-      const yymm = formatYYMMShort(dateVal);
+      const yy = formatYY(dateVal);
       return {
-        docNo: `IN-${facRomawi}-${yymm}-${seqStr}`,
+        docNo: `IN-${facRomawi}-${yy}-${seqStr}`,
         seqNumber: Number(seqStr)
       };
     }
