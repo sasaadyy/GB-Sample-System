@@ -8,6 +8,7 @@
     .sidebar { width: 250px; min-width: 250px; position: relative; }
     .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .out-item-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
+    .role-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
     @media (max-width: 700px) { .form-grid-2 { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -25,7 +26,14 @@
       <div class="card" id="outHistorySection">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
           <h3 style="margin:0;">Riwayat Input OUT (<span id="outCount">0</span>)</h3>
-          <button type="button" class="btn btn-primary" onclick="openOutForm()">+ Tambah Input</button>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="filterFactoryOutHistory" onchange="renderOutList()" style="padding:7px 10px;border-radius:6px;border:1px solid #cbd5e1;">
+              <option value="ALL">Semua Factory</option>
+              <option value="GB1">Factory I (GB1)</option>
+              <option value="GB2">Factory II (GB2)</option>
+            </select>
+            <button type="button" class="btn btn-primary" onclick="openOutForm()">+ Tambah Input</button>
+          </div>
         </div>
 
         <table>
@@ -37,6 +45,7 @@
               <th>Barang</th>
               <th>Total Qty OUT</th>
               <th>Status</th>
+              <th>Aksi</th>
             </tr>
           </thead>
           <tbody id="outListBody"></tbody>
@@ -60,11 +69,11 @@
           </div>
           <div class="form-row">
             <label for="outDate">Tanggal OUT</label>
-            <input type="date" id="outDate" />
+            <input type="date" id="outDate" onchange="resetGeneratedOut()" />
           </div>
           <div class="form-row">
             <label for="invoiceRef">Ref / Invoice No.</label>
-            <input type="text" id="invoiceRef" value="HIG1201" />
+            <input type="text" id="invoiceRef" value="HIG1201" oninput="resetGeneratedOut()" />
           </div>
           <div class="form-row">
             <label for="outDocPreview">Generated OUT Number</label>
@@ -82,7 +91,7 @@
 
         <div id="outItemsContainer"></div>
 
-        <button type="button" class="btn btn-success" style="margin-top:12px;" onclick="submitOut()">Simpan OUT</button>
+        <button type="button" class="btn btn-success" id="btnSubmitOutSPM" style="margin-top:12px;" onclick="submitOut()">Simpan OUT</button>
       </div>
     </div>
   </div>
@@ -93,8 +102,21 @@
     const currentUser = JSON.parse(localStorage.getItem('current_user') || 'null');
     if (!currentUser || !currentUser.role) window.location.href = '/index.html';
 
+    const roleLower = String(currentUser.role || '').toLowerCase();
+    const isAtasanOrAdmin = ['atasan', 'admin'].includes(roleLower);
+    const lockedFactory = !isAtasanOrAdmin
+      ? (String(currentUser.factory_code || '').toUpperCase() === 'GB2' || String(currentUser.sub_role || '').toLowerCase() === 'gb2' ? 'GB2' : 'GB1')
+      : null;
+
     let stockMap = new Map();
     let draftOutRows = [];
+    let isSubmittingOut = false;
+
+    function escHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
 
     function handleLogout(e) {
       if (e) e.preventDefault();
@@ -102,9 +124,17 @@
       window.location.href = '/index.html';
     }
 
+    function resetGeneratedOut() {
+      document.getElementById('outDocPreview').value = '';
+    }
+
     function openOutForm() {
       document.getElementById('outHistorySection').style.display = 'none';
       document.getElementById('outFormSection').style.display = 'block';
+      if (lockedFactory) {
+        document.getElementById('factorySelect').value = lockedFactory;
+        document.getElementById('factorySelect').disabled = true;
+      }
       onOutContextChange();
       generateOutNumber();
     }
@@ -128,7 +158,7 @@
         map.set(key, {
           part_no: p.part_no,
           part_name: p.part_name,
-          item_type: p.item || 'Spare Part',
+          item_type: p.item || p.item_type || 'Spare Part',
           unit: p.unit || 'PCS',
           saldo: Number(p.saldo_awal || 0)
         });
@@ -155,12 +185,15 @@
       } catch (_) {}
 
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]')
-        .filter(r => r.system_key === 'SPARE_PART_MOLD' && r.factory_key === facKey);
+        .filter(r => r.system_key === 'SPARE_PART_MOLD' && (r.factory_key || 'GB1') === facKey);
 
       allReqs.forEach(doc => {
-        if (doc.status === 'rejected') return;
-        const isIn = doc.type === 'IN' && doc.status !== 'pending';
-        const isOut = doc.type === 'OUT';
+        const st = String(doc.status || '').toLowerCase();
+        if (st === 'rejected') return;
+
+        const isInApproved = doc.type === 'IN' && ['approved', 'received', 'completed'].includes(st);
+        const isOutActive = doc.type === 'OUT' && ['pending', 'approved', 'completed'].includes(st);
+
         (doc.items || []).forEach(it => {
           const key = String(it.part_no || '').trim().toUpperCase();
           if (!key) return;
@@ -168,14 +201,14 @@
             map.set(key, {
               part_no: it.part_no,
               part_name: it.part_name,
-              item_type: it.item_type || 'Spare Part',
+              item_type: it.item_type || it.category || 'Spare Part',
               unit: it.unit || 'PCS',
               saldo: 0
             });
           }
           const entry = map.get(key);
-          if (isIn) entry.saldo += Number(it.qty || 0);
-          if (isOut) entry.saldo -= Number(it.qty_out ?? it.qty ?? 0);
+          if (isInApproved) entry.saldo += Number(it.qty || 0);
+          if (isOutActive) entry.saldo -= Number(it.qty_out ?? it.qty ?? 0);
         });
       });
 
@@ -183,6 +216,9 @@
     }
 
     function onOutContextChange() {
+      if (lockedFactory) {
+        document.getElementById('factorySelect').value = lockedFactory;
+      }
       const facKey = document.getElementById('factorySelect').value;
       stockMap = computeStockByFactory(facKey);
       const positive = Array.from(stockMap.values()).filter(x => x.saldo > 0);
@@ -200,6 +236,7 @@
           return exists ? r : { ...r, part_no: positive[0].part_no, qty_out: 1 };
         });
       }
+      resetGeneratedOut();
       renderOutRows();
     }
 
@@ -230,7 +267,7 @@
 
     function updateOutRowQty(id, qtyVal) {
       const row = draftOutRows.find(r => r.id === id);
-      if (row) row.qty_out = Number(qtyVal || 0);
+      if (row) row.qty_out = Math.max(0, Number(qtyVal || 0));
     }
 
     function renderOutRows() {
@@ -238,7 +275,7 @@
       const positive = Array.from(stockMap.values()).filter(x => x.saldo > 0);
 
       if (positive.length === 0) {
-        wrap.innerHTML = '<p style="color:#dc2626;">Tidak ada barang dengan saldo &gt; 0 pada factory ini.</p>';
+        wrap.innerHTML = '<p style="color:#dc2626;">Tidak ada barang dengan saldo &gt; 0 pada factory ini (pastikan dokumen IN sudah di-approve).</p>';
         return;
       }
 
@@ -250,7 +287,7 @@
       wrap.innerHTML = draftOutRows.map((row, idx) => {
         const info = stockMap.get(String(row.part_no).trim().toUpperCase()) || positive[0];
         const optionsHtml = positive.map(p =>
-          `<option value="${p.part_no}" ${p.part_no === row.part_no ? 'selected' : ''}>${p.part_no} — ${p.part_name} [Saldo: ${p.saldo.toLocaleString('id-ID')} ${p.unit}]</option>`
+          `<option value="${escHtml(p.part_no)}" ${p.part_no === row.part_no ? 'selected' : ''}>${escHtml(p.part_no)} — ${escHtml(p.part_name)} [Saldo: ${p.saldo.toLocaleString('id-ID')} ${escHtml(p.unit)}]</option>`
         ).join('');
 
         return `
@@ -265,8 +302,8 @@
                 <select onchange="updateOutRowPart(${row.id}, this.value)">${optionsHtml}</select>
               </div>
               <div class="form-row">
-                <label>Qty OUT (Maks Saldo: ${info.saldo.toLocaleString('id-ID')} ${info.unit})</label>
-                <input type="number" min="1" max="${info.saldo}" value="${row.qty_out}" onchange="updateOutRowQty(${row.id}, this.value)" />
+                <label>Qty OUT (Maks Saldo: ${info.saldo.toLocaleString('id-ID')} ${escHtml(info.unit)})</label>
+                <input type="number" min="1" max="${info.saldo}" value="${escHtml(row.qty_out)}" onchange="updateOutRowQty(${row.id}, this.value)" />
               </div>
             </div>
           </div>
@@ -277,7 +314,8 @@
     function generateOutNumber() {
       const facKey = document.getElementById('factorySelect').value;
       const dateVal = document.getElementById('outDate').value;
-      const invVal = document.getElementById('invoiceRef').value;
+      const invVal = document.getElementById('invoiceRef').value.trim();
+      if (!dateVal) return alert('Tanggal OUT wajib diisi.');
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       const seqStr = getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs);
       document.getElementById('outDocPreview').value = buildSparePartDocNumber({
@@ -286,10 +324,10 @@
     }
 
     function submitOut() {
-      const facKey = document.getElementById('factorySelect').value;
+      if (isSubmittingOut) return;
+      const facKey = lockedFactory || document.getElementById('factorySelect').value;
       const tanggal = document.getElementById('outDate').value;
       const invoiceNo = document.getElementById('invoiceRef').value.trim();
-      let docNo = document.getElementById('outDocPreview').value.trim();
 
       if (!tanggal || !invoiceNo || draftOutRows.length === 0) {
         return alert('Lengkapi tanggal, ref/invoice, dan minimal 1 barang OUT.');
@@ -313,57 +351,120 @@
         });
       }
 
-      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
-      const seqNum = Number(getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs));
-      if (!docNo) {
-        docNo = buildSparePartDocNumber({
-          factoryKey: facKey, dateStr: tanggal, seqStr: String(seqNum).padStart(3, '0'), invoiceNo, direction: 'OUT'
+      isSubmittingOut = true;
+      const btn = document.getElementById('btnSubmitOutSPM');
+      if (btn) btn.disabled = true;
+
+      try {
+        const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+        const seqNum = Number(getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs));
+        const docNo = buildSparePartDocNumber({
+          factoryKey: facKey,
+          dateStr: tanggal,
+          seqStr: String(seqNum).padStart(3, '0'),
+          invoiceNo,
+          direction: 'OUT'
         });
+
+        allReqs.push({
+          id: 'spm_out_' + Date.now(),
+          request_no: docNo,
+          doc_no: docNo,
+          system_key: 'SPARE_PART_MOLD',
+          pic_dept: 'PPC Dept.',
+          factory_key: facKey,
+          factory_label: facKey === 'GB2' ? 'Factory II (GB2 — J32EQ)' : 'Factory I (GB1 — J31EQ)',
+          type: 'OUT',
+          seq_number: seqNum,
+          tanggal,
+          invoice_no: invoiceNo,
+          created_by: currentUser.display_name || currentUser.username || '-',
+          status: 'approved',
+          created_at: new Date().toISOString(),
+          items: finalItems
+        });
+
+        localStorage.setItem('requests', JSON.stringify(allReqs));
+        alert(`Dokumen OUT ${docNo} tersimpan.`);
+        draftOutRows = [];
+        closeOutForm();
+      } finally {
+        isSubmittingOut = false;
+        if (btn) btn.disabled = false;
       }
+    }
 
-      allReqs.push({
-        request_no: docNo,
-        doc_no: docNo,
-        system_key: 'SPARE_PART_MOLD',
-        pic_dept: 'PPC Dept.',
-        factory_key: facKey,
-        type: 'OUT',
-        seq_number: seqNum,
-        tanggal,
-        status: 'approved',
-        created_at: new Date().toISOString(),
-        items: finalItems
-      });
-
+    function updateOutStatusSPM(docNo, nextStatus) {
+      if (!isAtasanOrAdmin) return alert('Hanya role Atasan atau Admin yang dapat mengubah status.');
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const idx = allReqs.findIndex(r => r.system_key === 'SPARE_PART_MOLD' && r.type === 'OUT' && (r.request_no || r.doc_no) === docNo);
+      if (idx === -1) return;
+      allReqs[idx].status = nextStatus;
+      allReqs[idx].approved_by = currentUser.display_name || currentUser.role;
       localStorage.setItem('requests', JSON.stringify(allReqs));
-      alert(`Dokumen OUT ${docNo} tersimpan.`);
-      draftOutRows = [];
-      closeOutForm();
+      renderOutList();
+    }
+
+    function openStoredOutDoc(docNo) {
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const r = allReqs.find(x => x.system_key === 'SPARE_PART_MOLD' && x.type === 'OUT' && (x.request_no || x.doc_no) === docNo);
+      if (!r) return;
+      openFlexibleReportModal({
+        title: 'PENGELUARAN BARANG (OUT) — SPARE PART & MOLD',
+        docNo: r.request_no || r.doc_no,
+        factoryLabel: r.factory_key,
+        tanggal: r.tanggal,
+        supplierOrPic: r.invoice_no || r.created_by || '-',
+        receivedBy: r.created_by || '-',
+        approverName: r.approved_by || (SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultApprover || 'Budi Hartoko'),
+        status: r.status,
+        items: r.items || []
+      });
     }
 
     function renderOutList() {
+      const filterEl = document.getElementById('filterFactoryOutHistory');
+      let selectedFilter = filterEl ? filterEl.value : 'ALL';
+      if (lockedFactory) {
+        selectedFilter = lockedFactory;
+        if (filterEl) {
+          filterEl.value = lockedFactory;
+          filterEl.style.display = 'none';
+        }
+      }
+
       const list = JSON.parse(localStorage.getItem('requests') || '[]')
-        .filter(r => r.system_key === 'SPARE_PART_MOLD' && r.type === 'OUT');
+        .filter(r => r.system_key === 'SPARE_PART_MOLD' && r.type === 'OUT')
+        .filter(r => selectedFilter === 'ALL' || (r.factory_key || 'GB1') === selectedFilter);
+
       document.getElementById('outCount').textContent = list.length;
       const tbody = document.getElementById('outListBody');
 
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Belum ada riwayat OUT. Klik "+ Tambah Input".</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Belum ada riwayat OUT. Klik "+ Tambah Input".</td></tr>';
         return;
       }
 
       tbody.innerHTML = list.slice().reverse().map(r => {
+        const docNo = r.request_no || r.doc_no;
         const items = r.items || [];
         const names = items.map(it => `${it.part_no} (${it.part_name})`).join(', ');
         const totalOut = items.reduce((s, it) => s + Number(it.qty_out ?? it.qty ?? 0), 0);
         return `
           <tr>
-            <td><strong>${r.request_no || r.doc_no}</strong></td>
-            <td>${r.factory_key}</td>
-            <td>${r.tanggal}</td>
-            <td>${names || '-'}</td>
+            <td><strong>${escHtml(docNo)}</strong></td>
+            <td>${escHtml(r.factory_key || 'GB1')}</td>
+            <td>${escHtml(r.tanggal)}</td>
+            <td>${escHtml(names || '-')}</td>
             <td>${totalOut.toLocaleString('id-ID')}</td>
-            <td><strong>${r.status}</strong></td>
+            <td><strong>${escHtml(r.status)}</strong></td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-small" onclick="openStoredOutDoc('${escHtml(docNo)}')">Detail</button>
+              ${isAtasanOrAdmin && r.status === 'pending' ? `
+                <button type="button" class="btn btn-success btn-small" onclick="updateOutStatusSPM('${escHtml(docNo)}','approved')">Approve</button>
+                <button type="button" class="btn btn-danger btn-small" onclick="updateOutStatusSPM('${escHtml(docNo)}','rejected')">Reject</button>
+              ` : ''}
+            </td>
           </tr>
         `;
       }).join('');
@@ -372,8 +473,9 @@
     renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'spm-out', handleLogout);
     document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | PPC Dept.`;
     document.getElementById('outDate').value = new Date().toISOString().slice(0, 10);
-    if (currentUser.role === 'staff' && currentUser.factory_code === 'GB2') {
-      document.getElementById('factorySelect').value = 'GB2';
+    if (lockedFactory) {
+      document.getElementById('factorySelect').value = lockedFactory;
+      document.getElementById('factorySelect').disabled = true;
     }
     renderOutList();
   </script>
