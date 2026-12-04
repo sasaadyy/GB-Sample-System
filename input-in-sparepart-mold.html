@@ -135,8 +135,8 @@
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <select id="filterFactoryHistory" onchange="renderRRList()" style="padding:7px 10px;border-radius:6px;border:1px solid #cbd5e1;">
               <option value="ALL">Semua Factory</option>
-              <option value="GB1">Factory I (GB1)</option>
-              <option value="GB2">Factory II (GB2)</option>
+              <option value="GB1">Factory</option>
+              <option value="GB2">Factory 2</option>
             </select>
             <button type="button" class="btn btn-primary" onclick="openFormView()">+ Tambah Input</button>
           </div>
@@ -163,7 +163,7 @@
           </div>
           <div class="doc-status-item">
             <strong>Factory Aktif:</strong>
-            <span id="formFactoryBadge" class="factory-tag-pill">Factory I</span>
+            <span id="formFactoryBadge" class="factory-tag-pill">Factory</span>
           </div>
           <div class="doc-status-item">
             <strong>Sistem:</strong>
@@ -181,8 +181,8 @@
             <div class="form-row">
               <label for="factorySelect">Factory</label>
               <select id="factorySelect" onchange="onFactoryChange()">
-                <option value="GB1">Factory I (GB1 — J31EQ)</option>
-                <option value="GB2">Factory II (GB2 — J32EQ)</option>
+                <option value="GB1">Factory</option>
+                <option value="GB2">Factory 2</option>
               </select>
             </div>
             <div class="form-row">
@@ -288,7 +288,7 @@
       const isGb2 = facKey === 'GB2';
       const badge = document.getElementById('formFactoryBadge');
       if (badge) {
-        badge.textContent = isGb2 ? 'Factory II' : 'Factory I';
+        badge.textContent = isGb2 ? 'Factory 2' : 'Factory';
         badge.classList.toggle('gb2', isGb2);
       }
     }
@@ -487,7 +487,7 @@
           system_key: 'SPARE_PART_MOLD',
           pic_dept: 'PPC Dept.',
           factory_key: facKey,
-          factory_label: facKey === 'GB2' ? 'Factory II (GB2 — J32EQ)' : 'Factory I (GB1 — J31EQ)',
+          factory_label: facKey === 'GB2' ? 'Factory 2' : 'Factory',
           type: 'IN',
           seq_number: seqNum,
           tanggal,
