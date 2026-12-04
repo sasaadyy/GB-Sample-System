@@ -77,6 +77,7 @@
       margin: 0 0 18px;
       color: #0f172a;
       font-size: 18px;
+      line-height: 1.35;
     }
     .btn-select-portal {
       width: 100%;
@@ -176,6 +177,14 @@
       font-size: 13px;
       font-weight: 600;
     }
+    .portal-footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #64748b;
+    }
   </style>
 </head>
 <body>
@@ -191,15 +200,15 @@
         <div class="system-card" onclick="openRoleLogin('FINISHED_GOODS')">
           <div>
             <span class="system-badge">PIC: WTGB Dept.</span>
-            <h3>1. Finished Goods</h3>
+            <h3>FG System - Export Sample</h3>
           </div>
-          <button type="button" class="btn-select-portal">Pilih Finished Goods →</button>
+          <button type="button" class="btn-select-portal">Pilih FG System →</button>
         </div>
 
         <div class="system-card" onclick="openRoleLogin('RAW_MATERIAL')">
           <div>
             <span class="system-badge">PIC: WTGB Dept.</span>
-            <h3>2. Raw Material Sample</h3>
+            <h3>Raw Material - Import Sample</h3>
           </div>
           <button type="button" class="btn-select-portal">Pilih Raw Material →</button>
         </div>
@@ -207,9 +216,9 @@
         <div class="system-card" onclick="openRoleLogin('SPARE_PART_MOLD')">
           <div>
             <span class="system-badge">PIC: PPC Dept.</span>
-            <h3>3. Spare Part &amp; Mold</h3>
+            <h3>SP Mold - Import FOC Spare Part &amp; Mold</h3>
           </div>
-          <button type="button" class="btn-select-portal">Pilih Spare Part &amp; Mold →</button>
+          <button type="button" class="btn-select-portal">Pilih SP Mold →</button>
         </div>
       </div>
     </div>
@@ -258,6 +267,10 @@
         <button type="submit" class="btn-select-portal">Masuk ke Sistem</button>
         <div id="loginErrorMsg" class="login-error-msg"></div>
       </form>
+    </div>
+
+    <div class="portal-footer">
+      PT SUMI RUBBER INDONESIA | CREATED BY: PURCH DEPT.
     </div>
   </div>
 
