@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Database OUT</title>
+  <title>Database OUT — Finished Goods</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     .sidebar {
@@ -238,7 +238,7 @@
 
   <div class="main-content">
     <div class="topbar">
-      <h3 id="topbarPageTitle" style="margin:0;">Database Barang Keluar (OUT)</h3>
+      <h3 id="topbarPageTitle" style="margin:0;">Database Barang Keluar (OUT) — Finished Goods</h3>
       <div>
         <span id="topbarRoleBadge" class="role-pill">Role: -</span>
       </div>
@@ -247,7 +247,7 @@
     <div class="container">
       <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; flex-wrap: wrap;">
-          <h3 style="margin: 0;">Riwayat Data OUT</h3>
+          <h3 style="margin: 0;">Riwayat Data OUT — Finished Goods</h3>
           <a href="/form-out.html?new=true" id="btnTambahOut" class="btn btn-primary">+ Tambah Input OUT</a>
         </div>
 
@@ -255,8 +255,8 @@
           <div class="filter-controls">
             <select id="filterFactoryOut" onchange="renderTable()">
               <option value="ALL">Semua Factory (I &amp; II)</option>
-              <option value="GB1">Factory I</option>
-              <option value="GB2">Factory II</option>
+              <option value="GB1">Factory I (GB1)</option>
+              <option value="GB2">Factory II (GB2)</option>
             </select>
             <input
               type="text"
@@ -327,6 +327,7 @@
   <script>
     const SIDEBAR_STATE_KEY = 'sidebar_hidden';
     const SESSION_STORAGE_KEY = 'current_user';
+    const SYSTEM_KEY = 'FINISHED_GOODS';
 
     function applySidebarState() {
       const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
@@ -354,18 +355,18 @@
       throw new Error('Unauthorized');
     }
 
-    const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
-      key: 'FINISHED_GOODS',
+    const fgSystemCfg = {
+      key: SYSTEM_KEY,
       name: 'Finished Goods (Golf Ball Sample)',
       picDept: 'WTGB Dept.',
       factoryCodes: { GB1: 'GB1', GB2: 'GB2' }
     };
-    const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
 
-    const userRole = currentUser?.role || '';
+    const userRole = String(currentUser?.role || '').trim().toLowerCase();
     const isAtasan = userRole === 'atasan';
     const isStaff = userRole === 'staff';
     const isAdmin = userRole === 'admin';
+    const canManageData = isStaff || isAdmin;
 
     function handleLogout(e) {
       if (e) e.preventDefault();
@@ -379,8 +380,6 @@
         s === 'GB2' ||
         s === 'II' ||
         s === '2' ||
-        s === 'J32EQ' ||
-        s === 'WTGB2' ||
         s === 'FACTORY II' ||
         s === 'FACTORY 2' ||
         s === 'FACTORY2' ||
@@ -411,7 +410,7 @@
         return normalizeFactoryCode(rawFactory);
       }
       const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
-      if (docNo.includes('-II-') || docNo.startsWith('J32EQ') || docNo.startsWith('WTGB2')) {
+      if (docNo.includes('-II-')) {
         return 'GB2';
       }
       return 'GB1';
@@ -419,8 +418,7 @@
 
     function getFactoryLabel(factoryKey) {
       const code = normalizeFactoryCode(factoryKey);
-      const facCode = activeSystemCfg.factoryCodes?.[code] || code;
-      return code === 'GB2' ? `Factory II (${facCode})` : `Factory I (${facCode})`;
+      return code === 'GB2' ? 'Factory II (GB2)' : 'Factory I (GB1)';
     }
 
     function getFactoryBadgeHtml(factoryKey) {
@@ -443,6 +441,21 @@
 
       if (typeof renderSystemSidebar === 'function') {
         renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'input-out', handleLogout);
+      } else {
+        const scopeInfo = getRoleScopeInfo();
+        const titleText = scopeInfo.lockedFactory === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1';
+        document.getElementById('sidebarNav').innerHTML = `
+          <button type="button" class="burger-btn-sidebar" onclick="toggleSidebar()" title="Tutup Sidebar">✕</button>
+          <h2 style="padding-right: 30px;">${titleText}</h2>
+          <a href="/dashboard.html">📊 Dashboard</a>
+          <a href="/input-in.html">📥 Input IN</a>
+          <a href="/input-out.html" class="active">📤 Input OUT</a>
+          <a href="/report.html">📑 Report</a>
+          <a href="/data-movement.html">🔄 Data Movement</a>
+          <a href="/stock-opname.html">📋 Stock Opname</a>
+          <a href="/master-data.html">🗄️ Master Data</a>
+          <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
+        `;
       }
       applySidebarState();
 
@@ -453,24 +466,17 @@
       const filterEl = document.getElementById('filterFactoryOut');
       const thFactory = document.getElementById('thFactoryOut');
 
-      if (filterEl) {
-        const optGB1 = filterEl.querySelector('option[value="GB1"]');
-        const optGB2 = filterEl.querySelector('option[value="GB2"]');
-        if (optGB1) optGB1.textContent = getFactoryLabel('GB1');
-        if (optGB2) optGB2.textContent = getFactoryLabel('GB2');
-      }
-
       roleBadge.classList.remove('atasan', 'admin');
 
       if (isStaff) {
-        topbarTitle.textContent = `Database Barang Keluar (OUT) — ${activeSystemCfg.name} (${getFactoryLabel(scopeInfo.lockedFactory)})`;
+        topbarTitle.textContent = `Database Barang Keluar (OUT) — ${fgSystemCfg.name} (${getFactoryLabel(scopeInfo.lockedFactory)})`;
         roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
       } else if (isAtasan) {
-        topbarTitle.textContent = `Database Barang Keluar (OUT) — ${activeSystemCfg.name}`;
+        topbarTitle.textContent = `Database Barang Keluar (OUT) — ${fgSystemCfg.name}`;
         roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'}`;
         roleBadge.classList.add('atasan');
       } else if (isAdmin) {
-        topbarTitle.textContent = `Database Barang Keluar (OUT) — ${activeSystemCfg.name}`;
+        topbarTitle.textContent = `Database Barang Keluar (OUT) — ${fgSystemCfg.name}`;
         roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
         roleBadge.classList.add('admin');
       }
@@ -487,7 +493,7 @@
       }
 
       if (btnTambahOut) {
-        btnTambahOut.style.display = isStaff ? '' : 'none';
+        btnTambahOut.style.display = canManageData ? '' : 'none';
       }
     }
 
@@ -510,8 +516,6 @@
     function getPurposeLabel(kind) {
       if (kind === 'scrap') return 'Scrap / Disposal';
       if (kind === 'move_produksi') return 'Move to Produksi';
-      if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') return 'Reguler / Pemakaian';
-      if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') return 'Consumption';
       return 'Export';
     }
 
@@ -551,7 +555,7 @@
 
       return list.filter(r => {
         if (!r || r.type !== 'OUT') return false;
-        if ((r.system_key || 'FINISHED_GOODS') !== ACTIVE_SYSTEM_KEY) return false;
+        if ((r.system_key || 'FINISHED_GOODS') !== SYSTEM_KEY) return false;
         const statusKey = String(r.status || 'pending').toLowerCase();
         if (!['pending', 'approved', 'completed', 'rejected'].includes(statusKey)) return false;
         if (!r.request_no) return false;
@@ -598,7 +602,7 @@
       const colSpan = showFactoryCol ? 7 : 6;
 
       if (dataOUT.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding: 20px;">Belum ada data OUT.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding: 20px;">Belum ada data OUT Finished Goods.</td></tr>`;
         return;
       }
 
@@ -621,13 +625,11 @@
           aksiDetail = `<button type="button" class="btn btn-primary btn-small" onclick="lihatDetailNonExport('${esc(r.id)}', 'scrap')">Detail Scrap</button>`;
         } else if (kind === 'move_produksi') {
           aksiDetail = `<button type="button" class="btn btn-primary btn-small" onclick="lihatDetailNonExport('${esc(r.id)}', 'move_produksi')">Detail Move to Produksi</button>`;
-        } else if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
-          aksiDetail = `<a href="/preview.html?id=${encodeURIComponent(String(r.id ?? ''))}&from=input-out" class="btn btn-primary btn-small">Preview TR</a>`;
         } else {
-          aksiDetail = `<button type="button" class="btn btn-primary btn-small" onclick="lihatDetailNonExport('${esc(r.id)}', 'export')">Detail OUT</button>`;
+          aksiDetail = `<a href="/preview.html?id=${encodeURIComponent(String(r.id ?? ''))}&from=input-out" class="btn btn-primary btn-small">Preview TR</a>`;
         }
 
-        const deleteBtn = isStaff
+        const deleteBtn = canManageData
           ? `<button type="button" class="btn btn-danger btn-small" onclick="hapusOUT('${esc(r.id)}')">Hapus</button>`
           : '';
 
@@ -654,7 +656,7 @@
       const doc = allRequests.find(r => String(r.id) === String(id));
       if (!doc) return alert('Data tidak ditemukan.');
 
-      if ((doc.system_key || 'FINISHED_GOODS') !== ACTIVE_SYSTEM_KEY) {
+      if ((doc.system_key || 'FINISHED_GOODS') !== SYSTEM_KEY) {
         return alert('Dokumen ini milik sistem lain.');
       }
 
@@ -734,13 +736,13 @@
     }
 
     function hapusOUT(id) {
-      if (!isStaff) return alert('Hanya role Staff yang dapat menghapus data OUT.');
+      if (!canManageData) return alert('Hanya role Staff atau Admin yang dapat menghapus data OUT.');
 
       const scopeInfo = getRoleScopeInfo();
       const targetDoc = allRequests.find(r => String(r.id) === String(id));
       if (!targetDoc) return alert('Dokumen tidak ditemukan.');
 
-      if ((targetDoc.system_key || 'FINISHED_GOODS') !== ACTIVE_SYSTEM_KEY) {
+      if ((targetDoc.system_key || 'FINISHED_GOODS') !== SYSTEM_KEY) {
         return alert('Dokumen ini milik sistem lain.');
       }
 
