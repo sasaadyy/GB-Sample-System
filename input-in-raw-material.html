@@ -256,7 +256,7 @@
           direction: 'IN'
         });
 
-        const autoSupplier = SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultSupplier?.[facKey] || '-';
+        const autoSupplier = SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultSupplier?.[facKey] || 'SUMITOMO RUBBER INDUSTRIES, LTD.';
         const approverName = SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji';
         const receivedBy = SYSTEM_CONFIGS?.RAW_MATERIAL?.staffName?.[facKey] || 'Ira Sugiawati';
 
@@ -307,7 +307,7 @@
       const idx = allReqs.findIndex(r => r.system_key === 'RAW_MATERIAL' && r.type === 'IN' && (r.request_no || r.doc_no) === docNo);
       if (idx === -1) return;
       allReqs[idx].status = status;
-      allReqs[idx].approved_by = currentUser.display_name || (SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji');
+      allReqs[idx].approved_by = SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji';
       allReqs[idx].approved_at = new Date().toISOString();
       localStorage.setItem('requests', JSON.stringify(allReqs));
       renderRmInTable();
@@ -323,7 +323,7 @@
         docNo: r.request_no || r.doc_no,
         factoryLabel: facKey === 'GB2' ? 'Factory II (WTGB2)' : 'Factory I (WTGB1)',
         tanggal: r.tanggal,
-        supplierOrPic: r.supplier_name || SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultSupplier?.[facKey] || '-',
+        supplierOrPic: r.supplier_name || SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultSupplier?.[facKey] || 'SUMITOMO RUBBER INDUSTRIES, LTD.',
         receivedBy: r.received_by || SYSTEM_CONFIGS?.RAW_MATERIAL?.staffName?.[facKey] || 'Ira Sugiawati',
         approverName: r.approver_name || SYSTEM_CONFIGS?.RAW_MATERIAL?.defaultApprover || 'Dinar Panji',
         status: r.status,
@@ -343,7 +343,7 @@
       }
 
       const list = JSON.parse(localStorage.getItem('requests') || '[]')
-        .filter(r => r.system_key === 'RAW_MATERIAL' && r.type === 'IN')
+        .filter(r => r.system_key === 'RAW_MATERIAL' && r.type === 'IN' && !String(r.id || '').startsWith('preview_rr_draft_'))
         .filter(r => selectedFilter === 'ALL' || (r.factory_key || 'GB1') === selectedFilter);
 
       document.getElementById('rmInCount').textContent = list.length;
@@ -371,7 +371,8 @@
             <td>${escHtml(r.remarks || '-')}</td>
             <td><strong>${escHtml(r.status)}</strong></td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary btn-small" onclick="openStoredRmInDoc('${escHtml(docNo)}')">RR Doc</button>
+              <a class="btn btn-primary btn-small" href="/preview-rr.html?id=${encodeURIComponent(r.id)}&from=rm-in">Preview RR</a>
+              <button type="button" class="btn btn-secondary btn-small" onclick="openStoredRmInDoc('${escHtml(docNo)}')">RR Doc</button>
               ${isAtasanOrAdmin && r.status === 'pending' ? `
                 <button type="button" class="btn btn-success btn-small" onclick="approveRmIn('${escHtml(docNo)}','approved')">Approve</button>
                 <button type="button" class="btn btn-danger btn-small" onclick="approveRmIn('${escHtml(docNo)}','rejected')">Reject</button>
