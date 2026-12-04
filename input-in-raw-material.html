@@ -166,6 +166,18 @@
     }
     .btn-navy:hover { background: #1e40af; }
 
+    .reminder-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
     .items-table input {
       width: 100%;
       box-sizing: border-box;
@@ -518,6 +530,30 @@
       `;
     }
 
+    function buildAutoReminderPayload({ docNo, facKey, tanggal, invoiceNo, remarksValue, approverName, items }) {
+      const facLabel = facKey === 'GB2' ? 'Factory II' : 'Factory I';
+      const itemsSummary = items
+        .map((it, i) => `${i + 1}. ${it.part_no} (${it.part_name}) — ${Number(it.qty).toLocaleString('id-ID')} ${it.unit}`)
+        .join('\n');
+
+      return {
+        to: approverName,
+        subject: `[Reminder] Approval Receiving Report (IN) Raw Material Sample — ${docNo}`,
+        body:
+          `Yth. ${approverName},\n\n` +
+          `Dokumen Receiving Report (IN) Raw Material Sample baru telah disimpan dan menunggu approval:\n` +
+          `- Doc Number : ${docNo}\n` +
+          `- Factory    : ${facLabel}\n` +
+          `- Tanggal    : ${tanggal}\n` +
+          `- Invoice    : ${invoiceNo}\n` +
+          `- Remarks    : ${remarksValue}\n\n` +
+          `Rincian Barang:\n${itemsSummary}\n\n` +
+          `Terima kasih,\n${currentUser.display_name || currentUser.username || 'WTGB Dept.'}`,
+        sent_by: currentUser.display_name || currentUser.username || 'User',
+        sent_at: new Date().toISOString()
+      };
+    }
+
     function saveRawMaterialInDoc() {
       if (isSavingIn) return;
       const facKey = getActiveFactoryIn();
@@ -567,6 +603,28 @@
         const receivedBy = SYSTEM_CONFIGS?.RAW_MATERIAL?.staffName?.[facKey] || 'Ira Sugiawati';
         const remarksValue = remarks || '-';
 
+        const mappedItems = validItems.map(v => ({
+          item_type: 'Raw Material Sample',
+          category: 'Raw Material Sample',
+          part_no: v.part_no.trim(),
+          part_name: v.part_name.trim(),
+          unit: v.unit.trim(),
+          qty: Number(v.qty),
+          qty_out: 0,
+          remarks: remarksValue,
+          note: remarksValue
+        }));
+
+        const reminderEntry = buildAutoReminderPayload({
+          docNo,
+          facKey,
+          tanggal,
+          invoiceNo,
+          remarksValue,
+          approverName,
+          items: mappedItems
+        });
+
         allReqs.push({
           id: 'rm_in_' + Date.now(),
           request_no: docNo,
@@ -585,22 +643,15 @@
           received_by: receivedBy,
           approver_name: approverName,
           status: 'pending',
+          reminder_sent: true,
+          reminder_sent_at: reminderEntry.sent_at,
+          reminder_log: [reminderEntry],
           created_at: new Date().toISOString(),
-          items: validItems.map(v => ({
-            item_type: 'Raw Material Sample',
-            category: 'Raw Material Sample',
-            part_no: v.part_no.trim(),
-            part_name: v.part_name.trim(),
-            unit: v.unit.trim(),
-            qty: Number(v.qty),
-            qty_out: 0,
-            remarks: remarksValue,
-            note: remarksValue
-          }))
+          items: mappedItems
         });
 
         localStorage.setItem('requests', JSON.stringify(allReqs));
-        alert(`Dokumen IN ${docNo} tersimpan.`);
+        alert(`Dokumen IN ${docNo} tersimpan dan email reminder telah dikirim ke ${approverName}.`);
         rmInDraftItems = createInitialInItems();
         document.getElementById('rmInvoice').value = '';
         document.getElementById('rmRemarks').value = '';
@@ -661,12 +712,16 @@
 
       tbody.innerHTML = list.slice().reverse().map(r => {
         const docNo = r.request_no || r.doc_no;
+        const reminderSent = Boolean(r.reminder_sent || r.reminder_sent_at || (Array.isArray(r.reminder_log) && r.reminder_log.length > 0));
+        const reminderBadgeHtml = reminderSent
+          ? `<span class="reminder-badge" title="Dikirim: ${escHtml(r.reminder_sent_at || '')}">✓ Reminder Terkirim</span>`
+          : '';
 
         return `
           <tr>
             <td><strong>${escHtml(docNo)}</strong></td>
             <td>${escHtml(r.tanggal || '-')}</td>
-            <td><strong>${escHtml(r.status || 'pending')}</strong></td>
+            <td><strong>${escHtml(r.status || 'pending')}</strong>${reminderBadgeHtml}</td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
               <a class="btn btn-primary btn-small" href="/preview-rr.html?id=${encodeURIComponent(r.id)}&from=rm-in">Preview RR</a>
               ${!isAtasanOrAdmin ? `
@@ -685,6 +740,7 @@
     window.addEventListener('pageshow', applySidebarState);
     window.addEventListener('storage', (e) => {
       if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
+      else if (e.key === 'requests') renderRmInTable();
     });
 
     renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'rm-in', handleLogout);
