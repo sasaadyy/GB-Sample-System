@@ -115,8 +115,8 @@
           <div class="form-row">
             <label for="mdFactory">Factory</label>
             <select id="mdFactory">
-              <option value="GB1">Factory I</option>
-              <option value="GB2">Factory II</option>
+              <option value="GB1">Factory</option>
+              <option value="GB2">Factory 2</option>
             </select>
           </div>
           <div class="form-row" id="mdCategoryRow">
@@ -148,8 +148,8 @@
             <label for="mdFilterFactory" style="margin:0;font-weight:600;">Filter Factory:</label>
             <select id="mdFilterFactory" onchange="renderMasterTable()" style="padding:7px 10px;border-radius:6px;border:1px solid #cbd5e1;">
               <option value="ALL">Semua Factory</option>
-              <option value="GB1">Factory I</option>
-              <option value="GB2">Factory II</option>
+              <option value="GB1">Factory</option>
+              <option value="GB2">Factory 2</option>
             </select>
           </div>
         </div>
@@ -204,8 +204,8 @@
     };
     const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
     const roleLower = String(currentUser.role || '').toLowerCase();
-    const isStaffRole = roleLower === 'staff';
     const canAddOrDeleteMaster = roleLower === 'admin';
+    const hideActionColumn = !canAddOrDeleteMaster;
     const isMultiFactory = roleLower === 'admin' || roleLower === 'atasan';
     const hideCategoryOnAdd = ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS';
 
@@ -250,9 +250,7 @@
     }
 
     function getFactoryDisplayLabel(facKey) {
-      const code = normalizeFac(facKey);
-      const facCode = activeSystemCfg.factoryCodes?.[code] || code;
-      return code === 'GB2' ? `Factory II (${facCode})` : `Factory I (${facCode})`;
+      return normalizeFac(facKey) === 'GB2' ? 'Factory 2' : 'Factory';
     }
 
     function initCategoryOptions() {
@@ -292,7 +290,7 @@
     function initActionColumnVisibility() {
       const actionTh = document.getElementById('mdActionHeader');
       if (actionTh) {
-        actionTh.style.display = isStaffRole ? 'none' : '';
+        actionTh.style.display = hideActionColumn ? 'none' : '';
       }
     }
 
@@ -491,7 +489,7 @@
 
     function renderMasterTable() {
       const kw = (document.getElementById('mdSearch')?.value || '').trim().toLowerCase();
-      const colSpan = isStaffRole ? 6 : 7;
+      const colSpan = hideActionColumn ? 6 : 7;
 
       const list = getAllMasterDataByScope().filter(x => {
         if (!kw) return true;
@@ -519,7 +517,7 @@
           <td><strong>${escHtml(x.part_no)}</strong></td>
           <td>${escHtml(x.part_name)}</td>
           <td class="center-col">${escHtml(x.unit)}</td>
-          ${!isStaffRole ? `
+          ${!hideActionColumn ? `
             <td class="center-col">
               ${!x.isSeed && canAddOrDeleteMaster
                 ? `<button type="button" class="btn btn-danger btn-small" onclick="deleteCustomMaster('${escHtml(x.factory_key)}', '${escHtml(x.item_type)}', '${escHtml(x.part_no)}')">Hapus</button>`
