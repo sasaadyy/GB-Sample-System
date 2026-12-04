@@ -78,6 +78,7 @@
 
     /* ================= CUSTOM UI ================= */
     .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     .item-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
     .role-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
     .doc-status-banner {
@@ -108,7 +109,10 @@
       background: #e0e7ff;
       color: #3730a3;
     }
-    @media (max-width: 700px) { .form-grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 768px) {
+      .form-grid-2,
+      .form-grid-3 { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -141,11 +145,8 @@
         <table>
           <thead>
             <tr>
-              <th>RR Number</th>
-              <th>Factory</th>
+              <th>Doc Number</th>
               <th>Tanggal</th>
-              <th>Received By</th>
-              <th>Approver</th>
               <th>Status</th>
               <th>Aksi</th>
             </tr>
@@ -185,12 +186,16 @@
               </select>
             </div>
             <div class="form-row">
-              <label for="docDate">Tanggal Dokumen</label>
+              <label for="docDate">Tanggal</label>
               <input type="date" id="docDate" onchange="resetGeneratedRR()" />
             </div>
-            <div class="form-row" style="grid-column: 1 / -1;">
-              <label for="remarksInput">Remarks (Opsional — untuk Note pada RR Document)</label>
-              <input type="text" id="remarksInput" placeholder="Catatan tambahan untuk note pada RR Document (opsional)..." />
+            <div class="form-row">
+              <label for="invoiceNo">Invoice No.</label>
+              <input type="text" id="invoiceNo" value="" oninput="resetGeneratedRR()" placeholder="Masukkan Invoice No..." />
+            </div>
+            <div class="form-row">
+              <label for="remarksInput">Remarks (Opsional)</label>
+              <input type="text" id="remarksInput" placeholder="Note untuk RR Document (opsional)..." />
             </div>
           </div>
 
@@ -278,32 +283,6 @@
       );
     }
 
-    function computeCurrentStockInSPM(facKey, partNo, category) {
-      const catalog = getSparePartMoldCatalog(facKey, category);
-      const targetKey = String(partNo || '').trim().toUpperCase();
-      const masterItem = catalog.find(x => String(x.part_no || '').trim().toUpperCase() === targetKey);
-      let saldo = getCatalogOpeningStock(masterItem);
-
-      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]')
-        .filter(r => r.system_key === 'SPARE_PART_MOLD' && (r.factory_key || 'GB1') === facKey);
-
-      allReqs.forEach(doc => {
-        const st = String(doc.status || '').toLowerCase();
-        if (st === 'rejected') return;
-
-        (doc.items || []).forEach(it => {
-          if (String(it.part_no || '').trim().toUpperCase() !== targetKey) return;
-          if (doc.type === 'IN' && ['approved', 'received', 'completed'].includes(st)) {
-            saldo += Number(it.qty || 0);
-          } else if (doc.type === 'OUT' && ['pending', 'approved', 'completed'].includes(st)) {
-            saldo -= Number(it.qty_out ?? it.qty ?? 0);
-          }
-        });
-      });
-
-      return Math.max(0, saldo);
-    }
-
     function syncFactoryBanner() {
       const facKey = lockedFactory || document.getElementById('factorySelect').value || 'GB1';
       const isGb2 = facKey === 'GB2';
@@ -360,6 +339,7 @@
     function generateRRNumber() {
       const facKey = document.getElementById('factorySelect').value;
       const dateVal = document.getElementById('docDate').value;
+      const invoiceNo = document.getElementById('invoiceNo').value.trim();
       if (!dateVal) return alert('Tanggal dokumen wajib diisi.');
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       const seqStr = getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs);
@@ -367,7 +347,7 @@
         factoryKey: facKey,
         dateStr: dateVal,
         seqStr,
-        invoiceNo: '',
+        invoiceNo,
         direction: 'IN'
       });
     }
@@ -429,7 +409,6 @@
         const catalog = getSparePartMoldCatalog(facKey, row.item_type);
         const masterFound = catalog.find(x => String(x.part_no) === String(row.part_no));
         const saldoAwal = getCatalogOpeningStock(masterFound);
-        const saldoTerkini = computeCurrentStockInSPM(facKey, row.part_no, row.item_type);
 
         const optionsHtml = catalog.map(p =>
           `<option value="${escHtml(p.part_no)}" ${p.part_no === row.part_no ? 'selected' : ''}>${escHtml(p.part_no)} — ${escHtml(p.part_name)}</option>`
@@ -437,30 +416,32 @@
 
         return `
           <div class="item-box">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <strong>Rincian Barang #${idx + 1} — ${escHtml(row.item_type)}</strong>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <strong>Barang #${idx + 1} — ${escHtml(row.item_type)}</strong>
               <button type="button" class="btn btn-danger btn-small" onclick="removeCatalogRow(${row.id})">Hapus</button>
             </div>
             <div class="form-grid-2">
               <div class="form-row">
-                <label>Daftar ${escHtml(row.item_type)} (${escHtml(facKey)})</label>
+                <label>Barang</label>
                 <select onchange="onSelectCatalogPart(${row.id}, this.value)">${optionsHtml}</select>
               </div>
               <div class="form-row">
-                <label>Nama Barang &amp; Satuan</label>
-                <input type="text" value="${escHtml(row.part_name)} (${escHtml(row.unit)})" readonly style="background:#f1f5f9;" />
-              </div>
-              <div class="form-row">
-                <label>Kode Part / Mold</label>
+                <label>Part No</label>
                 <input type="text" value="${escHtml(row.part_no)}" readonly style="background:#f1f5f9;" />
               </div>
+            </div>
+            <div class="form-grid-3">
               <div class="form-row">
-                <label>Saldo Awal Master Data</label>
-                <input type="text" value="${saldoAwal.toLocaleString('id-ID')} ${escHtml(row.unit)} (Stok Saat Ini: ${saldoTerkini.toLocaleString('id-ID')})" readonly style="background:#f1f5f9;" />
+                <label>Saldo Awal</label>
+                <input type="text" value="${saldoAwal.toLocaleString('id-ID')}" readonly style="background:#f1f5f9;" />
               </div>
-              <div class="form-row" style="grid-column: 1 / -1;">
-                <label>Jumlah Masuk (Qty IN)</label>
-                <input type="number" min="1" value="${row.qty === '' ? '' : escHtml(row.qty)}" placeholder="Masukkan jumlah qty IN..." oninput="updateRowQty(${row.id}, this.value)" />
+              <div class="form-row">
+                <label>Unit</label>
+                <input type="text" value="${escHtml(row.unit)}" readonly style="background:#f1f5f9;" />
+              </div>
+              <div class="form-row">
+                <label>Qty IN</label>
+                <input type="number" min="1" value="${row.qty === '' ? '' : escHtml(row.qty)}" placeholder="Qty IN..." oninput="updateRowQty(${row.id}, this.value)" />
               </div>
             </div>
           </div>
@@ -472,11 +453,12 @@
       if (isSubmitting) return;
       const facKey = lockedFactory || document.getElementById('factorySelect').value;
       const tanggal = document.getElementById('docDate').value;
+      const invoiceNo = document.getElementById('invoiceNo').value.trim();
       const remarks = document.getElementById('remarksInput').value.trim();
 
       const validItems = draftRows.filter(r => r.part_no && r.part_name && r.qty !== '' && Number(r.qty) > 0);
       if (!tanggal || validItems.length === 0) {
-        return alert('Lengkapi tanggal dokumen dan minimal 1 barang dengan jumlah qty IN > 0.');
+        return alert('Lengkapi tanggal dan minimal 1 barang dengan Qty IN > 0.');
       }
 
       isSubmitting = true;
@@ -490,7 +472,7 @@
           factoryKey: facKey,
           dateStr: tanggal,
           seqStr: String(seqNum).padStart(3, '0'),
-          invoiceNo: '',
+          invoiceNo,
           direction: 'IN'
         });
 
@@ -509,6 +491,7 @@
           type: 'IN',
           seq_number: seqNum,
           tanggal,
+          invoice_no: invoiceNo,
           remarks: noteValue,
           note: noteValue,
           supplier_name: autoSupplier,
@@ -531,6 +514,7 @@
         localStorage.setItem('requests', JSON.stringify(allReqs));
         alert(`RR ${rrNo} berhasil dibuat dan menunggu persetujuan ${approverName}.`);
         draftRows = [];
+        document.getElementById('invoiceNo').value = '';
         document.getElementById('remarksInput').value = '';
         resetGeneratedRR();
         closeFormView();
@@ -543,6 +527,7 @@
     function previewCurrentRR() {
       const facKey = lockedFactory || document.getElementById('factorySelect').value;
       const tanggal = document.getElementById('docDate').value || new Date().toISOString().slice(0, 10);
+      const invoiceNo = document.getElementById('invoiceNo').value.trim();
       const remarks = document.getElementById('remarksInput').value.trim() || '-';
       const previewText = document.getElementById('rrNumberPreview').textContent;
       const docNo = (previewText && previewText !== '-')
@@ -551,7 +536,7 @@
             factoryKey: facKey,
             dateStr: tanggal,
             seqStr: '001',
-            invoiceNo: '',
+            invoiceNo,
             direction: 'IN'
           });
 
@@ -567,6 +552,7 @@
         factory_key: facKey,
         type: 'IN',
         tanggal,
+        invoice_no: invoiceNo,
         remarks,
         note: remarks,
         supplier_name: SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultSupplier?.[facKey] || 'SUMITOMO RUBBER INDUSTRIES, LTD.',
@@ -589,23 +575,6 @@
       window.location.href = `/preview-rr.html?id=${encodeURIComponent(previewId)}&from=spm-in`;
     }
 
-    function openStoredRRDoc(docNo) {
-      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
-      const r = allReqs.find(x => x.system_key === 'SPARE_PART_MOLD' && x.type === 'IN' && (x.request_no || x.doc_no) === docNo);
-      if (!r) return;
-      openFlexibleReportModal({
-        title: 'RECEIVING REPORT (RR) — SPARE PART & MOLD',
-        docNo: r.request_no || r.doc_no,
-        factoryLabel: r.factory_key,
-        tanggal: r.tanggal,
-        supplierOrPic: r.supplier_name || SYSTEM_CONFIGS?.SPARE_PART_MOLD?.defaultSupplier?.[r.factory_key] || '-',
-        receivedBy: r.received_by || getStaffByFactory(r.factory_key),
-        approverName: r.approver_name || getApproverByFactory(),
-        status: r.status,
-        items: r.items || []
-      });
-    }
-
     function approveRR(docNo, status) {
       if (!isAtasanOrAdmin) return alert('Hanya role Atasan atau Admin yang dapat melakukan approval.');
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
@@ -614,6 +583,14 @@
       allReqs[idx].status = status;
       allReqs[idx].approved_by = currentUser.display_name || getApproverByFactory();
       allReqs[idx].approved_at = new Date().toISOString();
+      localStorage.setItem('requests', JSON.stringify(allReqs));
+      renderRRList();
+    }
+
+    function deleteRRDoc(docId) {
+      if (!confirm('Yakin ingin menghapus dokumen IN ini?')) return;
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]')
+        .filter(r => !(r.system_key === 'SPARE_PART_MOLD' && r.type === 'IN' && String(r.id) === String(docId)));
       localStorage.setItem('requests', JSON.stringify(allReqs));
       renderRRList();
     }
@@ -637,24 +614,22 @@
       const tbody = document.getElementById('rrListBody');
 
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Belum ada riwayat RR. Klik "+ Tambah Input".</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Belum ada riwayat RR. Klik "+ Tambah Input".</td></tr>';
         return;
       }
 
       tbody.innerHTML = list.slice().reverse().map(r => {
         const docNo = r.request_no || r.doc_no;
-        const facKey = r.factory_key || 'GB1';
         return `
           <tr>
             <td><strong>${escHtml(docNo)}</strong></td>
-            <td>${escHtml(facKey)}</td>
-            <td>${escHtml(r.tanggal)}</td>
-            <td>${escHtml(r.received_by || getStaffByFactory(facKey))}</td>
-            <td>${escHtml(r.approver_name || getApproverByFactory())}</td>
-            <td><strong>${escHtml(r.status)}</strong></td>
+            <td>${escHtml(r.tanggal || '-')}</td>
+            <td><strong>${escHtml(r.status || 'pending')}</strong></td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
               <a class="btn btn-primary btn-small" href="/preview-rr.html?id=${encodeURIComponent(r.id)}&from=spm-in">Preview RR</a>
-              <button type="button" class="btn btn-secondary btn-small" onclick="openStoredRRDoc('${escHtml(docNo)}')">RR Doc</button>
+              ${!isAtasanOrAdmin ? `
+                <button type="button" class="btn btn-danger btn-small" onclick="deleteRRDoc('${escHtml(r.id)}')">Hapus</button>
+              ` : ''}
               ${isAtasanOrAdmin && r.status === 'pending' ? `
                 <button type="button" class="btn btn-success btn-small" onclick="approveRR('${escHtml(docNo)}','approved')">Approve</button>
                 <button type="button" class="btn btn-danger btn-small" onclick="approveRR('${escHtml(docNo)}','rejected')">Reject</button>
