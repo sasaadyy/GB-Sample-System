@@ -119,7 +119,8 @@ function getSidebarMenusForUser(user, systemKey) {
       { href: '/input-out-raw-material.html', label: '📤 Raw Material OUT', key: 'rm-out' },
       { href: '/report.html', label: '📑 Report', key: 'report' },
       { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
-      { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' }
+      { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' },
+      { href: '/master-data.html', label: '🗄️ Master Data', key: 'master-data' }
     ];
   }
 
@@ -130,7 +131,8 @@ function getSidebarMenusForUser(user, systemKey) {
       { href: '/input-out-sparepart-mold.html', label: '📤 Input OUT', key: 'spm-out' },
       { href: '/report.html', label: '📑 Report', key: 'report' },
       { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
-      { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' }
+      { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' },
+      { href: '/master-data.html', label: '🗄️ Master Data', key: 'master-data' }
     ];
   }
 
