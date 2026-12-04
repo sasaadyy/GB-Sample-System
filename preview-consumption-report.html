@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Preview Consumption Report</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    @page { size: A4; margin: 10mm; }
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .sidebar, .topbar, .no-print { display: none !important; }
+      body { background: white; display: block; overflow: visible; }
+      .main-content { overflow: visible; }
+      .container { padding: 0; overflow: visible; }
+      .card { box-shadow: none; border: none; }
+      .doc-box { border: none !important; padding: 0 !important; max-width: none !important; }
+    }
+
+    .preview-toolbar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .btn-approve {
+      background: #059669;
+      color: #ffffff;
+      border: none;
+    }
+    .btn-approve:hover {
+      background: #047857;
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .status-pill.pending { background: #fef3c7; color: #92400e; }
+    .status-pill.approved, .status-pill.received { background: #d1fae5; color: #065f46; }
+    .status-pill.rejected { background: #fee2e2; color: #991b1b; }
+
+    .doc-box {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 28px 34px;
+      border: 1.5px solid #000000;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 12px;
+      color: #000000;
+    }
+    .company-header {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .doc-title {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      margin: 6px 0 16px;
+      text-transform: uppercase;
+    }
+
+    .meta-table, .items-table, .footer-sign-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .meta-table td {
+      border: 1.5px solid #000000;
+      padding: 6px 8px;
+      vertical-align: middle;
+      font-size: 12px;
+    }
+    .meta-label {
+      width: 24%;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: #f8fafc;
+    }
+    .meta-val {
+      width: 76%;
+      font-weight: 600;
+    }
+    .section-banner {
+      border: 1.5px solid #000000;
+      border-top: none;
+      background: #e5e7eb;
+      font-weight: 800;
+      font-size: 12px;
+      text-transform: uppercase;
+      padding: 6px 8px;
+    }
+
+    .items-table {
+      table-layout: fixed;
+    }
+    .items-table th, .items-table td {
+      border: 1.5px solid #000000;
+      border-top: none;
+      padding: 6px 8px;
+      vertical-align: middle;
+      word-wrap: break-word;
+      font-size: 12px;
+    }
+    .items-table th {
+      background: #f1f5f9;
+      font-weight: 700;
+      text-align: center;
+    }
+    .tot-row td {
+      background: #e5e7eb;
+      font-weight: 700;
+    }
+
+    .note-box {
+      border: 1.5px solid #000000;
+      border-top: none;
+      padding: 8px;
+      min-height: 46px;
+      font-size: 12px;
+    }
+    .note-label {
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .footer-sign-table {
+      table-layout: fixed;
+    }
+    .footer-sign-table th, .footer-sign-table td {
+      border: 1.5px solid #000000;
+      border-top: none;
+      padding: 6px 8px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .footer-sign-table th {
+      background: #f1f5f9;
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+    .sign-space {
+      height: 64px;
+    }
+    .sign-person-name {
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .sign-person-role {
+      font-size: 11px;
+      color: #1e293b;
+    }
+    .doc-code-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .digital-stamp {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 1.8px solid #1e3a8a;
+      border-radius: 4px;
+      padding: 3px 8px;
+      color: #1e3a8a;
+      background: #eff6ff;
+      line-height: 1.15;
+      transform: rotate(-2deg);
+    }
+    .digital-stamp-title {
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      border-bottom: 1px solid #93c5fd;
+      padding-bottom: 1px;
+      margin-bottom: 2px;
+      width: 100%;
+      text-transform: uppercase;
+    }
+    .digital-stamp-pic {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .digital-stamp-time {
+      font-size: 7.5px;
+      color: #1d4ed8;
+      margin-top: 1px;
+    }
+    .digital-stamp.approved {
+      border-color: #047857;
+      color: #065f46;
+      background: #ecfdf5;
+    }
+    .digital-stamp.approved .digital-stamp-title { border-bottom-color: #6ee7b7; }
+    .digital-stamp.approved .digital-stamp-time { color: #047857; }
+    .digital-stamp.rejected {
+      border-color: #b91c1c;
+      color: #991b1b;
+      background: #fef2f2;
+    }
+    .digital-stamp.rejected .digital-stamp-title { border-bottom-color: #fca5a5; }
+    .digital-stamp.rejected .digital-stamp-time { color: #b91c1c; }
+
+    .c { text-align: center; }
+    .r { text-align: right; }
+    .bold { font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="main-content" style="width:100%;">
+    <div class="container">
+      <div class="no-print preview-toolbar">
+        <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+        <a href="/dashboard.html" id="btnKembaliAsal" class="btn btn-secondary" onclick="kembaliKeAsal(event)">← Kembali</a>
+        <span id="atasanActionGroup" style="display:none; gap:8px; align-items:center;"></span>
+        <span id="statusBadge" class="status-pill">Status: -</span>
+      </div>
+
+      <div class="doc-box" id="docContent"></div>
+    </div>
+  </div>
+
+  <script src="/js/masterData.js"></script>
+  <script src="/js/systemConfig.js"></script>
+  <script>
+    const SESSION_STORAGE_KEY = 'current_user';
+    const DEFAULT_SUPPLIER_NAME = 'SUMITOMO RUBBER INDUSTRIES, LTD.';
+
+    const SYSTEM_SIGNATORY_DEFAULTS = {
+      SPARE_PART_MOLD: {
+        staffName: 'Linda Apriyani',
+        staffRole: 'Staff',
+        atasanName: 'Budi Hartoko',
+        atasanRole: 'Asst. Manager'
+      },
+      RAW_MATERIAL: {
+        staffName: 'Ira Sugiawati',
+        staffRole: 'Staff',
+        atasanName: 'Dinar Panji',
+        atasanRole: 'Asst. Manager'
+      },
+      FINISHED_GOODS: {
+        staffName: 'Staff WTGB',
+        staffRole: 'Staff',
+        atasanName: 'Baihaqki',
+        atasanRole: 'Asst. Manager'
+      }
+    };
+
+    function getCurrentUser() {
+      try {
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    const currentUser = getCurrentUser();
+    if (!currentUser || !currentUser.role) {
+      window.location.href = '/index.html';
+    }
+
+    const userRole = String(currentUser?.role || '').toLowerCase();
+    const isAtasan = userRole === 'atasan';
+
+    const urlParams = new URLSearchParams(location.search);
+    const reqId = urlParams.get('id');
+    const fromParam = (urlParams.get('from') || '').toLowerCase();
+    const refUrl = document.referrer || '';
+
+    function resolveBackTarget() {
+      if (fromParam === 'dashboard' || fromParam === 'dashboard.html') {
+        return { href: '/dashboard.html', label: '← Kembali ke Dashboard' };
+      }
+      if (fromParam === 'input-out' || fromParam === 'input-out.html' || fromParam === 'out') {
+        return { href: '/input-out.html', label: '← Kembali ke Input OUT' };
+      }
+      if (fromParam === 'report' || fromParam === 'report.html') {
+        return { href: '/report.html', label: '← Kembali ke Report' };
+      }
+      if (refUrl.includes('/input-out')) return { href: '/input-out.html', label: '← Kembali ke Input OUT' };
+      if (refUrl.includes('/report')) return { href: '/report.html', label: '← Kembali ke Report' };
+      return { href: '/dashboard.html', label: '← Kembali ke Dashboard' };
+    }
+
+    const backTarget = resolveBackTarget();
+    const btnKembaliAsal = document.getElementById('btnKembaliAsal');
+    if (btnKembaliAsal) {
+      btnKembaliAsal.href = backTarget.href;
+      btnKembaliAsal.textContent = backTarget.label;
+    }
+
+    function kembaliKeAsal(e) {
+      if (fromParam) return;
+      try {
+        if (window.history.length > 1 && refUrl && new URL(refUrl).origin === window.location.origin) {
+          e.preventDefault();
+          window.history.back();
+        }
+      } catch (_) {}
+    }
+
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
+    }[c]));
+
+    const MON_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const MON_LONG = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+
+    function fmtDocDate(v) {
+      if (!v) return '-';
+      const d = new Date(v);
+      if (isNaN(d)) return esc(v);
+      return `${d.getDate()} ${MON_LONG[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function fmtStampDateTime(isoVal, fallbackDate) {
+      if (isoVal) {
+        const d = new Date(isoVal);
+        if (!isNaN(d)) {
+          const tgl = String(d.getDate()).padStart(2, '0') + '-' + MON_SHORT[d.getMonth()] + '-' + d.getFullYear();
+          const jam = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+          return `${tgl} ${jam}`;
+        }
+      }
+      return fmtDocDate(fallbackDate);
+    }
+
+    function getSignatoriesForSystem(sysKey) {
+      const cfg = SYSTEM_SIGNATORY_DEFAULTS[sysKey] || SYSTEM_SIGNATORY_DEFAULTS.SPARE_PART_MOLD;
+      return {
+        staffName: cfg.staffName,
+        staffRole: cfg.staffRole,
+        atasanName: cfg.atasanName,
+        atasanRole: cfg.atasanRole
+      };
+    }
+
+    function normalizeItems(documentObj) {
+      if (Array.isArray(documentObj.items) && documentObj.items.length > 0) {
+        return documentObj.items.map(it => ({
+          part_no: it.part_no || '-',
+          part_name: it.part_name || '-',
+          qty: Number(it.qty_out ?? it.qty ?? 0),
+          unit: it.unit || 'PCS'
+        }));
+      }
+      if (documentObj.item) {
+        return [{
+          part_no: documentObj.item.part_no || '-',
+          part_name: documentObj.item.part_name || '-',
+          qty: Number(documentObj.item.qty_out ?? documentObj.item.qty ?? 0),
+          unit: documentObj.item.unit || 'PCS'
+        }];
+      }
+      return [];
+    }
+
+    function prosesApprovalConsumption(decision) {
+      if (!isAtasan) return alert('Hanya role Atasan yang dapat melakukan approval.');
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const idx = allReqs.findIndex(r => String(r.id) === String(reqId));
+      if (idx === -1) return alert('Dokumen Consumption Report tidak ditemukan.');
+
+      const targetDoc = allReqs[idx];
+      const docNo = targetDoc.request_no || targetDoc.doc_no || '-';
+      const sysKey = targetDoc.system_key || 'SPARE_PART_MOLD';
+      const sig = getSignatoriesForSystem(sysKey);
+      const approverName = sig.atasanName;
+
+      if (!confirm(`Yakin ingin ${decision === 'approved' ? 'APPROVE' : 'REJECT'} Consumption Report ${docNo}?`)) return;
+
+      allReqs[idx] = {
+        ...targetDoc,
+        status: decision,
+        approved_by: approverName,
+        approved_at: new Date().toISOString(),
+        rejected_reason: decision === 'rejected' ? `Ditolak oleh ${approverName}` : ''
+      };
+
+      localStorage.setItem('requests', JSON.stringify(allReqs));
+      renderConsumptionPreview();
+    }
+
+    function renderConsumptionPreview() {
+      const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
+      const doc = allReqs.find(r => String(r.id) === String(reqId));
+
+      const statusBadge = document.getElementById('statusBadge');
+      const atasanActionGroup = document.getElementById('atasanActionGroup');
+
+      if (!doc) {
+        statusBadge.textContent = 'Status: -';
+        atasanActionGroup.style.display = 'none';
+        document.getElementById('docContent').innerHTML =
+          '<h2 style="text-align:center; padding: 30px 0;">Data Consumption Report tidak ditemukan</h2>';
+        return;
+      }
+
+      const sysKey = doc.system_key || 'SPARE_PART_MOLD';
+      const sig = getSignatoriesForSystem(sysKey);
+      const st = String(doc.status || 'pending').toLowerCase();
+
+      statusBadge.textContent = 'Status: ' + st.toUpperCase();
+      statusBadge.className = 'status-pill ' + (['pending', 'approved', 'rejected', 'received'].includes(st) ? st : '');
+
+      if (isAtasan && st === 'pending') {
+        atasanActionGroup.style.display = 'inline-flex';
+        atasanActionGroup.innerHTML = `
+          <button type="button" class="btn btn-approve" onclick="prosesApprovalConsumption('approved')">✓ Approve Report</button>
+          <button type="button" class="btn btn-danger" onclick="prosesApprovalConsumption('rejected')">✕ Reject Report</button>
+        `;
+      } else {
+        atasanActionGroup.style.display = 'none';
+        atasanActionGroup.innerHTML = '';
+      }
+
+      const docNumber = doc.request_no || doc.doc_no || '-';
+      const supplierName = (doc.supplier_name && String(doc.supplier_name).trim()) || DEFAULT_SUPPLIER_NAME;
+      const invoiceNo = doc.invoice_no || '-';
+      const dateText = fmtDocDate(doc.tanggal || doc.created_at);
+      const noteText = (doc.remarks !== undefined && doc.remarks !== null && String(doc.remarks).trim() !== '')
+        ? String(doc.remarks).trim()
+        : (doc.purpose || '');
+
+      const staffName = (doc.surindo_pic && String(doc.surindo_pic).trim()) || sig.staffName;
+      const staffRole = sig.staffRole;
+      const atasanName = (doc.approved_by && String(doc.approved_by).trim()) || sig.atasanName;
+      const atasanRole = sig.atasanRole;
+
+      const issuedStampTime = fmtStampDateTime(doc.created_at, doc.tanggal);
+      const ackStampTime = fmtStampDateTime(doc.approved_at, doc.tanggal);
+
+      const items = normalizeItems(doc);
+      let totalQty = 0;
+
+      const itemRowsHtml = items.length > 0
+        ? items.map((it, i) => {
+            const q = Number(it.qty || 0);
+            totalQty += q;
+            return `
+              <tr>
+                <td class="c bold">${i + 1}</td>
+                <td class="c">${esc(it.part_no)}</td>
+                <td>${esc(it.part_name)}</td>
+                <td class="r bold">${q.toLocaleString('id-ID')}</td>
+                <td class="c">${esc(it.unit)}</td>
+              </tr>
+            `;
+          }).join('') + `
+            <tr class="tot-row">
+              <td colspan="3" class="r">TOTAL QUANTITY CONSUMED</td>
+              <td class="r">${totalQty.toLocaleString('id-ID')}</td>
+              <td class="c">${items.length} Item(s)</td>
+            </tr>
+          `
+        : `
+            <tr>
+              <td colspan="5" class="c">Belum ada item barang</td>
+            </tr>
+            <tr class="tot-row">
+              <td colspan="3" class="r">TOTAL QUANTITY CONSUMED</td>
+              <td class="r">0</td>
+              <td class="c">0 Item(s)</td>
+            </tr>
+          `;
+
+      const issuedStampHtml = `
+        <div class="digital-stamp" title="Issued by ${esc(staffName)} (${esc(issuedStampTime)})">
+          <div class="digital-stamp-title">ISSUED</div>
+          <div class="digital-stamp-pic">${esc(staffName)}</div>
+          <div class="digital-stamp-time">${esc(issuedStampTime)}</div>
+        </div>
+      `;
+
+      let ackStampHtml = '';
+      if (st === 'approved') {
+        ackStampHtml = `
+          <div class="digital-stamp approved" title="Approved by ${esc(atasanName)} (${esc(ackStampTime)})">
+            <div class="digital-stamp-title">APPROVED</div>
+            <div class="digital-stamp-pic">${esc(atasanName)}</div>
+            <div class="digital-stamp-time">${esc(ackStampTime)}</div>
+          </div>
+        `;
+      } else if (st === 'rejected') {
+        ackStampHtml = `
+          <div class="digital-stamp rejected" title="Rejected by ${esc(atasanName)} (${esc(ackStampTime)})">
+            <div class="digital-stamp-title">REJECTED</div>
+            <div class="digital-stamp-pic">${esc(atasanName)}</div>
+            <div class="digital-stamp-time">${esc(ackStampTime)}</div>
+          </div>
+        `;
+      }
+
+      document.getElementById('docContent').innerHTML = `
+        <div class="company-header">PT SUMI RUBBER INDONESIA</div>
+        <div class="doc-title">CONSUMPTION REPORT</div>
+
+        <table class="meta-table">
+          <tr>
+            <td class="meta-label">REPORT NO.</td>
+            <td class="meta-val bold">${esc(docNumber)}</td>
+          </tr>
+          <tr>
+            <td class="meta-label">SUPPLIER NAME</td>
+            <td class="meta-val bold">${esc(supplierName)}</td>
+          </tr>
+          <tr>
+            <td class="meta-label">INVOICE NO.</td>
+            <td class="meta-val">${esc(invoiceNo)}</td>
+          </tr>
+          <tr>
+            <td class="meta-label">DATE</td>
+            <td class="meta-val">${esc(dateText)}</td>
+          </tr>
+        </table>
+
+        <div class="section-banner">QUANTITY CONSUMED</div>
+
+        <table class="items-table">
+          <colgroup>
+            <col style="width: 8%;" />
+            <col style="width: 24%;" />
+            <col style="width: 40%;" />
+            <col style="width: 15%;" />
+            <col style="width: 13%;" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>No.</th>
+              <th>Part Number</th>
+              <th>Part Name</th>
+              <th>Quantity</th>
+              <th>Unit</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${itemRowsHtml}
+          </tbody>
+        </table>
+
+        <div class="note-box">
+          <div class="note-label">NOTE:</div>
+          <div>${noteText ? esc(noteText).replace(/\n/g, '<br>') : '&nbsp;'}</div>
+        </div>
+
+        <table class="footer-sign-table">
+          <colgroup>
+            <col style="width: 50%;" />
+            <col style="width: 50%;" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>ISSUED BY :</th>
+              <th>ACKNOWLEDGE:</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="sign-space">${issuedStampHtml}</td>
+              <td class="sign-space">${ackStampHtml}</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="sign-person-name">${esc(staffName)}</div>
+                <div class="sign-person-role">${esc(staffRole)}</div>
+              </td>
+              <td>
+                <div class="sign-person-name">${esc(atasanName)}</div>
+                <div class="sign-person-role">${esc(atasanRole)}</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="doc-code-row">RPC-012/00</div>
+      `;
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'requests') renderConsumptionPreview();
+      else if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
+    });
+
+    renderConsumptionPreview();
+  </script>
+</body>
+</html>
