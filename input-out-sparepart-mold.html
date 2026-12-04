@@ -5,23 +5,14 @@
   <title>Input OUT — Spare Part &amp; Mold</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    .sidebar { width: 250px; min-width: 250px; }
+    .sidebar { width: 250px; min-width: 250px; position: relative; }
     .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .out-item-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
     @media (max-width: 700px) { .form-grid-2 { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <div class="sidebar">
-    <h2>PPC Dept.</h2>
-    <a href="/dashboard.html">📊 Dashboard</a>
-    <a href="/input-in-sparepart-mold.html">📥 Input IN (RR)</a>
-    <a href="/input-out-sparepart-mold.html" class="active">📤 Input OUT</a>
-    <a href="/raw-material-sample.html">🧪 Raw Material Sample</a>
-    <a href="/report.html">📑 Report</a>
-    <a href="/data-movement.html">🔄 Data Movement</a>
-    <a href="/stock-opname.html">📋 Stock Opname</a>
-    <a href="/index.html" style="margin-top:auto;">🚪 Logout</a>
-  </div>
+  <div class="sidebar" id="sidebarNav"></div>
 
   <div class="main-content">
     <div class="topbar">
@@ -43,8 +34,8 @@
               <th>Doc Number</th>
               <th>Factory</th>
               <th>Tanggal</th>
-              <th>Part Number &amp; Name</th>
-              <th>Qty OUT</th>
+              <th>Barang</th>
+              <th>Total Qty OUT</th>
               <th>Status</th>
             </tr>
           </thead>
@@ -52,7 +43,7 @@
         </table>
       </div>
 
-      <!-- FORM INPUT OUT (HANYA BARANG BERSALDO > 0) -->
+      <!-- FORM INPUT OUT (MULTI-BARANG, HANYA BARANG BERSALDO > 0) -->
       <div class="card" id="outFormSection" style="display:none;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
           <h3 style="margin:0;">Form Pengeluaran Barang (OUT)</h3>
@@ -62,32 +53,34 @@
         <div class="form-grid-2">
           <div class="form-row">
             <label for="factorySelect">Factory</label>
-            <select id="factorySelect" onchange="refreshAvailableStock()">
+            <select id="factorySelect" onchange="onOutContextChange()">
               <option value="GB1">Factory I (GB1 — J31EQ)</option>
               <option value="GB2">Factory II (GB2 — J32EQ)</option>
             </select>
           </div>
           <div class="form-row">
             <label for="outDate">Tanggal OUT</label>
-            <input type="date" id="outDate" onchange="previewOutDocNo()" />
+            <input type="date" id="outDate" />
           </div>
           <div class="form-row">
             <label for="invoiceRef">Ref / Invoice No.</label>
-            <input type="text" id="invoiceRef" value="HIG1201" oninput="previewOutDocNo()" />
+            <input type="text" id="invoiceRef" value="HIG1201" />
           </div>
           <div class="form-row">
             <label for="outDocPreview">Generated OUT Number</label>
-            <input type="text" id="outDocPreview" readonly style="font-weight:bold;background:#eff6ff;" />
-          </div>
-          <div class="form-row">
-            <label for="availablePartSelect">Pilih Barang (Hanya Saldo &gt; 0)</label>
-            <select id="availablePartSelect" onchange="onPartSelected()"></select>
-          </div>
-          <div class="form-row">
-            <label for="qtyOut">Qty OUT (Maks Saldo: <span id="maxSaldoLabel">0</span>)</label>
-            <input type="number" id="qtyOut" min="1" value="1" />
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="outDocPreview" readonly style="font-weight:bold;background:#eff6ff;flex:1;" />
+              <button type="button" class="btn btn-primary btn-small" onclick="generateOutNumber()">Generate Number</button>
+            </div>
           </div>
         </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 10px;">
+          <h4 style="margin:0;">Daftar Barang OUT (Bisa Lebih dari Satu Barang)</h4>
+          <button type="button" class="btn btn-primary btn-small" onclick="addOutItemRow()">+ Tambah Barang OUT</button>
+        </div>
+
+        <div id="outItemsContainer"></div>
 
         <button type="button" class="btn btn-success" style="margin-top:12px;" onclick="submitOut()">Simpan OUT</button>
       </div>
@@ -101,11 +94,19 @@
     if (!currentUser || !currentUser.role) window.location.href = '/index.html';
 
     let stockMap = new Map();
+    let draftOutRows = [];
+
+    function handleLogout(e) {
+      if (e) e.preventDefault();
+      localStorage.removeItem('current_user');
+      window.location.href = '/index.html';
+    }
 
     function openOutForm() {
       document.getElementById('outHistorySection').style.display = 'none';
       document.getElementById('outFormSection').style.display = 'block';
-      refreshAvailableStock();
+      onOutContextChange();
+      generateOutNumber();
     }
 
     function closeOutForm() {
@@ -117,7 +118,6 @@
     function computeStockByFactory(facKey) {
       const map = new Map();
 
-      // Seed saldo_awal dari SPARE_PART1/2 & MOLD1/2
       const seedItems = [
         ...getSparePartMoldCatalog(facKey, 'Spare Part'),
         ...getSparePartMoldCatalog(facKey, 'Mold')
@@ -133,6 +133,26 @@
           saldo: Number(p.saldo_awal || 0)
         });
       });
+
+      const customKey = `master_parts_SPARE_PART_MOLD_${facKey}`;
+      try {
+        const customArr = JSON.parse(localStorage.getItem(customKey) || '[]');
+        if (Array.isArray(customArr)) {
+          customArr.forEach(p => {
+            const key = String(p.part_no || '').trim().toUpperCase();
+            if (!key) return;
+            if (!map.has(key)) {
+              map.set(key, {
+                part_no: p.part_no,
+                part_name: p.part_name,
+                item_type: p.item_type || 'Spare Part',
+                unit: p.unit || 'PCS',
+                saldo: 0
+              });
+            }
+          });
+        }
+      } catch (_) {}
 
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]')
         .filter(r => r.system_key === 'SPARE_PART_MOLD' && r.factory_key === facKey);
@@ -162,37 +182,99 @@
       return map;
     }
 
-    function refreshAvailableStock() {
+    function onOutContextChange() {
       const facKey = document.getElementById('factorySelect').value;
       stockMap = computeStockByFactory(facKey);
       const positive = Array.from(stockMap.values()).filter(x => x.saldo > 0);
-      const sel = document.getElementById('availablePartSelect');
+      if (positive.length === 0) {
+        draftOutRows = [];
+      } else if (draftOutRows.length === 0) {
+        draftOutRows.push({
+          id: Date.now() + Math.random(),
+          part_no: positive[0].part_no,
+          qty_out: 1
+        });
+      } else {
+        draftOutRows = draftOutRows.map(r => {
+          const exists = positive.some(p => p.part_no === r.part_no);
+          return exists ? r : { ...r, part_no: positive[0].part_no, qty_out: 1 };
+        });
+      }
+      renderOutRows();
+    }
+
+    function addOutItemRow() {
+      const positive = Array.from(stockMap.values()).filter(x => x.saldo > 0);
+      if (positive.length === 0) return alert('Tidak ada barang dengan saldo > 0.');
+      draftOutRows.push({
+        id: Date.now() + Math.random(),
+        part_no: positive[0].part_no,
+        qty_out: 1
+      });
+      renderOutRows();
+    }
+
+    function removeOutItemRow(id) {
+      draftOutRows = draftOutRows.filter(r => r.id !== id);
+      renderOutRows();
+    }
+
+    function updateOutRowPart(id, partNo) {
+      const row = draftOutRows.find(r => r.id === id);
+      if (!row) return;
+      row.part_no = partNo;
+      const info = stockMap.get(String(partNo).trim().toUpperCase());
+      if (info && Number(row.qty_out) > info.saldo) row.qty_out = Math.max(1, info.saldo);
+      renderOutRows();
+    }
+
+    function updateOutRowQty(id, qtyVal) {
+      const row = draftOutRows.find(r => r.id === id);
+      if (row) row.qty_out = Number(qtyVal || 0);
+    }
+
+    function renderOutRows() {
+      const wrap = document.getElementById('outItemsContainer');
+      const positive = Array.from(stockMap.values()).filter(x => x.saldo > 0);
 
       if (positive.length === 0) {
-        sel.innerHTML = '<option value="">-- Tidak ada barang bersaldo &gt; 0 --</option>';
-        document.getElementById('maxSaldoLabel').textContent = '0';
-        previewOutDocNo();
+        wrap.innerHTML = '<p style="color:#dc2626;">Tidak ada barang dengan saldo &gt; 0 pada factory ini.</p>';
         return;
       }
 
-      sel.innerHTML = positive.map(it =>
-        `<option value="${it.part_no}">${it.part_no} — ${it.part_name} [Saldo: ${it.saldo.toLocaleString('id-ID')} ${it.unit}]</option>`
-      ).join('');
-      onPartSelected();
-      previewOutDocNo();
+      if (draftOutRows.length === 0) {
+        wrap.innerHTML = '<p style="color:#64748b;">Klik "+ Tambah Barang OUT".</p>';
+        return;
+      }
+
+      wrap.innerHTML = draftOutRows.map((row, idx) => {
+        const info = stockMap.get(String(row.part_no).trim().toUpperCase()) || positive[0];
+        const optionsHtml = positive.map(p =>
+          `<option value="${p.part_no}" ${p.part_no === row.part_no ? 'selected' : ''}>${p.part_no} — ${p.part_name} [Saldo: ${p.saldo.toLocaleString('id-ID')} ${p.unit}]</option>`
+        ).join('');
+
+        return `
+          <div class="out-item-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong>Barang OUT #${idx + 1}</strong>
+              <button type="button" class="btn btn-danger btn-small" onclick="removeOutItemRow(${row.id})">Hapus</button>
+            </div>
+            <div class="form-grid-2">
+              <div class="form-row">
+                <label>Pilih Barang (Saldo &gt; 0)</label>
+                <select onchange="updateOutRowPart(${row.id}, this.value)">${optionsHtml}</select>
+              </div>
+              <div class="form-row">
+                <label>Qty OUT (Maks Saldo: ${info.saldo.toLocaleString('id-ID')} ${info.unit})</label>
+                <input type="number" min="1" max="${info.saldo}" value="${row.qty_out}" onchange="updateOutRowQty(${row.id}, this.value)" />
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
-    function onPartSelected() {
-      const key = document.getElementById('availablePartSelect').value.trim().toUpperCase();
-      const info = stockMap.get(key);
-      const maxVal = info ? info.saldo : 0;
-      document.getElementById('maxSaldoLabel').textContent = maxVal.toLocaleString('id-ID');
-      const qtyEl = document.getElementById('qtyOut');
-      qtyEl.max = maxVal;
-      if (Number(qtyEl.value) > maxVal) qtyEl.value = Math.max(1, maxVal);
-    }
-
-    function previewOutDocNo() {
+    function generateOutNumber() {
       const facKey = document.getElementById('factorySelect').value;
       const dateVal = document.getElementById('outDate').value;
       const invVal = document.getElementById('invoiceRef').value;
@@ -207,21 +289,37 @@
       const facKey = document.getElementById('factorySelect').value;
       const tanggal = document.getElementById('outDate').value;
       const invoiceNo = document.getElementById('invoiceRef').value.trim();
-      const partNo = document.getElementById('availablePartSelect').value;
-      const qtyOut = Number(document.getElementById('qtyOut').value);
+      let docNo = document.getElementById('outDocPreview').value.trim();
 
-      if (!partNo) return alert('Tidak ada barang bersaldo yang bisa dikeluarkan.');
-      const info = stockMap.get(partNo.trim().toUpperCase());
-      if (!info || qtyOut <= 0 || qtyOut > info.saldo) {
-        return alert(`Qty OUT melebihi saldo tersedia (${info ? info.saldo : 0}).`);
+      if (!tanggal || !invoiceNo || draftOutRows.length === 0) {
+        return alert('Lengkapi tanggal, ref/invoice, dan minimal 1 barang OUT.');
+      }
+
+      const finalItems = [];
+      for (const r of draftOutRows) {
+        const info = stockMap.get(String(r.part_no).trim().toUpperCase());
+        const q = Number(r.qty_out || 0);
+        if (!info || q <= 0 || q > info.saldo) {
+          return alert(`Qty OUT untuk ${r.part_no || 'item'} tidak valid (Maks: ${info ? info.saldo : 0}).`);
+        }
+        finalItems.push({
+          item_type: info.item_type,
+          category: info.item_type,
+          part_no: info.part_no,
+          part_name: info.part_name,
+          unit: info.unit,
+          qty_out: q,
+          qty: q
+        });
       }
 
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       const seqNum = Number(getNextSyncedSequence('SPARE_PART_MOLD', facKey, allReqs));
-      const seqStr = String(seqNum).padStart(3, '0');
-      const docNo = buildSparePartDocNumber({
-        factoryKey: facKey, dateStr: tanggal, seqStr, invoiceNo, direction: 'OUT'
-      });
+      if (!docNo) {
+        docNo = buildSparePartDocNumber({
+          factoryKey: facKey, dateStr: tanggal, seqStr: String(seqNum).padStart(3, '0'), invoiceNo, direction: 'OUT'
+        });
+      }
 
       allReqs.push({
         request_no: docNo,
@@ -234,19 +332,12 @@
         tanggal,
         status: 'approved',
         created_at: new Date().toISOString(),
-        items: [{
-          item_type: info.item_type,
-          category: info.item_type,
-          part_no: info.part_no,
-          part_name: info.part_name,
-          unit: info.unit,
-          qty_out: qtyOut,
-          qty: qtyOut
-        }]
+        items: finalItems
       });
 
       localStorage.setItem('requests', JSON.stringify(allReqs));
       alert(`Dokumen OUT ${docNo} tersimpan.`);
+      draftOutRows = [];
       closeOutForm();
     }
 
@@ -257,25 +348,28 @@
       const tbody = document.getElementById('outListBody');
 
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Belum ada riwayat OUT. Klik "+ Tambah Input" untuk membuat.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Belum ada riwayat OUT. Klik "+ Tambah Input".</td></tr>';
         return;
       }
 
       tbody.innerHTML = list.slice().reverse().map(r => {
-        const it = (r.items && r.items[0]) || {};
+        const items = r.items || [];
+        const names = items.map(it => `${it.part_no} (${it.part_name})`).join(', ');
+        const totalOut = items.reduce((s, it) => s + Number(it.qty_out ?? it.qty ?? 0), 0);
         return `
           <tr>
             <td><strong>${r.request_no || r.doc_no}</strong></td>
             <td>${r.factory_key}</td>
             <td>${r.tanggal}</td>
-            <td>${it.part_no || '-'} — ${it.part_name || '-'}</td>
-            <td>${Number(it.qty_out ?? it.qty ?? 0).toLocaleString('id-ID')} ${it.unit || ''}</td>
+            <td>${names || '-'}</td>
+            <td>${totalOut.toLocaleString('id-ID')}</td>
             <td><strong>${r.status}</strong></td>
           </tr>
         `;
       }).join('');
     }
 
+    renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'spm-out', handleLogout);
     document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | PPC Dept.`;
     document.getElementById('outDate').value = new Date().toISOString().slice(0, 10);
     if (currentUser.role === 'staff' && currentUser.factory_code === 'GB2') {
