@@ -5,39 +5,53 @@
   <title>Database IN</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    /* ================= SIDEBAR TOGGLE ================= */
     .sidebar {
-      transition: transform 0.25s ease, width 0.25s ease;
+      transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
       width: 250px;
       min-width: 250px;
       position: relative;
+    }
+    .main-content {
+      transition: margin-left 0.25s ease, width 0.25s ease;
     }
     body.sidebar-hidden .sidebar {
       transform: translateX(-100%);
       width: 0;
       min-width: 0;
       overflow: hidden;
+      padding: 0;
+    }
+    body.sidebar-hidden .main-content {
+      margin-left: 0;
+      width: 100%;
+    }
+    body.sidebar-hidden .topbar {
+      padding-left: 64px;
     }
 
-    /* Tombol Burger di dalam Sidebar */
+    .sidebar-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
     .burger-btn-sidebar {
-      position: absolute;
-      top: 15px;
-      right: 15px;
       background: transparent;
       border: none;
       color: white;
       font-size: 20px;
       cursor: pointer;
-      padding: 5px;
-      border-radius: 4px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      line-height: 1;
+      flex-shrink: 0;
       transition: background 0.15s;
     }
     .burger-btn-sidebar:hover {
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.14);
     }
 
-    /* Tombol melayang untuk buka sidebar jika sedang tertutup */
     .floating-burger-btn {
       display: none;
       position: fixed;
@@ -138,7 +152,6 @@
       max-width: 100%;
     }
 
-    /* Modal Detail IN */
     .detail-modal-overlay {
       position: fixed;
       inset: 0;
@@ -202,21 +215,9 @@
   </style>
 </head>
 <body>
-  <!-- TOMBOL MELAYANG (Muncul saat sidebar tertutup) -->
   <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
 
-  <div class="sidebar" id="sidebarNav">
-    <button type="button" class="burger-btn-sidebar" onclick="toggleSidebar()" title="Tutup Sidebar">✕</button>
-    <h2 id="sidebarFactoryTitle" style="padding-right: 30px;">Factory Golf Ball</h2>
-    <a href="/dashboard.html">📊 Dashboard</a>
-    <a href="/input-in.html" class="active" data-menu="input-in">📥 Input IN</a>
-    <a href="/input-out.html" data-menu="input-out">📤 Input OUT</a>
-    <a href="/report.html" data-menu="report">📑 Report</a>
-    <a href="/data-movement.html" data-menu="movement">🔄 Data Movement</a>
-    <a href="/stock-opname.html" data-menu="stock-opname">📋 Stock Opname</a>
-    <a href="/master-data.html" data-menu="master-data">🗄️ Master Data</a>
-    <a href="/index.html" style="margin-top: auto;" onclick="handleLogout(event)">🚪 Logout</a>
-  </div>
+  <div class="sidebar" id="sidebarNav"></div>
 
   <div class="main-content">
     <div class="topbar">
@@ -272,7 +273,6 @@
     </div>
   </div>
 
-  <!-- MODAL DETAIL DOKUMEN IN -->
   <div class="detail-modal-overlay" id="inDetailModal" onclick="handleModalBackdrop(event)">
     <div class="detail-modal-box">
       <div class="detail-modal-header">
@@ -307,20 +307,22 @@
     </div>
   </div>
 
+  <script src="/js/masterData.js"></script>
+  <script src="/js/systemConfig.js"></script>
   <script>
-    // ================= SIDEBAR TOGGLE =================
-    function toggleSidebar() {
-      document.body.classList.toggle('sidebar-hidden');
-      const isHidden = document.body.classList.contains('sidebar-hidden');
-      localStorage.setItem('sidebar_hidden', isHidden ? 'true' : 'false');
-    }
-
-    if (localStorage.getItem('sidebar_hidden') === 'true') {
-      document.body.classList.add('sidebar-hidden');
-    }
-
-    // ================= SESSION & ROLE =================
+    const SIDEBAR_STATE_KEY = 'sidebar_hidden';
     const SESSION_STORAGE_KEY = 'current_user';
+
+    function applySidebarState() {
+      const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
+      document.body.classList.toggle('sidebar-hidden', isHidden);
+    }
+
+    function toggleSidebar() {
+      const nextHidden = !document.body.classList.contains('sidebar-hidden');
+      localStorage.setItem(SIDEBAR_STATE_KEY, nextHidden ? 'true' : 'false');
+      applySidebarState();
+    }
 
     function getCurrentUser() {
       try {
@@ -334,7 +336,16 @@
     const currentUser = getCurrentUser();
     if (!currentUser || !currentUser.role) {
       window.location.href = '/index.html';
+      throw new Error('Unauthorized');
     }
+
+    const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
+      key: 'FINISHED_GOODS',
+      name: 'Finished Goods (Golf Ball Sample)',
+      picDept: 'WTGB Dept.',
+      factoryCodes: { GB1: 'GB1', GB2: 'GB2' }
+    };
+    const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
 
     const userRole = currentUser?.role || '';
     const isAtasan = userRole === 'atasan';
@@ -353,6 +364,8 @@
         s === 'GB2' ||
         s === 'II' ||
         s === '2' ||
+        s === 'J32EQ' ||
+        s === 'WTGB2' ||
         s === 'FACTORY II' ||
         s === 'FACTORY 2' ||
         s === 'FACTORY2' ||
@@ -383,20 +396,24 @@
         return normalizeFactoryCode(rawFactory);
       }
       const docNo = String(doc?.request_no || doc?.doc_no || doc?.doc_number || '').toUpperCase();
-      if (docNo.includes('-II-')) {
+      if (docNo.includes('-II-') || docNo.startsWith('J32EQ') || docNo.startsWith('WTGB2')) {
         return 'GB2';
       }
       return 'GB1';
     }
 
     function getFactoryLabel(factoryKey) {
-      return normalizeFactoryCode(factoryKey) === 'GB2' ? 'Factory II' : 'Factory I';
+      const code = normalizeFactoryCode(factoryKey);
+      const facCode = activeSystemCfg.factoryCodes?.[code] || code;
+      return code === 'GB2' ? `Factory II (${facCode})` : `Factory I (${facCode})`;
     }
 
     function getFactoryBadgeHtml(factoryKey) {
-      return normalizeFactoryCode(factoryKey) === 'GB2'
-        ? '<span class="badge-gb2">Factory II</span>'
-        : '<span class="badge-gb1">Factory I</span>';
+      const code = normalizeFactoryCode(factoryKey);
+      const label = getFactoryLabel(code);
+      return code === 'GB2'
+        ? `<span class="badge-gb2">${label}</span>`
+        : `<span class="badge-gb1">${label}</span>`;
     }
 
     function getEffectiveFactoryScope() {
@@ -409,7 +426,11 @@
     function applyRoleLayout() {
       if (!currentUser) return;
 
-      const sidebarTitle = document.getElementById('sidebarFactoryTitle');
+      if (typeof renderSystemSidebar === 'function') {
+        renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'input-in', handleLogout);
+      }
+      applySidebarState();
+
       const topbarTitle = document.getElementById('topbarPageTitle');
       const roleBadge = document.getElementById('topbarRoleBadge');
       const btnTambahIn = document.getElementById('btnTambahIn');
@@ -417,17 +438,24 @@
       const filterEl = document.getElementById('filterFactoryIn');
       const thFactory = document.getElementById('thFactoryIn');
 
+      if (filterEl) {
+        const optGB1 = filterEl.querySelector('option[value="GB1"]');
+        const optGB2 = filterEl.querySelector('option[value="GB2"]');
+        if (optGB1) optGB1.textContent = getFactoryLabel('GB1');
+        if (optGB2) optGB2.textContent = getFactoryLabel('GB2');
+      }
+
+      roleBadge.classList.remove('atasan', 'admin');
+
       if (isStaff) {
-        const defaultName = scopeInfo.lockedFactory === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1';
-        sidebarTitle.textContent = currentUser.factory_name || defaultName;
-        topbarTitle.textContent = `Database Barang Masuk (IN) — ${getFactoryLabel(scopeInfo.lockedFactory)}`;
+        topbarTitle.textContent = `Database Barang Masuk (IN) — ${activeSystemCfg.name} (${getFactoryLabel(scopeInfo.lockedFactory)})`;
         roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
       } else if (isAtasan) {
-        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        topbarTitle.textContent = `Database Barang Masuk (IN) — ${activeSystemCfg.name}`;
         roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'}`;
         roleBadge.classList.add('atasan');
       } else if (isAdmin) {
-        sidebarTitle.textContent = 'Factory Golf Ball 1 & 2';
+        topbarTitle.textContent = `Database Barang Masuk (IN) — ${activeSystemCfg.name}`;
         roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
         roleBadge.classList.add('admin');
       }
@@ -443,34 +471,14 @@
         if (thFactory) thFactory.style.display = '';
       }
 
-      const menuIn = document.querySelector('[data-menu="input-in"]');
-      const menuOut = document.querySelector('[data-menu="input-out"]');
-      const menuOpname = document.querySelector('[data-menu="stock-opname"]');
-      const menuMaster = document.querySelector('[data-menu="master-data"]');
-
-      if (isAtasan) {
-        if (menuIn) menuIn.style.display = 'none';
-        if (menuOut) menuOut.style.display = 'none';
-        if (menuOpname) menuOpname.style.display = '';
-        if (menuMaster) menuMaster.style.display = 'none';
-      } else if (isAdmin) {
-        if (menuIn) menuIn.style.display = 'none';
-        if (menuOut) menuOut.style.display = 'none';
-        if (menuOpname) menuOpname.style.display = '';
-        if (menuMaster) menuMaster.style.display = '';
-      } else if (isStaff) {
-        if (menuIn) menuIn.style.display = '';
-        if (menuOut) menuOut.style.display = '';
-        if (menuOpname) menuOpname.style.display = '';
-        if (menuMaster) menuMaster.style.display = '';
-      }
-
       if (btnTambahIn) {
         btnTambahIn.style.display = isStaff ? '' : 'none';
       }
     }
 
-    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
+    }[c]));
 
     function getDocNumber(doc) {
       return doc.request_no || doc.doc_no || doc.doc_number || '-';
@@ -479,20 +487,20 @@
     function normalizeINItems(doc) {
       if (Array.isArray(doc.items) && doc.items.length > 0) {
         return doc.items.map(it => ({
-          item: it.item || it.category || '-',
+          item: it.item_type || it.item || it.category || '-',
           part_name: it.part_name || '-',
           part_no: it.part_no || '-',
-          origin: it.origin || '-',
+          origin: it.origin || doc.supplier_name || '-',
           qty: Number(it.qty || 0),
           unit: it.unit || '-'
         }));
       }
       if (doc.item) {
         return [{
-          item: doc.item.item || doc.item.category || '-',
+          item: doc.item.item_type || doc.item.item || doc.item.category || '-',
           part_name: doc.item.part_name || '-',
           part_no: doc.item.part_no || '-',
-          origin: doc.item.origin || '-',
+          origin: doc.item.origin || doc.supplier_name || '-',
           qty: Number(doc.item.qty || 0),
           unit: doc.item.unit || '-'
         }];
@@ -517,7 +525,8 @@
 
       const all = JSON.parse(localStorage.getItem('requests') || '[]');
       const docs = all
-        .filter(r => r && r.type === 'IN')
+        .filter(r => r && r.type === 'IN' && Boolean(r.request_no || r.doc_no || r.doc_number))
+        .filter(r => (r.system_key || 'FINISHED_GOODS') === ACTIVE_SYSTEM_KEY)
         .filter(r => scope === 'ALL' || getDocFactoryKey(r) === scope)
         .filter(r => {
           if (!keyword) return true;
@@ -570,6 +579,10 @@
       const all = JSON.parse(localStorage.getItem('requests') || '[]');
       const doc = all.find(r => String(r.id) === String(id));
       if (!doc) return alert('Data dokumen IN tidak ditemukan.');
+
+      if ((doc.system_key || 'FINISHED_GOODS') !== ACTIVE_SYSTEM_KEY) {
+        return alert('Dokumen ini milik sistem lain.');
+      }
 
       const scopeInfo = getRoleScopeInfo();
       const factoryKey = getDocFactoryKey(doc);
@@ -645,6 +658,10 @@
       const targetDoc = all.find(r => String(r.id) === String(id));
       if (!targetDoc) return alert('Dokumen tidak ditemukan.');
 
+      if ((targetDoc.system_key || 'FINISHED_GOODS') !== ACTIVE_SYSTEM_KEY) {
+        return alert('Dokumen ini milik sistem lain.');
+      }
+
       if (scopeInfo.mode === 'single' && getDocFactoryKey(targetDoc) !== scopeInfo.lockedFactory) {
         return alert('Anda tidak memiliki izin menghapus dokumen factory lain.');
       }
@@ -655,9 +672,13 @@
       renderTabel();
     }
 
-    window.addEventListener('pageshow', renderTabel);
+    window.addEventListener('pageshow', () => {
+      applySidebarState();
+      renderTabel();
+    });
     window.addEventListener('storage', (e) => {
-      if (e.key === 'requests') renderTabel();
+      if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
+      else if (e.key === 'requests') renderTabel();
       else if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
     });
 
