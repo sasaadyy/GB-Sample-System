@@ -36,7 +36,7 @@
         <div class="form-grid-4">
           <div class="form-row">
             <label for="mdFactory">Factory</label>
-            <select id="mdFactory" onchange="renderMasterTable()">
+            <select id="mdFactory">
               <option value="GB1">Factory I</option>
               <option value="GB2">Factory II</option>
             </select>
@@ -61,7 +61,7 @@
           </div>
           <div class="form-row" style="grid-column: span 3;">
             <label for="mdSearch">Cari Master Data</label>
-            <input type="text" id="mdSearch" placeholder="Cari Part Number / Part Name..." oninput="renderMasterTable()" />
+            <input type="text" id="mdSearch" placeholder="Cari Part Number / Part Name / Kategori..." oninput="renderMasterTable()" />
           </div>
         </div>
         <div style="margin-top: 12px;">
@@ -70,7 +70,25 @@
       </div>
 
       <div class="card">
-        <h3 style="margin-top: 0;">Daftar Master Data (<span id="mdCount">0</span>)</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <h3 style="margin:0;">Daftar Master Data (<span id="mdCount">0</span>)</h3>
+          <div id="filterFactoryWrap" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <label for="mdFilterFactory" style="margin:0;font-weight:600;">Filter Factory:</label>
+            <select id="mdFilterFactory" onchange="renderMasterTable()" style="padding:7px 10px;border-radius:6px;border:1px solid #cbd5e1;">
+              <option value="ALL">Semua Factory</option>
+              <option value="GB1">Factory I</option>
+              <option value="GB2">Factory II</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="nonAdminSearchBox" style="display:none;margin-bottom:14px;">
+          <div class="form-row" style="margin-bottom:0;">
+            <label for="mdSearchNonAdmin">Cari Master Data</label>
+            <input type="text" id="mdSearchNonAdmin" placeholder="Cari Part Number / Part Name / Kategori..." oninput="syncSearchAndRender(this.value)" />
+          </div>
+        </div>
+
         <table>
           <thead>
             <tr>
@@ -103,8 +121,14 @@
     };
     const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
     const roleLower = String(currentUser.role || '').toLowerCase();
-    const canEditMaster = roleLower === 'admin' || roleLower === 'staff';
+    const canAddOrDeleteMaster = roleLower === 'admin';
     const isMultiFactory = roleLower === 'admin' || roleLower === 'atasan';
+
+    function escHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
 
     function handleLogout(e) {
       if (e) e.preventDefault();
@@ -116,6 +140,14 @@
       return typeof normalizeFactoryKey === 'function'
         ? normalizeFactoryKey(val)
         : (String(val || '').toUpperCase() === 'GB2' ? 'GB2' : 'GB1');
+    }
+
+    function getUserLockedFactory() {
+      if (typeof isGB2User === 'function' && isGB2User(currentUser)) return 'GB2';
+      if (String(currentUser.factory_code || '').toUpperCase() === 'GB2' || String(currentUser.sub_role || '').toLowerCase() === 'gb2') {
+        return 'GB2';
+      }
+      return 'GB1';
     }
 
     function getFactoryDisplayLabel(facKey) {
@@ -139,20 +171,46 @@
       }
     }
 
-    function initFactoryControl() {
+    function initFactoryControls() {
       const mdFac = document.getElementById('mdFactory');
-      if (!mdFac) return;
-      const opt1 = mdFac.querySelector('option[value="GB1"]');
-      const opt2 = mdFac.querySelector('option[value="GB2"]');
-      if (opt1) opt1.textContent = getFactoryDisplayLabel('GB1');
-      if (opt2) opt2.textContent = getFactoryDisplayLabel('GB2');
+      const filterSel = document.getElementById('mdFilterFactory');
+      const filterWrap = document.getElementById('filterFactoryWrap');
+
+      const opt1Text = getFactoryDisplayLabel('GB1');
+      const opt2Text = getFactoryDisplayLabel('GB2');
+
+      if (mdFac) {
+        const o1 = mdFac.querySelector('option[value="GB1"]');
+        const o2 = mdFac.querySelector('option[value="GB2"]');
+        if (o1) o1.textContent = opt1Text;
+        if (o2) o2.textContent = opt2Text;
+      }
+
+      if (filterSel) {
+        const f1 = filterSel.querySelector('option[value="GB1"]');
+        const f2 = filterSel.querySelector('option[value="GB2"]');
+        if (f1) f1.textContent = opt1Text;
+        if (f2) f2.textContent = opt2Text;
+      }
 
       if (!isMultiFactory) {
-        const locked = (typeof isGB2User === 'function' && isGB2User(currentUser)) ? 'GB2' : 'GB1';
-        mdFac.value = locked;
-        mdFac.disabled = true;
+        const locked = getUserLockedFactory();
+        if (mdFac) {
+          mdFac.value = locked;
+          mdFac.disabled = true;
+        }
+        if (filterSel) {
+          filterSel.value = locked;
+          filterSel.disabled = true;
+        }
+        if (filterWrap) filterWrap.style.display = 'none';
       } else {
-        mdFac.disabled = false;
+        if (mdFac) mdFac.disabled = false;
+        if (filterSel) {
+          filterSel.disabled = false;
+          if (!filterSel.value) filterSel.value = 'ALL';
+        }
+        if (filterWrap) filterWrap.style.display = 'flex';
       }
     }
 
@@ -160,7 +218,38 @@
       return `master_parts_${ACTIVE_SYSTEM_KEY}_${normalizeFac(facKey)}`;
     }
 
-    function getCombinedMasterList(facKey) {
+    function getSeedBySystemAndFactory(facKey) {
+      const normFac = normalizeFac(facKey);
+      if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD') {
+        if (typeof getSparePartMoldCatalog === 'function') {
+          return [
+            ...getSparePartMoldCatalog(normFac, 'Spare Part'),
+            ...getSparePartMoldCatalog(normFac, 'Mold')
+          ];
+        }
+        return [];
+      }
+
+      if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
+        if (typeof getFinishedGoodsCatalog === 'function') {
+          return getFinishedGoodsCatalog(normFac);
+        }
+        if (normFac === 'GB2') {
+          if (Array.isArray(window.MASTER_PARTS2)) return window.MASTER_PARTS2;
+          if (Array.isArray(window.MASTER_PARTS_GB2)) return window.MASTER_PARTS_GB2;
+          return Array.isArray(window.MASTER_PARTS) ? window.MASTER_PARTS : [];
+        }
+        return Array.isArray(window.MASTER_PARTS) ? window.MASTER_PARTS : [];
+      }
+
+      if (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL' && typeof getRawMaterialCatalog === 'function') {
+        return getRawMaterialCatalog(normFac);
+      }
+
+      return [];
+    }
+
+    function getMasterListForFactory(facKey) {
       const normFac = normalizeFac(facKey);
       let custom = [];
       try {
@@ -168,38 +257,34 @@
         if (Array.isArray(raw)) custom = raw;
       } catch (_) {}
 
-      let seed = [];
-      if (ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD' && typeof getSparePartMoldCatalog === 'function') {
-        seed = [
-          ...getSparePartMoldCatalog(normFac, 'Spare Part'),
-          ...getSparePartMoldCatalog(normFac, 'Mold')
-        ];
-      } else if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
-        seed = normFac === 'GB2'
-          ? (Array.isArray(window.MASTER_PARTS2) ? window.MASTER_PARTS2 : [])
-          : (Array.isArray(window.MASTER_PARTS) ? window.MASTER_PARTS : []);
-      }
+      const seed = getSeedBySystemAndFactory(normFac);
+      const defaultCategory = ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS'
+        ? 'Finished Goods'
+        : (ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL' ? 'Raw Material Sample' : 'Spare Part');
 
       const map = new Map();
+
       seed.forEach(s => {
-        if (!s.part_no) return;
-        map.set(String(s.part_no).trim().toUpperCase(), {
+        if (!s || !s.part_no) return;
+        const key = String(s.part_no).trim().toUpperCase();
+        map.set(key, {
           factory_key: normFac,
-          item_type: s.item || (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS' ? 'Finished Goods' : 'Spare Part'),
-          part_no: s.part_no,
-          part_name: s.part_name,
+          item_type: s.item || s.item_type || defaultCategory,
+          part_no: String(s.part_no).trim(),
+          part_name: String(s.part_name || '').trim(),
           unit: s.unit || 'PCS',
           isSeed: true
         });
       });
 
       custom.forEach(c => {
-        if (!c.part_no) return;
-        map.set(String(c.part_no).trim().toUpperCase(), {
+        if (!c || !c.part_no) return;
+        const key = String(c.part_no).trim().toUpperCase();
+        map.set(key, {
           factory_key: normFac,
-          item_type: c.item_type || (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS' ? 'Finished Goods' : 'Spare Part'),
-          part_no: c.part_no,
-          part_name: c.part_name,
+          item_type: c.item_type || c.item || defaultCategory,
+          part_no: String(c.part_no).trim(),
+          part_name: String(c.part_name || '').trim(),
           unit: c.unit || 'PCS',
           isSeed: false
         });
@@ -208,11 +293,29 @@
       return Array.from(map.values());
     }
 
+    function getAllMasterDataByScope() {
+      const filterSel = document.getElementById('mdFilterFactory');
+      let selectedFac = filterSel ? filterSel.value : 'ALL';
+
+      if (!isMultiFactory) {
+        selectedFac = getUserLockedFactory();
+      }
+
+      if (selectedFac === 'ALL') {
+        return [
+          ...getMasterListForFactory('GB1'),
+          ...getMasterListForFactory('GB2')
+        ];
+      }
+
+      return getMasterListForFactory(selectedFac);
+    }
+
     function saveMasterItem() {
-      if (!canEditMaster) return alert('Hanya Admin / Staff yang dapat menambah master data.');
+      if (!canAddOrDeleteMaster) return alert('Hanya Admin yang dapat menambah atau mengubah master data.');
       const facKey = isMultiFactory
         ? normalizeFac(document.getElementById('mdFactory').value)
-        : ((typeof isGB2User === 'function' && isGB2User(currentUser)) ? 'GB2' : 'GB1');
+        : getUserLockedFactory();
       const category = document.getElementById('mdCategory').value;
       const partNo = document.getElementById('mdPartNo').value.trim();
       const partName = document.getElementById('mdPartName').value.trim();
@@ -223,36 +326,59 @@
       const customKey = getStorageKey(facKey);
       const customList = JSON.parse(localStorage.getItem(customKey) || '[]');
       const idx = customList.findIndex(x => String(x.part_no).trim().toUpperCase() === partNo.toUpperCase());
-      const obj = { system_key: ACTIVE_SYSTEM_KEY, factory_key: facKey, item_type: category, part_no: partNo, part_name: partName, unit };
+      const obj = {
+        system_key: ACTIVE_SYSTEM_KEY,
+        factory_key: facKey,
+        item_type: category,
+        part_no: partNo,
+        part_name: partName,
+        unit
+      };
       if (idx >= 0) customList[idx] = obj;
       else customList.push(obj);
 
       localStorage.setItem(customKey, JSON.stringify(customList));
       document.getElementById('mdPartNo').value = '';
       document.getElementById('mdPartName').value = '';
+      document.getElementById('mdUnit').value = '';
       renderMasterTable();
     }
 
-    function deleteCustomMaster(partNo) {
-      if (!canEditMaster) return;
-      const facKey = isMultiFactory
-        ? normalizeFac(document.getElementById('mdFactory').value)
-        : ((typeof isGB2User === 'function' && isGB2User(currentUser)) ? 'GB2' : 'GB1');
-      const customKey = getStorageKey(facKey);
+    function deleteCustomMaster(facKey, partNo) {
+      if (!canAddOrDeleteMaster) return alert('Hanya Admin yang dapat menghapus master data.');
+      const normFac = normalizeFac(facKey);
+      const customKey = getStorageKey(normFac);
       const next = JSON.parse(localStorage.getItem(customKey) || '[]')
-        .filter(x => String(x.part_no).toUpperCase() !== String(partNo).toUpperCase());
+        .filter(x => String(x.part_no).trim().toUpperCase() !== String(partNo).trim().toUpperCase());
       localStorage.setItem(customKey, JSON.stringify(next));
       renderMasterTable();
     }
 
+    function syncSearchAndRender(val) {
+      const mainSearch = document.getElementById('mdSearch');
+      const altSearch = document.getElementById('mdSearchNonAdmin');
+      if (mainSearch && mainSearch.value !== val) mainSearch.value = val;
+      if (altSearch && altSearch.value !== val) altSearch.value = val;
+      renderMasterTable();
+    }
+
     function renderMasterTable() {
-      const facKey = normalizeFac(document.getElementById('mdFactory').value);
-      const kw = (document.getElementById('mdSearch').value || '').trim().toLowerCase();
-      const list = getCombinedMasterList(facKey).filter(x =>
-        !kw ||
-        String(x.part_no).toLowerCase().includes(kw) ||
-        String(x.part_name).toLowerCase().includes(kw)
-      );
+      const kw = (
+        document.getElementById('mdSearch')?.value ||
+        document.getElementById('mdSearchNonAdmin')?.value ||
+        ''
+      ).trim().toLowerCase();
+
+      const list = getAllMasterDataByScope().filter(x => {
+        if (!kw) return true;
+        return (
+          String(x.part_no).toLowerCase().includes(kw) ||
+          String(x.part_name).toLowerCase().includes(kw) ||
+          String(x.item_type).toLowerCase().includes(kw) ||
+          String(x.factory_key).toLowerCase().includes(kw) ||
+          getFactoryDisplayLabel(x.factory_key).toLowerCase().includes(kw)
+        );
+      });
 
       document.getElementById('mdCount').textContent = list.length;
       const tbody = document.getElementById('mdTableBody');
@@ -264,14 +390,14 @@
       tbody.innerHTML = list.map((x, idx) => `
         <tr>
           <td class="center-col">${idx + 1}</td>
-          <td>${getFactoryDisplayLabel(x.factory_key)}</td>
-          <td>${x.item_type}</td>
-          <td><strong>${x.part_no}</strong></td>
-          <td>${x.part_name}</td>
-          <td class="center-col">${x.unit}</td>
+          <td>${escHtml(getFactoryDisplayLabel(x.factory_key))}</td>
+          <td>${escHtml(x.item_type)}</td>
+          <td><strong>${escHtml(x.part_no)}</strong></td>
+          <td>${escHtml(x.part_name)}</td>
+          <td class="center-col">${escHtml(x.unit)}</td>
           <td class="center-col">
-            ${!x.isSeed && canEditMaster
-              ? `<button type="button" class="btn btn-danger btn-small" onclick="deleteCustomMaster('${x.part_no}')">Hapus</button>`
+            ${!x.isSeed && canAddOrDeleteMaster
+              ? `<button type="button" class="btn btn-danger btn-small" onclick="deleteCustomMaster('${escHtml(x.factory_key)}', '${escHtml(x.part_no)}')">Hapus</button>`
               : '-'}
           </td>
         </tr>
@@ -282,8 +408,9 @@
       renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'master-data', handleLogout);
     }
     initCategoryOptions();
-    initFactoryControl();
-    document.getElementById('adminAddMasterCard').style.display = canEditMaster ? '' : 'none';
+    initFactoryControls();
+    document.getElementById('adminAddMasterCard').style.display = canAddOrDeleteMaster ? '' : 'none';
+    document.getElementById('nonAdminSearchBox').style.display = canAddOrDeleteMaster ? 'none' : 'block';
     document.getElementById('topbarPageTitle').textContent = `Master Data — ${activeSystemCfg.name}`;
     document.getElementById('topbarRoleBadge').textContent = `${currentUser.display_name || currentUser.role} | ${activeSystemCfg.picDept}`;
     renderMasterTable();
