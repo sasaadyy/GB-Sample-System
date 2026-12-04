@@ -47,8 +47,60 @@ function getActiveSystemConfig() {
   return SYSTEM_CONFIGS[getActiveSystemKey()] || SYSTEM_CONFIGS.FINISHED_GOODS;
 }
 
+function normalizeFactoryKey(val) {
+  const s = String(val ?? '').trim().toUpperCase();
+  if (
+    s === 'GB2' ||
+    s === 'II' ||
+    s === '2' ||
+    s === 'J32EQ' ||
+    s === 'WTGB2' ||
+    s === 'FACTORY II' ||
+    s === 'FACTORY 2' ||
+    s === 'FACTORY2' ||
+    s === 'FACTORY GOLF BALL 2'
+  ) {
+    return 'GB2';
+  }
+  return 'GB1';
+}
+
+function formatFactoryRoman(factoryKey) {
+  return normalizeFactoryKey(factoryKey) === 'GB2' ? 'II' : 'I';
+}
+
+function isGB2User(user) {
+  const subRole = String(user?.sub_role || '').trim().toLowerCase();
+  const factoryCode = String(user?.factory_code || '').trim().toUpperCase();
+  const username = String(user?.username || '').trim().toLowerCase();
+  return subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2';
+}
+
+function canUserAccessAllFactories(user) {
+  const role = String(user?.role || 'staff').trim().toLowerCase();
+  return role === 'admin' || role === 'atasan';
+}
+
+function getUserLockedFactory(user) {
+  if (canUserAccessAllFactories(user)) return null;
+  return isGB2User(user) ? 'GB2' : 'GB1';
+}
+
+function isDocInFactoryScope(doc, factoryFilter, user) {
+  const docFactory = normalizeFactoryKey(
+    doc?.factory_key || doc?.factory_code || doc?.factoryCode || doc?.factory || 'GB1'
+  );
+  const lockedFactory = getUserLockedFactory(user);
+  if (lockedFactory) {
+    return docFactory === lockedFactory;
+  }
+  const filterVal = String(factoryFilter || 'ALL').trim().toUpperCase();
+  if (!filterVal || filterVal === 'ALL') return true;
+  return docFactory === normalizeFactoryKey(filterVal);
+}
+
 function getSidebarMenusForUser(user, systemKey) {
-  const role = user?.role || 'staff';
+  const role = String(user?.role || 'staff').toLowerCase();
 
   if (role === 'atasan' || role === 'admin') {
     return [
@@ -95,18 +147,12 @@ function getSidebarMenusForUser(user, systemKey) {
 
 function formatSidebarPortalFactoryTitle(user, sysCfg) {
   const portalLabel = String(sysCfg?.shortName || sysCfg?.name || 'finished goods').toLowerCase();
-  const role = String(user?.role || 'staff').toLowerCase();
 
-  if (role === 'admin' || role === 'atasan') {
+  if (canUserAccessAllFactories(user)) {
     return `${portalLabel} | Factory 1 & 2`;
   }
 
-  const subRole = String(user?.sub_role || '').trim().toLowerCase();
-  const factoryCode = String(user?.factory_code || '').trim().toUpperCase();
-  const username = String(user?.username || '').trim().toLowerCase();
-  const isGB2 = subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2';
-
-  return `${portalLabel} | ${isGB2 ? 'Factory 2' : 'Factory 1'}`;
+  return `${portalLabel} | ${isGB2User(user) ? 'Factory 2' : 'Factory 1'}`;
 }
 
 function renderSystemSidebar(sidebarEl, user, activeKey, onLogoutFn) {
@@ -169,7 +215,7 @@ function renderSystemSidebar(sidebarEl, user, activeKey, onLogoutFn) {
 }
 
 function getSparePartMoldCatalog(factoryKey, category) {
-  const isGB2 = String(factoryKey || '').toUpperCase() === 'GB2';
+  const isGB2 = normalizeFactoryKey(factoryKey) === 'GB2';
   const isMold = String(category || '').toLowerCase() === 'mold';
 
   let list = [];
@@ -184,6 +230,11 @@ function getSparePartMoldCatalog(factoryKey, category) {
   }
 
   return Array.isArray(list) ? list : [];
+}
+
+function formatYY(dateStr) {
+  const d = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
+  return String(d.getFullYear()).slice(-2);
 }
 
 function formatYYMM(dateStr) {
@@ -202,32 +253,58 @@ function formatYYMMDD(dateStr) {
 }
 
 function getNextSyncedSequence(systemKey, factoryKey, existingDocs = []) {
+  const fKey = normalizeFactoryKey(factoryKey);
   let maxSeq = 0;
   (existingDocs || []).forEach((doc) => {
     if ((doc.system_key || 'FINISHED_GOODS') !== systemKey) return;
-    if ((doc.factory_key || 'GB1') !== factoryKey) return;
+    if (normalizeFactoryKey(doc.factory_key || 'GB1') !== fKey) return;
     const seq = Number(doc.seq_number || 0);
     if (!Number.isNaN(seq) && seq > maxSeq) maxSeq = seq;
   });
   return String(maxSeq + 1).padStart(3, '0');
 }
 
-function buildSparePartDocNumber({ factoryKey, dateStr, seqStr, invoiceNo, direction }) {
-  const cfg = SYSTEM_CONFIGS.SPARE_PART_MOLD;
-  const facCode = cfg.factoryCodes[factoryKey] || 'J31EQ';
-  const yymm = formatYYMM(dateStr);
-  const cleanInv = String(invoiceNo || 'HIG1201').trim().toUpperCase().replace(/\s+/g, '');
-  const dirTag = direction === 'OUT' ? '-OUT' : '-IN';
-  return `${facCode}${yymm}-${seqStr}-${cleanInv}${dirTag}`;
+// Finished Goods: IN-I-26-001 / OUT-I-26-001 / SCR-I-26-001 / MTP-I-26-001 (II untuk Factory 2)
+function buildFinishedGoodsDocNumber({ factoryKey, dateStr, seqStr, direction, outType }) {
+  const roman = formatFactoryRoman(factoryKey);
+  const yy = formatYY(dateStr);
+  const cleanSeq = String(seqStr || '').trim();
+  const seq = cleanSeq ? cleanSeq.padStart(3, '0') : '';
+  let prefix = 'IN';
+  if (String(direction || '').toUpperCase() === 'OUT') {
+    if (outType === 'scrap') prefix = 'SCR';
+    else if (outType === 'move_produksi') prefix = 'MTP';
+    else prefix = 'OUT';
+  }
+  return seq ? `${prefix}-${roman}-${yy}-${seq}` : `${prefix}-${roman}-${yy}`;
 }
 
+// Spare Part & Mold: J31EQ2612-001-HIG1201-IN / -OUT (J32EQ untuk GB2)
+function buildSparePartDocNumber({ factoryKey, dateStr, seqStr, invoiceNo, direction }) {
+  const cfg = SYSTEM_CONFIGS.SPARE_PART_MOLD;
+  const isGB2 = normalizeFactoryKey(factoryKey) === 'GB2';
+  const facCode = isGB2 ? 'J32EQ' : (cfg.factoryCodes.GB1 || 'J31EQ');
+  const yymm = formatYYMM(dateStr);
+  const cleanSeq = String(seqStr || '').trim();
+  const seq = cleanSeq ? cleanSeq.padStart(3, '0') : '';
+  const cleanInv = String(invoiceNo || '').trim().toUpperCase().replace(/\s+/g, '');
+  const dirTag = String(direction || '').toUpperCase() === 'OUT' ? '-OUT' : '-IN';
+  const head = seq ? `${facCode}${yymm}-${seq}` : `${facCode}${yymm}`;
+  return cleanInv ? `${head}-${cleanInv}${dirTag}` : `${head}${dirTag}`;
+}
+
+// Raw Material Sample: WTGB1261204-001-HIG1201-IN / -OUT (WTGB2 untuk GB2)
 function buildRawMaterialDocNumber({ factoryKey, dateStr, seqStr, invoiceNo, direction }) {
   const cfg = SYSTEM_CONFIGS.RAW_MATERIAL;
-  const facCode = cfg.factoryCodes[factoryKey] || 'WTGB1';
+  const isGB2 = normalizeFactoryKey(factoryKey) === 'GB2';
+  const facCode = isGB2 ? 'WTGB2' : (cfg.factoryCodes.GB1 || 'WTGB1');
   const yymmdd = formatYYMMDD(dateStr);
-  const cleanInv = String(invoiceNo || 'TEST-01').trim().toUpperCase().replace(/\s+/g, '');
-  const dirTag = direction === 'OUT' ? 'OUT' : 'IN';
-  return `${facCode}${yymmdd}-${seqStr}-${cleanInv}-${dirTag}`;
+  const cleanSeq = String(seqStr || '').trim();
+  const seq = cleanSeq ? cleanSeq.padStart(3, '0') : '';
+  const cleanInv = String(invoiceNo || '').trim().toUpperCase().replace(/\s+/g, '');
+  const dirTag = String(direction || '').toUpperCase() === 'OUT' ? '-OUT' : '-IN';
+  const head = seq ? `${facCode}${yymmdd}-${seq}` : `${facCode}${yymmdd}`;
+  return cleanInv ? `${head}-${cleanInv}${dirTag}` : `${head}${dirTag}`;
 }
 
 function openFlexibleReportModal({
