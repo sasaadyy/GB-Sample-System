@@ -5,31 +5,22 @@
   <title>Raw Material Sample — WTGB Dept.</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    .sidebar { width: 250px; min-width: 250px; }
+    .sidebar { width: 250px; min-width: 250px; position: relative; }
     .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .rm-item-card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
     @media (max-width: 700px) { .form-grid-2 { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <div class="sidebar">
-    <h2>WTGB Dept.</h2>
-    <a href="/dashboard.html">📊 Dashboard</a>
-    <a href="/raw-material-sample.html" class="active">🧪 Raw Material Sample</a>
-    <a href="/input-in-sparepart-mold.html">📥 Spare Part &amp; Mold</a>
-    <a href="/report.html">📑 Report</a>
-    <a href="/data-movement.html">🔄 Data Movement</a>
-    <a href="/stock-opname.html">📋 Stock Opname</a>
-    <a href="/index.html" style="margin-top:auto;">🚪 Logout</a>
-  </div>
+  <div class="sidebar" id="sidebarNav"></div>
 
   <div class="main-content">
     <div class="topbar">
-      <h3 style="margin:0;">Raw Material Sample (Input Manual)</h3>
+      <h3 style="margin:0;" id="rmTopTitle">Raw Material Sample</h3>
       <span id="roleBadge" class="role-pill">-</span>
     </div>
 
     <div class="container">
-      <!-- RIWAYAT DATA + TOMBOL TAMBAH INPUT -->
       <div class="card" id="rmHistorySection">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
           <h3 style="margin:0;">Riwayat Raw Material Sample (<span id="rmCount">0</span>)</h3>
@@ -42,7 +33,7 @@
               <th>Doc Number</th>
               <th>Tipe</th>
               <th>Tanggal</th>
-              <th>Part No &amp; Name</th>
+              <th>Item</th>
               <th>Qty</th>
               <th>Remarks</th>
               <th>Status</th>
@@ -53,7 +44,6 @@
         </table>
       </div>
 
-      <!-- FORM INPUT MANUAL (TANPA MASTER DATA) -->
       <div class="card" id="rmFormSection" style="display:none;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
           <h3 style="margin:0;">Form Input Manual Raw Material Sample</h3>
@@ -63,48 +53,49 @@
         <div class="form-grid-2">
           <div class="form-row">
             <label for="rmFactory">Factory</label>
-            <select id="rmFactory" onchange="refreshRmDocPreview()">
+            <select id="rmFactory">
               <option value="GB1">Factory I (GB1 — WTGB1)</option>
               <option value="GB2">Factory II (GB2 — WTGB2)</option>
             </select>
           </div>
           <div class="form-row">
             <label for="rmDirection">Jenis Transaksi</label>
-            <select id="rmDirection" onchange="refreshRmDocPreview()">
+            <select id="rmDirection">
               <option value="IN">IN (Receiving Report)</option>
               <option value="OUT">OUT (Consumption Report)</option>
             </select>
           </div>
           <div class="form-row">
             <label for="rmDate">Tanggal</label>
-            <input type="date" id="rmDate" onchange="refreshRmDocPreview()" />
+            <input type="date" id="rmDate" />
           </div>
           <div class="form-row">
             <label for="rmInvoice">Invoice / Ref No.</label>
-            <input type="text" id="rmInvoice" value="TEST-01" oninput="refreshRmDocPreview()" />
+            <input type="text" id="rmInvoice" value="TEST-01" />
           </div>
           <div class="form-row">
             <label for="rmDocNoPreview">Generated Doc Number</label>
-            <input type="text" id="rmDocNoPreview" readonly style="font-weight:bold;background:#eff6ff;" />
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="rmDocNoPreview" readonly style="font-weight:bold;background:#eff6ff;flex:1;" />
+              <button type="button" class="btn btn-primary btn-small" onclick="generateRmNumber()">Generate Number</button>
+            </div>
           </div>
           <div class="form-row">
             <label for="rmRemarks">Remarks</label>
             <input type="text" id="rmRemarks" placeholder="Catatan / remarks..." />
           </div>
-          <div class="form-row">
-            <label for="rmPartNo">Part Number (Manual)</label>
-            <input type="text" id="rmPartNo" placeholder="Input manual Part Number" />
-          </div>
-          <div class="form-row">
-            <label for="rmPartName">Part Name &amp; Qty (Manual)</label>
-            <div style="display:flex;gap:8px;">
-              <input type="text" id="rmPartName" placeholder="Input manual nama barang" style="flex:2;" />
-              <input type="number" id="rmQty" min="1" value="10" style="width:90px;" />
-            </div>
-          </div>
         </div>
 
-        <button type="button" class="btn btn-success" style="margin-top:12px;" onclick="saveRawMaterialDoc()">Simpan Dokumen</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 10px;">
+          <h4 style="margin:0;">Daftar Barang Manual (Bisa Lebih dari Satu Barang)</h4>
+          <button type="button" class="btn btn-primary btn-small" onclick="addRmManualRow()">+ Tambah Barang</button>
+        </div>
+
+        <div id="rmManualItemsWrap"></div>
+
+        <div style="margin-top:14px;">
+          <button type="button" class="btn btn-success" onclick="saveRawMaterialDoc()">Simpan Dokumen</button>
+        </div>
       </div>
     </div>
   </div>
@@ -116,11 +107,24 @@
     if (!currentUser || !currentUser.role) window.location.href = '/index.html';
 
     const isAtasanOrAdmin = ['atasan', 'admin'].includes(currentUser.role);
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialMode = (urlParams.get('mode') || '').toUpperCase();
+    let rmDraftItems = [];
+
+    function handleLogout(e) {
+      if (e) e.preventDefault();
+      localStorage.removeItem('current_user');
+      window.location.href = '/index.html';
+    }
 
     function openRmForm() {
       document.getElementById('rmHistorySection').style.display = 'none';
       document.getElementById('rmFormSection').style.display = 'block';
-      refreshRmDocPreview();
+      if (initialMode === 'IN' || initialMode === 'OUT') {
+        document.getElementById('rmDirection').value = initialMode;
+      }
+      if (rmDraftItems.length === 0) addRmManualRow();
+      generateRmNumber();
     }
 
     function closeRmForm() {
@@ -129,7 +133,7 @@
       renderRmTable();
     }
 
-    function refreshRmDocPreview() {
+    function generateRmNumber() {
       const facKey = document.getElementById('rmFactory').value;
       const dir = document.getElementById('rmDirection').value;
       const dateVal = document.getElementById('rmDate').value;
@@ -142,26 +146,84 @@
       });
     }
 
+    function addRmManualRow() {
+      rmDraftItems.push({
+        id: Date.now() + Math.random(),
+        part_no: '',
+        part_name: '',
+        unit: 'KG',
+        qty: 1
+      });
+      renderRmManualRows();
+    }
+
+    function removeRmManualRow(id) {
+      rmDraftItems = rmDraftItems.filter(x => x.id !== id);
+      renderRmManualRows();
+    }
+
+    function updateRmRow(id, field, val) {
+      const item = rmDraftItems.find(x => x.id === id);
+      if (item) item[field] = field === 'qty' ? Number(val || 0) : val;
+    }
+
+    function renderRmManualRows() {
+      const wrap = document.getElementById('rmManualItemsWrap');
+      if (rmDraftItems.length === 0) {
+        wrap.innerHTML = '<p style="color:#64748b;">Klik "+ Tambah Barang" untuk menambah item manual.</p>';
+        return;
+      }
+
+      wrap.innerHTML = rmDraftItems.map((it, idx) => `
+        <div class="rm-item-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong>Barang Manual #${idx + 1}</strong>
+            <button type="button" class="btn btn-danger btn-small" onclick="removeRmManualRow(${it.id})">Hapus</button>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label>Part Number</label>
+              <input type="text" value="${it.part_no}" onchange="updateRmRow(${it.id}, 'part_no', this.value)" placeholder="Input manual Part Number" />
+            </div>
+            <div class="form-row">
+              <label>Part Name</label>
+              <input type="text" value="${it.part_name}" onchange="updateRmRow(${it.id}, 'part_name', this.value)" placeholder="Input manual nama barang" />
+            </div>
+            <div class="form-row">
+              <label>Unit</label>
+              <input type="text" value="${it.unit}" onchange="updateRmRow(${it.id}, 'unit', this.value)" placeholder="KG / PCS" />
+            </div>
+            <div class="form-row">
+              <label>Qty</label>
+              <input type="number" min="1" value="${it.qty}" onchange="updateRmRow(${it.id}, 'qty', this.value)" />
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
     function saveRawMaterialDoc() {
       const facKey = document.getElementById('rmFactory').value;
       const dir = document.getElementById('rmDirection').value;
       const tanggal = document.getElementById('rmDate').value;
       const invoiceNo = document.getElementById('rmInvoice').value.trim();
       const remarks = document.getElementById('rmRemarks').value.trim();
-      const partNo = document.getElementById('rmPartNo').value.trim();
-      const partName = document.getElementById('rmPartName').value.trim();
-      const qty = Number(document.getElementById('rmQty').value);
+      let docNo = document.getElementById('rmDocNoPreview').value.trim();
 
-      if (!tanggal || !invoiceNo || !partNo || !partName || qty <= 0) {
-        return alert('Lengkapi tanggal, invoice/ref, part number, part name, dan qty > 0.');
+      const validItems = rmDraftItems.filter(x => x.part_no.trim() && x.part_name.trim() && Number(x.qty) > 0);
+      if (!tanggal || !invoiceNo || validItems.length === 0) {
+        return alert('Lengkapi tanggal, invoice/ref, dan minimal 1 barang manual dengan qty > 0.');
       }
 
       const allReqs = JSON.parse(localStorage.getItem('requests') || '[]');
       const seqNum = Number(getNextSyncedSequence('RAW_MATERIAL', facKey, allReqs));
-      const seqStr = String(seqNum).padStart(3, '0');
-      const docNo = buildRawMaterialDocNumber({
-        factoryKey: facKey, dateStr: tanggal, seqStr, invoiceNo, direction: dir
-      });
+      if (!docNo) {
+        docNo = buildRawMaterialDocNumber({
+          factoryKey: facKey, dateStr: tanggal, seqStr: String(seqNum).padStart(3, '0'), invoiceNo, direction: dir
+        });
+      }
+
+      const autoSupplier = SYSTEM_CONFIGS.RAW_MATERIAL.defaultSupplier[facKey] || '-';
 
       allReqs.push({
         request_no: docNo,
@@ -173,27 +235,27 @@
         seq_number: seqNum,
         tanggal,
         invoice_no: invoiceNo,
+        supplier_name: autoSupplier,
         remarks: remarks || '-',
         received_by: 'Ira Sugiawati',
         approver_name: 'Dinar Panji',
         status: 'pending',
         created_at: new Date().toISOString(),
-        items: [{
+        items: validItems.map(v => ({
           item_type: 'Raw Material Sample',
           category: 'Raw Material Sample',
-          part_no: partNo,
-          part_name: partName,
-          unit: 'KG',
-          qty,
-          qty_out: dir === 'OUT' ? qty : 0,
+          part_no: v.part_no.trim(),
+          part_name: v.part_name.trim(),
+          unit: v.unit.trim() || 'KG',
+          qty: Number(v.qty),
+          qty_out: dir === 'OUT' ? Number(v.qty) : 0,
           remarks: remarks || '-'
-        }]
+        }))
       });
 
       localStorage.setItem('requests', JSON.stringify(allReqs));
       alert(`Dokumen ${docNo} tersimpan.`);
-      document.getElementById('rmPartNo').value = '';
-      document.getElementById('rmPartName').value = '';
+      rmDraftItems = [];
       document.getElementById('rmRemarks').value = '';
       closeRmForm();
     }
@@ -215,14 +277,15 @@
       const tbody = document.getElementById('rmTableBody');
 
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada riwayat Raw Material Sample. Klik "+ Tambah Input" untuk membuat.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada riwayat Raw Material Sample. Klik "+ Tambah Input".</td></tr>';
         return;
       }
 
       tbody.innerHTML = list.slice().reverse().map(r => {
         const docNo = r.request_no || r.doc_no;
-        const firstItem = (r.items && r.items[0]) || {};
-        const qtyVal = r.type === 'OUT' ? (firstItem.qty_out ?? firstItem.qty ?? 0) : (firstItem.qty ?? 0);
+        const items = r.items || [];
+        const summaryNames = items.map(it => `${it.part_no} (${it.part_name})`).join(', ');
+        const totalQty = items.reduce((sum, it) => sum + Number(r.type === 'OUT' ? (it.qty_out ?? it.qty ?? 0) : (it.qty ?? 0)), 0);
         const reportTitle = r.type === 'OUT'
           ? 'CONSUMPTION REPORT — RAW MATERIAL SAMPLE'
           : 'RECEIVING REPORT (RR) — RAW MATERIAL SAMPLE';
@@ -232,8 +295,8 @@
             <td><strong>${docNo}</strong></td>
             <td>${r.type}</td>
             <td>${r.tanggal}</td>
-            <td>${firstItem.part_no || '-'} — ${firstItem.part_name || '-'}</td>
-            <td>${Number(qtyVal).toLocaleString('id-ID')}</td>
+            <td>${summaryNames || '-'}</td>
+            <td>${totalQty.toLocaleString('id-ID')}</td>
             <td>${r.remarks || '-'}</td>
             <td><strong>${r.status}</strong></td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -242,7 +305,7 @@
                 docNo,
                 factoryLabel: r.factory_key === "GB2" ? "Factory II (WTGB2)" : "Factory I (WTGB1)",
                 tanggal: r.tanggal,
-                supplierOrPic: r.invoice_no || "WTGB Dept.",
+                supplierOrPic: r.supplier_name || SYSTEM_CONFIGS.RAW_MATERIAL.defaultSupplier[r.factory_key] || "-",
                 receivedBy: "Ira Sugiawati",
                 approverName: "Dinar Panji",
                 status: r.status,
@@ -258,8 +321,13 @@
       }).join('');
     }
 
+    const activeSidebarKey = initialMode === 'OUT' ? 'rm-out' : 'rm-in';
+    renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, activeSidebarKey, handleLogout);
     document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | WTGB Dept.`;
     document.getElementById('rmDate').value = new Date().toISOString().slice(0, 10);
+    if (currentUser.role === 'staff' && currentUser.factory_code === 'GB2') {
+      document.getElementById('rmFactory').value = 'GB2';
+    }
     renderRmTable();
   </script>
 </body>
