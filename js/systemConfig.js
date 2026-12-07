@@ -69,6 +69,10 @@ function formatFactoryRoman(factoryKey) {
   return normalizeFactoryKey(factoryKey) === 'GB2' ? 'II' : 'I';
 }
 
+function formatCleanFactoryName(factoryKey) {
+  return normalizeFactoryKey(factoryKey) === 'GB2' ? 'Factory 2' : 'Factory 1';
+}
+
 function isGB2User(user) {
   const subRole = String(user?.sub_role || '').trim().toLowerCase();
   const factoryCode = String(user?.factory_code || '').trim().toUpperCase();
