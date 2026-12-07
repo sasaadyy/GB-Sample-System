@@ -5,9 +5,9 @@ const SYSTEM_CONFIGS = {
     shortName: 'Finished Goods',
     picDept: 'WTGB Dept.',
     landingPage: '/dashboard.html',
-    factoryCodes: { GB1: 'GB1', GB2: 'GB2' },
-    defaultSupplier: { GB1: 'Customer / Sample GB1', GB2: 'Customer / Sample GB2' },
-    staffName: { GB1: 'Staff WTGB GB1', GB2: 'Staff WTGB GB2' },
+    factoryNames: { GB1: 'Factory 1', GB2: 'Factory 2' },
+    defaultSupplier: { GB1: 'Customer / Sample Factory 1', GB2: 'Customer / Sample Factory 2' },
+    staffName: { GB1: 'Staff WTGB Factory 1', GB2: 'Staff WTGB Factory 2' },
     defaultApprover: 'Asst. Manager WTGB'
   },
   SPARE_PART_MOLD: {
@@ -16,8 +16,8 @@ const SYSTEM_CONFIGS = {
     shortName: 'Spare Part & Mold',
     picDept: 'PPC Dept.',
     landingPage: '/input-in-sparepart-mold.html',
-    factoryCodes: { GB1: 'J31EQ', GB2: 'J32EQ' },
-    defaultSupplier: { GB1: 'HIG Supplier GB1', GB2: 'HIG Supplier GB2' },
+    factoryNames: { GB1: 'Factory 1', GB2: 'Factory 2' },
+    defaultSupplier: { GB1: 'HIG Supplier Factory 1', GB2: 'HIG Supplier Factory 2' },
     staffName: { GB1: 'Linda Apriyani', GB2: 'Bella Sri Wahyuni' },
     defaultApprover: 'Budi Hartoko'
   },
@@ -27,8 +27,8 @@ const SYSTEM_CONFIGS = {
     shortName: 'Raw Material Sample',
     picDept: 'WTGB Dept.',
     landingPage: '/input-in-raw-material.html',
-    factoryCodes: { GB1: 'WTGB1', GB2: 'WTGB2' },
-    defaultSupplier: { GB1: 'Raw Material Supplier GB1', GB2: 'Raw Material Supplier GB2' },
+    factoryNames: { GB1: 'Factory 1', GB2: 'Factory 2' },
+    defaultSupplier: { GB1: 'Raw Material Supplier Factory 1', GB2: 'Raw Material Supplier Factory 2' },
     staffName: { GB1: 'Ira Sugiawati', GB2: 'Ira Sugiawati' },
     defaultApprover: 'Dinar Panji'
   }
@@ -71,6 +71,17 @@ function formatFactoryRoman(factoryKey) {
 
 function formatCleanFactoryName(factoryKey) {
   return normalizeFactoryKey(factoryKey) === 'GB2' ? 'Factory 2' : 'Factory 1';
+}
+
+function getCleanFactoryLabel(factoryKey, sysCfg = getActiveSystemConfig()) {
+  const key = normalizeFactoryKey(factoryKey);
+  return sysCfg?.factoryNames?.[key] || formatCleanFactoryName(key);
+}
+
+function formatSystemFactoryHeader(pageTitle, factoryKey, sysCfg = getActiveSystemConfig()) {
+  const sysName = sysCfg?.name || 'Finished Goods (Golf Ball Sample)';
+  const facLabel = getCleanFactoryLabel(factoryKey, sysCfg);
+  return pageTitle ? `${pageTitle} ${sysName} — ${facLabel}` : `${sysName} — ${facLabel}`;
 }
 
 function isGB2User(user) {
@@ -291,11 +302,10 @@ function buildFinishedGoodsDocNumber({ factoryKey, dateStr, seqStr, direction, o
   return seq ? `${prefix}-${roman}-${yy}-${seq}` : `${prefix}-${roman}-${yy}`;
 }
 
-// Spare Part & Mold: J31EQ2612-001-HIG1201-IN / -OUT (J32EQ untuk GB2)
+// Spare Part & Mold: J31EQ2612-001-HIG1201-IN / -OUT (J32EQ untuk Factory 2)
 function buildSparePartDocNumber({ factoryKey, dateStr, seqStr, invoiceNo, direction }) {
-  const cfg = SYSTEM_CONFIGS.SPARE_PART_MOLD;
   const isGB2 = normalizeFactoryKey(factoryKey) === 'GB2';
-  const facCode = isGB2 ? 'J32EQ' : (cfg.factoryCodes.GB1 || 'J31EQ');
+  const facCode = isGB2 ? 'J32EQ' : 'J31EQ';
   const yymm = formatYYMM(dateStr);
   const cleanSeq = String(seqStr || '').trim();
   const seq = cleanSeq ? cleanSeq.padStart(3, '0') : '';
@@ -305,11 +315,10 @@ function buildSparePartDocNumber({ factoryKey, dateStr, seqStr, invoiceNo, direc
   return cleanInv ? `${head}-${cleanInv}${dirTag}` : `${head}${dirTag}`;
 }
 
-// Raw Material Sample: WTGB1261204-001-HIG1201-IN / -OUT (WTGB2 untuk GB2)
+// Raw Material Sample: WTGB1261204-001-HIG1201-IN / -OUT (WTGB2 untuk Factory 2)
 function buildRawMaterialDocNumber({ factoryKey, dateStr, seqStr, invoiceNo, direction }) {
-  const cfg = SYSTEM_CONFIGS.RAW_MATERIAL;
   const isGB2 = normalizeFactoryKey(factoryKey) === 'GB2';
-  const facCode = isGB2 ? 'WTGB2' : (cfg.factoryCodes.GB1 || 'WTGB1');
+  const facCode = isGB2 ? 'WTGB2' : 'WTGB1';
   const yymmdd = formatYYMMDD(dateStr);
   const cleanSeq = String(seqStr || '').trim();
   const seq = cleanSeq ? cleanSeq.padStart(3, '0') : '';
