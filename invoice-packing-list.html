@@ -240,17 +240,6 @@
       min-height: 68px;
       resize: vertical;
     }
-    .helper-txt {
-      font-size: 11px;
-      color: #2563eb;
-      margin-top: 3px;
-    }
-    .warn-txt {
-      font-size: 11.5px;
-      color: #b45309;
-      margin-top: 3px;
-      font-weight: 600;
-    }
     .step-actions {
       display: flex;
       justify-content: space-between;
@@ -292,7 +281,7 @@
           <div>
             <h3 style="margin:0;">Riwayat Invoice &amp; Packing List</h3>
             <div style="font-size:12.5px; color:#64748b; margin-top:2px;">
-              Menampilkan <strong id="invoiceHistoryCount">0</strong> dokumen terpadu (Invoice &amp; Packing List)
+              Total: <strong id="invoiceHistoryCount">0</strong> dokumen
             </div>
           </div>
           <button type="button" class="btn btn-primary" onclick="bukaModalPilihTr()">
@@ -305,9 +294,9 @@
             <thead>
               <tr>
                 <th>No. Invoice</th>
-                <th>No. PO (dari TR)</th>
+                <th>No. PO</th>
                 <th>Factory</th>
-                <th>Invoice Date</th>
+                <th>Tanggal Invoice</th>
                 <th>Stuffing / ETD / ETA</th>
                 <th>PIC Jepang</th>
                 <th>Status</th>
@@ -319,49 +308,49 @@
         </div>
       </div>
 
-      <!-- FORM INPUT 3 LANGKAH (MUNCUL SETELAH PILIH TR & KONFIRMASI PREVIEW) -->
+      <!-- FORM INPUT 3 LANGKAH -->
       <div class="card" id="wizardFormCard" style="display: none;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
           <div>
-            <h3 style="margin:0;">Form Input Invoice &amp; Packing List (3 Langkah)</h3>
+            <h3 style="margin:0;">Buat Invoice &amp; Packing List</h3>
             <div id="activeTrBanner" style="font-size:12.5px; color:#1e3a8a; font-weight:600; margin-top:2px;"></div>
           </div>
           <div style="display:flex; gap:8px;">
-            <button type="button" class="btn btn-secondary btn-small" onclick="bukaModalPilihTr()">Ganti No. TR</button>
-            <button type="button" class="btn btn-secondary btn-small" onclick="tutupFormWizard()">Tutup Form</button>
+            <button type="button" class="btn btn-secondary btn-small" onclick="bukaModalPilihTr()">Ganti TR</button>
+            <button type="button" class="btn btn-secondary btn-small" onclick="tutupFormWizard()">Tutup</button>
           </div>
         </div>
 
         <div class="stepper-bar">
           <button type="button" class="step-tab active" id="tabBtn1" onclick="goToStep(1)">
-            <div class="step-num">Langkah 1 dari 3</div>
-            <div class="step-title">Doc No, PO, Jadwal &amp; Consignee</div>
+            <div class="step-num">Langkah 1</div>
+            <div class="step-title">Dokumen, Jadwal &amp; Consignee</div>
           </button>
           <button type="button" class="step-tab" id="tabBtn2" onclick="goToStep(2)">
-            <div class="step-num">Langkah 2 dari 3</div>
-            <div class="step-title">Shipping, Port, Weight &amp; Price/Freight</div>
+            <div class="step-num">Langkah 2</div>
+            <div class="step-title">Pengiriman, Berat &amp; Freight</div>
           </button>
           <button type="button" class="step-tab" id="tabBtn3" onclick="goToStep(3)">
-            <div class="step-num">Langkah 3 dari 3</div>
-            <div class="step-title">Data Barang (Unit Price / PCS &rarr; Total Dozen)</div>
+            <div class="step-num">Langkah 3</div>
+            <div class="step-title">Daftar Barang</div>
           </button>
         </div>
 
         <!-- LANGKAH 1 -->
         <div class="step-panel active" id="stepPanel1">
           <div class="section-box">
-            <div class="section-box-title">1. Doc No &amp; PO Info</div>
+            <div class="section-box-title">Informasi Dokumen &amp; PO</div>
             <div class="form-grid-3">
               <div class="form-group">
-                <label for="invoiceNoInput">No. Invoice (Input Manual) <span style="color:#dc2626;">*</span></label>
-                <input type="text" id="invoiceNoInput" placeholder="Ketik manual No. Invoice, mis. INV-2612-001" required />
+                <label for="invoiceNoInput">No. Invoice *</label>
+                <input type="text" id="invoiceNoInput" placeholder="Contoh: INV-2612-001" required />
               </div>
               <div class="form-group">
-                <label for="invoiceDateInput">Invoice Date (Default Hari Ini, Editable)</label>
+                <label for="invoiceDateInput">Tanggal Invoice</label>
                 <input type="date" id="invoiceDateInput" />
               </div>
               <div class="form-group">
-                <label for="poNoInput">No. PO (Dari No. TR, Editable)</label>
+                <label for="poNoInput">No. PO</label>
                 <input type="text" id="poNoInput" />
               </div>
             </div>
@@ -374,63 +363,61 @@
                 </select>
               </div>
               <div class="form-group">
-                <label for="deliveryTypeInput">Delivery Type (Editable)</label>
+                <label for="deliveryTypeInput">Delivery Type</label>
                 <input type="text" id="deliveryTypeInput" value="SAMPLE" />
               </div>
             </div>
           </div>
 
           <div class="section-box">
-            <div class="section-box-title">2. Stuffing Date, ETD (+7 Hari) &amp; ETA (+2 Hari)</div>
+            <div class="section-box-title">Jadwal Pengiriman</div>
             <div class="form-grid-3">
               <div class="form-group">
-                <label for="stuffingDateInput">Tanggal Stuffing <span style="color:#dc2626;">*</span></label>
+                <label for="stuffingDateInput">Tanggal Stuffing *</label>
                 <input type="date" id="stuffingDateInput" onchange="recalcDatesFromStuffing()" />
               </div>
               <div class="form-group">
-                <label for="etdDateInput">ETD (+7 Hari dari Stuffing, Editable)</label>
+                <label for="etdDateInput">ETD (+7 Hari)</label>
                 <input type="date" id="etdDateInput" />
-                <div class="helper-txt">Otomatis Stuffing + 7 hari, bisa diedit.</div>
               </div>
               <div class="form-group">
-                <label for="etaDateInput">ETA (+2 Hari dari ETD, Editable)</label>
+                <label for="etaDateInput">ETA (+2 Hari dari ETD)</label>
                 <input type="date" id="etaDateInput" />
-                <div class="helper-txt">Otomatis ETD + 2 hari, bisa diedit.</div>
               </div>
             </div>
           </div>
 
           <div class="section-box">
-            <div class="section-box-title">3. Customer, Consignee &amp; PIC Jepang</div>
+            <div class="section-box-title">Customer &amp; Consignee</div>
             <div class="form-grid-3">
               <div class="form-group">
-                <label for="customerInput">Customer / Sold To (Editable)</label>
+                <label for="customerInput">Customer</label>
                 <input type="text" id="customerInput" value="SUMITOMO RUBBER INDUSTRIES, LTD." />
               </div>
               <div class="form-group">
-                <label for="consigneeInput">Consignee (Editable)</label>
+                <label for="consigneeInput">Consignee</label>
                 <input type="text" id="consigneeInput" value="SUMITOMO RUBBER INDUSTRIES, LTD." />
               </div>
               <div class="form-group">
-                <label for="picJapanInput">PIC Jepang (Kosongkan / Isi PIC Jepang)</label>
-                <input type="text" id="picJapanInput" value="" placeholder="Kosongkan atau isi PIC di Jepang" />
+                <label for="picJapanInput">PIC Jepang</label>
+                <input type="text" id="picJapanInput" value="" placeholder="Nama PIC di Jepang" />
               </div>
             </div>
           </div>
 
           <div class="step-actions">
-            <span style="font-size:12px; color:#64748b;">PIC TR tidak dipakai; isi PIC Jepang bila diperlukan.</span>
-            <button type="button" class="btn btn-primary" onclick="goToStep(2)">Lanjut ke Langkah 2 &rarr;</button>
+            <span></span>
+            <button type="button" class="btn btn-primary" onclick="goToStep(2)">Lanjut &rarr;</button>
           </div>
         </div>
 
         <!-- LANGKAH 2 -->
         <div class="step-panel" id="stepPanel2">
           <div class="section-box">
-            <div class="section-box-title">4. Shipping Line, Forwarder &amp; Port</div>
+            <div class="section-box-title">Shipping, Port &amp; Tujuan</div>
             <div class="form-grid-3">
               <div class="form-group">
-                <label for="sendBySelect">Send By (Editable)</label>
+                <label for="sendBySelect">Send By</label>
                 <select id="sendBySelect">
                   <option value="AIR">AIR</option>
                   <option value="SEA">SEA</option>
@@ -438,54 +425,53 @@
                 </select>
               </div>
               <div class="form-group">
-                <label for="shippingLineInput">Shipping (Editable)</label>
+                <label for="shippingLineInput">Shipping</label>
                 <input type="text" id="shippingLineInput" value="AIRINDO" />
               </div>
               <div class="form-group">
-                <label for="forwarderInput">Forwarder (Editable)</label>
+                <label for="forwarderInput">Forwarder</label>
                 <input type="text" id="forwarderInput" value="AIRINDO" />
               </div>
             </div>
             <div class="form-grid-3">
               <div class="form-group">
-                <label for="portLoadingInput">Port Loading (Editable)</label>
+                <label for="portLoadingInput">Port Loading</label>
                 <input type="text" id="portLoadingInput" value="JAKARTA" />
               </div>
               <div class="form-group">
-                <label for="portDischargeInput">Port Discharge (Editable)</label>
+                <label for="portDischargeInput">Port Discharge</label>
                 <input type="text" id="portDischargeInput" value="HYOUGO" />
               </div>
               <div class="form-group">
-                <label for="countryDestInput">Negara Tujuan / Zone Freight (Editable)</label>
+                <label for="countryDestInput">Negara Tujuan</label>
                 <input type="text" id="countryDestInput" value="JAPAN" oninput="recalcFreightFromZoneAndWeight()" />
-                <div id="zoneInfoText" class="helper-txt">Zone 4 (JAPAN)</div>
               </div>
             </div>
           </div>
 
           <div class="section-box">
-            <div class="section-box-title">5. Vessel, Weight, Dimension &amp; Container</div>
+            <div class="section-box-title">Vessel, Berat &amp; Dimensi</div>
             <div class="form-grid-3">
               <div class="form-group">
-                <label for="vesselNameInput">Vessel / Feeder (Editable)</label>
+                <label for="vesselNameInput">Vessel / Feeder</label>
                 <input type="text" id="vesselNameInput" value="BY AIR" />
               </div>
               <div class="form-group">
-                <label for="weightKgInput">Weight (Kg) — Untuk Hitung Freight (Editable)</label>
+                <label for="weightKgInput">Berat (Kg)</label>
                 <input type="number" min="0" step="0.1" id="weightKgInput" value="1" oninput="recalcFreightFromZoneAndWeight()" />
               </div>
               <div class="form-group">
-                <label for="dimensionInput">Dimension / Packages / Container (Editable)</label>
+                <label for="dimensionInput">Dimensi / Kemasan</label>
                 <input type="text" id="dimensionInput" value="1 CTN (45 x 35 x 20 CM)" />
               </div>
             </div>
           </div>
 
           <div class="section-box">
-            <div class="section-box-title">6. Price Term, Payment Term, Freight &amp; Remarks</div>
+            <div class="section-box-title">Term, Kurs &amp; Perhitungan Freight</div>
             <div class="form-grid-3">
               <div class="form-group">
-                <label for="priceTermSelect">Price Term (Editable)</label>
+                <label for="priceTermSelect">Price Term</label>
                 <select id="priceTermSelect">
                   <option value="CFR">CFR</option>
                   <option value="FOB">FOB</option>
@@ -493,7 +479,7 @@
                 </select>
               </div>
               <div class="form-group">
-                <label for="paymentTermSelect">Payment Term (Editable)</label>
+                <label for="paymentTermSelect">Payment Term</label>
                 <select id="paymentTermSelect">
                   <option value="FOC">FOC</option>
                   <option value="T/T">T/T</option>
@@ -501,47 +487,62 @@
                 </select>
               </div>
               <div class="form-group">
-                <label for="freightAmountInput">Freight (Otomatis dari Zone &amp; Weight, Editable)</label>
-                <input type="number" min="0" step="1" id="freightAmountInput" value="535269" />
-                <div id="freightCalcNote" class="helper-txt">Otomatis dari tabel freight, bisa diedit manual.</div>
+                <label for="freightCurrencySelect">Mata Uang Freight</label>
+                <select id="freightCurrencySelect" onchange="handleFreightCurrencyChange()">
+                  <option value="USD" selected>USD</option>
+                  <option value="YEN">YEN (JPY)</option>
+                </select>
               </div>
             </div>
+
+            <div class="form-grid-3">
+              <div class="form-group">
+                <label for="exchangeRateInput" id="exchangeRateLabel">Kurs Hari Ini (IDR per 1 USD)</label>
+                <input type="number" min="0.0001" step="any" id="exchangeRateInput" value="16000" oninput="recalcFreightFromZoneAndWeight()" />
+              </div>
+              <div class="form-group">
+                <label for="freightZoneIdrInput">Tarif Zona per Berat (IDR)</label>
+                <input type="number" min="0" step="1" id="freightZoneIdrInput" value="535269" readonly />
+              </div>
+              <div class="form-group">
+                <label for="freightAmountInput" id="freightAmountLabel">Freight (USD)</label>
+                <input type="number" min="0" step="0.01" id="freightAmountInput" value="33.45" />
+              </div>
+            </div>
+
             <div class="form-grid-2">
               <div class="form-group">
-                <label for="remarksInput">Remarks (Editable)</label>
+                <label for="remarksInput">Remarks</label>
                 <textarea id="remarksInput">Value for customs purpose only</textarea>
               </div>
               <div class="form-group">
-                <label for="signByInput">Sign By / Approver (Editable)</label>
+                <label for="signByInput">Sign By</label>
                 <input type="text" id="signByInput" value="Indra Ari Yudanto (GM Purchasing Dept.)" />
               </div>
             </div>
           </div>
 
           <div class="step-actions">
-            <button type="button" class="btn btn-secondary" onclick="goToStep(1)">&larr; Kembali ke Langkah 1</button>
-            <button type="button" class="btn btn-primary" onclick="goToStep(3)">Lanjut ke Langkah 3 &rarr;</button>
+            <button type="button" class="btn btn-secondary" onclick="goToStep(1)">&larr; Kembali</button>
+            <button type="button" class="btn btn-primary" onclick="goToStep(3)">Lanjut &rarr;</button>
           </div>
         </div>
 
         <!-- LANGKAH 3 -->
         <div class="step-panel" id="stepPanel3">
           <div class="section-box">
-            <div class="section-box-title">7. Data Barang (Unit Price per PCS &rarr; Total dalam DOZEN)</div>
-            <div style="font-size:12px; color:#475569; margin-bottom:10px;">
-              <strong>Rumus Total Item (DOZEN):</strong> <code>Qty (Dozen) &times; 12 &times; Unit Price (per PCS)</code>. Unit Price terisi otomatis dari master namun dapat diedit.
-            </div>
+            <div class="section-box-title">Data Barang (Satuan Dozen)</div>
             <div class="table-wrap">
               <table class="items-table">
                 <thead>
                   <tr>
                     <th style="width:40px;">No</th>
                     <th>Part No</th>
-                    <th>Goods Description / Part Name</th>
-                    <th style="width:140px;">PIC Jepang Item</th>
-                    <th style="width:85px; text-align:right;">Qty (Dozen)</th>
-                    <th style="width:110px; text-align:right;">Price / PCS</th>
-                    <th style="width:130px; text-align:right;">Total (Dozen)</th>
+                    <th>Nama Barang</th>
+                    <th style="width:140px;">PIC Jepang</th>
+                    <th style="width:90px; text-align:right;">Qty (Dozen)</th>
+                    <th style="width:115px; text-align:right;">Harga / PCS</th>
+                    <th style="width:135px; text-align:right;">Total (Dozen)</th>
                   </tr>
                 </thead>
                 <tbody id="invoiceItemsBody"></tbody>
@@ -550,14 +551,14 @@
 
             <div style="display:flex; justify-content:flex-end; gap:24px; margin-top:12px; font-size:13.5px; font-weight:700;">
               <div>Total Qty: <span id="grandTotalQty">0</span> Dozen</div>
-              <div>Grand Total Barang: <span id="grandTotalAmount">0.00</span></div>
+              <div>Total Barang: <span id="grandTotalAmount">0.00</span></div>
             </div>
           </div>
 
           <div class="step-actions">
-            <button type="button" class="btn btn-secondary" onclick="goToStep(2)">&larr; Kembali ke Langkah 2</button>
+            <button type="button" class="btn btn-secondary" onclick="goToStep(2)">&larr; Kembali</button>
             <button type="button" class="btn btn-primary" onclick="saveInvoicePackingList()">
-              Simpan Invoice &amp; Packing List (Waiting Approval)
+              Simpan (Waiting Approval)
             </button>
           </div>
         </div>
@@ -569,25 +570,25 @@
   <div class="modal-backdrop" id="selectTrModal" onclick="handleTrModalBackdrop(event)">
     <div class="modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px;">
-        <h3 style="margin:0;">Pilih Nomor TR &amp; Preview Data TR</h3>
+        <h3 style="margin:0;">Pilih Nomor TR</h3>
         <button type="button" class="btn btn-secondary btn-small" onclick="tutupModalPilihTr()">✕</button>
       </div>
 
       <div class="form-group" style="margin-top:14px;">
         <label for="modalTrSelect">Nomor TR (Approved)</label>
         <select id="modalTrSelect" onchange="renderTrPreviewBox()">
-          <option value="">-- Pilih Nomor TR Approved --</option>
+          <option value="">-- Pilih Nomor TR --</option>
         </select>
       </div>
 
       <div class="tr-preview-box" id="trPreviewBox">
-        <div style="color:#64748b;">Pilih salah satu Nomor TR di atas untuk melihat preview detail isi datanya.</div>
+        <div style="color:#64748b;">Pilih Nomor TR untuk melihat isi data.</div>
       </div>
 
       <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
         <button type="button" class="btn btn-secondary" onclick="tutupModalPilihTr()">Batal</button>
         <button type="button" class="btn btn-primary" id="btnLanjutKeForm" onclick="konfirmasiPilihTrLanjutForm()" disabled>
-          Data Sesuai &mdash; Lanjut ke Form Input &rarr;
+          Lanjut ke Form &rarr;
         </button>
       </div>
     </div>
@@ -599,6 +600,8 @@
     const SIDEBAR_STATE_KEY = 'sidebar_hidden';
     const SESSION_STORAGE_KEY = 'current_user';
     const INVOICES_STORAGE_KEY = 'invoices';
+    const DEFAULT_RATE_USD = 16000;
+    const DEFAULT_RATE_YEN = 105;
 
     function normalizeCountryName(country) {
       const clean = String(country || '').trim().toUpperCase().replace(/\s+/g, ' ');
@@ -627,19 +630,14 @@
       return Math.ceil(w * 2) / 2;
     }
 
-    function calculateFreightCost({ countryOrZone, weightKg, shipments = 1 }) {
+    function getZoneFreightIdr(countryOrZone, weightKg) {
       const freightTable = typeof MASTER_FREIGHT !== 'undefined' && Array.isArray(MASTER_FREIGHT) ? MASTER_FREIGHT : [];
       const zone = getZoneByCountry(countryOrZone);
       const weight = Number(weightKg || 0);
-      const count = Math.max(1, Number(shipments || 1));
-      if (!zone) return { ok: false, zone: null, ratePerShipment: 0, totalFreight: 0, reason: 'Negara/Zona tidak ditemukan' };
-      if (!Number.isFinite(weight) || weight <= 0) return { ok: false, zone, ratePerShipment: 0, totalFreight: 0, reason: 'Berat harus > 0 Kg' };
-      if (weight > 50) return { ok: false, zone, ratePerShipment: 0, totalFreight: 0, requiresManualQuote: true, contact: '021-8815701', reason: 'Berat > 50 Kg dihitung per Kg, hubungi 021-8815701' };
-
+      if (!zone || !Number.isFinite(weight) || weight <= 0 || weight > 50) return 0;
       const billedWeight = ceilToHalfKg(weight);
       const row = freightTable.find((r) => Number(r.weight) === billedWeight);
-      const ratePerShipment = Number(row?.[`z${zone}`] || 0);
-      return { ok: ratePerShipment > 0, zone, billedWeight, ratePerShipment, totalFreight: ratePerShipment * count };
+      return Number(row?.[`z${zone}`] || 0);
     }
 
     function applySidebarState() {
@@ -736,24 +734,34 @@
       document.getElementById('etaDateInput').value = eta;
     }
 
+    function handleFreightCurrencyChange() {
+      const curr = document.getElementById('freightCurrencySelect').value;
+      const rateInput = document.getElementById('exchangeRateInput');
+      const rateLabel = document.getElementById('exchangeRateLabel');
+      const freightLabel = document.getElementById('freightAmountLabel');
+
+      if (curr === 'YEN') {
+        rateLabel.textContent = 'Kurs Hari Ini (IDR per 1 YEN)';
+        freightLabel.textContent = 'Freight (YEN)';
+        rateInput.value = DEFAULT_RATE_YEN;
+      } else {
+        rateLabel.textContent = 'Kurs Hari Ini (IDR per 1 USD)';
+        freightLabel.textContent = 'Freight (USD)';
+        rateInput.value = DEFAULT_RATE_USD;
+      }
+      recalcFreightFromZoneAndWeight();
+    }
+
     function recalcFreightFromZoneAndWeight() {
       const country = document.getElementById('countryDestInput').value;
       const weight = Number(document.getElementById('weightKgInput').value || 0);
-      const res = calculateFreightCost({ countryOrZone: country, weightKg: weight, shipments: 1 });
-      const zoneEl = document.getElementById('zoneInfoText');
-      const noteEl = document.getElementById('freightCalcNote');
+      const rate = Number(document.getElementById('exchangeRateInput').value || 0);
+      const zoneIdr = getZoneFreightIdr(country, weight);
 
-      if (res.ok) {
-        zoneEl.textContent = `Zone ${res.zone} (${String(country || '').trim().toUpperCase()}) • Berat tagih: ${res.billedWeight} Kg`;
-        zoneEl.className = 'helper-txt';
-        noteEl.textContent = `Tarif otomatis: Rp ${res.ratePerShipment.toLocaleString('id-ID')} (dapat diedit).`;
-        noteEl.className = 'helper-txt';
-        document.getElementById('freightAmountInput').value = res.ratePerShipment;
-      } else {
-        zoneEl.textContent = res.reason || 'Cek negara tujuan & berat';
-        zoneEl.className = 'warn-txt';
-        noteEl.textContent = res.reason || 'Isi manual bila diperlukan.';
-        noteEl.className = 'warn-txt';
+      document.getElementById('freightZoneIdrInput').value = zoneIdr;
+      if (zoneIdr > 0 && rate > 0) {
+        const converted = zoneIdr / rate;
+        document.getElementById('freightAmountInput').value = Number(converted.toFixed(2));
       }
     }
 
@@ -782,7 +790,7 @@
     function bukaModalPilihTr(preselectedId = '') {
       const sel = document.getElementById('modalTrSelect');
       const list = getApprovedExportTrList();
-      sel.innerHTML = '<option value="">-- Pilih Nomor TR Approved --</option>';
+      sel.innerHTML = '<option value="">-- Pilih Nomor TR --</option>';
 
       list.forEach((tr) => {
         const trNo = tr.request_no || tr.doc_no || tr.doc_number || '-';
@@ -821,7 +829,7 @@
       if (!tr) {
         selectedTrObj = null;
         btnLanjut.disabled = true;
-        box.innerHTML = '<div style="color:#64748b;">Pilih salah satu Nomor TR di atas untuk melihat preview detail isi datanya.</div>';
+        box.innerHTML = '<div style="color:#64748b;">Pilih Nomor TR untuk melihat isi data.</div>';
         return;
       }
 
@@ -838,24 +846,23 @@
           <td style="border:1px solid #cbd5e1;padding:5px;">${esc(it.part_name || '-')}</td>
           <td style="border:1px solid #cbd5e1;padding:5px;text-align:right;">${Number(it.qty_out ?? it.qty ?? 0).toLocaleString('id-ID')} ${esc(it.unit || 'DOZEN')}</td>
         </tr>
-      `).join('') || '<tr><td colspan="4" style="text-align:center;padding:6px;">Tidak ada rincian item</td></tr>';
+      `).join('') || '<tr><td colspan="4" style="text-align:center;padding:6px;">Tidak ada data barang</td></tr>';
 
       box.innerHTML = `
         <div class="tr-meta-grid">
           <div><strong>No. TR:</strong> ${esc(trNo)}</div>
           <div><strong>Factory:</strong> ${esc(fLabel)}</div>
           <div><strong>Tanggal TR:</strong> ${esc(tr.tanggal || '-')}</div>
-          <div><strong>Tgl Stuffing TR:</strong> ${esc(tr.stuffing_date || 'Belum diisi')}</div>
-          <div><strong>Remarks TR:</strong> ${esc(tr.remarks || '-')}</div>
+          <div><strong>Stuffing TR:</strong> ${esc(tr.stuffing_date || '-')}</div>
+          <div><strong>Remarks:</strong> ${esc(tr.remarks || '-')}</div>
           <div><strong>Status:</strong> Approved</div>
         </div>
-        <div style="font-weight:700; margin-bottom:6px;">Rincian Barang pada TR:</div>
         <table style="width:100%; border-collapse:collapse; background:#fff; font-size:12px;">
           <thead>
             <tr>
               <th style="border:1px solid #cbd5e1;padding:5px;width:40px;">No</th>
               <th style="border:1px solid #cbd5e1;padding:5px;">Part No</th>
-              <th style="border:1px solid #cbd5e1;padding:5px;">Part Name</th>
+              <th style="border:1px solid #cbd5e1;padding:5px;">Nama Barang</th>
               <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Qty</th>
             </tr>
           </thead>
@@ -871,8 +878,7 @@
       const fKey = tr.factory_key === 'GB2' ? 'GB2' : 'GB1';
       const stuffingDefault = tr.stuffing_date || tr.tanggal || todayIso();
 
-      document.getElementById('activeTrBanner').textContent =
-        `Sumber TR: ${trNo} • No. PO otomatis: ${trNo}`;
+      document.getElementById('activeTrBanner').textContent = `No. TR: ${trNo} • No. PO: ${trNo}`;
       document.getElementById('poNoInput').value = trNo;
       document.getElementById('factorySelect').value = fKey;
       document.getElementById('invoiceDateInput').value = todayIso();
@@ -880,12 +886,7 @@
       recalcDatesFromStuffing();
 
       document.getElementById('picJapanInput').value = '';
-
-      const baseRemarks = tr.remarks ? String(tr.remarks).trim() : '';
-      const customsText = 'Value for customs purpose only';
-      document.getElementById('remarksInput').value = baseRemarks
-        ? (baseRemarks.toLowerCase().includes('customs') ? baseRemarks : `${baseRemarks} — ${customsText}`)
-        : customsText;
+      document.getElementById('remarksInput').value = 'Value for customs purpose only';
 
       const rawItems = getTrItemsRaw(tr);
       draftItems = (rawItems.length ? rawItems : [{ part_no: '-', part_name: 'Golf Ball Sample', qty: 1, unit: 'DOZEN' }]).map((it) => {
@@ -917,7 +918,7 @@
         const invNo = document.getElementById('invoiceNoInput').value.trim();
         const stuffing = document.getElementById('stuffingDateInput').value.trim();
         if (!invNo) {
-          alert('No. Invoice wajib diisi secara manual.');
+          alert('No. Invoice wajib diisi.');
           goToStep(1);
           document.getElementById('invoiceNoInput').focus();
           return;
@@ -1014,12 +1015,15 @@
       const dimension = document.getElementById('dimensionInput').value.trim();
       const priceTerm = document.getElementById('priceTermSelect').value;
       const paymentTerm = document.getElementById('paymentTermSelect').value;
+      const freightCurrency = document.getElementById('freightCurrencySelect').value || 'USD';
+      const exchangeRate = Number(document.getElementById('exchangeRateInput').value || 0);
+      const freightZoneIdr = Number(document.getElementById('freightZoneIdrInput').value || 0);
       const freight = Number(document.getElementById('freightAmountInput').value || 0);
       const remarks = document.getElementById('remarksInput').value.trim() || 'Value for customs purpose only';
       const signBy = document.getElementById('signByInput').value.trim() || 'Indra Ari Yudanto (GM Purchasing Dept.)';
 
       if (!invoiceNo) {
-        alert('No. Invoice wajib diisi secara manual.');
+        alert('No. Invoice wajib diisi.');
         goToStep(1);
         return;
       }
@@ -1057,6 +1061,9 @@
         dimension,
         price_term: priceTerm,
         payment_term: paymentTerm,
+        freight_currency: freightCurrency,
+        exchange_rate: exchangeRate,
+        freight_zone_idr: freightZoneIdr,
         freight,
         remarks,
         sign_by: signBy,
@@ -1073,7 +1080,7 @@
       localStorage.setItem(INVOICES_STORAGE_KEY, JSON.stringify(allInvoices));
       renderInvoiceHistory();
       tutupFormWizard();
-      alert(`Invoice & Packing List (${invoiceNo}) tersimpan dengan status Waiting Approval.`);
+      alert(`Dokumen ${invoiceNo} disimpan (Waiting Approval).`);
     }
 
     function renderInvoiceHistory() {
@@ -1081,7 +1088,7 @@
       document.getElementById('invoiceHistoryCount').textContent = allInvoices.length.toLocaleString('id-ID');
 
       if (!allInvoices.length) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada riwayat Invoice &amp; Packing List.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada dokumen.</td></tr>';
         return;
       }
 
@@ -1113,6 +1120,7 @@
       const inv = allInvoices.find((x) => String(x.id) === String(invId));
       if (!inv) return alert('Dokumen tidak ditemukan.');
 
+      const curr = inv.freight_currency || 'USD';
       const totQty = (inv.items || []).reduce((s, it) => s + Number(it.qty_dozen || 0), 0);
       const totAmt = (inv.items || []).reduce((s, it) => s + Number(it.qty_dozen || 0) * 12 * Number(it.unit_price_pcs || 0), 0);
 
@@ -1159,13 +1167,13 @@
           <div class="meta">
             <strong>Consignee:</strong> ${esc(inv.consignee)} | <strong>PIC Jepang:</strong> ${esc(inv.pic_japan || '-')}<br/>
             <strong>Invoice Date:</strong> ${esc(inv.invoice_date)} | <strong>Stuffing:</strong> ${esc(inv.stuffing_date)} | <strong>ETD:</strong> ${esc(inv.etd_date)} | <strong>ETA:</strong> ${esc(inv.eta_date)}<br/>
-            <strong>Send By:</strong> ${esc(inv.send_by)} | <strong>Forwarder:</strong> ${esc(inv.forwarder)} | <strong>Price Term:</strong> ${esc(inv.price_term)} (${esc(inv.payment_term)}) | <strong>Freight:</strong> ${Number(inv.freight || 0).toLocaleString('id-ID')}
+            <strong>Send By:</strong> ${esc(inv.send_by)} | <strong>Forwarder:</strong> ${esc(inv.forwarder)} | <strong>Price Term:</strong> ${esc(inv.price_term)} (${esc(inv.payment_term)}) | <strong>Freight:</strong> ${Number(inv.freight || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })} ${esc(curr)}
           </div>
           <table>
             <thead>
               <tr>
-                <th>No</th><th>Part No</th><th>Goods Description</th><th>PIC Jepang</th>
-                <th>Qty (Dozen)</th><th>Price / PCS</th><th>Total (Dozen)</th>
+                <th>No</th><th>Part No</th><th>Nama Barang</th><th>PIC Jepang</th>
+                <th>Qty (Dozen)</th><th>Harga / PCS</th><th>Total (Dozen)</th>
               </tr>
             </thead>
             <tbody>
@@ -1197,8 +1205,8 @@
             <table>
               <thead>
                 <tr>
-                  <th>No</th><th>Part No</th><th>Goods Description</th><th>PIC Jepang</th>
-                  <th>Qty (Dozen)</th><th>Price / PCS</th><th>Total (Dozen)</th>
+                  <th>No</th><th>Part No</th><th>Nama Barang</th><th>PIC Jepang</th>
+                  <th>Qty (Dozen)</th><th>Harga / PCS</th><th>Total (Dozen)</th>
                 </tr>
               </thead>
               <tbody>${rows}</tbody>
@@ -1217,6 +1225,7 @@
       win.document.close();
     }
 
+    recalcFreightFromZoneAndWeight();
     renderInvoiceHistory();
 
     const params = new URLSearchParams(window.location.search);
