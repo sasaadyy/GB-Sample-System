@@ -7,7 +7,7 @@
   <style>
     @page { size: A4; margin: 10mm; }
     @media print {
-- {
+      * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
@@ -174,11 +174,25 @@
       margin: 12px 0 14px;
       letter-spacing: 0.4px;
     }
+    .sec-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 14px 0 4px;
+    }
     .sec-title {
       font-weight: 700;
       margin: 14px 0 4px;
       font-size: 12px;
       text-transform: uppercase;
+    }
+    .sec-title-row .sec-title {
+      margin: 0;
+    }
+    .sec-sub-info {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e293b;
     }
     .sheet-table {
       width: 100%;
@@ -214,6 +228,50 @@
       min-height: 68px;
       vertical-align: top !important;
     }
+
+    /* Modal Set/Edit Tgl Stuffing */
+    .stuffing-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    .stuffing-modal-overlay.open {
+      display: flex;
+    }
+    .stuffing-modal-box {
+      background: #ffffff;
+      border-radius: 12px;
+      width: min(420px, 94vw);
+      padding: 22px 24px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+    }
+    .stuffing-field {
+      margin-bottom: 12px;
+    }
+    .stuffing-field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+    .stuffing-field input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      box-sizing: border-box;
+    }
+    .stuffing-field input[readonly] {
+      background: #f1f5f9;
+      color: #475569;
+    }
   </style>
 </head>
 <body>
@@ -221,12 +279,36 @@
     <div class="container">
       <div class="no-print preview-toolbar">
         <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+        <button type="button" id="btnEditStuffing" class="btn btn-secondary" style="display:none;" onclick="bukaModalStuffing()">📅 Set / Edit Tgl Stuffing</button>
         <a href="/dashboard.html" id="btnKembaliAsal" class="btn btn-secondary" onclick="kembaliKeAsal(event)">← Kembali</a>
         <span id="atasanActionGroup" style="display:none; gap:8px; align-items:center;"></span>
         <span id="statusBadge" class="status-pill">Status: -</span>
       </div>
 
       <div class="doc-box" id="docContent"></div>
+    </div>
+  </div>
+
+  <!-- MODAL SET / EDIT TGL STUFFING -->
+  <div class="stuffing-modal-overlay no-print" id="stuffingPreviewModal" onclick="handleStuffingBackdrop(event)">
+    <div class="stuffing-modal-box">
+      <h3 style="margin:0 0 12px; border-bottom:1px solid #e2e8f0; padding-bottom:10px;">📅 Set / Edit Tgl Stuffing</h3>
+      <div class="stuffing-field">
+        <label for="inputPreviewStuffing">Tanggal Stuffing *</label>
+        <input type="date" id="inputPreviewStuffing" oninput="recalcPreviewEtdEta()" />
+      </div>
+      <div class="stuffing-field">
+        <label for="inputPreviewEtd">ETD (+7 Hari dari Stuffing)</label>
+        <input type="date" id="inputPreviewEtd" readonly />
+      </div>
+      <div class="stuffing-field">
+        <label for="inputPreviewEta">ETA (+2 Hari dari ETD)</label>
+        <input type="date" id="inputPreviewEta" readonly />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button type="button" class="btn btn-secondary" onclick="tutupModalStuffing()">Batal</button>
+        <button type="button" class="btn btn-primary" onclick="simpanPreviewStuffing()">Simpan</button>
+      </div>
     </div>
   </div>
 
@@ -248,7 +330,11 @@
       window.location.href = '/index.html';
     }
 
-    const isAtasan = currentUser?.role === 'atasan';
+    const userRole = String(currentUser?.role || '').trim().toLowerCase();
+    const isAtasan = userRole === 'atasan';
+    const isStaff = userRole === 'staff';
+    const isAdmin = userRole === 'admin' || userRole === 'admin-purchasing' || userRole === 'admin_purchasing';
+    const canEditStuffing = isStaff || isAdmin;
 
     const urlParams = new URLSearchParams(location.search);
     const reqId = urlParams.get('id');
@@ -354,6 +440,75 @@
       return fmtDate(fallbackDate);
     }
 
+    function addDaysIso(isoDate, days) {
+      if (!isoDate) return '';
+      const d = new Date(isoDate + 'T00:00:00');
+      if (isNaN(d.getTime())) return '';
+      d.setDate(d.getDate() + Number(days || 0));
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function recalcPreviewEtdEta() {
+      const stuffingVal = document.getElementById('inputPreviewStuffing').value;
+      const etdVal = stuffingVal ? addDaysIso(stuffingVal, 7) : '';
+      const etaVal = etdVal ? addDaysIso(etdVal, 2) : '';
+      document.getElementById('inputPreviewEtd').value = etdVal;
+      document.getElementById('inputPreviewEta').value = etaVal;
+    }
+
+    function bukaModalStuffing() {
+      allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+      const doc = allRequests.find(r => String(r.id) === String(reqId));
+      if (!doc) return alert('Dokumen tidak ditemukan.');
+
+      const currentStuffing = doc.stuffing_date || doc.tgl_stuffing || doc.tanggal || new Date().toISOString().slice(0, 10);
+      document.getElementById('inputPreviewStuffing').value = currentStuffing;
+      recalcPreviewEtdEta();
+      document.getElementById('stuffingPreviewModal').classList.add('open');
+    }
+
+    function tutupModalStuffing() {
+      document.getElementById('stuffingPreviewModal').classList.remove('open');
+    }
+
+    function handleStuffingBackdrop(e) {
+      if (e.target.id === 'stuffingPreviewModal') {
+        tutupModalStuffing();
+      }
+    }
+
+    function simpanPreviewStuffing() {
+      const stuffingVal = document.getElementById('inputPreviewStuffing').value;
+      if (!stuffingVal) {
+        alert('Tanggal Stuffing wajib diisi.');
+        return;
+      }
+
+      const etdVal = addDaysIso(stuffingVal, 7);
+      const etaVal = addDaysIso(etdVal, 2);
+
+      allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+      const idx = allRequests.findIndex(r => String(r.id) === String(reqId));
+      if (idx === -1) {
+        tutupModalStuffing();
+        return alert('Dokumen tidak ditemukan.');
+      }
+
+      allRequests[idx] = {
+        ...allRequests[idx],
+        stuffing_date: stuffingVal,
+        etd_date: etdVal,
+        eta_date: etaVal
+      };
+
+      localStorage.setItem('requests', JSON.stringify(allRequests));
+      tutupModalStuffing();
+      renderPreviewPage();
+    }
+
     function normalizeItems(documentObj) {
       if (Array.isArray(documentObj.items) && documentObj.items.length > 0) {
         return documentObj.items.map(it => ({
@@ -408,13 +563,19 @@
 
       const statusBadge = document.getElementById('statusBadge');
       const atasanActionGroup = document.getElementById('atasanActionGroup');
+      const btnEditStuffing = document.getElementById('btnEditStuffing');
 
       if (!doc) {
         statusBadge.textContent = 'Status: -';
         atasanActionGroup.style.display = 'none';
+        if (btnEditStuffing) btnEditStuffing.style.display = 'none';
         document.getElementById('docContent').innerHTML =
           '<h2 style="text-align:center; padding: 30px 0;">Data Transport Request tidak ditemukan</h2>';
         return;
+      }
+
+      if (btnEditStuffing) {
+        btnEditStuffing.style.display = canEditStuffing ? '' : 'none';
       }
 
       const st = String(doc.status || 'pending').toLowerCase();
@@ -438,6 +599,9 @@
       const issuedStampTime = fmtStampDateTime(doc.created_at, doc.tanggal);
       const approvedStampTime = fmtStampDateTime(doc.approved_at, doc.tanggal);
       const requestSectionText = resolveFactorySection(doc);
+
+      const stuffingRaw = doc.stuffing_date || doc.tgl_stuffing || '';
+      const stuffingFormatted = stuffingRaw ? fmtDate(stuffingRaw) : '-';
 
       const items = normalizeItems(doc);
       const packing = Array.isArray(doc.packing) ? doc.packing : [];
@@ -630,7 +794,9 @@
           </tr>
           <tr>
             <td class="lbl-cell">Request Section</td>
-            <td colspan="3">${esc(requestSectionText)}</td>
+            <td>${esc(requestSectionText)}</td>
+            <td class="lbl-cell c">Stuffing Date</td>
+            <td class="c bold">${stuffingFormatted}</td>
           </tr>
           <tr>
             <td class="lbl-cell">Sender</td>
@@ -677,7 +843,10 @@
         </table>
 
         <!-- JUDUL & TABEL PACKING LIST (MULTI-BOX) -->
-        <div class="sec-title">PACKING LIST</div>
+        <div class="sec-title-row">
+          <div class="sec-title">PACKING LIST</div>
+          <div class="sec-sub-info">STUFFING DATE : ${stuffingFormatted}</div>
+        </div>
         <table class="sheet-table">
           <colgroup>
             <col style="width:20%;">
