@@ -91,9 +91,14 @@ function isGB2User(user) {
   return subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2';
 }
 
+function isPurchasingAdminUser(user) {
+  const role = String(user?.role || '').trim().toLowerCase();
+  return role === 'admin' || role === 'admin-purchasing' || role === 'admin_purchasing';
+}
+
 function canUserAccessAllFactories(user) {
   const role = String(user?.role || 'staff').trim().toLowerCase();
-  return role === 'admin' || role === 'atasan';
+  return isPurchasingAdminUser(user) || role === 'atasan';
 }
 
 function getUserLockedFactory(user) {
@@ -117,9 +122,20 @@ function isDocInFactoryScope(doc, factoryFilter, user) {
 function getSidebarMenusForUser(user, systemKey) {
   const role = String(user?.role || 'staff').toLowerCase();
 
-  if (role === 'atasan' || role === 'admin') {
+  if (role === 'atasan') {
     return [
       { href: '/dashboard.html', label: '📊 Dashboard', key: 'dashboard' },
+      { href: '/report.html', label: '📑 Report', key: 'report' },
+      { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
+      { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' },
+      { href: '/master-data.html', label: '🗄️ Master Data', key: 'master-data' }
+    ];
+  }
+
+  if (isPurchasingAdminUser(user)) {
+    return [
+      { href: '/dashboard.html', label: '📊 Dashboard', key: 'dashboard' },
+      { href: '/invoice-packing-list.html', label: '🧾 Invoice & Packing List', key: 'invoice-pl' },
       { href: '/report.html', label: '📑 Report', key: 'report' },
       { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
       { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' },
@@ -300,6 +316,32 @@ function buildFinishedGoodsDocNumber({ factoryKey, dateStr, seqStr, direction, o
     else prefix = 'OUT';
   }
   return seq ? `${prefix}-${roman}-${yy}-${seq}` : `${prefix}-${roman}-${yy}`;
+}
+
+// Purchasing Invoice & Packing List: INV-I-26-001 / INV-II-26-001
+function buildPurchasingInvoiceNumber({ factoryKey, dateStr, seqStr }) {
+  const roman = formatFactoryRoman(factoryKey);
+  const yy = formatYY(dateStr);
+  const cleanSeq = String(seqStr || '').trim();
+  const seq = cleanSeq ? cleanSeq.padStart(3, '0') : '001';
+  return `INV-${roman}-${yy}-${seq}`;
+}
+
+// Kalkulasi otomatis ETD (+7 hari dari Stuffing) & ETA (+2 hari dari ETD)
+function calculateShipmentSchedule(stuffingDateStr) {
+  if (!stuffingDateStr) return { stuffing: '', etd: '', eta: '' };
+  const addDays = (baseIso, days) => {
+    const d = new Date(baseIso + 'T00:00:00');
+    if (Number.isNaN(d.getTime())) return '';
+    d.setDate(d.getDate() + days);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  };
+  const etd = addDays(stuffingDateStr, 7);
+  const eta = etd ? addDays(etd, 2) : '';
+  return { stuffing: stuffingDateStr, etd, eta };
 }
 
 // Spare Part & Mold: J31EQ2612-001-HIG1201-IN / -OUT (J32EQ untuk Factory 2)
