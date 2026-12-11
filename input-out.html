@@ -139,6 +139,34 @@
       color: #115e59;
     }
 
+    .stuffing-chip {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #0f172a;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 2px 8px;
+    }
+    .stuffing-empty {
+      font-size: 12px;
+      color: #94a3b8;
+      font-style: italic;
+    }
+    .schedule-sub {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .action-cell {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
     .filter-row {
       display: flex;
       justify-content: space-between;
@@ -188,6 +216,9 @@
       padding: 24px 28px;
       box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
     }
+    .stuffing-modal-box {
+      width: min(440px, 94vw);
+    }
     .detail-modal-header {
       display: flex;
       justify-content: space-between;
@@ -229,6 +260,28 @@
       gap: 10px;
       margin-top: 18px;
     }
+    .modal-field {
+      margin-bottom: 12px;
+    }
+    .modal-field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+    .modal-field input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      box-sizing: border-box;
+    }
+    .modal-field input[readonly] {
+      background: #f1f5f9;
+      color: #475569;
+    }
   </style>
 </head>
 <body>
@@ -254,14 +307,14 @@
         <div class="filter-row">
           <div class="filter-controls">
             <select id="filterFactoryOut" onchange="renderTable()">
-              <option value="ALL">Semua Factory (I &amp; II)</option>
-              <option value="GB1">Factory I (GB1)</option>
-              <option value="GB2">Factory II (GB2)</option>
+              <option value="ALL">Semua Factory (1 &amp; 2)</option>
+              <option value="GB1">Factory 1</option>
+              <option value="GB2">Factory 2</option>
             </select>
             <input
               type="text"
               id="searchOutInput"
-              placeholder="Cari Doc No, PIC, Purpose, Waiting Approval..."
+              placeholder="Cari Doc No, Tgl Stuffing, PIC, Purpose..."
               oninput="renderTable()"
             />
             <button type="button" class="btn btn-secondary btn-small" onclick="resetFilterOut()">Reset</button>
@@ -277,6 +330,7 @@
               <th>Doc No</th>
               <th id="thFactoryOut">Factory</th>
               <th>Tanggal</th>
+              <th>Tgl Stuffing</th>
               <th>PIC</th>
               <th>Purpose</th>
               <th>Status</th>
@@ -289,6 +343,40 @@
     </div>
   </div>
 
+  <!-- MODAL ATUR / EDIT TGL STUFFING -->
+  <div class="detail-modal-overlay" id="stuffingModal" onclick="handleStuffingBackdrop(event)">
+    <div class="detail-modal-box stuffing-modal-box">
+      <div class="detail-modal-header">
+        <h3 style="margin: 0;">📅 Tgl Stuffing &amp; Jadwal Kirim</h3>
+      </div>
+
+      <div style="font-size: 13px; color: #334155; margin-bottom: 12px;">
+        Dokumen TR: <strong id="stuffingDocNoLabel">-</strong>
+      </div>
+
+      <div class="modal-field">
+        <label for="modalStuffingDate">Tanggal Stuffing *</label>
+        <input type="date" id="modalStuffingDate" oninput="recalcModalEtdEta()" />
+      </div>
+
+      <div class="modal-field">
+        <label for="modalEtdDate">ETD (+7 Hari dari Stuffing)</label>
+        <input type="date" id="modalEtdDate" readonly />
+      </div>
+
+      <div class="modal-field">
+        <label for="modalEtaDate">ETA (+2 Hari dari ETD)</label>
+        <input type="date" id="modalEtaDate" readonly />
+      </div>
+
+      <div class="detail-modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="tutupStuffingModal()">Batal</button>
+        <button type="button" class="btn btn-primary" onclick="simpanStuffingDoc()">Simpan Tgl Stuffing</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL NON-EXPORT -->
   <div class="detail-modal-overlay" id="nonExportDetailModal" onclick="handleBackdropClick(event)">
     <div class="detail-modal-box">
       <div class="detail-modal-header">
@@ -358,15 +446,16 @@
     const fgSystemCfg = {
       key: SYSTEM_KEY,
       name: 'Finished Goods (Golf Ball Sample)',
-      picDept: 'WTGB Dept.',
-      factoryCodes: { GB1: 'GB1', GB2: 'GB2' }
+      picDept: 'WTGB Dept.'
     };
 
     const userRole = String(currentUser?.role || '').trim().toLowerCase();
     const isAtasan = userRole === 'atasan';
     const isStaff = userRole === 'staff';
-    const isAdmin = userRole === 'admin';
+    const isAdmin = userRole === 'admin' || userRole === 'admin-purchasing' || userRole === 'admin_purchasing';
     const canManageData = isStaff || isAdmin;
+
+    let editingStuffingId = null;
 
     function handleLogout(e) {
       if (e) e.preventDefault();
@@ -418,7 +507,7 @@
 
     function getFactoryLabel(factoryKey) {
       const code = normalizeFactoryCode(factoryKey);
-      return code === 'GB2' ? 'Factory II (GB2)' : 'Factory I (GB1)';
+      return code === 'GB2' ? 'Factory 2' : 'Factory 1';
     }
 
     function getFactoryBadgeHtml(factoryKey) {
@@ -436,6 +525,24 @@
       return filterEl ? filterEl.value : 'ALL';
     }
 
+    function addDaysIso(isoDate, days) {
+      if (!isoDate) return '';
+      const d = new Date(isoDate + 'T00:00:00');
+      if (Number.isNaN(d.getTime())) return '';
+      d.setDate(d.getDate() + Number(days || 0));
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function getDocStuffingInfo(doc) {
+      const stuffing = doc?.stuffing_date || doc?.tgl_stuffing || '';
+      const etd = stuffing ? (doc?.etd_date || addDaysIso(stuffing, 7)) : '';
+      const eta = etd ? (doc?.eta_date || addDaysIso(etd, 2)) : '';
+      return { stuffing, etd, eta };
+    }
+
     function applyRoleLayout() {
       if (!currentUser) return;
 
@@ -443,7 +550,7 @@
         renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'input-out', handleLogout);
       } else {
         const scopeInfo = getRoleScopeInfo();
-        const titleText = scopeInfo.lockedFactory === 'GB2' ? 'Factory Golf Ball 2' : 'Factory Golf Ball 1';
+        const titleText = scopeInfo.lockedFactory === 'GB2' ? 'Factory 2' : 'Factory 1';
         document.getElementById('sidebarNav').innerHTML = `
           <button type="button" class="burger-btn-sidebar" onclick="toggleSidebar()" title="Tutup Sidebar">✕</button>
           <h2 style="padding-right: 30px;">${titleText}</h2>
@@ -566,10 +673,14 @@
           const purposeLabel = getPurposeLabel(kind);
           const statusLabel = getStatusDisplayLabel(statusKey);
           const remarksText = resolveDocRemarks(r, kind);
+          const { stuffing, etd, eta } = getDocStuffingInfo(r);
           const hay = [
             r.request_no,
             getFactoryLabel(getDocFactoryKey(r)),
             r.tanggal,
+            stuffing,
+            etd,
+            eta,
             r.surindo_pic,
             purposeLabel,
             remarksText,
@@ -599,7 +710,7 @@
       const dataOUT = getFilteredOUT(allRequests);
 
       document.getElementById('outDocCountLabel').textContent = dataOUT.length.toLocaleString('id-ID');
-      const colSpan = showFactoryCol ? 7 : 6;
+      const colSpan = showFactoryCol ? 8 : 7;
 
       if (dataOUT.length === 0) {
         tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding: 20px;">Belum ada data OUT Finished Goods.</td></tr>`;
@@ -613,12 +724,19 @@
         const kind = getOutKind(r);
         const statusKey = String(r.status || 'pending').toLowerCase();
         const statusLabel = getStatusDisplayLabel(statusKey);
+        const { stuffing, etd, eta } = getDocStuffingInfo(r);
 
         let badge = '';
         if (statusKey === 'pending') badge = `<span class="badge" style="background:#fef3c7;color:#92400e;">${esc(statusLabel)}</span>`;
         else if (statusKey === 'approved') badge = `<span class="badge" style="background:#d1fae5;color:#065f46;">${esc(statusLabel)}</span>`;
         else if (statusKey === 'completed') badge = `<span class="badge" style="background:#dbeafe;color:#1e40af;">${esc(statusLabel)}</span>`;
         else if (statusKey === 'rejected') badge = `<span class="badge" style="background:#fee2e2;color:#991b1b;">${esc(statusLabel)}</span>`;
+
+        const stuffingHtml = kind === 'export'
+          ? (stuffing
+              ? `<span class="stuffing-chip">${esc(stuffing)}</span><div class="schedule-sub">ETD: ${esc(etd)} • ETA: ${esc(eta)}</div>`
+              : `<span class="stuffing-empty">Belum diisi</span>`)
+          : `<span style="color:#94a3b8;">-</span>`;
 
         let aksiDetail = '';
         if (kind === 'scrap') {
@@ -628,6 +746,10 @@
         } else {
           aksiDetail = `<a href="/preview.html?id=${encodeURIComponent(String(r.id ?? ''))}&from=input-out" class="btn btn-primary btn-small">Preview TR</a>`;
         }
+
+        const stuffingBtn = (kind === 'export' && canManageData)
+          ? `<button type="button" class="btn btn-secondary btn-small" onclick="bukaStuffingModal('${esc(r.id)}')">${stuffing ? 'Edit Stuffing' : '+ Tgl Stuffing'}</button>`
+          : '';
 
         const deleteBtn = canManageData
           ? `<button type="button" class="btn btn-danger btn-small" onclick="hapusOUT('${esc(r.id)}')">Hapus</button>`
@@ -640,16 +762,82 @@
             <td><strong>${esc(r.request_no)}</strong></td>
             ${factoryTd}
             <td>${esc(r.tanggal || '-')}</td>
+            <td>${stuffingHtml}</td>
             <td>${esc(r.surindo_pic || r.pic || '-')}</td>
             <td>${getPurposeBadgeHtml(kind)}</td>
             <td>${badge}</td>
             <td>
-              ${aksiDetail}
-              ${deleteBtn}
+              <div class="action-cell">
+                ${aksiDetail}
+                ${stuffingBtn}
+                ${deleteBtn}
+              </div>
             </td>
           </tr>
         `;
       }).join('');
+    }
+
+    function recalcModalEtdEta() {
+      const stuffingVal = document.getElementById('modalStuffingDate').value;
+      const etdVal = stuffingVal ? addDaysIso(stuffingVal, 7) : '';
+      const etaVal = etdVal ? addDaysIso(etdVal, 2) : '';
+      document.getElementById('modalEtdDate').value = etdVal;
+      document.getElementById('modalEtaDate').value = etaVal;
+    }
+
+    function bukaStuffingModal(id) {
+      const doc = allRequests.find(r => String(r.id) === String(id));
+      if (!doc) return alert('Dokumen TR tidak ditemukan.');
+      editingStuffingId = String(id);
+
+      const { stuffing } = getDocStuffingInfo(doc);
+      document.getElementById('stuffingDocNoLabel').textContent = doc.request_no || '-';
+      document.getElementById('modalStuffingDate').value = stuffing || doc.tanggal || new Date().toISOString().slice(0, 10);
+      recalcModalEtdEta();
+
+      document.getElementById('stuffingModal').classList.add('open');
+    }
+
+    function tutupStuffingModal() {
+      editingStuffingId = null;
+      document.getElementById('stuffingModal').classList.remove('open');
+    }
+
+    function handleStuffingBackdrop(e) {
+      if (e.target.id === 'stuffingModal') {
+        tutupStuffingModal();
+      }
+    }
+
+    function simpanStuffingDoc() {
+      if (!editingStuffingId) return;
+      const stuffingVal = document.getElementById('modalStuffingDate').value;
+      if (!stuffingVal) {
+        alert('Tanggal Stuffing wajib diisi.');
+        return;
+      }
+
+      const etdVal = addDaysIso(stuffingVal, 7);
+      const etaVal = addDaysIso(etdVal, 2);
+
+      allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+      const idx = allRequests.findIndex(r => String(r.id) === editingStuffingId);
+      if (idx < 0) {
+        tutupStuffingModal();
+        return alert('Dokumen TR tidak ditemukan.');
+      }
+
+      allRequests[idx] = {
+        ...allRequests[idx],
+        stuffing_date: stuffingVal,
+        etd_date: etdVal,
+        eta_date: etaVal
+      };
+
+      localStorage.setItem('requests', JSON.stringify(allRequests));
+      tutupStuffingModal();
+      renderTable();
     }
 
     function lihatDetailNonExport(id, forcedKind) {
@@ -671,6 +859,7 @@
       const isScrap = kind === 'scrap';
       const statusText = getStatusDisplayLabel(doc.status || 'pending');
       const remarksVal = resolveDocRemarks(doc, kind);
+      const { stuffing, etd, eta } = getDocStuffingInfo(doc);
 
       document.getElementById('detailModalTitle').textContent = isMoveProd
         ? '🏭 Detail Data Move to Produksi'
@@ -680,6 +869,13 @@
         ? 'Daftar Barang Move to Produksi'
         : (isScrap ? 'Daftar Barang Scrap' : 'Daftar Barang Keluar (OUT)');
 
+      const stuffingMetaHtml = kind === 'export'
+        ? `
+          <div class="detail-meta-item"><strong>Tgl Stuffing:</strong> ${esc(stuffing || '-')}</div>
+          <div class="detail-meta-item"><strong>ETD / ETA:</strong> ${esc(etd ? `${etd} / ${eta}` : '-')}</div>
+        `
+        : '';
+
       document.getElementById('detailMetaGrid').innerHTML = `
         <div class="detail-meta-item"><strong>Doc Number:</strong> ${esc(doc.request_no || '-')}</div>
         <div class="detail-meta-item"><strong>Tanggal:</strong> ${esc(doc.tanggal || '-')}</div>
@@ -687,6 +883,7 @@
         <div class="detail-meta-item"><strong>Jenis OUT:</strong> ${esc(getPurposeLabel(kind))}</div>
         <div class="detail-meta-item"><strong>Factory:</strong> ${esc(getFactoryLabel(factoryKey))}</div>
         <div class="detail-meta-item"><strong>Status:</strong> ${esc(statusText)}</div>
+        ${stuffingMetaHtml}
       `;
 
       document.getElementById('detailRemarksText').textContent = remarksVal;
