@@ -284,6 +284,14 @@
     .btn-approve:hover {
       background: #047857;
     }
+    .btn-invoice {
+      background: #6d28d9;
+      color: #ffffff;
+      border: none;
+    }
+    .btn-invoice:hover {
+      background: #5b21b6;
+    }
 
     /* Filter Riwayat */
     .history-toolbar {
@@ -487,7 +495,7 @@
         </div>
       </div>
 
-      <!-- PANEL KHUSUS APPROVAL ATASAN / ADMIN -->
+      <!-- PANEL KHUSUS APPROVAL ATASAN -->
       <div id="atasanApprovalSection" class="approval-queue-card" style="display: none;">
         <div class="approval-queue-header">
           <div>
@@ -599,7 +607,7 @@
     </div>
   </div>
 
-  <!-- MODAL ALASAN REJECT KHUSUS ATASAN / ADMIN -->
+  <!-- MODAL ALASAN REJECT KHUSUS ATASAN -->
   <div class="detail-modal-overlay" id="rejectReasonModal" onclick="handleRejectModalBackdrop(event)">
     <div class="detail-modal-box reject-modal-box">
       <div class="detail-modal-header">
@@ -671,11 +679,11 @@
     };
     const ACTIVE_SYSTEM_KEY = activeSys.key;
 
-    const userRole = String(currentUser?.role || '').toLowerCase();
+    const userRole = String(currentUser?.role || '').trim().toLowerCase();
     const isAtasan = userRole === 'atasan';
     const isStaff = userRole === 'staff';
-    const isAdmin = userRole === 'admin';
-    const canApprove = isAtasan || isAdmin;
+    const isAdmin = userRole === 'admin' || userRole === 'admin-purchasing' || userRole === 'admin_purchasing';
+    const canApprove = isAtasan; // Approval khusus role Atasan (Admin Purchasing tidak approve TR)
 
     let pendingRejectKey = null;
 
@@ -712,7 +720,7 @@
       const factoryCode = String(currentUser?.factory_code || '').trim().toUpperCase();
       const username = String(currentUser?.username || '').trim().toLowerCase();
 
-      if (canApprove) {
+      if (isAtasan || isAdmin) {
         return { mode: 'multi', lockedFactory: null };
       }
       if (subRole === 'gb2' || factoryCode === 'II' || factoryCode === 'GB2' || username === 'staff_gb2') {
@@ -834,8 +842,8 @@
         roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'} | ${activeSys.picDept}`;
         roleBadge.classList.add('atasan');
       } else if (isAdmin) {
-        topbarTitle.textContent = `Dashboard Admin — ${activeSys.name}`;
-        roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'} | ${activeSys.picDept}`;
+        topbarTitle.textContent = `Dashboard Admin Purchasing — ${activeSys.name}`;
+        roleBadge.textContent = `🧾 ${currentUser.display_name || 'Admin Purchasing'} | Purchasing Dept.`;
         roleBadge.classList.add('admin');
       }
 
@@ -860,6 +868,7 @@
     }[ch]));
 
     let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+    let allInvoices = JSON.parse(localStorage.getItem('invoices') || '[]');
 
     function getDocNumber(doc) {
       return doc.request_no || doc.doc_no || doc.doc_number || '';
@@ -874,6 +883,15 @@
       return allRequests.find(r =>
         (r.system_key || 'FINISHED_GOODS') === ACTIVE_SYSTEM_KEY &&
         (String(r.id ?? '') === k || String(getDocNumber(r)) === k)
+      );
+    }
+
+    function findLinkedInvoiceForTr(trDoc) {
+      const trId = String(trDoc?.id ?? '');
+      const trNo = String(getDocNumber(trDoc) || '').trim();
+      return allInvoices.find(inv =>
+        (trId && String(inv.tr_id ?? '') === trId) ||
+        (trNo && String(inv.tr_no ?? '').trim() === trNo)
       );
     }
 
@@ -1040,7 +1058,7 @@
       document.getElementById('ratioCaptionText').textContent = `Approved: ${pctApproved}% (${totalApprovalApprovedDocs} dok) • Waiting Approval: ${pctWaiting}% (${totalApprovalWaitingDocs} dok)`;
     }
 
-    // ================= 2. ANTREAN APPROVAL KHUSUS ATASAN / ADMIN =================
+    // ================= 2. ANTREAN APPROVAL KHUSUS ATASAN =================
     function renderAtasanQueue() {
       const section = document.getElementById('atasanApprovalSection');
       if (!canApprove) {
@@ -1118,7 +1136,7 @@
     }
 
     function bukaModalReject(lookupKey) {
-      if (!canApprove) return alert('Hanya role Atasan atau Admin yang dapat melakukan reject.');
+      if (!canApprove) return alert('Hanya role Atasan yang dapat melakukan reject.');
 
       const targetDoc = findDocByLookupKey(lookupKey);
       if (!targetDoc) return alert('Dokumen tidak ditemukan.');
@@ -1143,7 +1161,7 @@
     }
 
     function konfirmasiRejectDoc() {
-      if (!canApprove) return alert('Hanya role Atasan atau Admin yang dapat melakukan approval.');
+      if (!canApprove) return alert('Hanya role Atasan yang dapat melakukan approval.');
       if (!pendingRejectKey) return;
 
       const reason = document.getElementById('rejectReasonInput').value.trim();
@@ -1177,7 +1195,7 @@
     }
 
     function prosesApprovalDoc(lookupKey, decision) {
-      if (!canApprove) return alert('Hanya role Atasan atau Admin yang dapat melakukan approval.');
+      if (!canApprove) return alert('Hanya role Atasan yang dapat melakukan approval.');
 
       if (decision === 'rejected') {
         bukaModalReject(lookupKey);
@@ -1314,6 +1332,14 @@
             <button type="button" class="btn btn-approve btn-small" onclick="prosesApprovalDoc('${lookupKey}', 'approved')">Approve</button>
             <button type="button" class="btn btn-danger btn-small" onclick="bukaModalReject('${lookupKey}')">Reject</button>
           `;
+        } else if (isAdmin && r.type === 'OUT' && subType === 'export' && ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS' && (st === 'approved' || st === 'completed')) {
+          const existingInv = findLinkedInvoiceForTr(r);
+          if (existingInv) {
+            const invIdParam = encodeURIComponent(String(existingInv.id ?? ''));
+            roleActionBtns = `<a href="/invoice-packing-list.html?invId=${invIdParam}" class="btn btn-secondary btn-small">🧾 Lihat Invoice & PL</a>`;
+          } else {
+            roleActionBtns = `<a href="/invoice-packing-list.html?trId=${idParam}" class="btn btn-invoice btn-small">🧾 Buat Invoice & PL</a>`;
+          }
         }
 
         const factoryCell = showFactoryCol ? `<td>${getFactoryBadgeHtml(factoryKey)}</td>` : '';
@@ -1521,6 +1547,7 @@
 
     function refreshAllDashboard() {
       allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+      allInvoices = JSON.parse(localStorage.getItem('invoices') || '[]');
       renderSummary();
       renderAtasanQueue();
       renderHistory();
@@ -1533,7 +1560,7 @@
 
     window.addEventListener('storage', (e) => {
       if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
-      if (e.key === 'requests') {
+      if (e.key === 'requests' || e.key === 'invoices') {
         refreshAllDashboard();
       } else if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
         window.location.href = '/index.html';
