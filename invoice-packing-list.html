@@ -5,7 +5,6 @@
   <title>Riwayat Invoice &amp; Packing List</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    /* ================= SIDEBAR TOGGLE ================= */
     .sidebar {
       transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
       width: 250px;
@@ -29,20 +28,6 @@
     body.sidebar-hidden .topbar {
       padding-left: 64px;
     }
-    .burger-btn-sidebar {
-      background: transparent;
-      border: none;
-      color: white;
-      font-size: 20px;
-      cursor: pointer;
-      padding: 5px 8px;
-      border-radius: 6px;
-      line-height: 1;
-      flex-shrink: 0;
-    }
-    .burger-btn-sidebar:hover {
-      background: rgba(255, 255, 255, 0.14);
-    }
     .floating-burger-btn {
       display: none;
       position: fixed;
@@ -64,7 +49,6 @@
     body.sidebar-hidden .floating-burger-btn {
       display: flex;
     }
-
     .role-pill {
       display: inline-flex;
       align-items: center;
@@ -97,167 +81,6 @@
     .table-wrap {
       overflow-x: auto;
     }
-
-    /* Modal Pilih TR + Preview Data TR */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 1100;
-      padding: 16px;
-    }
-    .modal-backdrop.open {
-      display: flex;
-    }
-    .modal-card {
-      background: #ffffff;
-      border-radius: 12px;
-      width: min(760px, 95vw);
-      max-height: 88vh;
-      overflow-y: auto;
-      padding: 22px 26px;
-      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
-    }
-    .tr-preview-box {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 14px 16px;
-      margin-top: 12px;
-      font-size: 13px;
-    }
-    .tr-meta-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px 16px;
-      margin-bottom: 12px;
-    }
-
-    /* Form 3 Langkah */
-    .stepper-bar {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-    @media (max-width: 720px) {
-      .stepper-bar {
-        grid-template-columns: 1fr;
-      }
-    }
-    .step-tab {
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      border-radius: 10px;
-      padding: 11px 14px;
-      text-align: left;
-      cursor: pointer;
-    }
-    .step-tab.active {
-      background: #eff6ff;
-      border-color: #2563eb;
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
-    }
-    .step-tab.done {
-      background: #ecfdf5;
-      border-color: #10b981;
-    }
-    .step-num {
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      color: #475569;
-    }
-    .step-title {
-      font-size: 13.5px;
-      font-weight: 700;
-      color: #0f172a;
-      margin-top: 2px;
-    }
-    .step-panel {
-      display: none;
-    }
-    .step-panel.active {
-      display: block;
-    }
-    .section-box {
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 14px 16px;
-      margin-bottom: 14px;
-      background: #ffffff;
-    }
-    .section-box-title {
-      font-size: 13px;
-      font-weight: 800;
-      color: #1e3a8a;
-      margin-bottom: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-    .form-grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 10px;
-    }
-    .form-grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 10px;
-    }
-    @media (max-width: 820px) {
-      .form-grid-3,
-      .form-grid-2,
-      .tr-meta-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    .form-group label {
-      display: block;
-      font-size: 12px;
-      font-weight: 700;
-      color: #1e293b;
-      margin-bottom: 4px;
-    }
-    .form-group input,
-    .form-group select,
-    .form-group textarea {
-      width: 100%;
-      padding: 7px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 7px;
-      font-size: 12.5px;
-      font-family: inherit;
-      box-sizing: border-box;
-      background: #ffffff;
-    }
-    .form-group textarea {
-      min-height: 68px;
-      resize: vertical;
-    }
-    .step-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid #e2e8f0;
-      flex-wrap: wrap;
-    }
-    .items-table input {
-      padding: 6px 8px;
-      font-size: 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 5px;
-      width: 100%;
-      box-sizing: border-box;
-    }
   </style>
 </head>
 <body>
@@ -275,8 +98,7 @@
     </div>
 
     <div class="container">
-      <!-- RIWAYAT INVOICE & PACKING LIST + TOMBOL BUAT DI ATAS -->
-      <div class="card" id="historySectionCard" style="margin-bottom: 22px;">
+      <div class="card">
         <div class="history-header-bar">
           <div>
             <h3 style="margin:0;">Riwayat Invoice &amp; Packing List</h3>
@@ -284,9 +106,9 @@
               Total: <strong id="invoiceHistoryCount">0</strong> dokumen
             </div>
           </div>
-          <button type="button" class="btn btn-primary" onclick="bukaModalPilihTr()">
+          <a href="/tambah-invoice-packing-list.html" class="btn btn-primary" style="text-decoration:none;">
             + Buat Invoice &amp; Packing List
-          </button>
+          </a>
         </div>
 
         <div class="table-wrap">
@@ -294,11 +116,11 @@
             <thead>
               <tr>
                 <th>No. Invoice</th>
-                <th>No. PO</th>
-                <th>Factory</th>
-                <th>Tanggal Invoice</th>
+                <th>No. SI</th>
+                <th>PO No.</th>
+                <th>Tanggal</th>
                 <th>Stuffing / ETD / ETA</th>
-                <th>PIC Jepang</th>
+                <th>Consignee / PIC</th>
                 <th>Status</th>
                 <th>Aksi</th>
               </tr>
@@ -306,290 +128,6 @@
             <tbody id="invoiceHistoryBody"></tbody>
           </table>
         </div>
-      </div>
-
-      <!-- FORM INPUT 3 LANGKAH -->
-      <div class="card" id="wizardFormCard" style="display: none;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-          <div>
-            <h3 style="margin:0;">Buat Invoice &amp; Packing List</h3>
-            <div id="activeTrBanner" style="font-size:12.5px; color:#1e3a8a; font-weight:600; margin-top:2px;"></div>
-          </div>
-          <div style="display:flex; gap:8px;">
-            <button type="button" class="btn btn-secondary btn-small" onclick="bukaModalPilihTr()">Ganti TR</button>
-            <button type="button" class="btn btn-secondary btn-small" onclick="tutupFormWizard()">Tutup</button>
-          </div>
-        </div>
-
-        <div class="stepper-bar">
-          <button type="button" class="step-tab active" id="tabBtn1" onclick="goToStep(1)">
-            <div class="step-num">Langkah 1</div>
-            <div class="step-title">Dokumen, Jadwal &amp; Consignee</div>
-          </button>
-          <button type="button" class="step-tab" id="tabBtn2" onclick="goToStep(2)">
-            <div class="step-num">Langkah 2</div>
-            <div class="step-title">Pengiriman, Berat &amp; Freight</div>
-          </button>
-          <button type="button" class="step-tab" id="tabBtn3" onclick="goToStep(3)">
-            <div class="step-num">Langkah 3</div>
-            <div class="step-title">Daftar Barang</div>
-          </button>
-        </div>
-
-        <!-- LANGKAH 1 -->
-        <div class="step-panel active" id="stepPanel1">
-          <div class="section-box">
-            <div class="section-box-title">Informasi Dokumen &amp; PO</div>
-            <div class="form-grid-3">
-              <div class="form-group">
-                <label for="invoiceNoInput">No. Invoice *</label>
-                <input type="text" id="invoiceNoInput" placeholder="Contoh: INV-2612-001" required />
-              </div>
-              <div class="form-group">
-                <label for="invoiceDateInput">Tanggal Invoice</label>
-                <input type="date" id="invoiceDateInput" />
-              </div>
-              <div class="form-group">
-                <label for="poNoInput">No. PO</label>
-                <input type="text" id="poNoInput" />
-              </div>
-            </div>
-            <div class="form-grid-2">
-              <div class="form-group">
-                <label for="factorySelect">Factory</label>
-                <select id="factorySelect">
-                  <option value="GB1">Factory I (GB1)</option>
-                  <option value="GB2">Factory II (GB2)</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="deliveryTypeInput">Delivery Type</label>
-                <input type="text" id="deliveryTypeInput" value="SAMPLE" />
-              </div>
-            </div>
-          </div>
-
-          <div class="section-box">
-            <div class="section-box-title">Jadwal Pengiriman</div>
-            <div class="form-grid-3">
-              <div class="form-group">
-                <label for="stuffingDateInput">Tanggal Stuffing *</label>
-                <input type="date" id="stuffingDateInput" onchange="recalcDatesFromStuffing()" />
-              </div>
-              <div class="form-group">
-                <label for="etdDateInput">ETD (+7 Hari)</label>
-                <input type="date" id="etdDateInput" />
-              </div>
-              <div class="form-group">
-                <label for="etaDateInput">ETA (+2 Hari dari ETD)</label>
-                <input type="date" id="etaDateInput" />
-              </div>
-            </div>
-          </div>
-
-          <div class="section-box">
-            <div class="section-box-title">Customer &amp; Consignee</div>
-            <div class="form-grid-3">
-              <div class="form-group">
-                <label for="customerInput">Customer</label>
-                <input type="text" id="customerInput" value="SUMITOMO RUBBER INDUSTRIES, LTD." />
-              </div>
-              <div class="form-group">
-                <label for="consigneeInput">Consignee</label>
-                <input type="text" id="consigneeInput" value="SUMITOMO RUBBER INDUSTRIES, LTD." />
-              </div>
-              <div class="form-group">
-                <label for="picJapanInput">PIC Jepang</label>
-                <input type="text" id="picJapanInput" value="" placeholder="Nama PIC di Jepang" />
-              </div>
-            </div>
-          </div>
-
-          <div class="step-actions">
-            <span></span>
-            <button type="button" class="btn btn-primary" onclick="goToStep(2)">Lanjut &rarr;</button>
-          </div>
-        </div>
-
-        <!-- LANGKAH 2 -->
-        <div class="step-panel" id="stepPanel2">
-          <div class="section-box">
-            <div class="section-box-title">Shipping, Port &amp; Tujuan</div>
-            <div class="form-grid-3">
-              <div class="form-group">
-                <label for="sendBySelect">Send By</label>
-                <select id="sendBySelect">
-                  <option value="AIR">AIR</option>
-                  <option value="SEA">SEA</option>
-                  <option value="COURIER">COURIER</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="shippingLineInput">Shipping</label>
-                <input type="text" id="shippingLineInput" value="AIRINDO" />
-              </div>
-              <div class="form-group">
-                <label for="forwarderInput">Forwarder</label>
-                <input type="text" id="forwarderInput" value="AIRINDO" />
-              </div>
-            </div>
-            <div class="form-grid-3">
-              <div class="form-group">
-                <label for="portLoadingInput">Port Loading</label>
-                <input type="text" id="portLoadingInput" value="JAKARTA" />
-              </div>
-              <div class="form-group">
-                <label for="portDischargeInput">Port Discharge</label>
-                <input type="text" id="portDischargeInput" value="HYOUGO" />
-              </div>
-              <div class="form-group">
-                <label for="countryDestInput">Negara Tujuan</label>
-                <input type="text" id="countryDestInput" value="JAPAN" oninput="recalcFreightFromZoneAndWeight()" />
-              </div>
-            </div>
-          </div>
-
-          <div class="section-box">
-            <div class="section-box-title">Vessel, Berat &amp; Dimensi</div>
-            <div class="form-grid-3">
-              <div class="form-group">
-                <label for="vesselNameInput">Vessel / Feeder</label>
-                <input type="text" id="vesselNameInput" value="BY AIR" />
-              </div>
-              <div class="form-group">
-                <label for="weightKgInput">Berat (Kg)</label>
-                <input type="number" min="0" step="0.1" id="weightKgInput" value="1" oninput="recalcFreightFromZoneAndWeight()" />
-              </div>
-              <div class="form-group">
-                <label for="dimensionInput">Dimensi / Kemasan</label>
-                <input type="text" id="dimensionInput" value="1 CTN (45 x 35 x 20 CM)" />
-              </div>
-            </div>
-          </div>
-
-          <div class="section-box">
-            <div class="section-box-title">Term, Kurs &amp; Perhitungan Freight</div>
-            <div class="form-grid-3">
-              <div class="form-group">
-                <label for="priceTermSelect">Price Term</label>
-                <select id="priceTermSelect">
-                  <option value="CFR">CFR</option>
-                  <option value="FOB">FOB</option>
-                  <option value="CIF">CIF</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="paymentTermSelect">Payment Term</label>
-                <select id="paymentTermSelect">
-                  <option value="FOC">FOC</option>
-                  <option value="T/T">T/T</option>
-                  <option value="L/C">L/C</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="freightCurrencySelect">Mata Uang Freight</label>
-                <select id="freightCurrencySelect" onchange="handleFreightCurrencyChange()">
-                  <option value="USD" selected>USD</option>
-                  <option value="YEN">YEN (JPY)</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="form-grid-3">
-              <div class="form-group">
-                <label for="exchangeRateInput" id="exchangeRateLabel">Kurs Hari Ini (IDR per 1 USD)</label>
-                <input type="number" min="0.0001" step="any" id="exchangeRateInput" value="16000" oninput="recalcFreightFromZoneAndWeight()" />
-              </div>
-              <div class="form-group">
-                <label for="freightZoneIdrInput">Tarif Zona per Berat (IDR)</label>
-                <input type="number" min="0" step="1" id="freightZoneIdrInput" value="535269" readonly />
-              </div>
-              <div class="form-group">
-                <label for="freightAmountInput" id="freightAmountLabel">Freight (USD)</label>
-                <input type="number" min="0" step="0.01" id="freightAmountInput" value="33.45" />
-              </div>
-            </div>
-
-            <div class="form-grid-2">
-              <div class="form-group">
-                <label for="remarksInput">Remarks</label>
-                <textarea id="remarksInput">Value for customs purpose only</textarea>
-              </div>
-              <div class="form-group">
-                <label for="signByInput">Sign By</label>
-                <input type="text" id="signByInput" value="Indra Ari Yudanto (GM Purchasing Dept.)" />
-              </div>
-            </div>
-          </div>
-
-          <div class="step-actions">
-            <button type="button" class="btn btn-secondary" onclick="goToStep(1)">&larr; Kembali</button>
-            <button type="button" class="btn btn-primary" onclick="goToStep(3)">Lanjut &rarr;</button>
-          </div>
-        </div>
-
-        <!-- LANGKAH 3 -->
-        <div class="step-panel" id="stepPanel3">
-          <div class="section-box">
-            <div class="section-box-title">Data Barang (Satuan Dozen)</div>
-            <div class="table-wrap">
-              <table class="items-table">
-                <thead>
-                  <tr>
-                    <th style="width:40px;">No</th>
-                    <th>Part No</th>
-                    <th>Nama Barang</th>
-                    <th style="width:140px;">PIC Jepang</th>
-                    <th style="width:90px; text-align:right;">Qty (Dozen)</th>
-                    <th style="width:115px; text-align:right;">Harga / PCS</th>
-                    <th style="width:135px; text-align:right;">Total (Dozen)</th>
-                  </tr>
-                </thead>
-                <tbody id="invoiceItemsBody"></tbody>
-              </table>
-            </div>
-
-            <div style="display:flex; justify-content:flex-end; gap:24px; margin-top:12px; font-size:13.5px; font-weight:700;">
-              <div>Total Qty: <span id="grandTotalQty">0</span> Dozen</div>
-              <div>Total Barang: <span id="grandTotalAmount">0.00</span></div>
-            </div>
-          </div>
-
-          <div class="step-actions">
-            <button type="button" class="btn btn-secondary" onclick="goToStep(2)">&larr; Kembali</button>
-            <button type="button" class="btn btn-primary" onclick="saveInvoicePackingList()">
-              Simpan (Waiting Approval)
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL PILIH NO. TR + PREVIEW DETAIL ISI DATA TR -->
-  <div class="modal-backdrop" id="selectTrModal" onclick="handleTrModalBackdrop(event)">
-    <div class="modal-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px;">
-        <h3 style="margin:0;">Pilih Nomor TR</h3>
-        <button type="button" class="btn btn-secondary btn-small" onclick="tutupModalPilihTr()">✕</button>
-      </div>
-
-      <div class="form-group" style="margin-top:14px;">
-        <label for="modalTrSelect">Nomor TR (Approved)</label>
-        <select id="modalTrSelect" onchange="renderTrPreviewBox()">
-          <option value="">-- Pilih Nomor TR --</option>
-        </select>
-      </div>
-
-      <div class="tr-preview-box" id="trPreviewBox">
-        <div style="color:#64748b;">Pilih Nomor TR untuk melihat isi data.</div>
-      </div>
-
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
-        <button type="button" class="btn btn-secondary" onclick="tutupModalPilihTr()">Batal</button>
-        <button type="button" class="btn btn-primary" id="btnLanjutKeForm" onclick="konfirmasiPilihTrLanjutForm()" disabled>
-          Lanjut ke Form &rarr;
-        </button>
       </div>
     </div>
   </div>
@@ -600,45 +138,6 @@
     const SIDEBAR_STATE_KEY = 'sidebar_hidden';
     const SESSION_STORAGE_KEY = 'current_user';
     const INVOICES_STORAGE_KEY = 'invoices';
-    const DEFAULT_RATE_USD = 16000;
-    const DEFAULT_RATE_YEN = 105;
-
-    function normalizeCountryName(country) {
-      const clean = String(country || '').trim().toUpperCase().replace(/\s+/g, ' ');
-      if (clean === 'SOUTH AFRICA') return 'SOUTH AFRIKA';
-      return clean;
-    }
-
-    function getZoneByCountry(countryOrZone) {
-      const zones = typeof FREIGHT_ZONES !== 'undefined' && Array.isArray(FREIGHT_ZONES) ? FREIGHT_ZONES : [];
-      if (typeof countryOrZone === 'number') {
-        return countryOrZone >= 1 && countryOrZone <= 8 ? countryOrZone : null;
-      }
-      const raw = String(countryOrZone || '').trim().toUpperCase();
-      const zoneMatch = raw.match(/^(?:Z|ZONE\s*)?([1-8])$/);
-      if (zoneMatch) return Number(zoneMatch[1]);
-      const normalized = normalizeCountryName(raw);
-      const found = zones.find((z) =>
-        (z.countries || []).some((c) => normalizeCountryName(c) === normalized)
-      );
-      return found ? Number(found.zone) : null;
-    }
-
-    function ceilToHalfKg(weight) {
-      const w = Number(weight || 0);
-      if (w <= 0) return 0;
-      return Math.ceil(w * 2) / 2;
-    }
-
-    function getZoneFreightIdr(countryOrZone, weightKg) {
-      const freightTable = typeof MASTER_FREIGHT !== 'undefined' && Array.isArray(MASTER_FREIGHT) ? MASTER_FREIGHT : [];
-      const zone = getZoneByCountry(countryOrZone);
-      const weight = Number(weightKg || 0);
-      if (!zone || !Number.isFinite(weight) || weight <= 0 || weight > 50) return 0;
-      const billedWeight = ceilToHalfKg(weight);
-      const row = freightTable.find((r) => Number(r.weight) === billedWeight);
-      return Number(row?.[`z${zone}`] || 0);
-    }
 
     function applySidebarState() {
       document.body.classList.toggle('sidebar-hidden', localStorage.getItem(SIDEBAR_STATE_KEY) === 'true');
@@ -707,381 +206,7 @@
     document.getElementById('topbarRoleBadge').textContent =
       `🧾 ${currentUser.display_name || 'Admin Purchasing'} | Purchasing Dept.`;
 
-    let allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
-    let allInvoices = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
-    let draftItems = [];
-    let selectedTrObj = null;
-
-    function todayIso() {
-      const now = new Date();
-      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    }
-
-    function addDaysIso(baseIso, days) {
-      if (!baseIso) return '';
-      const d = new Date(baseIso + 'T00:00:00');
-      if (Number.isNaN(d.getTime())) return '';
-      d.setDate(d.getDate() + days);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-
-    function recalcDatesFromStuffing() {
-      const stVal = document.getElementById('stuffingDateInput').value;
-      if (!stVal) return;
-      const etd = addDaysIso(stVal, 7);
-      const eta = addDaysIso(etd, 2);
-      document.getElementById('etdDateInput').value = etd;
-      document.getElementById('etaDateInput').value = eta;
-    }
-
-    function handleFreightCurrencyChange() {
-      const curr = document.getElementById('freightCurrencySelect').value;
-      const rateInput = document.getElementById('exchangeRateInput');
-      const rateLabel = document.getElementById('exchangeRateLabel');
-      const freightLabel = document.getElementById('freightAmountLabel');
-
-      if (curr === 'YEN') {
-        rateLabel.textContent = 'Kurs Hari Ini (IDR per 1 YEN)';
-        freightLabel.textContent = 'Freight (YEN)';
-        rateInput.value = DEFAULT_RATE_YEN;
-      } else {
-        rateLabel.textContent = 'Kurs Hari Ini (IDR per 1 USD)';
-        freightLabel.textContent = 'Freight (USD)';
-        rateInput.value = DEFAULT_RATE_USD;
-      }
-      recalcFreightFromZoneAndWeight();
-    }
-
-    function recalcFreightFromZoneAndWeight() {
-      const country = document.getElementById('countryDestInput').value;
-      const weight = Number(document.getElementById('weightKgInput').value || 0);
-      const rate = Number(document.getElementById('exchangeRateInput').value || 0);
-      const zoneIdr = getZoneFreightIdr(country, weight);
-
-      document.getElementById('freightZoneIdrInput').value = zoneIdr;
-      if (zoneIdr > 0 && rate > 0) {
-        const converted = zoneIdr / rate;
-        document.getElementById('freightAmountInput').value = Number(converted.toFixed(2));
-      }
-    }
-
-    function lookupMasterPricePerPcs(partNo, partName) {
-      if (!Array.isArray(typeof MASTER_PARTS !== 'undefined' ? MASTER_PARTS : null)) return 0;
-      const pNo = String(partNo || '').trim().toUpperCase();
-      const pName = String(partName || '').trim().toUpperCase();
-      const found = MASTER_PARTS.find((m) =>
-        (pNo && String(m.part_no || '').trim().toUpperCase() === pNo) ||
-        (pName && String(m.part_name || '').trim().toUpperCase() === pName)
-      );
-      return found && found.price != null ? Number(found.price) : 0;
-    }
-
-    function getApprovedExportTrList() {
-      return allRequests.filter((r) => {
-        if ((r.system_key || 'FINISHED_GOODS') !== 'FINISHED_GOODS') return false;
-        if (r.type !== 'OUT') return false;
-        const docNo = String(r.request_no || r.doc_no || r.doc_number || '').trim();
-        if (!docNo || docNo.toUpperCase().startsWith('SCR-') || docNo.toUpperCase().startsWith('MTP-')) return false;
-        const st = String(r.status || '').toLowerCase();
-        return st === 'approved' || st === 'completed';
-      });
-    }
-
-    function bukaModalPilihTr(preselectedId = '') {
-      const sel = document.getElementById('modalTrSelect');
-      const list = getApprovedExportTrList();
-      sel.innerHTML = '<option value="">-- Pilih Nomor TR --</option>';
-
-      list.forEach((tr) => {
-        const trNo = tr.request_no || tr.doc_no || tr.doc_number || '-';
-        const fKey = tr.factory_key === 'GB2' ? 'GB2' : 'GB1';
-        const opt = document.createElement('option');
-        opt.value = String(tr.id ?? trNo);
-        opt.textContent = `${trNo} (${fKey === 'GB2' ? 'Factory II' : 'Factory I'} • ${tr.tanggal || '-'})`;
-        if (preselectedId && String(tr.id ?? trNo) === String(preselectedId)) opt.selected = true;
-        sel.appendChild(opt);
-      });
-
-      renderTrPreviewBox();
-      document.getElementById('selectTrModal').classList.add('open');
-    }
-
-    function tutupModalPilihTr() {
-      document.getElementById('selectTrModal').classList.remove('open');
-    }
-
-    function handleTrModalBackdrop(e) {
-      if (e.target.id === 'selectTrModal') tutupModalPilihTr();
-    }
-
-    function getTrItemsRaw(tr) {
-      if (Array.isArray(tr.items) && tr.items.length > 0) return tr.items;
-      if (tr.item) return [tr.item];
-      return [];
-    }
-
-    function renderTrPreviewBox() {
-      const val = document.getElementById('modalTrSelect').value;
-      const box = document.getElementById('trPreviewBox');
-      const btnLanjut = document.getElementById('btnLanjutKeForm');
-      const tr = getApprovedExportTrList().find((r) => String(r.id ?? (r.request_no || r.doc_no || r.doc_number)) === String(val));
-
-      if (!tr) {
-        selectedTrObj = null;
-        btnLanjut.disabled = true;
-        box.innerHTML = '<div style="color:#64748b;">Pilih Nomor TR untuk melihat isi data.</div>';
-        return;
-      }
-
-      selectedTrObj = tr;
-      btnLanjut.disabled = false;
-
-      const trNo = tr.request_no || tr.doc_no || tr.doc_number || '-';
-      const fLabel = tr.factory_key === 'GB2' ? 'Factory II (GB2)' : 'Factory I (GB1)';
-      const items = getTrItemsRaw(tr);
-      const rowsHtml = items.map((it, idx) => `
-        <tr>
-          <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${idx + 1}</td>
-          <td style="border:1px solid #cbd5e1;padding:5px;">${esc(it.part_no || '-')}</td>
-          <td style="border:1px solid #cbd5e1;padding:5px;">${esc(it.part_name || '-')}</td>
-          <td style="border:1px solid #cbd5e1;padding:5px;text-align:right;">${Number(it.qty_out ?? it.qty ?? 0).toLocaleString('id-ID')} ${esc(it.unit || 'DOZEN')}</td>
-        </tr>
-      `).join('') || '<tr><td colspan="4" style="text-align:center;padding:6px;">Tidak ada data barang</td></tr>';
-
-      box.innerHTML = `
-        <div class="tr-meta-grid">
-          <div><strong>No. TR:</strong> ${esc(trNo)}</div>
-          <div><strong>Factory:</strong> ${esc(fLabel)}</div>
-          <div><strong>Tanggal TR:</strong> ${esc(tr.tanggal || '-')}</div>
-          <div><strong>Stuffing TR:</strong> ${esc(tr.stuffing_date || '-')}</div>
-          <div><strong>Remarks:</strong> ${esc(tr.remarks || '-')}</div>
-          <div><strong>Status:</strong> Approved</div>
-        </div>
-        <table style="width:100%; border-collapse:collapse; background:#fff; font-size:12px;">
-          <thead>
-            <tr>
-              <th style="border:1px solid #cbd5e1;padding:5px;width:40px;">No</th>
-              <th style="border:1px solid #cbd5e1;padding:5px;">Part No</th>
-              <th style="border:1px solid #cbd5e1;padding:5px;">Nama Barang</th>
-              <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Qty</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      `;
-    }
-
-    function konfirmasiPilihTrLanjutForm() {
-      if (!selectedTrObj) return;
-      const tr = selectedTrObj;
-      const trNo = tr.request_no || tr.doc_no || tr.doc_number || '';
-      const fKey = tr.factory_key === 'GB2' ? 'GB2' : 'GB1';
-      const stuffingDefault = tr.stuffing_date || tr.tanggal || todayIso();
-
-      document.getElementById('activeTrBanner').textContent = `No. TR: ${trNo} • No. PO: ${trNo}`;
-      document.getElementById('poNoInput').value = trNo;
-      document.getElementById('factorySelect').value = fKey;
-      document.getElementById('invoiceDateInput').value = todayIso();
-      document.getElementById('stuffingDateInput').value = stuffingDefault;
-      recalcDatesFromStuffing();
-
-      document.getElementById('picJapanInput').value = '';
-      document.getElementById('remarksInput').value = 'Value for customs purpose only';
-
-      const rawItems = getTrItemsRaw(tr);
-      draftItems = (rawItems.length ? rawItems : [{ part_no: '-', part_name: 'Golf Ball Sample', qty: 1, unit: 'DOZEN' }]).map((it) => {
-        const qtyDozen = Number(it.qty_out ?? it.qty ?? 1);
-        const unitPricePerPcs = Number(it.unit_price ?? lookupMasterPricePerPcs(it.part_no, it.part_name) ?? 0);
-        return {
-          part_no: it.part_no || '-',
-          part_name: it.part_name || '-',
-          pic_japan: '',
-          qty_dozen: qtyDozen,
-          unit_price_pcs: unitPricePerPcs
-        };
-      });
-
-      recalcFreightFromZoneAndWeight();
-      renderDraftItemsTable();
-      tutupModalPilihTr();
-      document.getElementById('wizardFormCard').style.display = 'block';
-      goToStep(1);
-      document.getElementById('wizardFormCard').scrollIntoView({ behavior: 'smooth' });
-    }
-
-    function tutupFormWizard() {
-      document.getElementById('wizardFormCard').style.display = 'none';
-    }
-
-    function goToStep(stepNum) {
-      if (stepNum >= 2) {
-        const invNo = document.getElementById('invoiceNoInput').value.trim();
-        const stuffing = document.getElementById('stuffingDateInput').value.trim();
-        if (!invNo) {
-          alert('No. Invoice wajib diisi.');
-          goToStep(1);
-          document.getElementById('invoiceNoInput').focus();
-          return;
-        }
-        if (!stuffing) {
-          alert('Tanggal Stuffing wajib diisi.');
-          goToStep(1);
-          document.getElementById('stuffingDateInput').focus();
-          return;
-        }
-      }
-      [1, 2, 3].forEach((n) => {
-        document.getElementById(`stepPanel${n}`).classList.toggle('active', n === stepNum);
-        const btn = document.getElementById(`tabBtn${n}`);
-        btn.classList.toggle('active', n === stepNum);
-        btn.classList.toggle('done', n < stepNum);
-      });
-    }
-
-    function calcItemTotalDozen(it) {
-      return Number(it.qty_dozen || 0) * 12 * Number(it.unit_price_pcs || 0);
-    }
-
-    function renderDraftItemsTable() {
-      const tbody = document.getElementById('invoiceItemsBody');
-      if (!Array.isArray(draftItems) || draftItems.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Belum ada item.</td></tr>';
-        recalcAllRows();
-        return;
-      }
-
-      tbody.innerHTML = draftItems.map((it, idx) => {
-        const totalDozen = calcItemTotalDozen(it);
-        return `
-          <tr>
-            <td style="text-align:center;">${idx + 1}</td>
-            <td><input type="text" value="${esc(it.part_no)}" onchange="updateItem(${idx}, 'part_no', this.value)" /></td>
-            <td><input type="text" value="${esc(it.part_name)}" onchange="updateItem(${idx}, 'part_name', this.value)" /></td>
-            <td><input type="text" value="${esc(it.pic_japan)}" placeholder="PIC Jepang" onchange="updateItem(${idx}, 'pic_japan', this.value)" /></td>
-            <td><input type="number" min="0" step="any" value="${esc(it.qty_dozen)}" onchange="updateItem(${idx}, 'qty_dozen', Number(this.value || 0))" /></td>
-            <td><input type="number" min="0" step="any" value="${esc(it.unit_price_pcs)}" onchange="updateItem(${idx}, 'unit_price_pcs', Number(this.value || 0))" /></td>
-            <td style="text-align:right; font-weight:700;" id="itemTot_${idx}">${totalDozen.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-          </tr>
-        `;
-      }).join('');
-
-      recalcAllRows();
-    }
-
-    function updateItem(idx, field, val) {
-      if (!draftItems[idx]) return;
-      draftItems[idx][field] = val;
-      if (field === 'qty_dozen' || field === 'unit_price_pcs') {
-        const el = document.getElementById(`itemTot_${idx}`);
-        if (el) {
-          el.textContent = calcItemTotalDozen(draftItems[idx]).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        }
-      }
-      recalcAllRows();
-    }
-
-    function recalcAllRows() {
-      let totQty = 0;
-      let totAmt = 0;
-      draftItems.forEach((it) => {
-        totQty += Number(it.qty_dozen || 0);
-        totAmt += calcItemTotalDozen(it);
-      });
-      document.getElementById('grandTotalQty').textContent = totQty.toLocaleString('id-ID');
-      document.getElementById('grandTotalAmount').textContent =
-        totAmt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function saveInvoicePackingList() {
-      const invoiceNo = document.getElementById('invoiceNoInput').value.trim();
-      const poNo = document.getElementById('poNoInput').value.trim();
-      const invoiceDate = document.getElementById('invoiceDateInput').value || todayIso();
-      const stuffingDate = document.getElementById('stuffingDateInput').value;
-      const etdDate = document.getElementById('etdDateInput').value;
-      const etaDate = document.getElementById('etaDateInput').value;
-      const factoryKey = document.getElementById('factorySelect').value || 'GB1';
-      const deliveryType = document.getElementById('deliveryTypeInput').value.trim() || 'SAMPLE';
-      const customer = document.getElementById('customerInput').value.trim();
-      const consignee = document.getElementById('consigneeInput').value.trim();
-      const picJapan = document.getElementById('picJapanInput').value.trim();
-      const sendBy = document.getElementById('sendBySelect').value;
-      const shippingLine = document.getElementById('shippingLineInput').value.trim();
-      const forwarder = document.getElementById('forwarderInput').value.trim();
-      const portLoading = document.getElementById('portLoadingInput').value.trim();
-      const portDischarge = document.getElementById('portDischargeInput').value.trim();
-      const countryDest = document.getElementById('countryDestInput').value.trim();
-      const vesselName = document.getElementById('vesselNameInput').value.trim();
-      const weightKg = Number(document.getElementById('weightKgInput').value || 0);
-      const dimension = document.getElementById('dimensionInput').value.trim();
-      const priceTerm = document.getElementById('priceTermSelect').value;
-      const paymentTerm = document.getElementById('paymentTermSelect').value;
-      const freightCurrency = document.getElementById('freightCurrencySelect').value || 'USD';
-      const exchangeRate = Number(document.getElementById('exchangeRateInput').value || 0);
-      const freightZoneIdr = Number(document.getElementById('freightZoneIdrInput').value || 0);
-      const freight = Number(document.getElementById('freightAmountInput').value || 0);
-      const remarks = document.getElementById('remarksInput').value.trim() || 'Value for customs purpose only';
-      const signBy = document.getElementById('signByInput').value.trim() || 'Indra Ari Yudanto (GM Purchasing Dept.)';
-
-      if (!invoiceNo) {
-        alert('No. Invoice wajib diisi.');
-        goToStep(1);
-        return;
-      }
-      if (!stuffingDate) {
-        alert('Tanggal Stuffing wajib diisi.');
-        goToStep(1);
-        return;
-      }
-
-      const trId = selectedTrObj ? String(selectedTrObj.id ?? '') : '';
-      const newDoc = {
-        id: 'INV-' + Date.now(),
-        doc_type: 'INVOICE_PACKING_LIST',
-        invoice_no: invoiceNo,
-        po_no: poNo || '-',
-        tr_id: trId,
-        tr_no: poNo || '-',
-        factory_key: factoryKey,
-        delivery_type: deliveryType,
-        invoice_date: invoiceDate,
-        stuffing_date: stuffingDate,
-        etd_date: etdDate,
-        eta_date: etaDate,
-        customer,
-        consignee,
-        pic_japan: picJapan,
-        send_by: sendBy,
-        shipping_line: shippingLine,
-        forwarder,
-        port_loading: portLoading,
-        port_discharge: portDischarge,
-        country_dest: countryDest,
-        vessel_name: vesselName,
-        weight_kg: weightKg,
-        dimension,
-        price_term: priceTerm,
-        payment_term: paymentTerm,
-        freight_currency: freightCurrency,
-        exchange_rate: exchangeRate,
-        freight_zone_idr: freightZoneIdr,
-        freight,
-        remarks,
-        sign_by: signBy,
-        items: draftItems.map((it) => ({
-          ...it,
-          total_dozen: calcItemTotalDozen(it)
-        })),
-        status: 'pending',
-        created_by: currentUser.display_name || currentUser.username || 'Admin Purchasing',
-        created_at: new Date().toISOString()
-      };
-
-      allInvoices.unshift(newDoc);
-      localStorage.setItem(INVOICES_STORAGE_KEY, JSON.stringify(allInvoices));
-      renderInvoiceHistory();
-      tutupFormWizard();
-      alert(`Dokumen ${invoiceNo} disimpan (Waiting Approval).`);
-    }
+    const allInvoices = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
 
     function renderInvoiceHistory() {
       const tbody = document.getElementById('invoiceHistoryBody');
@@ -1092,54 +217,53 @@
         return;
       }
 
-      tbody.innerHTML = allInvoices.map((inv) => {
-        const fLabel = inv.factory_key === 'GB2' ? 'Factory II' : 'Factory I';
-        return `
-          <tr>
-            <td><strong>${esc(inv.invoice_no)}</strong></td>
-            <td>${esc(inv.po_no || '-')}</td>
-            <td>${esc(fLabel)}</td>
-            <td>${esc(inv.invoice_date || '-')}</td>
-            <td style="font-size:12px;">
-              Stuffing: ${esc(inv.stuffing_date || '-')}<br/>
-              ETD: ${esc(inv.etd_date || '-')} | ETA: ${esc(inv.eta_date || '-')}
-            </td>
-            <td>${esc(inv.pic_japan || '-')}</td>
-            <td><span class="badge-waiting">Waiting Approval</span></td>
-            <td>
-              <button type="button" class="btn btn-primary btn-small" onclick="previewCombinedDoc('${esc(inv.id)}')">
-                Preview Doc
-              </button>
-            </td>
-          </tr>
-        `;
-      }).join('');
+      tbody.innerHTML = allInvoices.map((inv) => `
+        <tr>
+          <td><strong>${esc(inv.invoice_no)}</strong></td>
+          <td>${esc(inv.si_no || '-')}</td>
+          <td>${esc(inv.po_no || '-')}</td>
+          <td>${esc(inv.doc_date || '-')}</td>
+          <td style="font-size:12px;">
+            Stuffing: ${esc(inv.stuffing_date || '-')}<br/>
+            ETD: ${esc(inv.etd_date || '-')} | ETA 1st: ${esc(inv.eta1_date || '-')}
+          </td>
+          <td>${esc(inv.consignee || '-')}<br/><span style="font-size:12px;color:#64748b;">${esc(inv.pic_consignee || '-')}</span></td>
+          <td><span class="badge-waiting">Waiting Approval</span></td>
+          <td>
+            <button type="button" class="btn btn-primary btn-small" onclick="previewCombinedDoc('${esc(inv.id)}')">
+              Preview
+            </button>
+          </td>
+        </tr>
+      `).join('');
     }
 
     function previewCombinedDoc(invId) {
       const inv = allInvoices.find((x) => String(x.id) === String(invId));
       if (!inv) return alert('Dokumen tidak ditemukan.');
 
-      const curr = inv.freight_currency || 'USD';
-      const totQty = (inv.items || []).reduce((s, it) => s + Number(it.qty_dozen || 0), 0);
-      const totAmt = (inv.items || []).reduce((s, it) => s + Number(it.qty_dozen || 0) * 12 * Number(it.unit_price_pcs || 0), 0);
+      const curr = inv.payment_currency || 'USD';
+      const totQty = (inv.items || []).reduce((s, it) => s + Number(it.qty || 0), 0);
+      const totItems = (inv.items || []).reduce((s, it) => s + Number(it.total || 0), 0);
+      const freightAmt = Number(inv.freight_amount || 0);
+      const grandTotal = totItems + freightAmt;
 
-      const rows = (inv.items || []).map((it, idx) => {
-        const amt = Number(it.qty_dozen || 0) * 12 * Number(it.unit_price_pcs || 0);
-        return `
-          <tr>
-            <td style="border:1px solid #334155;padding:6px;text-align:center;">${idx + 1}</td>
-            <td style="border:1px solid #334155;padding:6px;">${esc(it.part_no || '-')}</td>
-            <td style="border:1px solid #334155;padding:6px;">${esc(it.part_name || '-')}</td>
-            <td style="border:1px solid #334155;padding:6px;">${esc(it.pic_japan || inv.pic_japan || '-')}</td>
-            <td style="border:1px solid #334155;padding:6px;text-align:right;">${Number(it.qty_dozen || 0).toLocaleString('id-ID')}</td>
-            <td style="border:1px solid #334155;padding:6px;text-align:right;">${Number(it.unit_price_pcs || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-            <td style="border:1px solid #334155;padding:6px;text-align:right;">${amt.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-          </tr>
-        `;
-      }).join('');
+      const rows = (inv.items || []).map((it, idx) => `
+        <tr>
+          <td style="border:1px solid #334155;padding:6px;text-align:center;">${idx + 1}</td>
+          <td style="border:1px solid #334155;padding:6px;">${esc(it.part_group || '-')}</td>
+          <td style="border:1px solid #334155;padding:6px;">${esc(it.part_no || '-')}</td>
+          <td style="border:1px solid #334155;padding:6px;">${esc(it.part_name || '-')}</td>
+          <td style="border:1px solid #334155;padding:6px;text-align:right;">${Number(it.qty || 0).toLocaleString('id-ID')}</td>
+          <td style="border:1px solid #334155;padding:6px;">${esc(it.unit || 'DOZEN')}</td>
+          <td style="border:1px solid #334155;padding:6px;">${esc(it.currency || curr)}</td>
+          <td style="border:1px solid #334155;padding:6px;text-align:right;">${Number(it.price || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+          <td style="border:1px solid #334155;padding:6px;text-align:right;">${Number(it.total || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+          <td style="border:1px solid #334155;padding:6px;">${esc(it.pic_subpart || '-')}</td>
+        </tr>
+      `).join('');
 
-      const win = window.open('', '_blank', 'width=940,height=740');
+      const win = window.open('', '_blank', 'width=1020,height=760');
       win.document.write(`
         <html>
         <head>
@@ -1147,13 +271,13 @@
           <style>
             body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; }
             .page-break { page-break-before: always; margin-top: 36px; padding-top: 20px; border-top: 2px dashed #64748b; }
-            h2 { margin: 0 0 4px; color: #1e3a8a; }
-            .meta { font-size: 12.5px; line-height: 1.65; margin: 12px 0; }
-            table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+            h2 { margin: 0 0 6px; color: #1e3a8a; }
+            .meta { font-size: 12.5px; line-height: 1.65; margin: 10px 0; }
+            table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 11.5px; }
             th { background: #1e3a8a; color: #fff; border: 1px solid #334155; padding: 6px; }
-            .remarks { margin-top: 10px; font-size: 12.5px; background: #f8fafc; border: 1px solid #cbd5e1; padding: 8px 12px; }
-            .sign-box { margin-top: 32px; width: 300px; text-align: center; font-size: 12.5px; }
-            .sign-space { height: 54px; }
+            .pay-box { margin-top: 12px; font-size: 12.5px; background: #f8fafc; border: 1px solid #cbd5e1; padding: 10px 14px; line-height: 1.6; }
+            .sign-box { margin-top: 28px; width: 320px; text-align: center; font-size: 12.5px; }
+            .sign-space { height: 52px; }
             @media print { .no-print { display: none; } .page-break { border-top: none; margin-top: 0; padding-top: 0; } }
           </style>
         </head>
@@ -1163,17 +287,18 @@
           </div>
 
           <h2>COMMERCIAL INVOICE</h2>
-          <div>Invoice No: <strong>${esc(inv.invoice_no)}</strong> | PO No: <strong>${esc(inv.po_no)}</strong> | Status: <strong>WAITING APPROVAL</strong></div>
           <div class="meta">
-            <strong>Consignee:</strong> ${esc(inv.consignee)} | <strong>PIC Jepang:</strong> ${esc(inv.pic_japan || '-')}<br/>
-            <strong>Invoice Date:</strong> ${esc(inv.invoice_date)} | <strong>Stuffing:</strong> ${esc(inv.stuffing_date)} | <strong>ETD:</strong> ${esc(inv.etd_date)} | <strong>ETA:</strong> ${esc(inv.eta_date)}<br/>
-            <strong>Send By:</strong> ${esc(inv.send_by)} | <strong>Forwarder:</strong> ${esc(inv.forwarder)} | <strong>Price Term:</strong> ${esc(inv.price_term)} (${esc(inv.payment_term)}) | <strong>Freight:</strong> ${Number(inv.freight || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })} ${esc(curr)}
+            <strong>Invoice No:</strong> ${esc(inv.invoice_no)} | <strong>SI No:</strong> ${esc(inv.si_no)} | <strong>PO No:</strong> ${esc(inv.po_no)} | <strong>Date:</strong> ${esc(inv.doc_date)}<br/>
+            <strong>PIC:</strong> ${esc(inv.pic)} | <strong>Shipping:</strong> ${esc(inv.shipping)} | <strong>Forwarder:</strong> ${esc(inv.forwarder)} | <strong>Send By:</strong> ${esc(inv.send_by)}<br/>
+            <strong>Description:</strong> ${esc(inv.description)} | <strong>Delivery:</strong> ${esc(inv.delivery)} | <strong>ETD Request:</strong> ${esc(inv.etd_request)}<br/>
+            <strong>Sold Type:</strong> ${esc(inv.sold_type)} | <strong>Consignee:</strong> ${esc(inv.consignee)} | <strong>PIC:</strong> ${esc(inv.pic_consignee)}
           </div>
+
           <table>
             <thead>
               <tr>
-                <th>No</th><th>Part No</th><th>Nama Barang</th><th>PIC Jepang</th>
-                <th>Qty (Dozen)</th><th>Harga / PCS</th><th>Total (Dozen)</th>
+                <th>No</th><th>Part Group</th><th>Part No.</th><th>Part Name</th>
+                <th>Qty</th><th>Unit</th><th>Curr</th><th>Price</th><th>Total</th><th>PIC / Sub Part</th>
               </tr>
             </thead>
             <tbody>
@@ -1181,42 +306,47 @@
               <tr>
                 <td colspan="4" style="border:1px solid #334155;padding:6px;text-align:right;font-weight:bold;">TOTAL</td>
                 <td style="border:1px solid #334155;padding:6px;text-align:right;font-weight:bold;">${totQty.toLocaleString('id-ID')}</td>
+                <td colspan="3" style="border:1px solid #334155;padding:6px;"></td>
+                <td style="border:1px solid #334155;padding:6px;text-align:right;font-weight:bold;">${totItems.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                 <td style="border:1px solid #334155;padding:6px;"></td>
-                <td style="border:1px solid #334155;padding:6px;text-align:right;font-weight:bold;">${totAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
               </tr>
             </tbody>
           </table>
-          <div class="remarks"><strong>Remarks:</strong> ${esc(inv.remarks)}</div>
+
+          <div class="pay-box">
+            <strong>Price:</strong> ${esc(inv.price_term)} | <strong>Freight Term:</strong> ${esc(inv.freight_term)} | <strong>Payment Term:</strong> ${esc(inv.payment_term)} | <strong>Currency:</strong> ${esc(curr)}<br/>
+            <strong>Total Qty:</strong> ${totQty.toLocaleString('id-ID')} ${esc(inv.payment_unit)} | <strong>Amount:</strong> ${totItems.toLocaleString('en-US', { minimumFractionDigits: 2 })} ${esc(curr)} | <strong>Freight:</strong> ${freightAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })} ${esc(curr)} | <strong>Total Amount:</strong> ${grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })} ${esc(curr)}
+          </div>
+
           <div class="sign-box">
             <div>Approved By,</div>
             <div class="sign-space"></div>
-            <div><strong><u>Indra Ari Yudanto</u></strong></div>
-            <div>GM Purchasing Dept.</div>
+            <div><strong><u>${esc(inv.sign_by)}</u></strong></div>
+            <div>${esc(inv.position)}</div>
           </div>
 
           <div class="page-break">
             <h2>PACKING LIST</h2>
-            <div>Invoice No: <strong>${esc(inv.invoice_no)}</strong> | PO No: <strong>${esc(inv.po_no)}</strong> | Status: <strong>WAITING APPROVAL</strong></div>
             <div class="meta">
-              <strong>Consignee:</strong> ${esc(inv.consignee)} | <strong>PIC Jepang:</strong> ${esc(inv.pic_japan || '-')}<br/>
-              <strong>Date:</strong> ${esc(inv.invoice_date)} | <strong>Stuffing:</strong> ${esc(inv.stuffing_date)} | <strong>ETD:</strong> ${esc(inv.etd_date)} | <strong>ETA:</strong> ${esc(inv.eta_date)}<br/>
-              <strong>Port Loading:</strong> ${esc(inv.port_loading)} | <strong>Port Discharge:</strong> ${esc(inv.port_discharge)} | <strong>Weight:</strong> ${esc(inv.weight_kg)} Kg | <strong>Dimension:</strong> ${esc(inv.dimension)}
+              <strong>Invoice No:</strong> ${esc(inv.invoice_no)} | <strong>SI No:</strong> ${esc(inv.si_no)} | <strong>PO No:</strong> ${esc(inv.po_no)} | <strong>Date:</strong> ${esc(inv.doc_date)}<br/>
+              <strong>Port Loading:</strong> ${esc(inv.port_loading)} (${esc(inv.country_loading)}) | <strong>Port Discharges:</strong> ${esc(inv.port_discharge)} (${esc(inv.country_discharge)})<br/>
+              <strong>Feeder:</strong> ${esc(inv.feeder)} | <strong>Stuffing:</strong> ${esc(inv.stuffing_date)} | <strong>ETD:</strong> ${esc(inv.etd_date)} | <strong>ETA 1st:</strong> ${esc(inv.eta1_date)}<br/>
+              <strong>Net:</strong> ${esc(inv.net_weight)} | <strong>Gross:</strong> ${esc(inv.gross_weight)} | <strong>BL Type:</strong> ${esc(inv.bl_type)} | <strong>Dimension:</strong> ${esc(inv.dimension)} | <strong>Container:</strong> ${esc(inv.container_info)}
             </div>
             <table>
               <thead>
                 <tr>
-                  <th>No</th><th>Part No</th><th>Nama Barang</th><th>PIC Jepang</th>
-                  <th>Qty (Dozen)</th><th>Harga / PCS</th><th>Total (Dozen)</th>
+                  <th>No</th><th>Part Group</th><th>Part No.</th><th>Part Name</th>
+                  <th>Qty</th><th>Unit</th><th>Curr</th><th>Price</th><th>Total</th><th>PIC / Sub Part</th>
                 </tr>
               </thead>
               <tbody>${rows}</tbody>
             </table>
-            <div class="remarks"><strong>Remarks:</strong> ${esc(inv.remarks)}</div>
             <div class="sign-box">
               <div>Approved By,</div>
               <div class="sign-space"></div>
-              <div><strong><u>Indra Ari Yudanto</u></strong></div>
-              <div>GM Purchasing Dept.</div>
+              <div><strong><u>${esc(inv.sign_by)}</u></strong></div>
+              <div>${esc(inv.position)}</div>
             </div>
           </div>
         </body>
@@ -1225,19 +355,7 @@
       win.document.close();
     }
 
-    recalcFreightFromZoneAndWeight();
     renderInvoiceHistory();
-
-    const params = new URLSearchParams(window.location.search);
-    const trIdParam = params.get('trId') || '';
-    const invIdParam = params.get('invId') || '';
-
-    if (trIdParam) {
-      bukaModalPilihTr(trIdParam);
-    }
-    if (invIdParam) {
-      previewCombinedDoc(invIdParam);
-    }
   </script>
 </body>
 </html>
