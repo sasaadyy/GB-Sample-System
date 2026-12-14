@@ -1160,6 +1160,39 @@
       return tr?.stuffing_date || tr?.tgl_stuffing || tr?.tanggal || todayIso();
     }
 
+    function getTrAddress(tr) {
+      return String(
+        tr?.supplier_address ||
+        tr?.consignee_address ||
+        tr?.address ||
+        tr?.alamat ||
+        tr?.destination_address ||
+        ''
+      ).trim();
+    }
+
+    function resolveTrSoldType(tr, parsedCountry) {
+      const rawSoldType = String(
+        tr?.sold_type ||
+        tr?.soldType ||
+        tr?.sold_to_type ||
+        tr?.country ||
+        tr?.destination_country ||
+        ''
+      ).trim().toUpperCase();
+
+      if (rawSoldType === 'NON JAPAN' || rawSoldType === 'NON-JAPAN' || rawSoldType === 'OVERSEAS' || rawSoldType === 'EXPORT') {
+        return 'NON JAPAN';
+      }
+      if (rawSoldType === 'JAPAN' || rawSoldType === 'JP') {
+        return 'JAPAN';
+      }
+      if (parsedCountry && parsedCountry !== 'JAPAN') {
+        return 'NON JAPAN';
+      }
+      return 'JAPAN';
+    }
+
     function toValidPriceNumber(val) {
       if (val === null || val === undefined || val === '') return null;
       const num = Number(val);
@@ -1701,12 +1734,20 @@
         `;
       }).join('') || '<tr><td colspan="8" style="text-align:center;padding:8px;">Tidak ada item</td></tr>';
 
+      const trAddr = getTrAddress(tr);
+      const parsedDest = parseDestinationCityAndCountry(`${trAddr} ${tr.supplier_name || ''}`);
+      const trSoldType = resolveTrSoldType(tr, parsedDest.country);
+
       box.innerHTML = `
         <div class="grid-4" style="margin-bottom:10px;">
           <div><strong>No. TR:</strong> ${esc(getDisplayTrNo(tr))}</div>
           <div><strong>Tanggal:</strong> ${esc(tr.tanggal || '-')}</div>
           <div><strong>Factory:</strong> ${esc(facLabel)}</div>
           <div><strong>Consignee:</strong> ${esc(tr.supplier_name || '-')}</div>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div><strong>Sold Type:</strong> ${esc(trSoldType)}</div>
+          <div><strong>Address:</strong> ${esc(trAddr || '-')}</div>
         </div>
         <table style="width:100%; border-collapse:collapse; background:#fff; font-size:12px;">
           <thead>
@@ -1746,7 +1787,7 @@
       document.getElementById('descriptionInput').value = 'Sample of Finish Ball';
       document.getElementById('etdRequestInput').value = '';
 
-      document.getElementById('soldTypeInput').value = 'Japan';
+      document.getElementById('soldTypeInput').value = 'JAPAN';
       document.getElementById('consigneeInput').value = '';
       document.getElementById('consigneeAddressInput').value = '';
       document.getElementById('picConsigneeInput').value = '';
@@ -1834,8 +1875,10 @@
       const topItemName = rawItems[0]?.part_name || rawItems[0]?.category || 'Finish Ball';
       const deliveryVal = rawItems[0]?.category || 'Finish Ball';
       const stuffing = getTrStuffingDate(tr);
-      const destSource = `${tr.supplier_address || ''} ${tr.supplier_name || ''}`;
+      const trAddress = getTrAddress(tr);
+      const destSource = `${trAddress} ${tr.supplier_name || ''}`;
       const parsedDest = parseDestinationCityAndCountry(destSource);
+      const soldTypeVal = resolveTrSoldType(tr, parsedDest.country);
       const curr = document.getElementById('paymentCurrencySelect').value;
 
       document.getElementById('sendByInput').value = sendBy;
@@ -1845,9 +1888,9 @@
       document.getElementById('deliveryInput').value = deliveryVal;
       document.getElementById('descriptionInput').value = `Sample of ${deliveryVal || topItemName}`;
 
-      document.getElementById('soldTypeInput').value = parsedDest.country === 'JAPAN' ? 'Japan' : 'Non Japan';
+      document.getElementById('soldTypeInput').value = soldTypeVal;
       document.getElementById('consigneeInput').value = tr.supplier_name || 'SUMITOMO RUBBER INDUSTRIES, LTD.';
-      document.getElementById('consigneeAddressInput').value = tr.supplier_address || '';
+      document.getElementById('consigneeAddressInput').value = trAddress;
       document.getElementById('picConsigneeInput').value = tr.supplier_pic || '';
 
       document.getElementById('portLoadingInput').value = 'JAKARTA';
