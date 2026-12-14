@@ -216,7 +216,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
           <h3 style="margin:0;">Pilih Dokumen TR</h3>
           <button type="button" class="btn btn-secondary btn-small" id="btnUbahDocTr" onclick="ubahDocTrResetForm()" style="display:none;">
-            Ubah Doc TR
+            Ubah No. TR
           </button>
         </div>
 
@@ -234,7 +234,7 @@
 
           <div style="display:flex; justify-content:flex-end; margin-top:14px;">
             <button type="button" class="btn btn-primary" id="btnGunakanTr" onclick="gunakanTrDanBukaForm()" disabled>
-              Gunakan Doc TR
+              Gunakan No. TR
             </button>
           </div>
         </div>
@@ -242,7 +242,7 @@
         <div id="selectedTrSummary" style="display:none; font-size:13px; color:#0f172a;"></div>
       </div>
 
-      <!-- AREA 3 TAB FORM INPUT (MUNCUL SETELAH DOC TR DIPILIH) -->
+      <!-- AREA 3 TAB FORM INPUT (MUNCUL SETELAH NO. TR DIPILIH) -->
       <div id="invoiceTabsWrapper" style="display:none;">
         <div class="tabnav">
           <button type="button" class="active" id="btnTab1" onclick="switchTab('dokumen', this)">1. Dokumen &amp; Pengiriman</button>
@@ -695,6 +695,15 @@
       return docNo.includes('-II-') ? 'GB2' : 'GB1';
     }
 
+    function getTrFactoryLabel(tr) {
+      if (tr?.factory_label) return String(tr.factory_label);
+      return getTrFactoryKey(tr) === 'GB2' ? 'Factory II' : 'Factory I';
+    }
+
+    function getTrStuffingDate(tr) {
+      return tr?.stuffing_date || tr?.tgl_stuffing || tr?.tanggal || todayIso();
+    }
+
     function getMasterPriceUsd(partNo, partName, factoryKey) {
       const mp1 = readMasterArray('MASTER_PARTS');
       const mp2 = readMasterArray('MASTER_PARTS2');
@@ -739,9 +748,7 @@
     }
 
     function getDisplayTrNo(tr) {
-      const ind = String(tr.indicate_document || '').trim();
-      const reqNo = String(tr.request_no || '').trim();
-      return ind || reqNo || '-';
+      return String(tr.request_no || '').trim() || '-';
     }
 
     function getExportOutRequests() {
@@ -758,7 +765,7 @@
         if ((r.system_key || 'FINISHED_GOODS') !== 'FINISHED_GOODS') return false;
         if (String(r.type || '').toUpperCase() !== 'OUT') return false;
         if (getOutType(r) !== 'export') return false;
-        return Boolean(String(r.request_no || r.indicate_document || '').trim());
+        return Boolean(String(r.request_no || '').trim());
       });
 
       const approvedDocs = exportDocs.filter((r) => {
@@ -992,15 +999,13 @@
       sel.innerHTML = '<option value="">-- Pilih No. TR --</option>';
 
       list.forEach((tr) => {
-        const indNo = String(tr.indicate_document || '').trim();
-        const docNo = String(tr.request_no || '').trim();
-        const labelNo = indNo ? `${indNo} (${docNo})` : docNo;
-        const fLabel = tr.factory_label || (tr.factory_key === 'GB2' ? 'Factory II' : 'Factory I');
-        const stLabel = String(tr.status || 'pending').toUpperCase();
+        const trNo = getDisplayTrNo(tr);
+        const fLabel = getTrFactoryLabel(tr);
+        const tgl = tr.tanggal || '-';
 
         const opt = document.createElement('option');
-        opt.value = String(tr.id ?? docNo);
-        opt.textContent = `${labelNo} • ${fLabel} • ${tr.tanggal || '-'} [${stLabel}]`;
+        opt.value = String(tr.id ?? trNo);
+        opt.textContent = `${trNo} • ${tgl} • ${fLabel}`;
         sel.appendChild(opt);
       });
     }
@@ -1022,6 +1027,8 @@
       btn.disabled = false;
 
       const facKey = getTrFactoryKey(tr);
+      const facLabel = getTrFactoryLabel(tr);
+      const stuffing = getTrStuffingDate(tr);
       const items = Array.isArray(tr.items) ? tr.items : [];
       const packSummary = summarizeTrPacking(tr);
 
@@ -1042,12 +1049,12 @@
 
       box.innerHTML = `
         <div class="grid-3" style="margin-bottom:10px;">
-          <div><strong>No. TR:</strong> ${esc(tr.indicate_document || '-')}</div>
-          <div><strong>Doc Number:</strong> ${esc(tr.request_no || '-')}</div>
+          <div><strong>No. TR:</strong> ${esc(getDisplayTrNo(tr))}</div>
           <div><strong>Tanggal:</strong> ${esc(tr.tanggal || '-')}</div>
+          <div><strong>Factory:</strong> ${esc(facLabel)}</div>
+          <div><strong>Stuffing Date:</strong> ${esc(stuffing)}</div>
           <div><strong>Consignee:</strong> ${esc(tr.supplier_name || '-')}</div>
           <div><strong>PIC:</strong> ${esc(tr.supplier_pic || '-')}</div>
-          <div><strong>Factory:</strong> ${esc(tr.factory_label || (facKey === 'GB2' ? 'Factory II' : 'Factory I'))}</div>
           <div><strong>Net / Gross:</strong> ${packSummary.totalNett} Kg / ${packSummary.totalGross} Kg</div>
           <div style="grid-column: span 2;"><strong>Dimension:</strong> ${esc(packSummary.dimensionText)}</div>
         </div>
@@ -1060,7 +1067,7 @@
               <th style="border:1px solid #cbd5e1;padding:5px;">Part Name</th>
               <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Qty</th>
               <th style="border:1px solid #cbd5e1;padding:5px;">Unit</th>
-              <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Unit Price (USD)</th>
+              <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Master Price (USD)</th>
             </tr>
           </thead>
           <tbody>${rows}</tbody>
@@ -1156,10 +1163,11 @@
       const tr = selectedTr;
       const trNo = getDisplayTrNo(tr);
       const facKey = getTrFactoryKey(tr);
+      const facLabel = getTrFactoryLabel(tr);
       const sendBy = 'AIR';
       const rawItems = Array.isArray(tr.items) ? tr.items : [];
       const firstItemName = rawItems[0]?.part_name || rawItems[0]?.category || 'Golf Ball';
-      const stuffing = tr.tanggal || todayIso();
+      const stuffing = getTrStuffingDate(tr);
       const destSource = `${tr.supplier_address || ''} ${tr.supplier_name || ''}`;
       const parsedDest = parseDestinationCityAndCountry(destSource);
       const packSummary = summarizeTrPacking(tr);
@@ -1191,7 +1199,7 @@
       itemsData = (rawItems.length ? rawItems : [{ category: 'Finish Ball', part_no: '-', part_name: firstItemName, qty_out: 1, unit: 'DOZEN' }]).map((it) => {
         const qty = Number(it.qty_out ?? it.qty ?? 1);
         const masterPriceUsd = getMasterPriceUsd(it.part_no, it.part_name, facKey);
-        const initialPrice = it.price != null ? Number(it.price) : masterPriceUsd;
+        const initialPrice = masterPriceUsd > 0 ? masterPriceUsd : Number(it.price ?? 0);
         return {
           part_group: it.category || 'Finish Ball',
           part_no: it.part_no || '-',
@@ -1217,7 +1225,7 @@
       document.getElementById('btnUbahDocTr').style.display = 'inline-block';
       document.getElementById('selectedTrSummary').style.display = 'block';
       document.getElementById('selectedTrSummary').innerHTML =
-        `Doc TR aktif: <strong>${esc(trNo)}</strong> (${esc(tr.request_no || '-')}) • Tanggal: <strong>${esc(tr.tanggal || '-')}</strong>`;
+        `No. TR aktif: <strong>${esc(trNo)}</strong> • Tanggal: <strong>${esc(tr.tanggal || '-')}</strong> • Factory: <strong>${esc(facLabel)}</strong> • Stuffing: <strong>${esc(stuffing)}</strong>`;
       document.getElementById('invoiceTabsWrapper').style.display = 'block';
       switchTab('dokumen', document.getElementById('btnTab1'));
     }
@@ -1286,7 +1294,7 @@
         id: 'INV-' + Date.now(),
         tr_id: selectedTr ? String(selectedTr.id ?? '') : '',
         tr_no: selectedTr ? getDisplayTrNo(selectedTr) : '',
-        out_doc_no: selectedTr ? (selectedTr.request_no || '') : '',
+        out_doc_no: selectedTr ? getDisplayTrNo(selectedTr) : '',
         pic: document.getElementById('picInput').value.trim(),
         shipping: document.getElementById('shippingInput').value.trim(),
         forwarder: document.getElementById('forwarderInput').value.trim(),
