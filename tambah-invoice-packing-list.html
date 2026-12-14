@@ -64,23 +64,23 @@
     .section-box {
       border: 1px solid #e2e8f0;
       border-radius: 10px;
-      padding: 14px 16px;
-      margin-bottom: 14px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
       background: #ffffff;
     }
     .section-title {
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 800;
       color: #1e3a8a;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       text-transform: uppercase;
       letter-spacing: 0.03em;
     }
     .sub-label {
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 700;
       color: #0f172a;
-      margin: 10px 0 6px;
+      margin: 12px 0 8px;
     }
     .grid-2 {
       display: grid;
@@ -100,26 +100,26 @@
       gap: 12px;
       margin-bottom: 10px;
     }
-    @media (max-width: 900px) {
+    @media (max-width: 920px) {
       .grid-2, .grid-3, .grid-4 {
         grid-template-columns: 1fr;
       }
     }
     .form-group label {
       display: block;
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 700;
       color: #1e293b;
-      margin-bottom: 4px;
+      margin-bottom: 5px;
     }
     .form-group input,
     .form-group select,
     .form-group textarea {
       width: 100%;
-      padding: 7px 10px;
+      padding: 8px 10px;
       border: 1px solid #cbd5e1;
       border-radius: 7px;
-      font-size: 12.5px;
+      font-size: 13px;
       font-family: inherit;
       box-sizing: border-box;
       background: #ffffff;
@@ -138,7 +138,7 @@
     .items-table input,
     .items-table select {
       padding: 6px 8px;
-      font-size: 12px;
+      font-size: 12.5px;
       border: 1px solid #cbd5e1;
       border-radius: 5px;
       width: 100%;
@@ -162,7 +162,7 @@
   <div class="main-content">
     <div class="topbar">
       <div class="topbar-left">
-        <h3 style="margin:0;">➕ Tambah Invoice &amp; Packing List</h3>
+        <h3 style="margin:0;">Tambah Invoice &amp; Packing List</h3>
       </div>
       <div style="display:flex; gap:10px; align-items:center;">
         <a href="/invoice-packing-list.html" class="btn btn-secondary btn-small" style="text-decoration:none;">&larr; Kembali ke Riwayat</a>
@@ -171,10 +171,10 @@
     </div>
 
     <div class="container">
-      <!-- TAHAP PILIH DOC TR & PREVIEW DETAIL TR -->
+      <!-- PILIH DOKUMEN TR & PREVIEW DETAIL TR -->
       <div class="card" id="trSelectorCard" style="margin-bottom: 20px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-          <h3 style="margin:0;">Pilih Dokumen TR (Export OUT)</h3>
+          <h3 style="margin:0;">Pilih Dokumen TR</h3>
           <button type="button" class="btn btn-secondary btn-small" id="btnUbahDocTr" onclick="ubahDocTrResetForm()" style="display:none;">
             Ubah Doc TR
           </button>
@@ -182,7 +182,7 @@
 
         <div id="trSelectionPanel">
           <div class="form-group">
-            <label for="trSelect">No. TR / Doc Number Export</label>
+            <label for="trSelect">No. TR</label>
             <select id="trSelect" onchange="renderTrPreview()">
               <option value="">-- Pilih No. TR --</option>
             </select>
@@ -194,7 +194,7 @@
 
           <div style="display:flex; justify-content:flex-end; margin-top:14px;">
             <button type="button" class="btn btn-primary" id="btnGunakanTr" onclick="gunakanTrDanBukaForm()" disabled>
-              Gunakan Doc TR &amp; Isi Form
+              Gunakan Doc TR
             </button>
           </div>
         </div>
@@ -232,7 +232,7 @@
           <div class="grid-3">
             <div class="form-group">
               <label for="invoiceNoInput">Invoice No. *</label>
-              <input type="text" id="invoiceNoInput" placeholder="Isi manual No. Invoice" oninput="syncSiNoFromInvoice()" />
+              <input type="text" id="invoiceNoInput" placeholder="Masukkan No. Invoice" oninput="syncSiNoFromInvoice()" />
             </div>
             <div class="form-group">
               <label for="siNoInput">SI No.</label>
@@ -315,11 +315,11 @@
           <div class="grid-2">
             <div class="form-group">
               <label for="portTransitInput">Port Transit</label>
-              <input type="text" id="portTransitInput" placeholder="Opsional" />
+              <input type="text" id="portTransitInput" />
             </div>
             <div class="form-group">
               <label for="countryTransitInput">Country</label>
-              <input type="text" id="countryTransitInput" placeholder="Opsional" />
+              <input type="text" id="countryTransitInput" />
             </div>
           </div>
 
@@ -331,11 +331,11 @@
             </div>
             <div class="form-group">
               <label for="vessel1stInput">Vessel 1st</label>
-              <input type="text" id="vessel1stInput" placeholder="Opsional" />
+              <input type="text" id="vessel1stInput" />
             </div>
             <div class="form-group">
               <label for="vessel2ndInput">Vessel 2nd</label>
-              <input type="text" id="vessel2ndInput" placeholder="Opsional" />
+              <input type="text" id="vessel2ndInput" />
             </div>
           </div>
 
@@ -346,21 +346,21 @@
               <input type="date" id="stuffingDateInput" onchange="recalcScheduleFromStuffing()" />
             </div>
             <div class="form-group">
-              <label for="etdPortLabelInput">ETD (Port)</label>
+              <label for="etdPortLabelInput">ETD</label>
               <input type="text" id="etdPortLabelInput" value="JAKARTA" />
             </div>
             <div class="form-group">
-              <label for="etdDateInput">Tgl ETD (+7 Hari)</label>
+              <label for="etdDateInput">Tanggal ETD</label>
               <input type="date" id="etdDateInput" onchange="recalcEtaFromEtd()" />
             </div>
           </div>
           <div class="grid-2">
             <div class="form-group">
               <label for="etdTransitPortInput">ETD Transit</label>
-              <input type="text" id="etdTransitPortInput" placeholder="Opsional" />
+              <input type="text" id="etdTransitPortInput" />
             </div>
             <div class="form-group">
-              <label for="etdTransitDateInput">Tgl ETD Transit</label>
+              <label for="etdTransitDateInput">Tanggal ETD Transit</label>
               <input type="date" id="etdTransitDateInput" />
             </div>
           </div>
@@ -370,17 +370,17 @@
               <input type="text" id="eta1PortInput" />
             </div>
             <div class="form-group">
-              <label for="eta1DateInput">Tgl ETA 1st (+2 Hari dari ETD)</label>
+              <label for="eta1DateInput">Tanggal ETA 1st</label>
               <input type="date" id="eta1DateInput" />
             </div>
             <div class="form-group">
               <label for="eta2PortInput">ETA 2nd</label>
-              <input type="text" id="eta2PortInput" placeholder="Opsional" />
+              <input type="text" id="eta2PortInput" />
             </div>
           </div>
           <div class="grid-2">
             <div class="form-group">
-              <label for="eta2DateInput">Tgl ETA 2nd</label>
+              <label for="eta2DateInput">Tanggal ETA 2nd</label>
               <input type="date" id="eta2DateInput" />
             </div>
             <div></div>
@@ -389,11 +389,11 @@
           <div class="sub-label">5. Weight and BL Type</div>
           <div class="grid-4">
             <div class="form-group">
-              <label for="netWeightInput">Net</label>
+              <label for="netWeightInput">Net (Kg)</label>
               <input type="number" min="0" step="any" id="netWeightInput" oninput="recalcFreight()" />
             </div>
             <div class="form-group">
-              <label for="grossWeightInput">Gross</label>
+              <label for="grossWeightInput">Gross (Kg)</label>
               <input type="number" min="0" step="any" id="grossWeightInput" oninput="recalcFreight()" />
             </div>
             <div class="form-group">
@@ -415,21 +415,21 @@
             </div>
             <div class="form-group">
               <label for="doBookingInput">D/O Booking</label>
-              <input type="text" id="doBookingInput" placeholder="Opsional" />
+              <input type="text" id="doBookingInput" />
             </div>
             <div class="form-group">
               <label for="volInput">Vol</label>
-              <input type="text" id="volInput" placeholder="Opsional" />
+              <input type="text" id="volInput" />
             </div>
           </div>
           <div class="grid-2">
             <div class="form-group">
               <label for="additionalInput">Additional</label>
-              <input type="text" id="additionalInput" placeholder="Opsional" />
+              <input type="text" id="additionalInput" />
             </div>
             <div class="form-group">
               <label for="remarksBlInput">Remarks on BL</label>
-              <input type="text" id="remarksBlInput" placeholder="Opsional" />
+              <input type="text" id="remarksBlInput" />
             </div>
           </div>
         </div>
@@ -450,7 +450,7 @@
                   <th style="width:85px;">Currency</th>
                   <th style="width:105px; text-align:right;">Price</th>
                   <th style="width:120px; text-align:right;">Total</th>
-                  <th style="width:130px;">PIC / Sub Part</th>
+                  <th style="width:140px;">PIC / Sub Part</th>
                 </tr>
               </thead>
               <tbody id="itemsTableBody"></tbody>
@@ -475,7 +475,7 @@
               <input type="text" id="paymentTermInput" value="FOC" />
             </div>
             <div class="form-group">
-              <label for="paymentCurrencySelect">Mata Uang (USD / YEN)</label>
+              <label for="paymentCurrencySelect">Mata Uang</label>
               <select id="paymentCurrencySelect" onchange="handleCurrencyChange()">
                 <option value="USD" selected>USD</option>
                 <option value="YEN">YEN</option>
@@ -536,7 +536,7 @@
         <div class="footer-actions">
           <a href="/invoice-packing-list.html" class="btn btn-secondary" style="text-decoration:none;">Batal</a>
           <button type="button" class="btn btn-primary" onclick="submitInvoicePackingList()">
-            Simpan Invoice &amp; Packing List
+            Simpan Dokumen
           </button>
         </div>
       </div>
@@ -617,9 +617,8 @@
     }
     applySidebarState();
     document.getElementById('topbarRoleBadge').textContent =
-      `🧾 ${currentUser.display_name || 'Admin Purchasing'} | Purchasing Dept.`;
+      `${currentUser.display_name || 'Admin Purchasing'} | Purchasing Dept.`;
 
-    // Helper sesuai struktur Input OUT Export (requests di localStorage)
     function getOutType(r) {
       if (r.out_type === 'scrap') return 'scrap';
       if (r.out_type === 'move_produksi') return 'move_produksi';
@@ -629,7 +628,6 @@
       return 'export';
     }
 
-    // No. TR pada Input OUT Export tersimpan di indicate_document (atau request_no jika indicate_document kosong)
     function getDisplayTrNo(tr) {
       const ind = String(tr.indicate_document || '').trim();
       const reqNo = String(tr.request_no || '').trim();
@@ -678,7 +676,23 @@
         totalGross += Number(p.gross || 0);
         const boxCount = String(p.jumlah_box || '').trim();
         const dim = String(p.dimensi || '').trim();
-        if (boxCount && dim) dimParts.push(`${boxCount} BOX (${dim})`); else if (dim) dimParts.push(dim); }); return { totalNett: totalNett \vert{}\vert{} 1, totalGross: totalGross \vert{}\vert{} totalNett \vert{}\vert{} 1, dimensionText: dimParts.join(', ') \vert{}\vert{} '1 CTN (45 x 35 x 20 CM)' }; }  const allInvoices = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) \vert{}\vert{} '[]'); let selectedTr = null; let itemsData = [];  function todayIso() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        if (boxCount && dim) dimParts.push(`${boxCount} BOX (${dim})`);
+        else if (dim) dimParts.push(dim);
+      });
+      return {
+        totalNett: totalNett || 1,
+        totalGross: totalGross || totalNett || 1,
+        dimensionText: dimParts.join(', ') || '1 CTN (45 x 35 x 20 CM)'
+      };
+    }
+
+    const allInvoices = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
+    let selectedTr = null;
+    let itemsData = [];
+
+    function todayIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
     function addDaysIso(isoStr, days) {
@@ -686,7 +700,82 @@
       const d = new Date(isoStr + 'T00:00:00');
       if (Number.isNaN(d.getTime())) return '';
       d.setDate(d.getDate() + days);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }  function extractSiNoFromInvoice(invNo) { const raw = String(invNo \vert{}\vert{} '').trim(); if (!raw) return ''; const afterFirstLetter = raw.replace(/^[^A-Za-z]*[A-Za-z]/, ''); const middle4 = afterFirstLetter.match(/\d{4}/); return middle4 ? middle4[0] : ''; }  function syncSiNoFromInvoice() { const invVal = document.getElementById('invoiceNoInput').value; document.getElementById('siNoInput').value = extractSiNoFromInvoice(invVal); }  function parseDestinationCityAndCountry(destText) { const raw = String(destText \vert{}\vert{} '').trim(); if (!raw) return { city: 'HYOUGO', country: 'JAPAN' }; const upper = raw.toUpperCase(); if (upper.includes('HYOUGO') \vert{}\vert{} upper.includes('HYOGO')) return { city: 'HYOUGO', country: 'JAPAN' }; if (upper.includes('KOBE')) return { city: 'KOBE CITY', country: 'JAPAN' }; if (upper.includes('OSAKA')) return { city: 'OSAKA', country: 'JAPAN' }; if (upper.includes('TOKYO')) return { city: 'TOKYO', country: 'JAPAN' }; if (upper.includes('JAPAN') \vert{}\vert{} upper.includes('SUMITOMO')) return { city: 'HYOUGO', country: 'JAPAN' }; const parts = raw.split(/[,/\vert{}-]+/).map((s) => s.trim()).filter(Boolean); if (parts.length >= 2) { return { city: parts[0].toUpperCase(), country: parts[parts.length - 1].toUpperCase() }; } return { city: upper, country: 'JAPAN' }; }  function mapDeliveryOption(partText) { const t = String(partText \vert{}\vert{} '').toLowerCase(); if (t.includes('core')) return 'Core Ball'; if (t.includes('pack') \vert{}\vert{} t.includes('box') \vert{}\vert{} t.includes('ctn')) return 'Packaging'; if (t.includes('equip') \vert{}\vert{} t.includes('tool') \vert{}\vert{} t.includes('mold')) return 'Equipment'; if (t.includes('mat') \vert{}\vert{} t.includes('raw') \vert{}\vert{} t.includes('rubber')) return 'Material'; return 'Finish Ball'; }  function normalizeCountryName(country) { const clean = String(country \vert{}\vert{} '').trim().toUpperCase().replace(/\s+/g, ' '); if (clean === 'SOUTH AFRICA') return 'SOUTH AFRIKA'; return clean; }  function getZoneByCountry(countryOrZone) { const zones = typeof FREIGHT_ZONES !== 'undefined' && Array.isArray(FREIGHT_ZONES) ? FREIGHT_ZONES : []; if (typeof countryOrZone === 'number') { return countryOrZone >= 1 && countryOrZone <= 8 ? countryOrZone : null; } const raw = String(countryOrZone \vert{}\vert{} '').trim().toUpperCase(); const zoneMatch = raw.match(/^(?:Z\vert{}ZONE\s*)?([1-8])$/); if (zoneMatch) return Number(zoneMatch[1]); const normalized = normalizeCountryName(raw); const found = zones.find((z) => (z.countries \vert{}\vert{} []).some((c) => normalizeCountryName(c) === normalized) ); return found ? Number(found.zone) : null; }  function ceilToHalfKg(weight) { const w = Number(weight \vert{}\vert{} 0); if (w <= 0) return 0; return Math.ceil(w * 2) / 2; }  function getZoneFreightIdr(countryOrZone, weightKg) { const freightTable = typeof MASTER_FREIGHT !== 'undefined' && Array.isArray(MASTER_FREIGHT) ? MASTER_FREIGHT : []; const zone = getZoneByCountry(countryOrZone); const weight = Number(weightKg \vert{}\vert{} 0); if (!zone \vert{}\vert{} !Number.isFinite(weight) \vert{}\vert{} weight <= 0 \vert{}\vert{} weight > 50) return 0; const billedWeight = ceilToHalfKg(weight); const row = freightTable.find((r) => Number(r.weight) === billedWeight); return Number(row?.[`z${zone}`] || 0);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function extractSiNoFromInvoice(invNo) {
+      const raw = String(invNo || '').trim();
+      if (!raw) return '';
+      const afterFirstLetter = raw.replace(/^[^A-Za-z]*[A-Za-z]/, '');
+      const middle4 = afterFirstLetter.match(/\d{4}/);
+      return middle4 ? middle4[0] : '';
+    }
+
+    function syncSiNoFromInvoice() {
+      const invVal = document.getElementById('invoiceNoInput').value;
+      document.getElementById('siNoInput').value = extractSiNoFromInvoice(invVal);
+    }
+
+    function parseDestinationCityAndCountry(destText) {
+      const raw = String(destText || '').trim();
+      if (!raw) return { city: 'HYOUGO', country: 'JAPAN' };
+      const upper = raw.toUpperCase();
+      if (upper.includes('HYOUGO') || upper.includes('HYOGO')) return { city: 'HYOUGO', country: 'JAPAN' };
+      if (upper.includes('KOBE')) return { city: 'KOBE CITY', country: 'JAPAN' };
+      if (upper.includes('OSAKA')) return { city: 'OSAKA', country: 'JAPAN' };
+      if (upper.includes('TOKYO')) return { city: 'TOKYO', country: 'JAPAN' };
+      if (upper.includes('JAPAN') || upper.includes('SUMITOMO')) return { city: 'HYOUGO', country: 'JAPAN' };
+      const parts = raw.split(/[,/|-]+/).map((s) => s.trim()).filter(Boolean);
+      if (parts.length >= 2) {
+        return { city: parts[0].toUpperCase(), country: parts[parts.length - 1].toUpperCase() };
+      }
+      return { city: upper, country: 'JAPAN' };
+    }
+
+    function mapDeliveryOption(partText) {
+      const t = String(partText || '').toLowerCase();
+      if (t.includes('core')) return 'Core Ball';
+      if (t.includes('pack') || t.includes('box') || t.includes('ctn')) return 'Packaging';
+      if (t.includes('equip') || t.includes('tool') || t.includes('mold')) return 'Equipment';
+      if (t.includes('mat') || t.includes('raw') || t.includes('rubber')) return 'Material';
+      return 'Finish Ball';
+    }
+
+    function normalizeCountryName(country) {
+      const clean = String(country || '').trim().toUpperCase().replace(/\s+/g, ' ');
+      if (clean === 'SOUTH AFRICA') return 'SOUTH AFRIKA';
+      return clean;
+    }
+
+    function getZoneByCountry(countryOrZone) {
+      const zones = typeof FREIGHT_ZONES !== 'undefined' && Array.isArray(FREIGHT_ZONES) ? FREIGHT_ZONES : [];
+      if (typeof countryOrZone === 'number') {
+        return countryOrZone >= 1 && countryOrZone <= 8 ? countryOrZone : null;
+      }
+      const raw = String(countryOrZone || '').trim().toUpperCase();
+      const zoneMatch = raw.match(/^(?:Z|ZONE\s*)?([1-8])$/);
+      if (zoneMatch) return Number(zoneMatch[1]);
+      const normalized = normalizeCountryName(raw);
+      const found = zones.find((z) =>
+        (z.countries || []).some((c) => normalizeCountryName(c) === normalized)
+      );
+      return found ? Number(found.zone) : null;
+    }
+
+    function ceilToHalfKg(weight) {
+      const w = Number(weight || 0);
+      if (w <= 0) return 0;
+      return Math.ceil(w * 2) / 2;
+    }
+
+    function getZoneFreightIdr(countryOrZone, weightKg) {
+      const freightTable = typeof MASTER_FREIGHT !== 'undefined' && Array.isArray(MASTER_FREIGHT) ? MASTER_FREIGHT : [];
+      const zone = getZoneByCountry(countryOrZone);
+      const weight = Number(weightKg || 0);
+      if (!zone || !Number.isFinite(weight) || weight <= 0 || weight > 50) return 0;
+      const billedWeight = ceilToHalfKg(weight);
+      const row = freightTable.find((r) => Number(r.weight) === billedWeight);
+      return Number(row?.[`z${zone}`] || 0);
     }
 
     function handleCurrencyChange() {
@@ -757,7 +846,7 @@
 
         const opt = document.createElement('option');
         opt.value = String(tr.id ?? docNo);
-        opt.textContent = `${labelNo} •${fLabel} • ${tr.tanggal \vert{}\vert{} '-'} [${stLabel}]`;
+        opt.textContent = `${labelNo} • ${fLabel} • ${tr.tanggal || '-'} [${stLabel}]`;
         sel.appendChild(opt);
       });
     }
@@ -794,24 +883,23 @@
 
       box.innerHTML = `
         <div class="grid-3" style="margin-bottom:10px;">
-          <div><strong>No. TR (Indicate Doc):</strong> ${esc(tr.indicate_document || '-')}</div>
-          <div><strong>Doc Number OUT:</strong> ${esc(tr.request_no || '-')}</div>
+          <div><strong>No. TR:</strong> ${esc(tr.indicate_document || '-')}</div>
+          <div><strong>Doc Number:</strong> ${esc(tr.request_no || '-')}</div>
           <div><strong>Tanggal:</strong> ${esc(tr.tanggal || '-')}</div>
-          <div><strong>Supplier / Consignee:</strong> ${esc(tr.supplier_name || '-')}</div>
-          <div><strong>PIC Supplier:</strong> ${esc(tr.supplier_pic || '-')}</div>
-          <div><strong>PIC Surindo:</strong> ${esc(tr.surindo_pic || '-')}</div>
-          <div><strong>Nett / Gross:</strong> ${packSummary.totalNett} Kg / ${packSummary.totalGross} Kg</div>
-          <div><strong>Dimensi:</strong> ${esc(packSummary.dimensionText)}</div>
+          <div><strong>Consignee:</strong> ${esc(tr.supplier_name || '-')}</div>
+          <div><strong>PIC:</strong> ${esc(tr.supplier_pic || '-')}</div>
           <div><strong>Status:</strong> ${esc(String(tr.status || 'pending').toUpperCase())}</div>
+          <div><strong>Net / Gross:</strong> ${packSummary.totalNett} Kg / ${packSummary.totalGross} Kg</div>
+          <div style="grid-column: span 2;"><strong>Dimension:</strong> ${esc(packSummary.dimensionText)}</div>
         </div>
         <table style="width:100%; border-collapse:collapse; background:#fff; font-size:12px;">
           <thead>
             <tr>
               <th style="border:1px solid #cbd5e1;padding:5px;width:40px;">No</th>
-              <th style="border:1px solid #cbd5e1;padding:5px;">Item / Group</th>
+              <th style="border:1px solid #cbd5e1;padding:5px;">Part Group</th>
               <th style="border:1px solid #cbd5e1;padding:5px;">Part No.</th>
               <th style="border:1px solid #cbd5e1;padding:5px;">Part Name</th>
-              <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Qty OUT</th>
+              <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Qty</th>
               <th style="border:1px solid #cbd5e1;padding:5px;">Unit</th>
             </tr>
           </thead>
@@ -907,7 +995,7 @@
       const rawItems = Array.isArray(tr.items) ? tr.items : [];
       const firstItemName = rawItems[0]?.part_name || rawItems[0]?.category || 'Golf Ball';
       const stuffing = tr.tanggal || todayIso();
-      const destSource = `${tr.supplier_address \vert{}\vert{} ''}${tr.supplier_name || ''}`;
+      const destSource = `${tr.supplier_address || ''} ${tr.supplier_name || ''}`;
       const parsedDest = parseDestinationCityAndCountry(destSource);
       const packSummary = summarizeTrPacking(tr);
       const curr = document.getElementById('paymentCurrencySelect').value;
@@ -915,7 +1003,25 @@
       document.getElementById('sendByInput').value = sendBy;
       document.getElementById('docDateInput').value = todayIso();
       document.getElementById('poNoInput').value = trNo;
-      document.getElementById('descriptionInput').value = `Sample Of ${firstItemName}`; document.getElementById('deliverySelect').value = mapDeliveryOption(rawItems[0]?.category \vert{}\vert{} firstItemName);  document.getElementById('consigneeInput').value = tr.supplier_name \vert{}\vert{} 'SUMITOMO RUBBER INDUSTRIES, LTD.'; document.getElementById('picConsigneeInput').value = tr.supplier_pic \vert{}\vert{} '';  document.getElementById('portDischargeInput').value = parsedDest.city \vert{}\vert{} 'HYOUGO'; document.getElementById('countryDischargeInput').value = parsedDest.country \vert{}\vert{} 'JAPAN'; document.getElementById('eta1PortInput').value = parsedDest.city \vert{}\vert{} 'HYOUGO';  document.getElementById('feederInput').value = sendBy; document.getElementById('stuffingDateInput').value = stuffing; recalcScheduleFromStuffing();  document.getElementById('netWeightInput').value = packSummary.totalNett; document.getElementById('grossWeightInput').value = packSummary.totalGross; document.getElementById('blTypeSelect').value = 'AIR WAYBILL'; document.getElementById('dimensionInput').value = packSummary.dimensionText; document.getElementById('containerInput').value = `BY ${sendBy}`;
+      document.getElementById('descriptionInput').value = `Sample Of ${firstItemName}`;
+      document.getElementById('deliverySelect').value = mapDeliveryOption(rawItems[0]?.category || firstItemName);
+
+      document.getElementById('consigneeInput').value = tr.supplier_name || 'SUMITOMO RUBBER INDUSTRIES, LTD.';
+      document.getElementById('picConsigneeInput').value = tr.supplier_pic || '';
+
+      document.getElementById('portDischargeInput').value = parsedDest.city || 'HYOUGO';
+      document.getElementById('countryDischargeInput').value = parsedDest.country || 'JAPAN';
+      document.getElementById('eta1PortInput').value = parsedDest.city || 'HYOUGO';
+
+      document.getElementById('feederInput').value = sendBy;
+      document.getElementById('stuffingDateInput').value = stuffing;
+      recalcScheduleFromStuffing();
+
+      document.getElementById('netWeightInput').value = packSummary.totalNett;
+      document.getElementById('grossWeightInput').value = packSummary.totalGross;
+      document.getElementById('blTypeSelect').value = 'AIR WAYBILL';
+      document.getElementById('dimensionInput').value = packSummary.dimensionText;
+      document.getElementById('containerInput').value = `BY ${sendBy}`;
 
       itemsData = (rawItems.length ? rawItems : [{ category: 'Finish Ball', part_no: '-', part_name: firstItemName, qty_out: 1, unit: 'DOZEN' }]).map((it) => {
         const qty = Number(it.qty_out ?? it.qty ?? 1);
@@ -940,7 +1046,7 @@
       document.getElementById('btnUbahDocTr').style.display = 'inline-block';
       document.getElementById('selectedTrSummary').style.display = 'block';
       document.getElementById('selectedTrSummary').innerHTML =
-        `Dokumen TR aktif: <strong>${esc(trNo)}</strong> (${esc(tr.request_no \vert{}\vert{} '-')}) • Tanggal: <strong>${esc(tr.tanggal || '-')}</strong>`;
+        `Doc TR aktif: <strong>${esc(trNo)}</strong> (${esc(tr.request_no || '-')}) • Tanggal: <strong>${esc(tr.tanggal || '-')}</strong>`;
       document.getElementById('mainInvoiceFormCard').style.display = 'block';
     }
 
@@ -962,4 +1068,115 @@
           <td>
             <select onchange="updateItemRow(${idx}, 'currency', this.value)">
               <option value="USD" ${it.currency === 'USD' ? 'selected' : ''}>USD</option>
-              <option value
+              <option value="YEN" ${it.currency === 'YEN' ? 'selected' : ''}>YEN</option>
+            </select>
+          </td>
+          <td><input type="number" min="0" step="any" value="${esc(it.price)}" onchange="updateItemRow(${idx}, 'price', Number(this.value || 0))" /></td>
+          <td style="text-align:right; font-weight:700;" id="rowTot_${idx}">${Number(it.total || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td><input type="text" value="${esc(it.pic_subpart)}" onchange="updateItemRow(${idx}, 'pic_subpart', this.value)" /></td>
+        </tr>
+      `).join('');
+    }
+
+    function updateItemRow(idx, field, val) {
+      if (!itemsData[idx]) return;
+      itemsData[idx][field] = val;
+      itemsData[idx].total = Number(itemsData[idx].qty || 0) * Number(itemsData[idx].price || 0);
+      const cell = document.getElementById(`rowTot_${idx}`);
+      if (cell) {
+        cell.textContent = itemsData[idx].total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      recalcPaymentTotals();
+    }
+
+    function recalcPaymentTotals() {
+      const totalQty = itemsData.reduce((s, it) => s + Number(it.qty || 0), 0);
+      const amountItems = itemsData.reduce((s, it) => s + Number(it.total || 0), 0);
+      const freight = Number(document.getElementById('freightAmountInput').value || 0);
+      document.getElementById('paymentQtyInput').value = totalQty;
+      document.getElementById('amountItemsInput').value = amountItems.toFixed(2);
+      document.getElementById('totalAmountInput').value = (amountItems + freight).toFixed(2);
+    }
+
+    function submitInvoicePackingList() {
+      const invoiceNo = document.getElementById('invoiceNoInput').value.trim();
+      if (!invoiceNo) {
+        alert('Invoice No. wajib diisi.');
+        document.getElementById('invoiceNoInput').focus();
+        return;
+      }
+
+      const newDoc = {
+        id: 'INV-' + Date.now(),
+        tr_id: selectedTr ? String(selectedTr.id ?? '') : '',
+        tr_no: selectedTr ? getDisplayTrNo(selectedTr) : '',
+        out_doc_no: selectedTr ? (selectedTr.request_no || '') : '',
+        pic: document.getElementById('picInput').value.trim(),
+        shipping: document.getElementById('shippingInput').value.trim(),
+        forwarder: document.getElementById('forwarderInput').value.trim(),
+        send_by: document.getElementById('sendByInput').value.trim(),
+        invoice_no: invoiceNo,
+        si_no: document.getElementById('siNoInput').value.trim(),
+        doc_date: document.getElementById('docDateInput').value,
+        po_no: document.getElementById('poNoInput').value.trim(),
+        description: document.getElementById('descriptionInput').value.trim(),
+        delivery: document.getElementById('deliverySelect').value,
+        etd_request: document.getElementById('etdRequestInput').value,
+        sold_type: document.getElementById('soldTypeInput').value.trim(),
+        consignee: document.getElementById('consigneeInput').value.trim(),
+        pic_consignee: document.getElementById('picConsigneeInput').value.trim(),
+        port_loading: document.getElementById('portLoadingInput').value.trim(),
+        country_loading: document.getElementById('countryLoadingInput').value.trim(),
+        port_discharge: document.getElementById('portDischargeInput').value.trim(),
+        country_discharge: document.getElementById('countryDischargeInput').value.trim(),
+        port_transit: document.getElementById('portTransitInput').value.trim(),
+        country_transit: document.getElementById('countryTransitInput').value.trim(),
+        feeder: document.getElementById('feederInput').value.trim(),
+        vessel_1st: document.getElementById('vessel1stInput').value.trim(),
+        vessel_2nd: document.getElementById('vessel2ndInput').value.trim(),
+        stuffing_date: document.getElementById('stuffingDateInput').value,
+        etd_port_label: document.getElementById('etdPortLabelInput').value.trim(),
+        etd_date: document.getElementById('etdDateInput').value,
+        etd_transit_port: document.getElementById('etdTransitPortInput').value.trim(),
+        etd_transit_date: document.getElementById('etdTransitDateInput').value,
+        eta1_port: document.getElementById('eta1PortInput').value.trim(),
+        eta1_date: document.getElementById('eta1DateInput').value,
+        eta2_port: document.getElementById('eta2PortInput').value.trim(),
+        eta2_date: document.getElementById('eta2DateInput').value,
+        net_weight: Number(document.getElementById('netWeightInput').value || 0),
+        gross_weight: Number(document.getElementById('grossWeightInput').value || 0),
+        bl_type: document.getElementById('blTypeSelect').value,
+        dimension: document.getElementById('dimensionInput').value.trim(),
+        container_info: document.getElementById('containerInput').value.trim(),
+        do_booking: document.getElementById('doBookingInput').value.trim(),
+        vol: document.getElementById('volInput').value.trim(),
+        additional: document.getElementById('additionalInput').value.trim(),
+        remarks_bl: document.getElementById('remarksBlInput').value.trim(),
+        items: itemsData,
+        price_term: document.getElementById('priceTermInput').value.trim(),
+        freight_term: document.getElementById('freightTermInput').value.trim(),
+        payment_term: document.getElementById('paymentTermInput').value.trim(),
+        payment_currency: document.getElementById('paymentCurrencySelect').value,
+        payment_qty: Number(document.getElementById('paymentQtyInput').value || 0),
+        payment_unit: document.getElementById('paymentUnitInput').value.trim(),
+        exchange_rate: Number(document.getElementById('exchangeRateInput').value || 0),
+        amount_items: Number(document.getElementById('amountItemsInput').value || 0),
+        forwarding_charge: document.getElementById('forwardingChargeInput').value.trim(),
+        freight_amount: Number(document.getElementById('freightAmountInput').value || 0),
+        total_amount: Number(document.getElementById('totalAmountInput').value || 0),
+        sign_by: document.getElementById('signByInput').value.trim(),
+        position: document.getElementById('positionInput').value.trim(),
+        status: 'pending',
+        created_by: currentUser.display_name || currentUser.username || 'Admin Purchasing',
+        created_at: new Date().toISOString()
+      };
+
+      allInvoices.unshift(newDoc);
+      localStorage.setItem(INVOICES_STORAGE_KEY, JSON.stringify(allInvoices));
+      window.location.href = '/invoice-packing-list.html';
+    }
+
+    populateTrDropdown();
+  </script>
+</body>
+</html>
