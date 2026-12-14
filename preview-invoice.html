@@ -5,7 +5,7 @@
   <title>Preview Invoice &amp; Packing List</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    @page { size: A4; margin: 10mm; }
+    @page { size: A4; margin: 8mm; }
     @media print {
       * {
         -webkit-print-color-adjust: exact !important;
@@ -30,7 +30,7 @@
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .btn-approve {
       background: #059669;
@@ -55,37 +55,38 @@
       max-width: 780px;
       margin: 0 auto 20px;
       background: #ffffff;
-      padding: 20px 28px;
+      padding: 16px 24px;
       border: 1px solid #cbd5e1;
       font-family: Arial, Helvetica, sans-serif;
-      font-size: 11px;
+      font-size: 10.5px;
       color: #000000;
     }
 
-    /* Kop Surat JPG dari folder proyek */
+    /* Kop Surat JPG */
     .kop-surat-box {
       margin-bottom: 6px;
     }
     .kop-surat-img {
       width: 100%;
-      max-height: 110px;
+      height: auto;
+      max-height: 135px;
       object-fit: contain;
       display: block;
     }
     .kop-fallback {
       border-bottom: 2px solid #000000;
-      padding-bottom: 6px;
+      padding-bottom: 5px;
       margin-bottom: 6px;
     }
     .kop-fallback-title {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 700;
       font-style: italic;
       margin: 0 0 2px;
     }
     .kop-fallback-sub {
       font-size: 9px;
-      line-height: 1.35;
+      line-height: 1.3;
       color: #1e293b;
     }
 
@@ -95,18 +96,18 @@
       align-items: baseline;
       border-top: 1.5px solid #000000;
       border-bottom: 1.5px solid #000000;
-      padding: 4px 6px;
-      margin-bottom: 8px;
+      padding: 3px 6px;
+      margin-bottom: 7px;
     }
     .doc-title {
       flex: 1;
       text-align: center;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
     }
     .doc-page {
-      font-size: 10px;
+      font-size: 9.5px;
       white-space: nowrap;
     }
 
@@ -114,54 +115,54 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 16px;
-      margin-bottom: 10px;
+      gap: 14px;
+      margin-bottom: 8px;
     }
     .inv-no-line {
       font-weight: 700;
-      font-size: 11.5px;
-      margin-bottom: 6px;
+      font-size: 11px;
+      margin-bottom: 4px;
     }
-    .consignee-block { line-height: 1.4; }
+    .consignee-block { line-height: 1.35; }
     .consignee-label {
       text-decoration: underline;
-      font-size: 10.5px;
-      margin-bottom: 2px;
+      font-size: 10px;
+      margin-bottom: 1px;
     }
     .right-meta-block {
-      min-width: 190px;
+      min-width: 185px;
       text-align: left;
-      line-height: 1.45;
+      line-height: 1.4;
     }
 
     .ship-grid {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 10px;
-      font-size: 10.5px;
+      margin-bottom: 8px;
+      font-size: 10px;
     }
     .ship-grid td {
       border: 1px solid #000000;
-      padding: 3px 6px;
+      padding: 2.5px 6px;
       vertical-align: top;
     }
     .ship-lbl {
-      width: 115px;
+      width: 112px;
       white-space: nowrap;
     }
 
     .items-table {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 12px;
-      font-size: 10.5px;
+      margin-bottom: 9px;
+      font-size: 10px;
     }
     .items-table th {
       border-top: 1.5px solid #000000;
       border-bottom: 1.5px solid #000000;
       border-left: 1px solid #000000;
       border-right: 1px solid #000000;
-      padding: 4px 6px;
+      padding: 3px 5px;
       font-weight: 700;
       text-align: center;
       background: #ffffff;
@@ -169,7 +170,7 @@
     .items-table td {
       border-left: 1px solid #000000;
       border-right: 1px solid #000000;
-      padding: 3px 6px;
+      padding: 2.5px 5px;
       vertical-align: top;
     }
     .items-table tr.summary-line td { border-top: 1px solid #000000; }
@@ -183,56 +184,71 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 20px;
-      margin-top: 8px;
+      gap: 18px;
+      margin-top: 6px;
     }
     .pl-block {
       flex: 1;
-      line-height: 1.55;
-      font-size: 10.5px;
-    }
-    .pl-title { font-weight: 700; margin-bottom: 2px; }
-    .pl-label { display: inline-block; width: 95px; }
-    .pl-multi-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 4px;
       font-size: 10px;
     }
-    .pl-multi-table th, .pl-multi-table td {
+    .pl-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .pl-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9.5px;
+    }
+    .pl-table th {
       border: 1px solid #000000;
-      padding: 2px 5px;
+      padding: 2.5px 5px;
+      font-weight: 700;
+      text-align: center;
+      background: #f8fafc;
+    }
+    .pl-table td {
+      border: 1px solid #000000;
+      padding: 2.5px 5px;
+      vertical-align: middle;
+    }
+    .pl-table tr.pl-total td {
+      font-weight: 700;
+      background: #f1f5f9;
     }
 
     .sign-block {
-      width: 230px;
+      width: 215px;
       text-align: center;
-      line-height: 1.4;
+      line-height: 1.35;
       flex-shrink: 0;
+      font-size: 10px;
     }
-    .sign-company { font-weight: 700; margin-bottom: 6px; }
+    .sign-company { font-weight: 700; margin-bottom: 4px; }
     .sign-stamp-area {
-      min-height: 54px;
+      min-height: 44px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      margin: 4px 0;
+      margin: 2px 0;
     }
     .digital-stamp {
       display: inline-flex;
       flex-direction: column;
       align-items: center;
-      border: 1.5px solid #1e3a8a;
+      border: 1.5px solid #047857;
       border-radius: 4px;
-      padding: 2px 5px;
-      color: #1e3a8a;
-      background: #eff6ff;
+      padding: 2px 6px;
+      color: #065f46;
+      background: #ecfdf5;
       font-size: 8px;
       line-height: 1.15;
     }
-    .digital-stamp.approved { border-color: #047857; color: #065f46; background: #ecfdf5; }
-    .digital-stamp.rejected { border-color: #b91c1c; color: #991b1b; background: #fef2f2; }
+    .digital-stamp.rejected {
+      border-color: #b91c1c;
+      color: #991b1b;
+      background: #fef2f2;
+    }
     .sign-name { font-weight: 700; text-decoration: underline; }
     .c { text-align: center; }
     .r { text-align: right; }
@@ -384,15 +400,18 @@
       const freightAmt = Number(inv.freight_amount || 0);
       const grandTotal = subTotal + forwardingCharges + freightAmt;
 
-      const totalCartons = packingBoxes.length
-        ? packingBoxes.reduce((s, b) => s + Math.max(1, Number(b.jumlah_box || 1)), 0)
-        : 1;
-      const totalNett = packingBoxes.length
-        ? packingBoxes.reduce((s, b) => s + Number(b.nett || 0), 0)
-        : Number(inv.net_weight || 0);
-      const totalGross = packingBoxes.length
-        ? packingBoxes.reduce((s, b) => s + Number(b.gross || 0), 0)
-        : Number(inv.gross_weight || 0);
+      const normalizedBoxes = packingBoxes.length
+        ? packingBoxes
+        : [{
+            jumlah_box: inv.total_box || 1,
+            dimensi: inv.dimension || '-',
+            nett: inv.net_weight || 0,
+            gross: inv.gross_weight || 0
+          }];
+
+      const totalCartons = normalizedBoxes.reduce((s, b) => s + Math.max(1, Number(b.jumlah_box || 1)), 0);
+      const totalNett = normalizedBoxes.reduce((s, b) => s + Number(b.nett || 0), 0);
+      const totalGross = normalizedBoxes.reduce((s, b) => s + Number(b.gross || 0), 0);
 
       const caseMarkText = inv.case_mark || inv.remarks_bl || `${totalCartons} CARTON`;
       const portLoadingText = [inv.port_loading, inv.country_loading].filter(Boolean).join(' - ') || '-';
@@ -409,61 +428,23 @@
         </tr>
       `).join('');
 
-      const packingSummaryHtml = packingBoxes.length > 1
-        ? `
-          <table class="pl-multi-table">
-            <thead>
-              <tr>
-                <th>Box</th>
-                <th>Dimension</th>
-                <th>Nett</th>
-                <th>Gross</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${packingBoxes.map((b, i) => `
-                <tr>
-                  <td class="c">${Number(b.jumlah_box || 1)} Carton (#${i + 1})</td>
-                  <td class="c">${esc(b.dimensi || '-')}</td>
-                  <td class="r">${Number(b.nett || 0).toFixed(2)} Kgs</td>
-                  <td class="r">${Number(b.gross || 0).toFixed(2)} Kgs</td>
-                </tr>
-              `).join('')}
-              <tr class="bold">
-                <td colspan="2">Total: ${totalCartons} Carton</td>
-                <td class="r">${totalNett.toFixed(2)} Kgs</td>
-                <td class="r">${totalGross.toFixed(2)} Kgs</td>
-              </tr>
-            </tbody>
-          </table>
-        `
-        : `
-          <div><span class="pl-label">Net Weight</span>: ${totalNett.toFixed(2)} Kgs</div>
-          <div><span class="pl-label">Gross Weight</span>: ${totalGross.toFixed(2)} Kgs</div>
-          <div><span class="pl-label">Dimention</span>: ${esc(inv.dimension || (packingBoxes[0] && packingBoxes[0].dimensi) || '-')}</div>
-        `;
+      const packingRowsHtml = normalizedBoxes.map((b, i) => `
+        <tr>
+          <td class="c">${Number(b.jumlah_box || 1).toLocaleString('id-ID')} Carton (#${i + 1})</td>
+          <td class="c">${esc(b.dimensi || '-')}</td>
+          <td class="r">${Number(b.nett || 0).toFixed(2)} Kgs</td>
+          <td class="r">${Number(b.gross || 0).toFixed(2)} Kgs</td>
+        </tr>
+      `).join('');
 
-      const picIssued = inv.pic || inv.created_by || 'Ahmad N.';
       const approverName = inv.approved_by || inv.sign_by || 'Indra Ari Yudhanto';
       const approverPos = inv.position || 'GM Purchasing Dept.';
 
-      const stampsHtml = `
-        <div class="digital-stamp" title="Issued by ${esc(picIssued)}">
-          <strong>ISSUED</strong>
-          <span>${esc(picIssued)}</span>
-        </div>
-        ${st === 'approved' ? `
-          <div class="digital-stamp approved" title="Approved by ${esc(approverName)}">
-            <strong>APPROVED</strong>
-            <span>${esc(approverName)}</span>
-          </div>
-        ` : st === 'rejected' ? `
-          <div class="digital-stamp rejected" title="Rejected by ${esc(approverName)}">
-            <strong>REJECTED</strong>
-            <span>${esc(approverName)}</span>
-          </div>
-        ` : ''}
-      `;
+      const approvalStampHtml = st === 'approved'
+        ? `<div class="digital-stamp"><strong>APPROVED</strong><span>${esc(approverName)}</span></div>`
+        : st === 'rejected'
+          ? `<div class="digital-stamp rejected"><strong>REJECTED</strong><span>${esc(approverName)}</span></div>`
+          : '';
 
       document.getElementById('docContent').innerHTML = `
         <div class="doc-box">
@@ -489,7 +470,7 @@
 
             <div class="right-meta-block">
               <div>${fmtLongDate(inv.doc_date)}</div>
-              <div style="margin-top:10px;">
+              <div style="margin-top:8px;">
                 <div class="consignee-label">Case mark :</div>
                 <div>${esc(caseMarkText)}</div>
               </div>
@@ -545,7 +526,7 @@
               ${itemRowsHtml}
               <tr>
                 <td></td>
-                <td style="font-style:italic; padding-top:6px; padding-bottom:10px;">
+                <td style="font-style:italic; padding-top:4px; padding-bottom:7px;">
                   ${esc(inv.customs_note || '"Value for Customs purpose only"')}
                 </td>
                 <td></td>
@@ -579,12 +560,30 @@
           <div class="bottom-grid">
             <div class="pl-block">
               <div class="pl-title">Packing List :</div>
-              ${packingSummaryHtml}
+              <table class="pl-table">
+                <thead>
+                  <tr>
+                    <th>Box / Carton</th>
+                    <th>Dimension</th>
+                    <th>Nett Weight</th>
+                    <th>Gross Weight</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${packingRowsHtml}
+                  <tr class="pl-total">
+                    <td>Total: ${totalCartons.toLocaleString('id-ID')} Carton</td>
+                    <td class="c">-</td>
+                    <td class="r">${totalNett.toFixed(2)} Kgs</td>
+                    <td class="r">${totalGross.toFixed(2)} Kgs</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
 
             <div class="sign-block">
               <div class="sign-company">PT. SUMI RUBBER INDONESIA</div>
-              <div class="sign-stamp-area">${stampsHtml}</div>
+              <div class="sign-stamp-area">${approvalStampHtml}</div>
               <div class="sign-name">${esc(approverName)}</div>
               <div>${esc(approverPos)}</div>
             </div>
