@@ -2,637 +2,848 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Preview Invoice &amp; Packing List</title>
+  <title>Riwayat Invoice &amp; Packing List</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    @page { size: A4; margin: 0; }
-    @media print {
-      * {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-      .sidebar, .topbar, .no-print { display: none !important; }
-      body {
-        background: #ffffff !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        display: block;
-        overflow: visible;
-      }
-      .main-content { overflow: visible; margin: 0 !important; width: 100% !important; }
-      .container { padding: 0 !important; margin: 0 !important; max-width: none !important; overflow: visible; }
-      .doc-box {
-        border: none !important;
-        box-shadow: none !important;
-        margin: 0 auto !important;
-        width: 210mm !important;
-        min-height: 297mm !important;
-        max-width: 210mm !important;
-        padding: 38mm 13mm 24mm 13mm !important;
-      }
+    .sidebar {
+      transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
+      width: 250px;
+      min-width: 250px;
+      position: relative;
     }
-
-    .preview-toolbar {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin: 14px 0;
+    .main-content {
+      transition: margin-left 0.25s ease, width 0.25s ease;
     }
-    .btn-approve {
-      background: #059669;
-      color: #ffffff;
+    body.sidebar-hidden .sidebar {
+      transform: translateX(-100%);
+      width: 0;
+      min-width: 0;
+      overflow: hidden;
+      padding: 0;
+    }
+    body.sidebar-hidden .main-content {
+      margin-left: 0;
+      width: 100%;
+    }
+    body.sidebar-hidden .topbar {
+      padding-left: 64px;
+    }
+    .burger-btn-sidebar {
+      background: transparent;
       border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px 8px;
+      border-radius: 6px;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: background 0.15s;
     }
-    .btn-approve:hover { background: #047857; }
-    .status-pill {
-      display: inline-block;
+    .burger-btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .floating-burger-btn {
+      display: none;
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 1000;
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      align-items: center;
+      justify-content: center;
+    }
+    body.sidebar-hidden .floating-burger-btn {
+      display: flex;
+    }
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       padding: 5px 12px;
       border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      background: #e2e8f0;
-      color: #334155;
-    }
-    .status-pill.pending { background: #fef3c7; color: #92400e; }
-    .status-pill.approved { background: #d1fae5; color: #065f46; }
-    .status-pill.rejected { background: #fee2e2; color: #991b1b; }
-
-    .doc-box {
-      width: 794px;
-      min-height: 1122px;
-      margin: 0 auto 24px;
-      background-color: #ffffff;
-      background-image: url('./assets/kop_surat.jpg');
-      background-size: 100% 100%;
-      background-position: center top;
-      background-repeat: no-repeat;
-      padding: 146px 42px 88px 42px;
-      border: 1px solid #cbd5e1;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
-      font-family: Arial, Helvetica, sans-serif;
-      font-size: 10.8px;
-      color: #000000;
-      box-sizing: border-box;
-    }
-
-    .sheet-layer {
-      background: rgba(255, 255, 255, 0.92);
-      padding: 4px 6px;
-    }
-
-    .doc-title-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      border-top: 1.5px solid #000000;
-      border-bottom: 1.5px solid #000000;
-      padding: 3px 6px;
-      margin-bottom: 6px;
-      background: #ffffff;
-    }
-    .doc-title {
-      flex: 1;
-      text-align: center;
       font-size: 12.5px;
       font-weight: 700;
-      letter-spacing: 0.4px;
+      background: #f5f3ff;
+      color: #5b21b6;
+      border: 1px solid #ddd6fe;
     }
-    .doc-page {
-      font-size: 9px;
-      white-space: nowrap;
-    }
-
-    /* Header: +2.3px lebih besar dari tabel Data Barang & Packing List (8.5px -> 10.8px) */
-    .header-top-grid {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 5px;
-      background: #ffffff;
-    }
-    .header-top-grid td {
-      border: 1px solid #000000;
-      padding: 3.5px 6px;
-      vertical-align: top;
-      line-height: 1.35;
-      font-size: 10.8px;
-    }
-    .fld-lbl {
-      font-weight: 700;
-      font-size: 10.5px;
-      color: #111827;
-    }
-    .consignee-detail {
-      margin-top: 2px;
-      line-height: 1.35;
-    }
-
-    /* Blok Port Loading ke bawah: pakai ":" + garis pinggiran penuh + sekat tengah */
-    .ship-grid {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 6px;
-      background: #ffffff;
-    }
-    .ship-grid td {
-      border: 1px solid #000000;
-      padding: 3px 6px;
-      vertical-align: top;
-      line-height: 1.3;
-      font-size: 10.8px;
-    }
-    .ship-grid td.mid-divider {
-      border-right: 1.5px solid #000000;
-    }
-    .ship-key {
-      width: 118px;
-      font-weight: 700;
-      white-space: nowrap;
-      font-size: 10.5px;
-    }
-    .purpose-note {
-      font-style: italic;
-      font-size: 10.8px;
-    }
-
-    .sec-caption {
-      font-weight: 700;
-      font-size: 9.5px;
-      margin: 6px 0 3px;
-      text-transform: uppercase;
-      letter-spacing: 0.25px;
-    }
-
-    /* Tabel Data Barang & Packing List: 8.5px */
-    .full-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 6px;
-      background: #ffffff;
-      font-size: 8.5px;
-    }
-    .full-table th {
-      border: 1px solid #000000;
-      padding: 3px 4.5px;
-      font-weight: 700;
-      font-size: 8.5px;
-      text-align: center;
-      background: #f3f4f6;
-      line-height: 1.22;
-    }
-    .full-table td {
-      border: 1px solid #000000;
-      padding: 2.5px 4.5px;
-      font-size: 8.5px;
-      vertical-align: middle;
-      line-height: 1.25;
-    }
-    .full-table tr.sum-row td {
-      font-weight: 700;
-      background: #ffffff;
-    }
-    .full-table tr.grand-row td {
-      font-weight: 700;
-      background: #e5e7eb;
-      border-top: 1.5px solid #000000;
-      border-bottom: 1.5px solid #000000;
-    }
-
-    .sign-footer-box {
-      margin-top: 8px;
-      padding-top: 4px;
+    .history-header-bar {
       display: flex;
-      justify-content: flex-end;
-      background: #ffffff;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
     }
-    .sign-area {
-      width: 215px;
-      text-align: center;
-      line-height: 1.32;
-      font-size: 9.5px;
-    }
-    .sign-company {
+    .badge-waiting {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
       font-weight: 700;
-      font-size: 9.5px;
-      margin-bottom: 2px;
+      background: #fef3c7;
+      color: #92400e;
     }
-    .sign-stamp-slot {
-      min-height: 32px;
+    .table-wrap {
+      overflow-x: auto;
+    }
+    .action-group {
       display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .btn-small {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      line-height: 1.2;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-small:hover {
+      opacity: 0.9;
+    }
+    .btn-email {
+      background: #0284c7;
+      color: #ffffff;
+    }
+    .btn-danger {
+      background: #dc2626;
+      color: #ffffff;
+    }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    /* Modal Email Forwarder */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 2000;
       align-items: center;
       justify-content: center;
-      margin: 2px 0;
+      padding: 16px;
     }
-    .digital-stamp {
-      display: inline-flex;
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      background: #ffffff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      display: flex;
       flex-direction: column;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 14px 20px;
+      background: #1e3a8a;
+      color: #ffffff;
+      display: flex;
       align-items: center;
-      border: 1.5px solid #047857;
-      border-radius: 4px;
-      padding: 2px 6px;
-      color: #065f46;
-      background: #ecfdf5;
-      font-size: 7.5px;
-      line-height: 1.15;
+      justify-content: space-between;
     }
-    .digital-stamp.rejected {
-      border-color: #b91c1c;
-      color: #991b1b;
-      background: #fef2f2;
+    .modal-header h4 {
+      margin: 0;
+      font-size: 15.5px;
     }
-    .sign-name {
+    .modal-close-btn {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 20px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) {
+      .form-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-group label {
+      font-size: 12px;
       font-weight: 700;
-      font-size: 9.5px;
-      text-decoration: underline;
+      color: #334155;
     }
-    .sign-pos {
-      font-size: 9px;
+    .field-group input,
+    .field-group textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 13px;
+      font-family: inherit;
     }
-
-    .c { text-align: center; }
-    .r { text-align: right; }
-    .bold { font-weight: 700; }
+    .field-group textarea {
+      min-height: 210px;
+      line-height: 1.5;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .attachment-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 12.5px;
+    }
+    .attachment-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #0f172a;
+      font-weight: 600;
+    }
+    .attachment-badge {
+      background: #fee2e2;
+      color: #991b1b;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .modal-footer {
+      padding: 12px 20px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .helper-note {
+      font-size: 11.5px;
+      color: #475569;
+    }
   </style>
 </head>
 <body>
-  <div class="main-content" style="width:100%;">
-    <div class="container">
-      <div class="no-print preview-toolbar">
-        <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
-        <a href="/invoice-packing-list.html" class="btn btn-secondary">← Kembali ke Riwayat</a>
-        <span id="atasanActionGroup" style="display:none; gap:8px; align-items:center;"></span>
-        <span id="statusBadge" class="status-pill">Status: -</span>
-      </div>
+  <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
+  <div class="sidebar" id="sidebarNav"></div>
 
-      <div id="docContent"></div>
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h3 style="margin:0;">🧾 Commercial Invoice &amp; Packing List</h3>
+      </div>
+      <div>
+        <span id="topbarRoleBadge" class="role-pill">Admin Purchasing</span>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="card">
+        <div class="history-header-bar">
+          <div>
+            <h3 style="margin:0;">Riwayat Invoice &amp; Packing List</h3>
+            <div style="font-size:12.5px; color:#64748b; margin-top:2px;">
+              Total: <strong id="invoiceHistoryCount">0</strong> dokumen
+            </div>
+          </div>
+          <a href="/tambah-invoice-packing-list.html" class="btn btn-primary" style="text-decoration:none;">
+            + Buat Invoice &amp; Packing List
+          </a>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No. Invoice</th>
+                <th>No. SI</th>
+                <th>PO No.</th>
+                <th>Tanggal</th>
+                <th>Stuffing / ETD / ETA</th>
+                <th>Consignee / PIC</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="invoiceHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </div>
 
+  <!-- Modal Email to Forwarder -->
+  <div class="modal-backdrop" id="emailForwarderModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h4>✉️ Email to Forwarder (Airindo)</h4>
+        <button type="button" class="modal-close-btn" onclick="closeEmailModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="emailToInput">To (Forwarder)</label>
+            <input type="text" id="emailToInput" value="airindoame@gmail.com" />
+          </div>
+          <div class="field-group">
+            <label for="emailRecipientName">Sapaan Penerima</label>
+            <input type="text" id="emailRecipientName" value="Bu Ambar" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="emailCcInput">CC</label>
+          <input
+            type="text"
+            id="emailCcInput"
+            value="billingairindo@gmail.com; Astry Fransiska; Deni Kusdinar; Anggi Octaviana; Ahmad Adilah; Ahmad Nurjaman"
+          />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="emailCategoryInput">Kategori (sample of ...)</label>
+            <input type="text" id="emailCategoryInput" oninput="syncEmailBodyFromFields()" />
+          </div>
+          <div class="field-group">
+            <label for="emailDestinationInput">Tujuan Ekspor</label>
+            <input type="text" id="emailDestinationInput" value="Jepang" oninput="syncEmailBodyFromFields()" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="emailSubjectInput">Subject</label>
+          <input type="text" id="emailSubjectInput" />
+        </div>
+
+        <div class="field-group">
+          <label>Lampiran Otomatis (Invoice &amp; Packing List PDF)</label>
+          <div class="attachment-chip">
+            <div class="attachment-info">
+              <span class="attachment-badge">PDF</span>
+              <span id="attachmentFileName">-</span>
+              <span id="attachmentFileSize" style="color:#64748b; font-weight:400;"></span>
+            </div>
+            <button type="button" class="btn-small btn-secondary" onclick="downloadCurrentInvoicePdf()">
+              Unduh PDF
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="emailBodyInput">Isi Email</label>
+          <textarea id="emailBodyInput"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="helper-note">File PDF invoice otomatis di-generate &amp; diunduh/dilampirkan saat kirim.</span>
+        <div class="action-group">
+          <button type="button" class="btn-small btn-secondary" onclick="copyEmailContent()">
+            Copy Isi Email
+          </button>
+          <button type="button" class="btn-small btn-email" onclick="sendEmailToForwarder()">
+            Kirim Email &amp; Lampirkan PDF
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/masterData.js"></script>
+  <script src="/js/systemConfig.js"></script>
   <script>
+    const SIDEBAR_STATE_KEY = 'sidebar_hidden';
     const SESSION_STORAGE_KEY = 'current_user';
     const INVOICES_STORAGE_KEY = 'invoices';
 
-    function getCurrentUser() {
-      try { return JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null'); }
-      catch (_) { return null; }
+    function applySidebarState() {
+      document.body.classList.toggle('sidebar-hidden', localStorage.getItem(SIDEBAR_STATE_KEY) === 'true');
+    }
+    function toggleSidebar() {
+      const next = !document.body.classList.contains('sidebar-hidden');
+      localStorage.setItem(SIDEBAR_STATE_KEY, next ? 'true' : 'false');
+      applySidebarState();
     }
 
-    const currentUser = getCurrentUser();
+    const currentUser = (() => {
+      try { return JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null'); }
+      catch (_) { return null; }
+    })();
     if (!currentUser || !currentUser.role) {
       window.location.href = '/index.html';
     }
 
-    const isAtasan = String(currentUser?.role || '').trim().toLowerCase() === 'atasan';
-    const params = new URLSearchParams(location.search);
-    const invId = params.get('id');
-    const invNoParam = params.get('invoice_no');
+    function handleLogout(e) {
+      if (e) e.preventDefault();
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      window.location.href = '/index.html';
+    }
 
-    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
 
-    const MONTHS_EN = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
-    ];
-    function fmtLongDate(v) {
-      if (!v) return '-';
-      const d = new Date(v);
-      if (isNaN(d)) return esc(v);
-      return `${MONTHS_EN[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+    function bindSidebarCloseBtn(container) {
+      if (!container) return;
+      const closeBtn = container.querySelector('.burger-btn-sidebar');
+      if (closeBtn && !closeBtn.dataset.boundToggle) {
+        closeBtn.dataset.boundToggle = 'true';
+        closeBtn.addEventListener('click', toggleSidebar);
+      }
     }
 
-    function fmtNum(val) {
-      return Number(val || 0).toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
-    }
-
-    function resolveFactoryCode(inv) {
-      const raw = String(inv?.factory_label || inv?.factory || inv?.factory_key || '').trim().toUpperCase();
-      if (raw === 'GB2' || raw === 'II' || raw === '2' || raw === 'FACTORY II' || raw === 'FACTORY 2') {
-        return 'Factory II';
-      }
-      if (raw === 'GB1' || raw === 'I' || raw === '1' || raw === 'FACTORY I' || raw === 'FACTORY 1') {
-        return 'Factory I';
-      }
-      const refNo = String(inv?.tr_no || inv?.po_no || inv?.invoice_no || '').toUpperCase();
-      return refNo.includes('-II-') ? 'Factory II' : 'Factory I';
-    }
-
-    function prosesApprovalInvoice(decision) {
-      if (!isAtasan) return alert('Hanya role Atasan yang dapat melakukan approval.');
-      const list = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
-      const idx = list.findIndex((x) =>
-        (invId && String(x.id) === String(invId)) ||
-        (invNoParam && String(x.invoice_no) === String(invNoParam))
-      );
-      if (idx === -1) return alert('Dokumen tidak ditemukan.');
-
-      const targetDoc = list[idx];
-      const label = decision === 'approved' ? 'MENYETUJUI (APPROVE)' : 'MENOLAK (REJECT)';
-      if (!confirm(`Yakin ingin ${label} Invoice & Packing List ${targetDoc.invoice_no || '-'}?`)) return;
-
-      const approverName = currentUser?.display_name || targetDoc.sign_by || 'Indra Ari Yudhanto';
-      list[idx] = {
-        ...targetDoc,
-        status: decision,
-        approved_by: approverName,
-        approved_at: new Date().toISOString()
-      };
-      localStorage.setItem(INVOICES_STORAGE_KEY, JSON.stringify(list));
-      renderPreviewPage();
-    }
-
-    function buildPackingRows(inv) {
-      const rawBoxes = Array.isArray(inv.packing_boxes) ? inv.packing_boxes : [];
-      if (rawBoxes.length > 0) {
-        return rawBoxes.map((b, i) => ({
-          label: rawBoxes.length > 1 ? `Box ${i + 1}` : 'Box',
-          jumlahBox: Math.max(1, Number(b.jumlah_box || 1)),
-          netWeight: Number(b.nett || 0),
-          grossWeight: Number(b.gross || 0),
-          dimension: String(b.dimensi || inv.dimension || '-').trim() || '-'
-        }));
-      }
-
-      return [{
-        label: 'Box',
-        jumlahBox: Math.max(1, Number(inv.total_box || 1)),
-        netWeight: Number(inv.net_weight || 0),
-        grossWeight: Number(inv.gross_weight || 0),
-        dimension: String(inv.dimension || '-').trim() || '-'
-      }];
-    }
-
-    function renderPreviewPage() {
-      const list = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
-      const inv = list.find((x) =>
-        (invId && String(x.id) === String(invId)) ||
-        (invNoParam && String(x.invoice_no) === String(invNoParam))
-      );
-
-      const statusBadge = document.getElementById('statusBadge');
-      const atasanGroup = document.getElementById('atasanActionGroup');
-
-      if (!inv) {
-        statusBadge.textContent = 'Status: -';
-        atasanGroup.style.display = 'none';
-        document.getElementById('docContent').innerHTML = `
-          <div class="doc-box"><div class="sheet-layer"><p class="c" style="padding:24px 0;">Data Invoice &amp; Packing List tidak ditemukan.</p></div></div>
-        `;
-        return;
-      }
-
-      document.title = `Invoice & Packing List — ${inv.invoice_no || ''}`;
-      const st = String(inv.status || 'pending').toLowerCase();
-      statusBadge.textContent = 'Status: ' + st.toUpperCase();
-      statusBadge.className = 'status-pill ' + (['pending', 'approved', 'rejected'].includes(st) ? st : '');
-
-      if (isAtasan && st === 'pending') {
-        atasanGroup.style.display = 'inline-flex';
-        atasanGroup.innerHTML = `
-          <button type="button" class="btn btn-approve" onclick="prosesApprovalInvoice('approved')">✓ Approve</button>
-          <button type="button" class="btn btn-danger" onclick="prosesApprovalInvoice('rejected')">✕ Reject</button>
-        `;
-      } else {
-        atasanGroup.style.display = 'none';
-        atasanGroup.innerHTML = '';
-      }
-
-      const curr = inv.payment_currency || 'USD';
-      const items = Array.isArray(inv.items) ? inv.items : [];
-
-      const consigneePic = String(inv.pic_consignee || '').trim();
-      const itemPics = items
-        .map((it) => String(it.pic_subpart || it.pic || '').trim())
-        .filter(Boolean);
-      const uniqueItemPics = Array.from(new Set(itemPics));
-      const showItemPicColumn =
-        uniqueItemPics.length > 1 ||
-        (uniqueItemPics.length === 1 && uniqueItemPics[0].toLowerCase() !== consigneePic.toLowerCase());
-
-      const subTotal = items.reduce((s, it) => s + Number(it.total || 0), 0);
-      const forwardingCharges = Number(inv.forwarding_charges ?? inv.forwarding_charge ?? 0);
-      const freightAmt = Number(inv.freight_amount || 0);
-      const grandTotal = subTotal + forwardingCharges + freightAmt;
-
-      const totalItemCols = showItemPicColumn ? 8 : 7;
-      const summaryLabelColspan = totalItemCols - 1;
-
-      const itemRowsHtml = items.map((it) => {
-        const itemPic = String(it.pic_subpart || it.pic || '-').trim() || '-';
-        return `
-          <tr>
-            <td>${esc(it.part_group || it.category || '-')}</td>
-            <td class="c">${esc(it.part_no || '-')}</td>
-            <td>${esc(it.part_name || '-')}</td>
-            <td class="r">${Number(it.qty || 0).toLocaleString('id-ID')}</td>
-            <td class="c">${esc(it.unit || 'DOZEN')}</td>
-            <td class="r">${fmtNum(it.price)}</td>
-            ${showItemPicColumn ? `<td class="c">${esc(itemPic)}</td>` : ''}
-            <td class="r">${fmtNum(it.total)}</td>
-          </tr>
-        `;
-      }).join('');
-
-      const packRows = buildPackingRows(inv);
-      const isMultiDistinctBox = packRows.length > 1;
-      const totalBox = packRows.reduce((s, r) => s + Number(r.jumlahBox || 0), 0);
-      const totalNet = packRows.reduce((s, r) => s + Number(r.netWeight || 0), 0);
-      const totalGross = packRows.reduce((s, r) => s + Number(r.grossWeight || 0), 0);
-
-      const packingBodyHtml = isMultiDistinctBox
-        ? packRows.map((r) => `
-            <tr>
-              <td class="c">${Number(r.jumlahBox).toLocaleString('id-ID')} (${esc(r.label)})</td>
-              <td class="r">${r.netWeight.toFixed(2)} Kgs</td>
-              <td class="r">${r.grossWeight.toFixed(2)} Kgs</td>
-              <td class="c">${esc(r.dimension)}</td>
-            </tr>
-          `).join('')
-        : `
-          <tr>
-            <td class="c">${totalBox.toLocaleString('id-ID')}</td>
-            <td class="r">${totalNet.toFixed(2)} Kgs</td>
-            <td class="r">${totalGross.toFixed(2)} Kgs</td>
-            <td class="c">${esc(packRows[0].dimension)}</td>
-          </tr>
-        `;
-
-      const factoryCode = resolveFactoryCode(inv);
-      const caseMarkText = inv.case_mark || inv.remarks_bl || `${totalBox} Carton`;
-      const portLoadingText = [inv.port_loading, inv.country_loading].filter(Boolean).join(' - ') || '-';
-      const portDischargeText = [inv.port_discharge, inv.country_discharge].filter(Boolean).join(' - ') || '-';
-      const purposeText = inv.purpose || 'Value for Customs purpose only';
-      const descText = inv.description || 'Sample of Finish Ball';
-
-      const approverName = inv.approved_by || inv.sign_by || 'Indra Ari Yudhanto';
-      const approverPos = inv.position || 'GM Purchasing Dept.';
-
-      const approvalStampHtml = st === 'approved'
-        ? `<div class="digital-stamp"><strong>APPROVED</strong><span>${esc(approverName)}</span></div>`
-        : st === 'rejected'
-          ? `<div class="digital-stamp rejected"><strong>REJECTED</strong><span>${esc(approverName)}</span></div>`
-          : '';
-
-      document.getElementById('docContent').innerHTML = `
-        <div class="doc-box">
-          <div class="sheet-layer">
-            <div class="doc-title-bar">
-              <span class="doc-title">INVOICE &amp; PACKING LIST</span>
-              <span class="doc-page">Page 1 of 1</span>
+    function renderFallbackSidebar(container, user, activeKey, onLogout) {
+      if (!container) return;
+      const roleLabel = user && user.display_name ? user.display_name : 'Admin Purchasing';
+      const navItems = [
+        { key: 'dashboard', label: 'Dashboard', href: '/dashboard.html' },
+        { key: 'input-out', label: 'Input OUT', href: '/input-out.html' },
+        { key: 'invoice-pl', label: 'Invoice & Packing List', href: '/invoice-packing-list.html' },
+        { key: 'approval', label: 'Approval', href: '/approval.html' },
+        { key: 'report', label: 'Report', href: '/report.html' }
+      ];
+      container.innerHTML = `
+        <div style="padding:18px 16px;color:#ffffff;display:flex;flex-direction:column;height:100%;box-sizing:border-box;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:18px;">
+            <div>
+              <div style="font-weight:800;font-size:15px;line-height:1.35;margin-bottom:4px;">Finished Goods</div>
+              <div style="font-size:12px;color:#bfdbfe;">${esc(roleLabel)}</div>
             </div>
-
-            <!-- HEADER -->
-            <table class="header-top-grid">
-              <colgroup>
-                <col style="width:56%;" />
-                <col style="width:44%;" />
-              </colgroup>
-              <tr>
-                <td>
-                  <div class="fld-lbl">Consignee</div>
-                  <div class="consignee-detail">
-                    <div class="bold">${esc(inv.consignee || '-')}</div>
-                    <div><span class="fld-lbl">Address:</span> ${esc(inv.consignee_address || '-').replace(/\n/g, '<br/>')}</div>
-                    <div><span class="fld-lbl">Tel:</span> ${esc(inv.consignee_tel || '-')} &nbsp;|&nbsp; <span class="fld-lbl">Fax:</span> ${esc(inv.consignee_fax || '-')}</div>
-                    <div><span class="fld-lbl">PIC / Attn:</span> ${esc(consigneePic || '-')}</div>
-                  </div>
-                </td>
-                <td>
-                  <div><span class="fld-lbl">Factory:</span> <span class="bold">${esc(factoryCode)}</span></div>
-                  <div style="margin-top:3px;"><span class="fld-lbl">Invoice No.:</span> <span class="bold">${esc(inv.invoice_no || '-')}</span></div>
-                  <div style="margin-top:3px;"><span class="fld-lbl">Tgl Invoice:</span> ${fmtLongDate(inv.doc_date)}</div>
-                </td>
-              </tr>
-            </table>
-
-            <table class="ship-grid">
-              <colgroup>
-                <col style="width:16%;" />
-                <col style="width:34%;" />
-                <col style="width:16%;" />
-                <col style="width:34%;" />
-              </colgroup>
-              <tr>
-                <td class="ship-key">Port Loading</td>
-                <td class="mid-divider">: ${esc(portLoadingText)}</td>
-                <td class="ship-key">Port Discharges</td>
-                <td>: ${esc(portDischargeText)}</td>
-              </tr>
-              <tr>
-                <td class="ship-key">Sailing on or abt</td>
-                <td class="mid-divider">: ${fmtLongDate(inv.etd_date)}</td>
-                <td class="ship-key">Feeder Vessel</td>
-                <td>: ${esc(inv.feeder || inv.send_by || '-')}</td>
-              </tr>
-              <tr>
-                <td class="ship-key">Payment</td>
-                <td class="mid-divider">: ${esc(inv.payment_term || '-')}</td>
-                <td class="ship-key">Freight</td>
-                <td>: ${esc(inv.freight_term || '-')}</td>
-              </tr>
-              <tr>
-                <td class="ship-key">Price</td>
-                <td class="mid-divider">: ${esc(inv.price_term || '-')}</td>
-                <td class="ship-key">Description</td>
-                <td>: <span class="bold">${esc(descText)}</span></td>
-              </tr>
-              <tr>
-                <td class="ship-key">Purpose</td>
-                <td class="mid-divider purpose-note">: "${esc(purposeText)}"</td>
-                <td class="ship-key">Case Mark</td>
-                <td>: <span class="bold">${esc(caseMarkText)}</span></td>
-              </tr>
-            </table>
-
-            <!-- DATA BARANG -->
-            <div class="sec-caption">Data Barang</div>
-            <table class="full-table">
-              <thead>
-                <tr>
-                  <th>Kategori / Part Group</th>
-                  <th>Part Number</th>
-                  <th>Part Name</th>
-                  <th>Qty</th>
-                  <th>Unit</th>
-                  <th>Unit Price (${esc(curr)})</th>
-                  ${showItemPicColumn ? '<th>PIC</th>' : ''}
-                  <th>Total (${esc(curr)})</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${itemRowsHtml || `<tr><td colspan="${totalItemCols}" class="c">Tidak ada data barang</td></tr>`}
-                <tr class="sum-row">
-                  <td colspan="${summaryLabelColspan}" class="r">Subtotal</td>
-                  <td class="r">${fmtNum(subTotal)}</td>
-                </tr>
-                <tr class="sum-row">
-                  <td colspan="${summaryLabelColspan}" class="r">Forwarding Charges</td>
-                  <td class="r">${fmtNum(forwardingCharges)}</td>
-                </tr>
-                <tr class="sum-row">
-                  <td colspan="${summaryLabelColspan}" class="r">Freight</td>
-                  <td class="r">${fmtNum(freightAmt)}</td>
-                </tr>
-                <tr class="grand-row">
-                  <td colspan="${summaryLabelColspan}" class="r">Total</td>
-                  <td class="r">${fmtNum(grandTotal)}</td>
-                </tr>
-              </tbody>
-            </table>
-
-            <!-- PACKING LIST -->
-            <div class="sec-caption">Packing List</div>
-            <table class="full-table">
-              <colgroup>
-                <col style="width:20%;" />
-                <col style="width:20%;" />
-                <col style="width:20%;" />
-                <col style="width:40%;" />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th>Jumlah Box</th>
-                  <th>Net Weight</th>
-                  <th>Gross Weight</th>
-                  <th>Dimention</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${packingBodyHtml}
-                <tr class="grand-row">
-                  <td class="c">Total Box: ${totalBox.toLocaleString('id-ID')}</td>
-                  <td class="r">Total Net: ${totalNet.toFixed(2)} Kgs</td>
-                  <td class="r">Total Gross: ${totalGross.toFixed(2)} Kgs</td>
-                  <td class="c"></td>
-                </tr>
-              </tbody>
-            </table>
-
-            <!-- FOOTER -->
-            <div class="sign-footer-box">
-              <div class="sign-area">
-                <div class="sign-company">PT. SUMI RUBBER INDONESIA</div>
-                <div class="sign-stamp-slot">${approvalStampHtml}</div>
-                <div class="sign-name">${esc(approverName)}</div>
-                <div class="sign-pos">${esc(approverPos)}</div>
-              </div>
-            </div>
+            <button type="button" class="burger-btn-sidebar" title="Tutup Sidebar">✕</button>
+          </div>
+          <nav style="display:flex;flex-direction:column;gap:6px;">
+            ${navItems.map((item) => {
+              const isActive = item.key === activeKey;
+              return `<a href="${item.href}" style="display:block;padding:9px 12px;border-radius:8px;text-decoration:none;font-size:13.5px;font-weight:${isActive ? '700' : '500'};color:#ffffff;background:${isActive ? 'rgba(255,255,255,0.2)' : 'transparent'};">${item.label}</a>`;
+            }).join('')}
+          </nav>
+          <div style="margin-top:auto;padding-top:16px;">
+            <button type="button" id="fallbackLogoutBtn" style="width:100%;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.3);background:transparent;color:#ffffff;cursor:pointer;">Logout</button>
           </div>
         </div>
       `;
+      bindSidebarCloseBtn(container);
+      const logoutBtn = document.getElementById('fallbackLogoutBtn');
+      if (logoutBtn && typeof onLogout === 'function') logoutBtn.addEventListener('click', onLogout);
     }
 
-    window.addEventListener('storage', (e) => {
-      if (e.key === INVOICES_STORAGE_KEY) renderPreviewPage();
-      else if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
-    });
+    const sidebarEl = document.getElementById('sidebarNav');
+    if (typeof renderSystemSidebar === 'function') {
+      renderSystemSidebar(sidebarEl, currentUser, 'invoice-pl', handleLogout);
+    }
+    if (sidebarEl && sidebarEl.innerHTML.trim() === '') {
+      renderFallbackSidebar(sidebarEl, currentUser, 'invoice-pl', handleLogout);
+    } else {
+      bindSidebarCloseBtn(sidebarEl);
+    }
+    applySidebarState();
+    document.getElementById('topbarRoleBadge').textContent =
+      `🧾 ${currentUser.display_name || 'Admin Purchasing'} | Purchasing Dept.`;
 
-    renderPreviewPage();
+    function getInvoices() {
+      try {
+        return JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveInvoices(list) {
+      localStorage.setItem(INVOICES_STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function deleteInvoice(id) {
+      const list = getInvoices();
+      const target = list.find((item) => String(item.id) === String(id));
+      if (!target) return;
+      const confirmed = window.confirm(
+        `Hapus dokumen Invoice & Packing List "${target.invoice_no || id}"? Data yang dihapus tidak dapat dikembalikan.`
+      );
+      if (!confirmed) return;
+
+      const updated = list.filter((item) => String(item.id) !== String(id));
+      saveInvoices(updated);
+      renderInvoiceHistory();
+    }
+
+    // --- Helper Format Tanggal Pick Up (Hari DD-MM-YYYY) ---
+    function formatPickupDate(rawDate) {
+      if (!rawDate) return '-';
+      const hariList = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', "Jum'at", 'Sabtu'];
+      const str = String(rawDate).trim();
+
+      let dateObj = null;
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+        const [y, m, d] = str.slice(0, 10).split('-').map(Number);
+        dateObj = new Date(y, m - 1, d);
+      } else if (/^\d{2}[\/\-]\d{2}[\/\-]\d{4}$/.test(str)) {
+        const [d, m, y] = str.split(/[\/\-]/).map(Number);
+        dateObj = new Date(y, m - 1, d);
+      } else {
+        const parsed = new Date(str);
+        if (!Number.isNaN(parsed.getTime())) dateObj = parsed;
+      }
+
+      if (!dateObj || Number.isNaN(dateObj.getTime())) return str;
+
+      const hari = hariList[dateObj.getDay()];
+      const dd = String(dateObj.getDate()).padStart(2, '0');
+      const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const yyyy = dateObj.getFullYear();
+      return `${hari} ${dd}-${mm}-${yyyy}`;
+    }
+
+    // --- Helper Ambil Kategori, Gross Weight, Carton, & Tujuan ---
+    function extractInvoiceMeta(inv) {
+      const items = Array.isArray(inv.items) ? inv.items : [];
+      const firstItem = items[0] || {};
+
+      const category =
+        inv.category ||
+        inv.kategori ||
+        inv.item_category ||
+        firstItem.category ||
+        firstItem.kategori ||
+        'Golf Ball';
+
+      let totalGw = Number(
+        inv.total_gross_weight ?? inv.gross_weight ?? inv.total_gw ?? inv.gw ?? NaN
+      );
+      if (Number.isNaN(totalGw) && items.length) {
+        totalGw = items.reduce((sum, it) => {
+          const val = Number(it.gross_weight ?? it.gw ?? 0);
+          return sum + (Number.isNaN(val) ? 0 : val);
+        }, 0);
+      }
+      const gwFormatted = !Number.isNaN(totalGw) && totalGw > 0
+        ? Number(totalGw.toFixed(2)).toString()
+        : '0';
+
+      let totalCarton = Number(
+        inv.total_carton ?? inv.total_ctn ?? inv.carton ?? inv.ctn ?? NaN
+      );
+      if (Number.isNaN(totalCarton) && items.length) {
+        totalCarton = items.reduce((sum, it) => {
+          const val = Number(it.carton ?? it.ctn ?? it.qty_carton ?? 0);
+          return sum + (Number.isNaN(val) ? 0 : val);
+        }, 0);
+      }
+      if (Number.isNaN(totalCarton) || totalCarton <= 0) {
+        totalCarton = items.length || 1;
+      }
+
+      const destination =
+        inv.destination_country ||
+        inv.port_discharge ||
+        inv.consignee_country ||
+        'Jepang';
+
+      return {
+        category,
+        gwFormatted,
+        totalCarton,
+        destination
+      };
+    }
+
+    // --- Generator File PDF Invoice & Packing List Otomatis ---
+    function createInvoicePdfFile(inv) {
+      const safeInvNo = String(inv.invoice_no || 'INVOICE').replace(/[^\w\-]+/g, '_');
+      const fileName = `${safeInvNo}.pdf`;
+      const meta = extractInvoiceMeta(inv);
+      const items = Array.isArray(inv.items) ? inv.items : [];
+
+      const lines = [
+        'PT SUMI RUBBER INDONESIA',
+        'COMMERCIAL INVOICE & PACKING LIST',
+        '------------------------------------------------------------',
+        `Invoice No   : ${inv.invoice_no || '-'}`,
+        `Date         : ${inv.doc_date || '-'}`,
+        `SI No        : ${inv.si_no || '-'}`,
+        `PO No        : ${inv.po_no || '-'}`,
+        `Consignee    : ${inv.consignee || '-'}`,
+        `PIC          : ${inv.pic_consignee || '-'}`,
+        `Stuffing Date: ${inv.stuffing_date || '-'}`,
+        `ETD / ETA 1st: ${inv.etd_date || '-'} / ${inv.eta1_date || '-'}`,
+        `Category     : ${meta.category}`,
+        `Total GW     : ${meta.gwFormatted} Kg (${meta.totalCarton} Carton)`,
+        '------------------------------------------------------------',
+        'ITEMS:'
+      ];
+
+      if (items.length) {
+        items.forEach((it, idx) => {
+          const desc = it.description || it.item_name || it.part_name || '-';
+          const qty = it.qty ?? it.quantity ?? '-';
+          const gw = it.gross_weight ?? it.gw ?? '-';
+          lines.push(`${idx + 1}. ${desc} | Qty: ${qty} | GW: ${gw} Kg`);
+        });
+      } else {
+        lines.push(`1. Sample of ${meta.category} | GW: ${meta.gwFormatted} Kg (${meta.totalCarton} Carton)`);
+      }
+
+      const escapePdfText = (s) =>
+        String(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+
+      let y = 780;
+      const contentOps = ['BT', '/F1 10 Tf'];
+      lines.forEach((line, idx) => {
+        if (idx === 0) {
+          contentOps.push(`/F1 13 Tf 50 ${y} Td (${escapePdfText(line)}) Tj /F1 10 Tf`);
+        } else {
+          contentOps.push(`0 -16 Td (${escapePdfText(line)}) Tj`);
+        }
+      });
+      contentOps.push('ET');
+      const streamData = contentOps.join('\n');
+
+      const objects = [];
+      objects.push('1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj');
+      objects.push('2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj');
+      objects.push(
+        '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj'
+      );
+      objects.push(`4 0 obj << /Length ${streamData.length} >> stream\n${streamData}\nendstream endobj`);
+      objects.push('5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj');
+
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+      objects.forEach((obj) => {
+        offsets.push(pdf.length);
+        pdf += obj + '\n';
+      });
+      const xrefStart = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n`;
+      pdf += '0000000000 65535 f \n';
+      offsets.slice(1).forEach((off) => {
+        pdf += String(off).padStart(10, '0') + ' 00000 n \n';
+      });
+      pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+
+      const bytes = new TextEncoder().encode(pdf);
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      const file = new File([blob], fileName, { type: 'application/pdf' });
+      return { file, blob, fileName };
+    }
+
+    let activeEmailInvoice = null;
+    let activeInvoicePdf = null;
+
+    function buildEmailBodyText(inv, recipientName, category, destination) {
+      const meta = extractInvoiceMeta(inv);
+      const pickupFormatted = formatPickupDate(inv.stuffing_date);
+      const senderName = (currentUser && currentUser.display_name
+        ? currentUser.display_name
+        : 'ANDI WAHONO'
+      ).toUpperCase();
+
+      return [
+        `Dear ${recipientName || 'Bu Ambar'}`,
+        '',
+        'Selamat Pagi.',
+        `Kami ada rencana ekspor sample of ${category} ke ${destination} dengan detail berikut :`,
+        `   - Nomor inv   : ${inv.invoice_no || '-'}`,
+        `   - Pick up     : ${pickupFormatted}`,
+        `   - GW          : ${meta.gwFormatted} Kg (${meta.totalCarton} Carton)`,
+        '',
+        'Tolong diproses dan kirim AWB berikut detail Flight Schedule nya',
+        '',
+        '"Kepuasan terletak pada usaha, bukan pada hasil"',
+        'Best & Regards',
+        `${senderName}.`
+      ].join('\n');
+    }
+
+    function openEmailModal(id) {
+      const inv = getInvoices().find((item) => String(item.id) === String(id));
+      if (!inv) return;
+
+      activeEmailInvoice = inv;
+      activeInvoicePdf = createInvoicePdfFile(inv);
+
+      const meta = extractInvoiceMeta(inv);
+      document.getElementById('emailCategoryInput').value = meta.category;
+      document.getElementById('emailDestinationInput').value = meta.destination;
+      document.getElementById('emailSubjectInput').value =
+        `Ekspor Sample of ${meta.category} - Inv ${inv.invoice_no || '-'}`;
+
+      document.getElementById('attachmentFileName').textContent = activeInvoicePdf.fileName;
+      document.getElementById('attachmentFileSize').textContent =
+        `(${Math.max(1, Math.round(activeInvoicePdf.blob.size / 1024))} KB)`;
+
+      syncEmailBodyFromFields();
+      document.getElementById('emailForwarderModal').classList.add('open');
+    }
+
+    function syncEmailBodyFromFields() {
+      if (!activeEmailInvoice) return;
+      const recipient = document.getElementById('emailRecipientName').value.trim() || 'Bu Ambar';
+      const category = document.getElementById('emailCategoryInput').value.trim() || 'Golf Ball';
+      const destination = document.getElementById('emailDestinationInput').value.trim() || 'Jepang';
+
+      document.getElementById('emailSubjectInput').value =
+        `Ekspor Sample of ${category} - Inv ${activeEmailInvoice.invoice_no || '-'}`;
+      document.getElementById('emailBodyInput').value = buildEmailBodyText(
+        activeEmailInvoice,
+        recipient,
+        category,
+        destination
+      );
+    }
+
+    document.getElementById('emailRecipientName').addEventListener('input', syncEmailBodyFromFields);
+
+    function closeEmailModal() {
+      document.getElementById('emailForwarderModal').classList.remove('open');
+      activeEmailInvoice = null;
+      activeInvoicePdf = null;
+    }
+
+    function downloadCurrentInvoicePdf() {
+      if (!activeInvoicePdf) return;
+      const url = URL.createObjectURL(activeInvoicePdf.blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = activeInvoicePdf.fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function copyEmailContent() {
+      const text = document.getElementById('emailBodyInput').value;
+      try {
+        await navigator.clipboard.writeText(text);
+        alert('Isi email berhasil disalin ke clipboard.');
+      } catch (_) {
+        const area = document.getElementById('emailBodyInput');
+        area.select();
+        document.execCommand('copy');
+        alert('Isi email berhasil disalin.');
+      }
+    }
+
+    async function sendEmailToForwarder() {
+      if (!activeEmailInvoice || !activeInvoicePdf) return;
+
+      const to = document.getElementById('emailToInput').value.trim();
+      const ccRaw = document.getElementById('emailCcInput').value.trim();
+      const subject = document.getElementById('emailSubjectInput').value.trim();
+      const body = document.getElementById('emailBodyInput').value;
+
+      // 1. Jika browser mendukung Web Share API dengan lampiran file nyata
+      if (
+        navigator.canShare &&
+        navigator.canShare({ files: [activeInvoicePdf.file] })
+      ) {
+        try {
+          await navigator.share({
+            title: subject,
+            text: body,
+            files: [activeInvoicePdf.file]
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      // 2. Fallback Desktop: Otomatis unduh file PDF invoice + buka aplikasi Email (mailto)
+      downloadCurrentInvoicePdf();
+
+      const emailAddressesOnly = ccRaw
+        .split(/[;,]/)
+        .map((entry) => entry.trim())
+        .filter((entry) => entry.includes('@'))
+        .join(',');
+
+      const params = new URLSearchParams();
+      if (emailAddressesOnly) params.set('cc', emailAddressesOnly);
+      params.set('subject', subject);
+      params.set('body', body);
+
+      const mailtoUrl = `mailto:${encodeURIComponent(to)}?${params.toString().replace(/\+/g, '%20')}`;
+      window.location.href = mailtoUrl;
+    }
+
+    function renderInvoiceHistory() {
+      const allInvoices = getInvoices();
+      const tbody = document.getElementById('invoiceHistoryBody');
+      document.getElementById('invoiceHistoryCount').textContent = allInvoices.length.toLocaleString('id-ID');
+
+      if (!allInvoices.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada dokumen.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = allInvoices.map((inv) => `
+        <tr>
+          <td><strong>${esc(inv.invoice_no)}</strong></td>
+          <td>${esc(inv.si_no || '-')}</td>
+          <td>${esc(inv.po_no || '-')}</td>
+          <td>${esc(inv.doc_date || '-')}</td>
+          <td style="font-size:12px;">
+            Stuffing: ${esc(inv.stuffing_date || '-')}<br/>
+            ETD: ${esc(inv.etd_date || '-')} | ETA 1st: ${esc(inv.eta1_date || '-')}
+          </td>
+          <td>${esc(inv.consignee || '-')}<br/><span style="font-size:12px;color:#64748b;">${esc(inv.pic_consignee || '-')}</span></td>
+          <td><span class="badge-waiting">Waiting Approval</span></td>
+          <td>
+            <div class="action-group">
+              <a href="/preview-invoice.html?id=${encodeURIComponent(String(inv.id))}" class="btn btn-primary btn-small" style="text-decoration:none;">
+                Preview
+              </a>
+              <button type="button" class="btn-small btn-email" onclick="openEmailModal('${esc(String(inv.id))}')">
+                Email to Forwarder
+              </button>
+              <button type="button" class="btn-small btn-danger" onclick="deleteInvoice('${esc(String(inv.id))}')">
+                Hapus
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    renderInvoiceHistory();
   </script>
 </body>
 </html>
