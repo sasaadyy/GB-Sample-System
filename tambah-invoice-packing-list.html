@@ -5,7 +5,7 @@
   <title>Tambah Invoice &amp; Packing List — Finished Goods</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    /* ================= SIDEBAR TOGGLE (SAMA PERSIS DENGAN MASTER DATA & INPUT OUT) ================= */
+    /* ================= SIDEBAR TOGGLE ================= */
     .sidebar {
       transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
       width: 250px;
@@ -74,7 +74,7 @@
       display: flex;
     }
 
-    /* ================= CUSTOM UI ================= */
+    /* ================= CUSTOM UI & CARDS ================= */
     .role-pill {
       display: inline-flex;
       align-items: center;
@@ -99,44 +99,56 @@
       cursor: not-allowed !important;
       border: 1px solid #cbd5e1;
     }
-    .section-box {
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 16px 18px;
+    .form-section-card {
+      border: 1px solid #dbeafe;
+      border-radius: 12px;
+      padding: 18px 20px;
       margin-bottom: 16px;
       background: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
-    .section-title {
-      font-size: 14px;
+    .form-section-card:last-child {
+      margin-bottom: 0;
+    }
+    .card-step-badge {
+      display: inline-block;
+      font-size: 11px;
       font-weight: 800;
       color: #1e3a8a;
-      margin-bottom: 12px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    .section-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #1e3a8a;
+      margin: 0 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #f1f5f9;
       text-transform: uppercase;
       letter-spacing: 0.03em;
-    }
-    .sub-label {
-      font-size: 13px;
-      font-weight: 700;
-      color: #0f172a;
-      margin: 12px 0 8px;
     }
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
     .grid-3 {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
     .grid-4 {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
     @media (max-width: 920px) {
       .grid-2, .grid-3, .grid-4 {
@@ -169,6 +181,15 @@
       padding: 14px 16px;
       margin-top: 12px;
       font-size: 13px;
+    }
+    .price-missing-tag {
+      display: inline-block;
+      font-size: 11px;
+      color: #92400e;
+      background: #fef3c7;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-weight: 600;
     }
     .table-wrap {
       overflow-x: auto;
@@ -229,7 +250,7 @@
           </div>
 
           <div class="tr-preview-box" id="trPreviewBox">
-            <div style="color:#64748b;">Pilih No. TR untuk melihat detail data TR.</div>
+            <div style="color:#64748b;">Pilih No. TR untuk melihat detail data TR dan harga unit otomatis.</div>
           </div>
 
           <div style="display:flex; justify-content:flex-end; margin-top:14px;">
@@ -250,13 +271,12 @@
           <button type="button" id="btnTab3" onclick="switchTab('payment', this)" disabled>3. Payment &amp; Approval</button>
         </div>
 
-        <!-- ================= TAB 1: DOKUMEN & PENGIRIMAN ================= -->
-        <div class="card tab-content active" id="tab-dokumen">
-          <div class="section-box">
-            <div class="section-title">Data Dokumen</div>
-
-            <div class="sub-label">1. PIC &amp; Shipping Line</div>
-            <div class="grid-4">
+        <!-- ================= TAB 1: DOKUMEN & PENGIRIMAN (DIPECAH PER CARD) ================= -->
+        <div class="tab-content active" id="tab-dokumen">
+          <!-- CARD 1.1: PIC & SHIPPING LINE -->
+          <div class="form-section-card">
+            <div class="section-title"><span class="card-step-badge">1.1</span>PIC &amp; Shipping Line</div>
+            <div class="grid-4" style="margin-bottom:0;">
               <div class="form-group">
                 <label for="picInput">PIC</label>
                 <input type="text" id="picInput" value="Ahmad N." />
@@ -274,9 +294,12 @@
                 <input type="text" id="sendByInput" value="AIR" />
               </div>
             </div>
+          </div>
 
-            <div class="sub-label">2. Doc No.</div>
-            <div class="grid-3">
+          <!-- CARD 1.2: NOMOR DOKUMEN & TANGGAL -->
+          <div class="form-section-card">
+            <div class="section-title"><span class="card-step-badge">1.2</span>Nomor Dokumen &amp; Tanggal</div>
+            <div class="grid-3" style="margin-bottom:0;">
               <div class="form-group">
                 <label for="invoiceNoInput">Invoice No. *</label>
                 <input type="text" id="invoiceNoInput" placeholder="Masukkan No. Invoice" oninput="syncSiNoFromInvoice()" />
@@ -290,11 +313,14 @@
                 <input type="date" id="docDateInput" />
               </div>
             </div>
+          </div>
 
-            <div class="sub-label">3. PO Info</div>
-            <div class="grid-4">
+          <!-- CARD 1.3: PO & DESKRIPSI BARANG -->
+          <div class="form-section-card">
+            <div class="section-title"><span class="card-step-badge">1.3</span>PO &amp; Informasi Barang</div>
+            <div class="grid-4" style="margin-bottom:0;">
               <div class="form-group">
-                <label for="poNoInput">PO NO.</label>
+                <label for="poNoInput">PO NO. (No. TR)</label>
                 <input type="text" id="poNoInput" />
               </div>
               <div class="form-group">
@@ -319,11 +345,10 @@
             </div>
           </div>
 
-          <div class="section-box" style="margin-bottom:0;">
-            <div class="section-title">Data Pengiriman</div>
-
-            <div class="sub-label">1. Consignee</div>
-            <div class="grid-3">
+          <!-- CARD 1.4: CONSIGNEE -->
+          <div class="form-section-card">
+            <div class="section-title"><span class="card-step-badge">1.4</span>Consignee</div>
+            <div class="grid-3" style="margin-bottom:0;">
               <div class="form-group">
                 <label for="soldTypeInput">Sold Type</label>
                 <input type="text" id="soldTypeInput" value="JPN on behalf of" />
@@ -337,8 +362,11 @@
                 <input type="text" id="picConsigneeInput" />
               </div>
             </div>
+          </div>
 
-            <div class="sub-label">2. Port</div>
+          <!-- CARD 1.5: PORT LOADING, DISCHARGES & TRANSIT -->
+          <div class="form-section-card">
+            <div class="section-title"><span class="card-step-badge">1.5</span>Port Pengiriman</div>
             <div class="grid-2">
               <div class="form-group">
                 <label for="portLoadingInput">Port Loading</label>
@@ -359,7 +387,7 @@
                 <input type="text" id="countryDischargeInput" oninput="recalcFreight()" />
               </div>
             </div>
-            <div class="grid-2">
+            <div class="grid-2" style="margin-bottom:0;">
               <div class="form-group">
                 <label for="portTransitInput">Port Transit</label>
                 <input type="text" id="portTransitInput" />
@@ -369,9 +397,12 @@
                 <input type="text" id="countryTransitInput" />
               </div>
             </div>
+          </div>
 
-            <div class="sub-label">3. Vessel Name</div>
-            <div class="grid-3">
+          <!-- CARD 1.6: VESSEL NAME -->
+          <div class="form-section-card">
+            <div class="section-title"><span class="card-step-badge">1.6</span>Vessel Name</div>
+            <div class="grid-3" style="margin-bottom:0;">
               <div class="form-group">
                 <label for="feederInput">Feeder</label>
                 <input type="text" id="feederInput" />
@@ -385,11 +416,14 @@
                 <input type="text" id="vessel2ndInput" />
               </div>
             </div>
+          </div>
 
-            <div class="sub-label">4. Stuffing Date</div>
+          <!-- CARD 1.7: STUFFING, ETD & ETA -->
+          <div class="form-section-card">
+            <div class="section-title"><span class="card-step-badge">1.7</span>Jadwal Stuffing, ETD &amp; ETA</div>
             <div class="grid-3">
               <div class="form-group">
-                <label for="stuffingDateInput">Stuffing</label>
+                <label for="stuffingDateInput">Stuffing Date (dari TR)</label>
                 <input type="date" id="stuffingDateInput" onchange="recalcScheduleFromStuffing()" />
               </div>
               <div class="form-group">
@@ -425,15 +459,18 @@
                 <input type="text" id="eta2PortInput" />
               </div>
             </div>
-            <div class="grid-2">
+            <div class="grid-2" style="margin-bottom:0;">
               <div class="form-group">
                 <label for="eta2DateInput">Tanggal ETA 2nd</label>
                 <input type="date" id="eta2DateInput" />
               </div>
               <div></div>
             </div>
+          </div>
 
-            <div class="sub-label">5. Weight and BL Type</div>
+          <!-- CARD 1.8: WEIGHT, BL TYPE & DETAIL PACKING -->
+          <div class="form-section-card">
+            <div class="section-title"><span class="card-step-badge">1.8</span>Weight, BL Type &amp; Detail Packing</div>
             <div class="grid-4">
               <div class="form-group">
                 <label for="netWeightInput">Net (Kg)</label>
@@ -479,17 +516,17 @@
                 <input type="text" id="remarksBlInput" />
               </div>
             </div>
-          </div>
 
-          <div class="step-footer" style="justify-content:flex-end;">
-            <button type="button" class="btn btn-primary" onclick="lanjutKeBarang()">Lanjut ke Data Barang →</button>
+            <div class="step-footer" style="justify-content:flex-end;">
+              <button type="button" class="btn btn-primary" onclick="lanjutKeBarang()">Lanjut ke Data Barang →</button>
+            </div>
           </div>
         </div>
 
         <!-- ================= TAB 2: BARANG ================= -->
-        <div class="card tab-content" id="tab-barang">
-          <div class="section-box" style="margin-bottom:0;">
-            <div class="section-title">Data Barang</div>
+        <div class="tab-content" id="tab-barang">
+          <div class="form-section-card">
+            <div class="section-title"><span class="card-step-badge">2.1</span>Daftar Item &amp; Harga Unit</div>
             <div class="table-wrap">
               <table class="items-table">
                 <thead>
@@ -501,27 +538,27 @@
                     <th style="width:85px; text-align:right;">Qty</th>
                     <th style="width:95px;">Unit</th>
                     <th style="width:85px;">Currency</th>
-                    <th style="width:110px; text-align:right;">Price</th>
-                    <th style="width:120px; text-align:right;">Total</th>
+                    <th style="width:115px; text-align:right;">Price</th>
+                    <th style="width:125px; text-align:right;">Total</th>
                     <th style="width:140px;">PIC / Sub Part</th>
                   </tr>
                 </thead>
                 <tbody id="itemsTableBody"></tbody>
               </table>
             </div>
-          </div>
 
-          <div class="step-footer">
-            <button type="button" class="btn btn-secondary" onclick="switchTab('dokumen', document.getElementById('btnTab1'))">← Kembali ke Dokumen &amp; Pengiriman</button>
-            <button type="button" class="btn btn-primary" onclick="lanjutKePayment()">Lanjut ke Payment &amp; Approval →</button>
+            <div class="step-footer">
+              <button type="button" class="btn btn-secondary" onclick="switchTab('dokumen', document.getElementById('btnTab1'))">← Kembali ke Dokumen &amp; Pengiriman</button>
+              <button type="button" class="btn btn-primary" onclick="lanjutKePayment()">Lanjut ke Payment &amp; Approval →</button>
+            </div>
           </div>
         </div>
 
-        <!-- ================= TAB 3: PAYMENT & APPROVAL ================= -->
-        <div class="card tab-content" id="tab-payment">
-          <div class="section-box">
-            <div class="section-title">Data Payment</div>
-            <div class="grid-4">
+        <!-- ================= TAB 3: PAYMENT & APPROVAL (DIPECAH PER CARD) ================= -->
+        <div class="tab-content" id="tab-payment">
+          <div class="form-section-card">
+            <div class="section-title"><span class="card-step-badge">3.1</span>Terms &amp; Mata Uang</div>
+            <div class="grid-4" style="margin-bottom:0;">
               <div class="form-group">
                 <label for="priceTermInput">Price</label>
                 <input type="text" id="priceTermInput" value="CFR" />
@@ -542,7 +579,10 @@
                 </select>
               </div>
             </div>
+          </div>
 
+          <div class="form-section-card">
+            <div class="section-title"><span class="card-step-badge">3.2</span>Kalkulasi Qty, Freight &amp; Total</div>
             <div class="grid-4">
               <div class="form-group">
                 <label for="paymentQtyInput">Qty</label>
@@ -578,8 +618,8 @@
             </div>
           </div>
 
-          <div class="section-box" style="margin-bottom:0;">
-            <div class="section-title">Approval</div>
+          <div class="form-section-card">
+            <div class="section-title"><span class="card-step-badge">3.3</span>Approval &amp; Simpan</div>
             <div class="grid-2" style="margin-bottom:0;">
               <div class="form-group">
                 <label for="signByInput">Sign by</label>
@@ -590,13 +630,13 @@
                 <input type="text" id="positionInput" value="GM Purchasing Dept." />
               </div>
             </div>
-          </div>
 
-          <div class="step-footer">
-            <button type="button" class="btn btn-secondary" onclick="switchTab('barang', document.getElementById('btnTab2'))">← Kembali ke Data Barang</button>
-            <button type="button" class="btn btn-success" style="padding: 12px 24px; font-size: 15px;" onclick="submitInvoicePackingList()">
-              Simpan Invoice &amp; Packing List
-            </button>
+            <div class="step-footer">
+              <button type="button" class="btn btn-secondary" onclick="switchTab('barang', document.getElementById('btnTab2'))">← Kembali ke Data Barang</button>
+              <button type="button" class="btn btn-success" style="padding: 12px 24px; font-size: 15px;" onclick="submitInvoicePackingList()">
+                Simpan Invoice &amp; Packing List
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -667,19 +707,48 @@
     document.getElementById('topbarRoleBadge').textContent =
       `${currentUser.display_name || currentUser.role || 'Admin Purchasing'} | Purchasing Dept.`;
 
-    // ================= MASTER PARTS & PRICE LOOKUP (MASTER_PARTS & MASTER_PARTS2) =================
+    // ================= MASTER PARTS & PRICE LOOKUP =================
+    const parsedScriptMasterCache = {};
+
+    function extractArrayFromMasterScript(varName) {
+      if (Object.prototype.hasOwnProperty.call(parsedScriptMasterCache, varName)) {
+        return parsedScriptMasterCache[varName];
+      }
+      const scripts = Array.from(document.querySelectorAll('script[src*="masterData"]'));
+      for (const sc of scripts) {
+        if (!sc.textContent) continue;
+        const re = new RegExp(`(?:const|let|var)\\s+${varName}\\s*=\\s*(\\[[\\s\\S]*?\\]);`);
+        const match = sc.textContent.match(re);
+        if (match && match[1]) {
+          try {
+            const arr = Function(`return (${match[1]});`)();
+            if (Array.isArray(arr)) {
+              parsedScriptMasterCache[varName] = arr;
+              return arr;
+            }
+          } catch (_) { /* ignore */ }
+        }
+      }
+      parsedScriptMasterCache[varName] = [];
+      return [];
+    }
+
     function readMasterArray(varName) {
       try {
-        if (typeof globalThis[varName] !== 'undefined' && Array.isArray(globalThis[varName])) {
-          return globalThis[varName];
-        }
         if (typeof window[varName] !== 'undefined' && Array.isArray(window[varName])) {
           return window[varName];
         }
-        return Function(`return typeof ${varName} !== 'undefined' && Array.isArray(${varName}) ? ${varName} : [];`)();
-      } catch (_) {
-        return [];
-      }
+        if (typeof globalThis[varName] !== 'undefined' && Array.isArray(globalThis[varName])) {
+          return globalThis[varName];
+        }
+        const fromEval = Function(`return (typeof ${varName} !== 'undefined' && Array.isArray(${varName})) ? ${varName} : null;`)();
+        if (Array.isArray(fromEval)) return fromEval;
+      } catch (_) { /* ignore */ }
+      return extractArrayFromMasterScript(varName);
+    }
+
+    function normalizeCode(val) {
+      return String(val ?? '').trim().toUpperCase().replace(/\s+/g, '');
     }
 
     function normalizeFactoryCode(val) {
@@ -704,37 +773,40 @@
       return tr?.stuffing_date || tr?.tgl_stuffing || tr?.tanggal || todayIso();
     }
 
+    function toValidPriceNumber(val) {
+      if (val === null || val === undefined || val === '') return null;
+      const num = Number(val);
+      return Number.isFinite(num) && num >= 0 ? num : null;
+    }
+
     function getMasterPriceUsd(partNo, partName, factoryKey) {
       const mp1 = readMasterArray('MASTER_PARTS');
       const mp2 = readMasterArray('MASTER_PARTS2');
       const custom1 = (() => { try { return JSON.parse(localStorage.getItem('master_parts_FINISHED_GOODS_GB1') || '[]'); } catch (_) { return []; } })();
       const custom2 = (() => { try { return JSON.parse(localStorage.getItem('master_parts_FINISHED_GOODS_GB2') || '[]'); } catch (_) { return []; } })();
 
-      const primaryList = factoryKey === 'GB2' ? [...custom2, ...mp2] : [...custom1, ...mp1];
-      const fallbackList = factoryKey === 'GB2' ? [...custom1, ...mp1] : [...custom2, ...mp2];
+      const orderedPools = factoryKey === 'GB2'
+        ? [custom2, mp2, custom1, mp1]
+        : [custom1, mp1, custom2, mp2];
 
-      const normNo = String(partNo || '').trim().toUpperCase();
+      const normNo = normalizeCode(partNo);
       const normName = String(partName || '').trim().toUpperCase();
 
-      const findIn = (list) => {
+      for (const list of orderedPools) {
+        if (!Array.isArray(list) || !list.length) continue;
+
         if (normNo && normNo !== '-') {
-          const byNo = list.find((m) => String(m?.part_no || '').trim().toUpperCase() === normNo && m?.price != null);
-          if (byNo) return Number(byNo.price);
+          const byNo = list.find((m) => normalizeCode(m?.part_no) === normNo && toValidPriceNumber(m?.price) !== null);
+          if (byNo) return toValidPriceNumber(byNo.price);
         }
+
         if (normName && normName !== '-') {
-          const byName = list.find((m) => String(m?.part_name || '').trim().toUpperCase() === normName && m?.price != null);
-          if (byName) return Number(byName.price);
+          const byName = list.find((m) => String(m?.part_name || '').trim().toUpperCase() === normName && toValidPriceNumber(m?.price) !== null);
+          if (byName) return toValidPriceNumber(byName.price);
         }
-        return null;
-      };
+      }
 
-      const foundPrimary = findIn(primaryList);
-      if (foundPrimary !== null && Number.isFinite(foundPrimary)) return foundPrimary;
-
-      const foundFallback = findIn(fallbackList);
-      if (foundFallback !== null && Number.isFinite(foundFallback)) return foundFallback;
-
-      return 0;
+      return null;
     }
 
     // ================= TR DATA & HELPER =================
@@ -807,7 +879,7 @@
     let selectedTr = null;
     let itemsData = [];
 
-    // ================= TAB NAVIGATION (3 BAGIAN) =================
+    // ================= TAB NAVIGATION =================
     function switchTab(tab, btn) {
       if (btn && btn.disabled) return;
       document.querySelectorAll('.tabnav button').forEach((b) => b.classList.remove('active'));
@@ -1019,7 +1091,7 @@
       if (!tr) {
         selectedTr = null;
         btn.disabled = true;
-        box.innerHTML = '<div style="color:#64748b;">Pilih No. TR untuk melihat detail data TR.</div>';
+        box.innerHTML = '<div style="color:#64748b;">Pilih No. TR untuk melihat detail data TR dan harga unit otomatis.</div>';
         return;
       }
 
@@ -1030,22 +1102,32 @@
       const facLabel = getTrFactoryLabel(tr);
       const stuffing = getTrStuffingDate(tr);
       const items = Array.isArray(tr.items) ? tr.items : [];
-      const packSummary = summarizeTrPacking(tr);
 
+      let previewSubtotal = 0;
       const rows = items.map((it, i) => {
-        const unitPrice = getMasterPriceUsd(it.part_no, it.part_name, facKey);
+        const qty = Number(it.qty_out ?? it.qty ?? 0);
+        const masterPrice = getMasterPriceUsd(it.part_no, it.part_name, facKey);
+        const unitPrice = masterPrice !== null ? masterPrice : 0;
+        const lineTotal = qty * unitPrice;
+        previewSubtotal += lineTotal;
+
+        const priceCell = masterPrice !== null
+          ? `$${unitPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+          : `<span class="price-missing-tag">Belum ada harga ($0.00)</span>`;
+
         return `
           <tr>
-            <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${i + 1}</td>
-            <td style="border:1px solid #cbd5e1;padding:5px;">${esc(it.category || '-')}</td>
-            <td style="border:1px solid #cbd5e1;padding:5px;">${esc(it.part_no || '-')}</td>
-            <td style="border:1px solid #cbd5e1;padding:5px;">${esc(it.part_name || '-')}</td>
-            <td style="border:1px solid #cbd5e1;padding:5px;text-align:right;">${Number(it.qty_out ?? it.qty ?? 0).toLocaleString('id-ID')}</td>
-            <td style="border:1px solid #cbd5e1;padding:5px;">${esc(it.unit || 'DOZEN')}</td>
-            <td style="border:1px solid #cbd5e1;padding:5px;text-align:right;">$${unitPrice.toFixed(2)}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${i + 1}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;">${esc(it.category || '-')}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;">${esc(it.part_no || '-')}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;">${esc(it.part_name || '-')}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">${qty.toLocaleString('id-ID')}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;">${esc(it.unit || 'DOZEN')}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">${priceCell}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;font-weight:700;">$${lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
           </tr>
         `;
-      }).join('') || '<tr><td colspan="7" style="text-align:center;padding:6px;">Tidak ada item</td></tr>';
+      }).join('') || '<tr><td colspan="8" style="text-align:center;padding:8px;">Tidak ada item</td></tr>';
 
       box.innerHTML = `
         <div class="grid-3" style="margin-bottom:10px;">
@@ -1055,22 +1137,27 @@
           <div><strong>Stuffing Date:</strong> ${esc(stuffing)}</div>
           <div><strong>Consignee:</strong> ${esc(tr.supplier_name || '-')}</div>
           <div><strong>PIC:</strong> ${esc(tr.supplier_pic || '-')}</div>
-          <div><strong>Net / Gross:</strong> ${packSummary.totalNett} Kg / ${packSummary.totalGross} Kg</div>
-          <div style="grid-column: span 2;"><strong>Dimension:</strong> ${esc(packSummary.dimensionText)}</div>
         </div>
         <table style="width:100%; border-collapse:collapse; background:#fff; font-size:12px;">
           <thead>
             <tr>
-              <th style="border:1px solid #cbd5e1;padding:5px;width:40px;">No</th>
-              <th style="border:1px solid #cbd5e1;padding:5px;">Part Group</th>
-              <th style="border:1px solid #cbd5e1;padding:5px;">Part No.</th>
-              <th style="border:1px solid #cbd5e1;padding:5px;">Part Name</th>
-              <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Qty</th>
-              <th style="border:1px solid #cbd5e1;padding:5px;">Unit</th>
-              <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Master Price (USD)</th>
+              <th style="border:1px solid #cbd5e1;padding:6px;width:40px;">No</th>
+              <th style="border:1px solid #cbd5e1;padding:6px;">Part Group</th>
+              <th style="border:1px solid #cbd5e1;padding:6px;">Part No.</th>
+              <th style="border:1px solid #cbd5e1;padding:6px;">Part Name</th>
+              <th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">Qty</th>
+              <th style="border:1px solid #cbd5e1;padding:6px;">Unit</th>
+              <th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">Unit Price (USD)</th>
+              <th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">Subtotal (USD)</th>
             </tr>
           </thead>
-          <tbody>${rows}</tbody>
+          <tbody>
+            ${rows}
+            <tr>
+              <td colspan="7" style="border:1px solid #cbd5e1;padding:6px;text-align:right;font-weight:700;background:#f8fafc;">Estimasi Subtotal Item (USD)</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;font-weight:700;background:#f8fafc;">$${previewSubtotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            </tr>
+          </tbody>
         </table>
       `;
     }
@@ -1199,7 +1286,7 @@
       itemsData = (rawItems.length ? rawItems : [{ category: 'Finish Ball', part_no: '-', part_name: firstItemName, qty_out: 1, unit: 'DOZEN' }]).map((it) => {
         const qty = Number(it.qty_out ?? it.qty ?? 1);
         const masterPriceUsd = getMasterPriceUsd(it.part_no, it.part_name, facKey);
-        const initialPrice = masterPriceUsd > 0 ? masterPriceUsd : Number(it.price ?? 0);
+        const resolvedPrice = masterPriceUsd !== null ? masterPriceUsd : 0;
         return {
           part_group: it.category || 'Finish Ball',
           part_no: it.part_no || '-',
@@ -1207,9 +1294,9 @@
           qty,
           unit: it.unit || 'DOZEN',
           currency: curr,
-          base_price_usd: initialPrice,
-          price: initialPrice,
-          total: qty * initialPrice,
+          base_price_usd: resolvedPrice,
+          price: resolvedPrice,
+          total: qty * resolvedPrice,
           pic_subpart: tr.supplier_pic || ''
         };
       });
