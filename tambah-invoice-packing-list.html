@@ -165,13 +165,13 @@
         <h3 style="margin:0;">Tambah Invoice &amp; Packing List</h3>
       </div>
       <div style="display:flex; gap:10px; align-items:center;">
-        <a href="/invoice-packing-list.html" class="btn btn-secondary btn-small" style="text-decoration:none;">&larr; Kembali ke Riwayat</a>
+        <a href="/invoice-packing-list.html" class="btn btn-secondary btn-small" style="text-decoration:none;">&larr; Kembali</a>
         <span id="topbarRoleBadge" class="role-pill">Admin Purchasing</span>
       </div>
     </div>
 
     <div class="container">
-      <!-- PILIH DOKUMEN TR & PREVIEW DETAIL TR -->
+      <!-- PILIH DOC TR & PREVIEW DETAIL TR -->
       <div class="card" id="trSelectorCard" style="margin-bottom: 20px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
           <h3 style="margin:0;">Pilih Dokumen TR</h3>
@@ -202,7 +202,7 @@
         <div id="selectedTrSummary" style="display:none; font-size:13px; color:#0f172a;"></div>
       </div>
 
-      <!-- FORM UTAMA INVOICE & PACKING LIST -->
+      <!-- FORM INPUT INVOICE & PACKING LIST -->
       <div class="card" id="mainInvoiceFormCard" style="display:none;">
         <!-- DATA DOKUMEN -->
         <div class="section-box">
@@ -389,11 +389,11 @@
           <div class="sub-label">5. Weight and BL Type</div>
           <div class="grid-4">
             <div class="form-group">
-              <label for="netWeightInput">Net (Kg)</label>
+              <label for="netWeightInput">Net</label>
               <input type="number" min="0" step="any" id="netWeightInput" oninput="recalcFreight()" />
             </div>
             <div class="form-group">
-              <label for="grossWeightInput">Gross (Kg)</label>
+              <label for="grossWeightInput">Gross</label>
               <input type="number" min="0" step="any" id="grossWeightInput" oninput="recalcFreight()" />
             </div>
             <div class="form-group">
@@ -467,7 +467,7 @@
               <input type="text" id="priceTermInput" value="CFR" />
             </div>
             <div class="form-group">
-              <label for="freightTermInput">Freight Term</label>
+              <label for="freightTermInput">Freight</label>
               <input type="text" id="freightTermInput" value="Prepaid in Japan" />
             </div>
             <div class="form-group">
@@ -475,7 +475,7 @@
               <input type="text" id="paymentTermInput" value="FOC" />
             </div>
             <div class="form-group">
-              <label for="paymentCurrencySelect">Mata Uang</label>
+              <label for="paymentCurrencySelect">Amount (USD / YEN)</label>
               <select id="paymentCurrencySelect" onchange="handleCurrencyChange()">
                 <option value="USD" selected>USD</option>
                 <option value="YEN">YEN</option>
@@ -504,7 +504,7 @@
 
           <div class="grid-3">
             <div class="form-group">
-              <label for="amountItemsInput">Amount</label>
+              <label for="amountItemsInput">Subtotal Amount</label>
               <input type="number" id="amountItemsInput" readonly />
             </div>
             <div class="form-group">
@@ -536,7 +536,7 @@
         <div class="footer-actions">
           <a href="/invoice-packing-list.html" class="btn btn-secondary" style="text-decoration:none;">Batal</a>
           <button type="button" class="btn btn-primary" onclick="submitInvoicePackingList()">
-            Simpan Dokumen
+            Simpan Invoice &amp; Packing List
           </button>
         </div>
       </div>
