@@ -109,6 +109,23 @@
     .packing-row .form-row { flex: 1; min-width: 130px; margin-bottom: 0; }
     .packing-row .btnCancelBox { margin-top: 26px; }
 
+    .stuffing-box-header {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+    .stuffing-box-header .form-row {
+      margin-bottom: 0;
+      max-width: 280px;
+    }
+    .stuffing-hint {
+      font-size: 12px;
+      color: #64748b;
+      margin: 6px 0 0;
+    }
+
     input[type="number"]::-webkit-inner-spin-button,
     input[type="number"]::-webkit-outer-spin-button {
       -webkit-appearance: none;
@@ -463,6 +480,15 @@
       <!-- TAB 3: PACKING (hanya Export) -->
       <div class="card tab-content" id="tab-packing">
         <h3>Packing List</h3>
+
+        <div class="stuffing-box-header">
+          <div class="form-row">
+            <label for="outStuffingDate">Tanggal Stuffing <span style="color:#dc2626;">*</span></label>
+            <input type="date" id="outStuffingDate" />
+          </div>
+          <p class="stuffing-hint">Tanggal stuffing ini berlaku untuk seluruh box pada dokumen pengiriman ini.</p>
+        </div>
+
         <div id="packingContainer"></div>
         <button class="btn btn-primary" onclick="tambahBox()">+ Tambah Box Lain</button>
 
@@ -730,6 +756,17 @@
     let renderedOutCount = 0;
     const RENDER_BATCH_SIZE = 100;
 
+    function addDaysIso(isoDate, days) {
+      if (!isoDate) return '';
+      const d = new Date(isoDate + 'T00:00:00');
+      if (isNaN(d.getTime())) return '';
+      d.setDate(d.getDate() + Number(days || 0));
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
     function outTypeOf(r) {
       if (r.out_type === 'scrap') return 'scrap';
       if (r.out_type === 'move_produksi') return 'move_produksi';
@@ -784,6 +821,7 @@
       if (outType === 'export') {
         doc.indicate_document = '';
         doc.supplier_pic = '';
+        doc.stuffing_date = tgl;
         doc.packing = [];
       } else if (outType === 'move_produksi') {
         doc.production_destination = '';
@@ -793,6 +831,7 @@
 
     let currentDoc = newDoc(new Date().toISOString().slice(0, 10), 'Darijok');
     document.getElementById('outDate').value = currentDoc.tanggal;
+    document.getElementById('outStuffingDate').value = currentDoc.tanggal;
 
     function readJsonArray(storageKey) {
       try {
@@ -1176,6 +1215,10 @@
 
     function lanjutKePacking() {
       if (currentDoc.items.length === 0) return alert('Tambahkan minimal 1 barang terlebih dahulu!');
+      const stuffingEl = document.getElementById('outStuffingDate');
+      if (stuffingEl && !stuffingEl.value) {
+        stuffingEl.value = document.getElementById('outDate').value || new Date().toISOString().slice(0, 10);
+      }
       unlockTab3();
       switchTab('packing', document.getElementById('btnTab3'));
     }
@@ -1213,6 +1256,7 @@
       document.getElementById('suppPic').value = '';
       document.getElementById('outProdDest').value = '';
       document.getElementById('outRemarks').value = '';
+      document.getElementById('outStuffingDate').value = document.getElementById('outDate').value || new Date().toISOString().slice(0, 10);
       outQtyInputEl.value = '';
       document.getElementById('btnTab2').disabled = true;
       document.getElementById('btnTab3').disabled = true;
@@ -1227,6 +1271,7 @@
     function onPicOrDateChange() {
       currentDoc.surindo_pic = document.getElementById('outPic').value;
       currentDoc.tanggal = document.getElementById('outDate').value;
+      document.getElementById('outStuffingDate').value = currentDoc.tanggal;
 
       if (currentDoc.request_no !== '') {
         document.getElementById('reqNo').textContent = '(Belum di-generate)';
@@ -1303,13 +1348,18 @@
         currentDoc.supplier_name = document.getElementById('suppName').value;
         currentDoc.supplier_address = document.getElementById('suppAddress').value;
         currentDoc.supplier_pic = suppPicVal;
+        if (!document.getElementById('outStuffingDate').value) {
+          document.getElementById('outStuffingDate').value = dateVal;
+        }
         delete currentDoc.production_destination;
       } else if (outType === 'move_produksi') {
         currentDoc.production_destination = prodDestVal;
         delete currentDoc.indicate_document;
+        delete currentDoc.stuffing_date;
       } else {
         delete currentDoc.indicate_document;
         delete currentDoc.production_destination;
+        delete currentDoc.stuffing_date;
       }
 
       document.getElementById('reqNo').textContent = newReqNo;
@@ -1605,6 +1655,9 @@
 
         if (currentDoc.items.length === 0) return alert('Barang belum diisi!');
 
+        const stuffingVal = document.getElementById('outStuffingDate').value.trim();
+        if (!stuffingVal) return alert('Tanggal Stuffing wajib diisi pada Tab 3 Packing List!');
+
         const rows = Array.from(document.querySelectorAll('#packingContainer .packing-row'));
         if (rows.length === 0) return alert('Packing List belum diisi!');
 
@@ -1640,6 +1693,12 @@
           });
         }
 
+        const etdVal = addDaysIso(stuffingVal, 7);
+        const etaVal = addDaysIso(etdVal, 2);
+
+        currentDoc.stuffing_date = stuffingVal;
+        currentDoc.etd_date = etdVal;
+        currentDoc.eta_date = etaVal;
         currentDoc.packing = validatedPacking;
         delete currentDoc.production_destination;
       } else {
@@ -1659,6 +1718,9 @@
         delete currentDoc.supplier_name;
         delete currentDoc.supplier_pic;
         delete currentDoc.supplier_address;
+        delete currentDoc.stuffing_date;
+        delete currentDoc.etd_date;
+        delete currentDoc.eta_date;
         delete currentDoc.packing;
       }
 
