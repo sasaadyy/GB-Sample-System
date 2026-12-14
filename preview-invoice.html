@@ -127,6 +127,7 @@
       line-height: 1.35;
     }
 
+    /* Blok Port Loading ke bawah: pakai ":" dan garis sekat di tengah */
     .ship-grid {
       width: 100%;
       border-collapse: collapse;
@@ -134,11 +135,17 @@
       background: #ffffff;
     }
     .ship-grid td {
-      border: 1px solid #000000;
+      border-top: 1px solid #000000;
+      border-bottom: 1px solid #000000;
+      border-left: none;
+      border-right: none;
       padding: 2.5px 5.5px;
       vertical-align: top;
       line-height: 1.28;
       font-size: 8.8px;
+    }
+    .ship-grid td.mid-divider {
+      border-right: 1px solid #000000;
     }
     .ship-key {
       width: 106px;
@@ -146,10 +153,9 @@
       white-space: nowrap;
       font-size: 8.5px;
     }
-    .purpose-subline {
+    .purpose-note {
       font-style: italic;
-      margin-top: 2px;
-      font-size: 8.4px;
+      font-size: 8.5px;
     }
 
     .sec-caption {
@@ -193,18 +199,6 @@
       border-top: 1.5px solid #000000;
       border-bottom: 1.5px solid #000000;
     }
-
-    .pack-summary-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      align-items: center;
-      gap: 6px;
-      width: 100%;
-      box-sizing: border-box;
-    }
-    .pack-sum-left { text-align: left; }
-    .pack-sum-center { text-align: center; }
-    .pack-sum-right { text-align: right; }
 
     .sign-footer-box {
       margin-top: 8px;
@@ -521,37 +515,38 @@
 
             <table class="ship-grid">
               <colgroup>
-                <col style="width:16%;" />
-                <col style="width:34%;" />
-                <col style="width:16%;" />
-                <col style="width:34%;" />
+                <col style="width:15%;" />
+                <col style="width:35%;" />
+                <col style="width:15%;" />
+                <col style="width:35%;" />
               </colgroup>
               <tr>
                 <td class="ship-key">Port Loading</td>
-                <td>: ${esc(portLoadingText)}</td>
+                <td class="mid-divider">: ${esc(portLoadingText)}</td>
                 <td class="ship-key">Port Discharges</td>
                 <td>: ${esc(portDischargeText)}</td>
               </tr>
               <tr>
                 <td class="ship-key">Sailing on or abt</td>
-                <td>: ${fmtLongDate(inv.etd_date)}</td>
+                <td class="mid-divider">: ${fmtLongDate(inv.etd_date)}</td>
                 <td class="ship-key">Feeder Vessel</td>
                 <td>: ${esc(inv.feeder || inv.send_by || '-')}</td>
               </tr>
               <tr>
                 <td class="ship-key">Payment</td>
-                <td>: ${esc(inv.payment_term || '-')}</td>
+                <td class="mid-divider">: ${esc(inv.payment_term || '-')}</td>
                 <td class="ship-key">Freight</td>
                 <td>: ${esc(inv.freight_term || '-')}</td>
               </tr>
               <tr>
                 <td class="ship-key">Price</td>
-                <td>: ${esc(inv.price_term || '-')}</td>
+                <td class="mid-divider">: ${esc(inv.price_term || '-')}</td>
                 <td class="ship-key">Description</td>
-                <td>
-                  <div>: <span class="bold">${esc(descText)}</span></div>
-                  <div class="purpose-subline"><span class="fld-lbl" style="font-style:normal;">Purpose:</span> "${esc(purposeText)}"</div>
-                </td>
+                <td>: <span class="bold">${esc(descText)}</span></td>
+              </tr>
+              <tr>
+                <td class="ship-key">Purpose</td>
+                <td colspan="3" class="purpose-note">: "${esc(purposeText)}"</td>
               </tr>
             </table>
 
@@ -595,10 +590,10 @@
             <div class="sec-caption">Packing List</div>
             <table class="full-table">
               <colgroup>
-                <col style="width:22%;" />
                 <col style="width:20%;" />
                 <col style="width:20%;" />
-                <col style="width:38%;" />
+                <col style="width:20%;" />
+                <col style="width:40%;" />
               </colgroup>
               <thead>
                 <tr>
@@ -611,13 +606,10 @@
               <tbody>
                 ${packingBodyHtml}
                 <tr class="grand-row">
-                  <td colspan="4">
-                    <div class="pack-summary-grid">
-                      <div class="pack-sum-left">Total Box: ${totalBox.toLocaleString('id-ID')}</div>
-                      <div class="pack-sum-center">Total Net: ${totalNet.toFixed(2)} Kgs</div>
-                      <div class="pack-sum-right">Total Gross: ${totalGross.toFixed(2)} Kgs</div>
-                    </div>
-                  </td>
+                  <td class="c">Total Box: ${totalBox.toLocaleString('id-ID')}</td>
+                  <td class="r">Total Net: ${totalNet.toFixed(2)} Kgs</td>
+                  <td class="r">Total Gross: ${totalGross.toFixed(2)} Kgs</td>
+                  <td class="c">${isMultiDistinctBox ? 'Sesuai Detail Box' : esc(packRows[0].dimension)}</td>
                 </tr>
               </tbody>
             </table>
