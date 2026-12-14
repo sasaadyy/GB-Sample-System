@@ -174,7 +174,7 @@
       <!-- TAHAP PILIH DOC TR & PREVIEW DETAIL TR -->
       <div class="card" id="trSelectorCard" style="margin-bottom: 20px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-          <h3 style="margin:0;">Pilih Dokumen TR</h3>
+          <h3 style="margin:0;">Pilih Dokumen TR (Export OUT)</h3>
           <button type="button" class="btn btn-secondary btn-small" id="btnUbahDocTr" onclick="ubahDocTrResetForm()" style="display:none;">
             Ubah Doc TR
           </button>
@@ -182,7 +182,7 @@
 
         <div id="trSelectionPanel">
           <div class="form-group">
-            <label for="trSelect">No. TR</label>
+            <label for="trSelect">No. TR / Doc Number Export</label>
             <select id="trSelect" onchange="renderTrPreview()">
               <option value="">-- Pilih No. TR --</option>
             </select>
@@ -619,44 +619,66 @@
     document.getElementById('topbarRoleBadge').textContent =
       `🧾 ${currentUser.display_name || 'Admin Purchasing'} | Purchasing Dept.`;
 
-    function getTrDocNumber(tr) {
-      return String(
-        tr.request_no || tr.tr_no || tr.no_tr || tr.doc_no || tr.doc_number || ''
-      ).trim();
+    // Helper sesuai struktur Input OUT Export (requests di localStorage)
+    function getOutType(r) {
+      if (r.out_type === 'scrap') return 'scrap';
+      if (r.out_type === 'move_produksi') return 'move_produksi';
+      const docNo = String(r.request_no || '').toUpperCase();
+      if (docNo.startsWith('SCR-')) return 'scrap';
+      if (docNo.startsWith('MTP-')) return 'move_produksi';
+      return 'export';
     }
 
-    function loadAllTrRequestsFromStorage() {
-      const candidateKeys = ['requests', 'tr_requests', 'finished_goods_requests', 'fg_requests', 'data_tr'];
-      const merged = [];
-      const seen = new Set();
+    // No. TR pada Input OUT Export tersimpan di indicate_document (atau request_no jika indicate_document kosong)
+    function getDisplayTrNo(tr) {
+      const ind = String(tr.indicate_document || '').trim();
+      const reqNo = String(tr.request_no || '').trim();
+      return ind || reqNo || '-';
+    }
 
-      candidateKeys.forEach((key) => {
-        try {
-          const raw = JSON.parse(localStorage.getItem(key) || 'null');
-          const arr = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.data) ? raw.data : []);
-          arr.forEach((item, idx) => {
-            if (!item || typeof item !== 'object') return;
-            const docNo = getTrDocNumber(item);
-            const uniqueKey = String(item.id ?? `${key}-${idx}-${docNo}`);
-            if (!seen.has(uniqueKey)) {
-              seen.add(uniqueKey);
-              merged.push(item);
-            }
-          });
-        } catch (_) {}
+    function getExportOutRequests() {
+      let raw = [];
+      try {
+        raw = JSON.parse(localStorage.getItem('requests') || '[]');
+      } catch (_) {
+        raw = [];
+      }
+      if (!Array.isArray(raw)) return [];
+
+      const exportDocs = raw.filter((r) => {
+        if (!r || typeof r !== 'object') return false;
+        if ((r.system_key || 'FINISHED_GOODS') !== 'FINISHED_GOODS') return false;
+        if (String(r.type || '').toUpperCase() !== 'OUT') return false;
+        if (getOutType(r) !== 'export') return false;
+        return Boolean(String(r.request_no || r.indicate_document || '').trim());
       });
 
-      return merged;
+      const approvedDocs = exportDocs.filter((r) => {
+        const st = String(r.status || '').toLowerCase();
+        return st === 'approved' || st === 'completed';
+      });
+
+      return approvedDocs.length > 0 ? approvedDocs : exportDocs;
     }
 
-    const allRequests = loadAllTrRequestsFromStorage();
-    const allInvoices = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
-    let selectedTr = null;
-    let itemsData = [];
-
-    function todayIso() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    function summarizeTrPacking(tr) {
+      const packList = Array.isArray(tr.packing) ? tr.packing : [];
+      if (!packList.length) {
+        return {
+          totalNett: Number(tr.net_weight ?? tr.weight_kg ?? 1),
+          totalGross: Number(tr.gross_weight ?? tr.weight_kg ?? 1),
+          dimensionText: tr.dimension || '1 CTN (45 x 35 x 20 CM)'
+        };
+      }
+      let totalNett = 0;
+      let totalGross = 0;
+      const dimParts = [];
+      packList.forEach((p) => {
+        totalNett += Number(p.nett || 0);
+        totalGross += Number(p.gross || 0);
+        const boxCount = String(p.jumlah_box || '').trim();
+        const dim = String(p.dimensi || '').trim();
+        if (boxCount && dim) dimParts.push(`${boxCount} BOX (${dim})`); else if (dim) dimParts.push(dim); }); return { totalNett: totalNett \vert{}\vert{} 1, totalGross: totalGross \vert{}\vert{} totalNett \vert{}\vert{} 1, dimensionText: dimParts.join(', ') \vert{}\vert{} '1 CTN (45 x 35 x 20 CM)' }; }  const allInvoices = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) \vert{}\vert{} '[]'); let selectedTr = null; let itemsData = [];  function todayIso() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
     function addDaysIso(isoStr, days) {
@@ -664,82 +686,7 @@
       const d = new Date(isoStr + 'T00:00:00');
       if (Number.isNaN(d.getTime())) return '';
       d.setDate(d.getDate() + days);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-
-    // Diambil dari 4 angka di tengah setelah huruf pertama pada Invoice No.
-    function extractSiNoFromInvoice(invNo) {
-      const raw = String(invNo || '').trim();
-      if (!raw) return '';
-      const afterFirstLetter = raw.replace(/^[^A-Za-z]*[A-Za-z]/, '');
-      const middle4 = afterFirstLetter.match(/\d{4}/);
-      return middle4 ? middle4[0] : '';
-    }
-
-    function syncSiNoFromInvoice() {
-      const invVal = document.getElementById('invoiceNoInput').value;
-      document.getElementById('siNoInput').value = extractSiNoFromInvoice(invVal);
-    }
-
-    function parseDestinationCityAndCountry(destText) {
-      const raw = String(destText || '').trim();
-      if (!raw) return { city: '', country: '' };
-      const parts = raw.split(/[,/|-]+/).map((s) => s.trim()).filter(Boolean);
-      if (parts.length >= 2) {
-        return { city: parts[0].toUpperCase(), country: parts[parts.length - 1].toUpperCase() };
-      }
-      const upper = raw.toUpperCase();
-      if (upper.includes('JAPAN') || upper.includes('HYOUGO') || upper.includes('HYOGO') || upper.includes('KOBE') || upper.includes('TOKYO') || upper.includes('OSAKA')) {
-        const city = upper.replace(/\bJAPAN\b/g, '').trim() || 'HYOUGO';
-        return { city, country: 'JAPAN' };
-      }
-      return { city: upper, country: '' };
-    }
-
-    function mapDeliveryOption(partText) {
-      const t = String(partText || '').toLowerCase();
-      if (t.includes('core')) return 'Core Ball';
-      if (t.includes('pack') || t.includes('box') || t.includes('ctn')) return 'Packaging';
-      if (t.includes('equip') || t.includes('tool') || t.includes('mold')) return 'Equipment';
-      if (t.includes('mat') || t.includes('raw') || t.includes('rubber')) return 'Material';
-      return 'Finish Ball';
-    }
-
-    function normalizeCountryName(country) {
-      const clean = String(country || '').trim().toUpperCase().replace(/\s+/g, ' ');
-      if (clean === 'SOUTH AFRICA') return 'SOUTH AFRIKA';
-      return clean;
-    }
-
-    function getZoneByCountry(countryOrZone) {
-      const zones = typeof FREIGHT_ZONES !== 'undefined' && Array.isArray(FREIGHT_ZONES) ? FREIGHT_ZONES : [];
-      if (typeof countryOrZone === 'number') {
-        return countryOrZone >= 1 && countryOrZone <= 8 ? countryOrZone : null;
-      }
-      const raw = String(countryOrZone || '').trim().toUpperCase();
-      const zoneMatch = raw.match(/^(?:Z|ZONE\s*)?([1-8])$/);
-      if (zoneMatch) return Number(zoneMatch[1]);
-      const normalized = normalizeCountryName(raw);
-      const found = zones.find((z) =>
-        (z.countries || []).some((c) => normalizeCountryName(c) === normalized)
-      );
-      return found ? Number(found.zone) : null;
-    }
-
-    function ceilToHalfKg(weight) {
-      const w = Number(weight || 0);
-      if (w <= 0) return 0;
-      return Math.ceil(w * 2) / 2;
-    }
-
-    function getZoneFreightIdr(countryOrZone, weightKg) {
-      const freightTable = typeof MASTER_FREIGHT !== 'undefined' && Array.isArray(MASTER_FREIGHT) ? MASTER_FREIGHT : [];
-      const zone = getZoneByCountry(countryOrZone);
-      const weight = Number(weightKg || 0);
-      if (!zone || !Number.isFinite(weight) || weight <= 0 || weight > 50) return 0;
-      const billedWeight = ceilToHalfKg(weight);
-      const row = freightTable.find((r) => Number(r.weight) === billedWeight);
-      return Number(row?.[`z${zone}`] || 0);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }  function extractSiNoFromInvoice(invNo) { const raw = String(invNo \vert{}\vert{} '').trim(); if (!raw) return ''; const afterFirstLetter = raw.replace(/^[^A-Za-z]*[A-Za-z]/, ''); const middle4 = afterFirstLetter.match(/\d{4}/); return middle4 ? middle4[0] : ''; }  function syncSiNoFromInvoice() { const invVal = document.getElementById('invoiceNoInput').value; document.getElementById('siNoInput').value = extractSiNoFromInvoice(invVal); }  function parseDestinationCityAndCountry(destText) { const raw = String(destText \vert{}\vert{} '').trim(); if (!raw) return { city: 'HYOUGO', country: 'JAPAN' }; const upper = raw.toUpperCase(); if (upper.includes('HYOUGO') \vert{}\vert{} upper.includes('HYOGO')) return { city: 'HYOUGO', country: 'JAPAN' }; if (upper.includes('KOBE')) return { city: 'KOBE CITY', country: 'JAPAN' }; if (upper.includes('OSAKA')) return { city: 'OSAKA', country: 'JAPAN' }; if (upper.includes('TOKYO')) return { city: 'TOKYO', country: 'JAPAN' }; if (upper.includes('JAPAN') \vert{}\vert{} upper.includes('SUMITOMO')) return { city: 'HYOUGO', country: 'JAPAN' }; const parts = raw.split(/[,/\vert{}-]+/).map((s) => s.trim()).filter(Boolean); if (parts.length >= 2) { return { city: parts[0].toUpperCase(), country: parts[parts.length - 1].toUpperCase() }; } return { city: upper, country: 'JAPAN' }; }  function mapDeliveryOption(partText) { const t = String(partText \vert{}\vert{} '').toLowerCase(); if (t.includes('core')) return 'Core Ball'; if (t.includes('pack') \vert{}\vert{} t.includes('box') \vert{}\vert{} t.includes('ctn')) return 'Packaging'; if (t.includes('equip') \vert{}\vert{} t.includes('tool') \vert{}\vert{} t.includes('mold')) return 'Equipment'; if (t.includes('mat') \vert{}\vert{} t.includes('raw') \vert{}\vert{} t.includes('rubber')) return 'Material'; return 'Finish Ball'; }  function normalizeCountryName(country) { const clean = String(country \vert{}\vert{} '').trim().toUpperCase().replace(/\s+/g, ' '); if (clean === 'SOUTH AFRICA') return 'SOUTH AFRIKA'; return clean; }  function getZoneByCountry(countryOrZone) { const zones = typeof FREIGHT_ZONES !== 'undefined' && Array.isArray(FREIGHT_ZONES) ? FREIGHT_ZONES : []; if (typeof countryOrZone === 'number') { return countryOrZone >= 1 && countryOrZone <= 8 ? countryOrZone : null; } const raw = String(countryOrZone \vert{}\vert{} '').trim().toUpperCase(); const zoneMatch = raw.match(/^(?:Z\vert{}ZONE\s*)?([1-8])$/); if (zoneMatch) return Number(zoneMatch[1]); const normalized = normalizeCountryName(raw); const found = zones.find((z) => (z.countries \vert{}\vert{} []).some((c) => normalizeCountryName(c) === normalized) ); return found ? Number(found.zone) : null; }  function ceilToHalfKg(weight) { const w = Number(weight \vert{}\vert{} 0); if (w <= 0) return 0; return Math.ceil(w * 2) / 2; }  function getZoneFreightIdr(countryOrZone, weightKg) { const freightTable = typeof MASTER_FREIGHT !== 'undefined' && Array.isArray(MASTER_FREIGHT) ? MASTER_FREIGHT : []; const zone = getZoneByCountry(countryOrZone); const weight = Number(weightKg \vert{}\vert{} 0); if (!zone \vert{}\vert{} !Number.isFinite(weight) \vert{}\vert{} weight <= 0 \vert{}\vert{} weight > 50) return 0; const billedWeight = ceilToHalfKg(weight); const row = freightTable.find((r) => Number(r.weight) === billedWeight); return Number(row?.[`z${zone}`] || 0);
     }
 
     function handleCurrencyChange() {
@@ -796,44 +743,21 @@
       document.getElementById('eta1PortInput').value = document.getElementById('portDischargeInput').value.trim().toUpperCase();
     }
 
-    function getApprovedTrList() {
-      const filtered = allRequests.filter((r) => {
-        const docNo = getTrDocNumber(r);
-        if (!docNo) return false;
-        const upperNo = docNo.toUpperCase();
-        if (upperNo.startsWith('SCR-') || upperNo.startsWith('MTP-')) return false;
-
-        const sysKey = String(r.system_key || 'FINISHED_GOODS').toUpperCase();
-        if (sysKey !== 'FINISHED_GOODS' && sysKey !== 'FG') return false;
-
-        const typeVal = String(r.type || 'OUT').toUpperCase();
-        if (typeVal && typeVal !== 'OUT' && typeVal !== 'EXPORT') return false;
-
-        return true;
-      });
-
-      const approvedOnly = filtered.filter((r) => {
-        const st = String(r.status || '').toLowerCase();
-        return st === 'approved' || st === 'completed' || st === 'disetujui';
-      });
-
-      return approvedOnly.length > 0 ? approvedOnly : filtered;
-    }
-
-    function getTrItems(tr) {
-      if (Array.isArray(tr.items) && tr.items.length > 0) return tr.items;
-      if (tr.item) return [tr.item];
-      return [];
-    }
-
     function populateTrDropdown() {
       const sel = document.getElementById('trSelect');
+      const list = getExportOutRequests();
       sel.innerHTML = '<option value="">-- Pilih No. TR --</option>';
-      getApprovedTrList().forEach((tr) => {
-        const no = getTrDocNumber(tr) || '-';
+
+      list.forEach((tr) => {
+        const indNo = String(tr.indicate_document || '').trim();
+        const docNo = String(tr.request_no || '').trim();
+        const labelNo = indNo ? `${indNo} (${docNo})` : docNo;
+        const fLabel = tr.factory_label || (tr.factory_key === 'GB2' ? 'Factory II' : 'Factory I');
+        const stLabel = String(tr.status || 'pending').toUpperCase();
+
         const opt = document.createElement('option');
-        opt.value = String(tr.id ?? no);
-        opt.textContent = `${no} (${tr.tanggal || '-'})`;
+        opt.value = String(tr.id ?? docNo);
+        opt.textContent = `${labelNo} •${fLabel} • ${tr.tanggal \vert{}\vert{} '-'} [${stLabel}]`;
         sel.appendChild(opt);
       });
     }
@@ -842,7 +766,7 @@
       const val = document.getElementById('trSelect').value;
       const box = document.getElementById('trPreviewBox');
       const btn = document.getElementById('btnGunakanTr');
-      const tr = getApprovedTrList().find((r) => String(r.id ?? getTrDocNumber(r)) === String(val));
+      const tr = getExportOutRequests().find((r) => String(r.id ?? r.request_no) === String(val));
 
       if (!tr) {
         selectedTr = null;
@@ -853,11 +777,14 @@
 
       selectedTr = tr;
       btn.disabled = false;
-      const no = getTrDocNumber(tr) || '-';
-      const rows = getTrItems(tr).map((it, i) => `
+
+      const items = Array.isArray(tr.items) ? tr.items : [];
+      const packSummary = summarizeTrPacking(tr);
+
+      const rows = items.map((it, i) => `
         <tr>
           <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${i + 1}</td>
-          <td style="border:1px solid #cbd5e1;padding:5px;">${esc(it.part_group || '-')}</td>
+          <td style="border:1px solid #cbd5e1;padding:5px;">${esc(it.category || '-')}</td>
           <td style="border:1px solid #cbd5e1;padding:5px;">${esc(it.part_no || '-')}</td>
           <td style="border:1px solid #cbd5e1;padding:5px;">${esc(it.part_name || '-')}</td>
           <td style="border:1px solid #cbd5e1;padding:5px;text-align:right;">${Number(it.qty_out ?? it.qty ?? 0).toLocaleString('id-ID')}</td>
@@ -867,21 +794,24 @@
 
       box.innerHTML = `
         <div class="grid-3" style="margin-bottom:10px;">
-          <div><strong>No. TR:</strong> ${esc(no)}</div>
+          <div><strong>No. TR (Indicate Doc):</strong> ${esc(tr.indicate_document || '-')}</div>
+          <div><strong>Doc Number OUT:</strong> ${esc(tr.request_no || '-')}</div>
           <div><strong>Tanggal:</strong> ${esc(tr.tanggal || '-')}</div>
-          <div><strong>Stuffing Date:</strong> ${esc(tr.stuffing_date || '-')}</div>
-          <div><strong>Send By:</strong> ${esc(tr.send_by || 'AIR')}</div>
-          <div><strong>Destination:</strong> ${esc(tr.destination || tr.country_dest || 'JAPAN')}</div>
-          <div><strong>Consignee / PIC:</strong> ${esc(tr.consignee || '-')} / ${esc(tr.pic || '-')}</div>
+          <div><strong>Supplier / Consignee:</strong> ${esc(tr.supplier_name || '-')}</div>
+          <div><strong>PIC Supplier:</strong> ${esc(tr.supplier_pic || '-')}</div>
+          <div><strong>PIC Surindo:</strong> ${esc(tr.surindo_pic || '-')}</div>
+          <div><strong>Nett / Gross:</strong> ${packSummary.totalNett} Kg / ${packSummary.totalGross} Kg</div>
+          <div><strong>Dimensi:</strong> ${esc(packSummary.dimensionText)}</div>
+          <div><strong>Status:</strong> ${esc(String(tr.status || 'pending').toUpperCase())}</div>
         </div>
         <table style="width:100%; border-collapse:collapse; background:#fff; font-size:12px;">
           <thead>
             <tr>
               <th style="border:1px solid #cbd5e1;padding:5px;width:40px;">No</th>
-              <th style="border:1px solid #cbd5e1;padding:5px;">Part Group</th>
+              <th style="border:1px solid #cbd5e1;padding:5px;">Item / Group</th>
               <th style="border:1px solid #cbd5e1;padding:5px;">Part No.</th>
               <th style="border:1px solid #cbd5e1;padding:5px;">Part Name</th>
-              <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Qty</th>
+              <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Qty OUT</th>
               <th style="border:1px solid #cbd5e1;padding:5px;">Unit</th>
             </tr>
           </thead>
@@ -972,45 +902,26 @@
       resetAllFormFields();
 
       const tr = selectedTr;
-      const trNo = getTrDocNumber(tr);
-      const sendBy = String(tr.send_by || 'AIR').trim().toUpperCase();
-      const rawItems = getTrItems(tr);
-      const firstItemName = rawItems[0]?.part_name || rawItems[0]?.part_group || 'Golf Ball';
-      const stuffing = tr.stuffing_date || tr.tanggal || todayIso();
-      const destRaw = tr.destination || tr.country_dest || 'JAPAN';
-      const parsedDest = parseDestinationCityAndCountry(destRaw);
+      const trNo = getDisplayTrNo(tr);
+      const sendBy = 'AIR';
+      const rawItems = Array.isArray(tr.items) ? tr.items : [];
+      const firstItemName = rawItems[0]?.part_name || rawItems[0]?.category || 'Golf Ball';
+      const stuffing = tr.tanggal || todayIso();
+      const destSource = `${tr.supplier_address \vert{}\vert{} ''}${tr.supplier_name || ''}`;
+      const parsedDest = parseDestinationCityAndCountry(destSource);
+      const packSummary = summarizeTrPacking(tr);
       const curr = document.getElementById('paymentCurrencySelect').value;
 
       document.getElementById('sendByInput').value = sendBy;
       document.getElementById('docDateInput').value = todayIso();
       document.getElementById('poNoInput').value = trNo;
-      document.getElementById('descriptionInput').value = `Sample Of ${firstItemName}`;
-      document.getElementById('deliverySelect').value = mapDeliveryOption(firstItemName);
+      document.getElementById('descriptionInput').value = `Sample Of ${firstItemName}`; document.getElementById('deliverySelect').value = mapDeliveryOption(rawItems[0]?.category \vert{}\vert{} firstItemName);  document.getElementById('consigneeInput').value = tr.supplier_name \vert{}\vert{} 'SUMITOMO RUBBER INDUSTRIES, LTD.'; document.getElementById('picConsigneeInput').value = tr.supplier_pic \vert{}\vert{} '';  document.getElementById('portDischargeInput').value = parsedDest.city \vert{}\vert{} 'HYOUGO'; document.getElementById('countryDischargeInput').value = parsedDest.country \vert{}\vert{} 'JAPAN'; document.getElementById('eta1PortInput').value = parsedDest.city \vert{}\vert{} 'HYOUGO';  document.getElementById('feederInput').value = sendBy; document.getElementById('stuffingDateInput').value = stuffing; recalcScheduleFromStuffing();  document.getElementById('netWeightInput').value = packSummary.totalNett; document.getElementById('grossWeightInput').value = packSummary.totalGross; document.getElementById('blTypeSelect').value = 'AIR WAYBILL'; document.getElementById('dimensionInput').value = packSummary.dimensionText; document.getElementById('containerInput').value = `BY ${sendBy}`;
 
-      document.getElementById('consigneeInput').value = tr.consignee || 'SUMITOMO RUBBER INDUSTRIES, LTD.';
-      document.getElementById('picConsigneeInput').value = tr.pic || '';
-
-      document.getElementById('portDischargeInput').value = parsedDest.city || 'HYOUGO';
-      document.getElementById('countryDischargeInput').value = parsedDest.country || 'JAPAN';
-      document.getElementById('eta1PortInput').value = parsedDest.city || 'HYOUGO';
-
-      document.getElementById('feederInput').value = sendBy;
-      document.getElementById('stuffingDateInput').value = stuffing;
-      recalcScheduleFromStuffing();
-
-      const netW = Number(tr.net_weight ?? tr.weight_kg ?? 1);
-      const grossW = Number(tr.gross_weight ?? tr.weight_kg ?? netW);
-      document.getElementById('netWeightInput').value = netW;
-      document.getElementById('grossWeightInput').value = grossW;
-      document.getElementById('blTypeSelect').value = sendBy === 'SEA' ? 'Bill of Lading' : 'AIR WAYBILL';
-      document.getElementById('dimensionInput').value = tr.dimension || '1 CTN (45 x 35 x 20 CM)';
-      document.getElementById('containerInput').value = tr.container || `BY ${sendBy}`;
-
-      itemsData = (rawItems.length ? rawItems : [{ part_group: 'FINISHED GOODS', part_no: '-', part_name: firstItemName, qty: 1, unit: 'DOZEN', price: 0 }]).map((it) => {
+      itemsData = (rawItems.length ? rawItems : [{ category: 'Finish Ball', part_no: '-', part_name: firstItemName, qty_out: 1, unit: 'DOZEN' }]).map((it) => {
         const qty = Number(it.qty_out ?? it.qty ?? 1);
         const price = Number(it.price ?? it.unit_price ?? 0);
         return {
-          part_group: it.part_group || 'FINISHED GOODS',
+          part_group: it.category || 'Finish Ball',
           part_no: it.part_no || '-',
           part_name: it.part_name || '-',
           qty,
@@ -1018,7 +929,7 @@
           currency: curr,
           price,
           total: qty * price,
-          pic_subpart: it.pic_subpart || it.pic || ''
+          pic_subpart: tr.supplier_pic || ''
         };
       });
 
@@ -1029,7 +940,7 @@
       document.getElementById('btnUbahDocTr').style.display = 'inline-block';
       document.getElementById('selectedTrSummary').style.display = 'block';
       document.getElementById('selectedTrSummary').innerHTML =
-        `Dokumen TR aktif: <strong>${esc(trNo)}</strong> • Tanggal TR: <strong>${esc(tr.tanggal || '-')}</strong>`;
+        `Dokumen TR aktif: <strong>${esc(trNo)}</strong> (${esc(tr.request_no \vert{}\vert{} '-')}) • Tanggal: <strong>${esc(tr.tanggal || '-')}</strong>`;
       document.getElementById('mainInvoiceFormCard').style.display = 'block';
     }
 
@@ -1051,114 +962,4 @@
           <td>
             <select onchange="updateItemRow(${idx}, 'currency', this.value)">
               <option value="USD" ${it.currency === 'USD' ? 'selected' : ''}>USD</option>
-              <option value="YEN" ${it.currency === 'YEN' ? 'selected' : ''}>YEN</option>
-            </select>
-          </td>
-          <td><input type="number" min="0" step="any" value="${esc(it.price)}" onchange="updateItemRow(${idx}, 'price', Number(this.value || 0))" /></td>
-          <td style="text-align:right; font-weight:700;" id="rowTot_${idx}">${Number(it.total || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-          <td><input type="text" value="${esc(it.pic_subpart)}" onchange="updateItemRow(${idx}, 'pic_subpart', this.value)" /></td>
-        </tr>
-      `).join('');
-    }
-
-    function updateItemRow(idx, field, val) {
-      if (!itemsData[idx]) return;
-      itemsData[idx][field] = val;
-      itemsData[idx].total = Number(itemsData[idx].qty || 0) * Number(itemsData[idx].price || 0);
-      const cell = document.getElementById(`rowTot_${idx}`);
-      if (cell) {
-        cell.textContent = itemsData[idx].total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      }
-      recalcPaymentTotals();
-    }
-
-    function recalcPaymentTotals() {
-      const totalQty = itemsData.reduce((s, it) => s + Number(it.qty || 0), 0);
-      const amountItems = itemsData.reduce((s, it) => s + Number(it.total || 0), 0);
-      const freight = Number(document.getElementById('freightAmountInput').value || 0);
-      document.getElementById('paymentQtyInput').value = totalQty;
-      document.getElementById('amountItemsInput').value = amountItems.toFixed(2);
-      document.getElementById('totalAmountInput').value = (amountItems + freight).toFixed(2);
-    }
-
-    function submitInvoicePackingList() {
-      const invoiceNo = document.getElementById('invoiceNoInput').value.trim();
-      if (!invoiceNo) {
-        alert('Invoice No. wajib diisi.');
-        document.getElementById('invoiceNoInput').focus();
-        return;
-      }
-
-      const newDoc = {
-        id: 'INV-' + Date.now(),
-        tr_id: selectedTr ? String(selectedTr.id ?? '') : '',
-        tr_no: selectedTr ? getTrDocNumber(selectedTr) : '',
-        pic: document.getElementById('picInput').value.trim(),
-        shipping: document.getElementById('shippingInput').value.trim(),
-        forwarder: document.getElementById('forwarderInput').value.trim(),
-        send_by: document.getElementById('sendByInput').value.trim(),
-        invoice_no: invoiceNo,
-        si_no: document.getElementById('siNoInput').value.trim(),
-        doc_date: document.getElementById('docDateInput').value,
-        po_no: document.getElementById('poNoInput').value.trim(),
-        description: document.getElementById('descriptionInput').value.trim(),
-        delivery: document.getElementById('deliverySelect').value,
-        etd_request: document.getElementById('etdRequestInput').value,
-        sold_type: document.getElementById('soldTypeInput').value.trim(),
-        consignee: document.getElementById('consigneeInput').value.trim(),
-        pic_consignee: document.getElementById('picConsigneeInput').value.trim(),
-        port_loading: document.getElementById('portLoadingInput').value.trim(),
-        country_loading: document.getElementById('countryLoadingInput').value.trim(),
-        port_discharge: document.getElementById('portDischargeInput').value.trim(),
-        country_discharge: document.getElementById('countryDischargeInput').value.trim(),
-        port_transit: document.getElementById('portTransitInput').value.trim(),
-        country_transit: document.getElementById('countryTransitInput').value.trim(),
-        feeder: document.getElementById('feederInput').value.trim(),
-        vessel_1st: document.getElementById('vessel1stInput').value.trim(),
-        vessel_2nd: document.getElementById('vessel2ndInput').value.trim(),
-        stuffing_date: document.getElementById('stuffingDateInput').value,
-        etd_port_label: document.getElementById('etdPortLabelInput').value.trim(),
-        etd_date: document.getElementById('etdDateInput').value,
-        etd_transit_port: document.getElementById('etdTransitPortInput').value.trim(),
-        etd_transit_date: document.getElementById('etdTransitDateInput').value,
-        eta1_port: document.getElementById('eta1PortInput').value.trim(),
-        eta1_date: document.getElementById('eta1DateInput').value,
-        eta2_port: document.getElementById('eta2PortInput').value.trim(),
-        eta2_date: document.getElementById('eta2DateInput').value,
-        net_weight: Number(document.getElementById('netWeightInput').value || 0),
-        gross_weight: Number(document.getElementById('grossWeightInput').value || 0),
-        bl_type: document.getElementById('blTypeSelect').value,
-        dimension: document.getElementById('dimensionInput').value.trim(),
-        container_info: document.getElementById('containerInput').value.trim(),
-        do_booking: document.getElementById('doBookingInput').value.trim(),
-        vol: document.getElementById('volInput').value.trim(),
-        additional: document.getElementById('additionalInput').value.trim(),
-        remarks_bl: document.getElementById('remarksBlInput').value.trim(),
-        items: itemsData,
-        price_term: document.getElementById('priceTermInput').value.trim(),
-        freight_term: document.getElementById('freightTermInput').value.trim(),
-        payment_term: document.getElementById('paymentTermInput').value.trim(),
-        payment_currency: document.getElementById('paymentCurrencySelect').value,
-        payment_qty: Number(document.getElementById('paymentQtyInput').value || 0),
-        payment_unit: document.getElementById('paymentUnitInput').value.trim(),
-        exchange_rate: Number(document.getElementById('exchangeRateInput').value || 0),
-        amount_items: Number(document.getElementById('amountItemsInput').value || 0),
-        forwarding_charge: document.getElementById('forwardingChargeInput').value.trim(),
-        freight_amount: Number(document.getElementById('freightAmountInput').value || 0),
-        total_amount: Number(document.getElementById('totalAmountInput').value || 0),
-        sign_by: document.getElementById('signByInput').value.trim(),
-        position: document.getElementById('positionInput').value.trim(),
-        status: 'pending',
-        created_by: currentUser.display_name || currentUser.username || 'Admin Purchasing',
-        created_at: new Date().toISOString()
-      };
-
-      allInvoices.unshift(newDoc);
-      localStorage.setItem(INVOICES_STORAGE_KEY, JSON.stringify(allInvoices));
-      window.location.href = '/invoice-packing-list.html';
-    }
-
-    populateTrDropdown();
-  </script>
-</body>
-</html>
+              <option value
