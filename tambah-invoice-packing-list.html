@@ -255,6 +255,11 @@
       font-size: 11.5px;
       color: #64748b;
     }
+    .freight-note {
+      margin-top: 5px;
+      font-size: 11.5px;
+      color: #475569;
+    }
     .table-wrap {
       overflow-x: auto;
     }
@@ -503,11 +508,14 @@
           <!-- CARD 1.7: JADWAL STUFFING, ETD, ETD TRANSIT, ETA 1ST, ETA 2ND -->
           <div class="form-section-card">
             <div class="section-title"><span class="card-step-badge">1.7</span>Jadwal Stuffing, ETD &amp; ETA</div>
-            <div class="grid-3">
+            <div class="grid-2">
               <div class="form-group">
                 <label for="stuffingDateInput">Stuffing Date (dari TR)</label>
                 <input type="date" id="stuffingDateInput" onchange="recalcScheduleFromStuffing()" />
               </div>
+              <div></div>
+            </div>
+            <div class="grid-2">
               <div class="form-group">
                 <label for="etdPortLabelInput">ETD</label>
                 <input type="text" id="etdPortLabelInput" value="JAKARTA" />
@@ -549,7 +557,7 @@
             </div>
           </div>
 
-          <!-- CARD 1.8: DETAIL PACKING (PER BOX DARI TR + TOTAL NETT & GROSS) -->
+          <!-- CARD 1.8: DETAIL PACKING (SATU PER SATU DARI TR + TOTAL NETT & GROSS) -->
           <div class="form-section-card">
             <div class="section-title"><span class="card-step-badge">1.8</span>Detail Packing &amp; BL Type</div>
 
@@ -559,12 +567,6 @@
             </div>
 
             <div id="packingBoxesContainer"></div>
-
-            <div style="margin-bottom:14px;">
-              <button type="button" class="btn btn-secondary btn-small" onclick="addPackingBoxRow()">
-                + Tambah Box
-              </button>
-            </div>
 
             <div class="grid-3">
               <div class="form-group">
@@ -679,18 +681,19 @@
                 <input type="text" id="paymentUnitInput" value="DOZEN" />
               </div>
               <div class="form-group">
-                <label for="exchangeRateInput" id="exchangeRateLabel">Kurs Hari Ini (IDR / USD)</label>
+                <label for="exchangeRateInput" id="exchangeRateLabel">Kurs Pajak (IDR / USD)</label>
                 <input type="number" min="0.0001" step="any" id="exchangeRateInput" value="16000" oninput="recalcFreight()" />
                 <div class="fx-meta-row">
-                  <span id="fxStatusText">Kurs otomatis harian</span>
+                  <span id="fxStatusText">Kurs pajak harian</span>
                   <button type="button" class="btn btn-secondary btn-small" style="padding:2px 8px;font-size:11px;" onclick="syncDailyExchangeRates(true)">
-                    ↻ Update Kurs
+                    ↻ Update Kurs Pajak
                   </button>
                 </div>
               </div>
               <div class="form-group">
                 <label for="freightAmountInput" id="freightAmountLabel">Freight (USD)</label>
                 <input type="number" min="0" step="0.01" id="freightAmountInput" oninput="recalcPaymentTotals()" />
+                <div class="freight-note" id="freightZoneWeightNote">Zone: - | Weight: 0.00 Kg</div>
               </div>
             </div>
 
@@ -807,7 +810,7 @@
     document.getElementById('topbarRoleBadge').textContent =
       `${currentUser.display_name || currentUser.role || 'Admin Purchasing'} | Purchasing Dept.`;
 
-    // ================= KURS OTOMATIS HARIAN (CACHE + API) =================
+    // ================= KURS PAJAK OTOMATIS HARIAN (CACHE + API) =================
     function todayIso() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -823,7 +826,7 @@
       const u = Number(dailyRates.usdToIdr || DEFAULT_RATE_USD).toLocaleString('id-ID', { maximumFractionDigits: 2 });
       const y = Number(dailyRates.yenToIdr || DEFAULT_RATE_YEN).toLocaleString('id-ID', { maximumFractionDigits: 2 });
       const srcLabel = dailyRates.source === 'api' ? `API (${dailyRates.date})` : 'Default/Cache';
-      el.textContent = `USD: ${u} | YEN: ${y} (${srcLabel})`;
+      el.textContent = `Kurs pajak — USD: ${u} | YEN: ${y} (${srcLabel})`;
     }
 
     function applyDailyRateToInputs(recalcPrices = false) {
@@ -1035,16 +1038,30 @@
       return approvedDocs.length > 0 ? approvedDocs : exportDocs;
     }
 
-    function getTrPackingBoxes(tr) {
+    function expandTrPackingIndividually(tr) {
       const packList = Array.isArray(tr?.packing) ? tr.packing : [];
+      const expanded = [];
+
       if (packList.length > 0) {
-        return packList.map((p) => ({
-          jumlah_box: p.jumlah_box ?? '',
-          dimensi: p.dimensi ?? '',
-          nett: Number(p.nett ?? 0),
-          gross: Number(p.gross ?? 0)
-        }));
+        packList.forEach((p) => {
+          const boxQty = Math.max(1, parseInt(p.jumlah_box, 10) || 1);
+          const totalNett = Number(p.nett ?? 0);
+          const totalGross = Number(p.gross ?? 0);
+          const perBoxNett = Number((totalNett / boxQty).toFixed(3));
+          const perBoxGross = Number((totalGross / boxQty).toFixed(3));
+
+          for (let i = 0; i < boxQty; i++) {
+            expanded.push({
+              jumlah_box: 1,
+              dimensi: p.dimensi ?? '',
+              nett: perBoxNett,
+              gross: perBoxGross
+            });
+          }
+        });
+        return expanded;
       }
+
       const fallbackNett = Number(tr?.net_weight ?? tr?.weight_kg ?? 1);
       const fallbackGross = Number(tr?.gross_weight ?? tr?.weight_kg ?? fallbackNett);
       return [{
@@ -1179,6 +1196,14 @@
       return { totalNett, totalGross };
     }
 
+    function syncRemarksCartonCount() {
+      const boxCount = packingBoxesData.length || 1;
+      const remarksEl = document.getElementById('remarksBlInput');
+      if (remarksEl) {
+        remarksEl.value = `${boxCount} Carton`;
+      }
+    }
+
     function updatePackingWeightTotalsUI() {
       const { totalNett, totalGross } = getTotalPackingWeights();
       const nettEl = document.getElementById('totalNettDisplay');
@@ -1198,19 +1223,16 @@
       container.innerHTML = packingBoxesData.map((b, idx) => `
         <div class="box-item-card">
           <div class="box-item-header">
-            <span>Box #${idx + 1}</span>
-            ${packingBoxesData.length > 1
-              ? `<button type="button" class="btn btn-danger btn-small" onclick="removePackingBoxRow(${idx})">Hapus Box</button>`
-              : ''}
+            <span>Box ${idx + 1} dari ${packingBoxesData.length}</span>
           </div>
           <div class="grid-4" style="margin-bottom:0;">
             <div class="form-group">
               <label>Jumlah Box</label>
-              <input type="number" min="0" step="1" value="${esc(b.jumlah_box)}" oninput="updatePackingBoxRow(${idx}, 'jumlah_box', this.value)" />
+              <input type="number" value="${esc(b.jumlah_box || 1)}" readonly />
             </div>
             <div class="form-group">
               <label>Dimensi (cm)</label>
-              <input type="text" value="${esc(b.dimensi)}" placeholder="L x W x H cm" oninput="updatePackingBoxRow(${idx}, 'dimensi', this.value)" />
+              <input type="text" value="${esc(b.dimensi)}" oninput="updatePackingBoxRow(${idx}, 'dimensi', this.value)" />
             </div>
             <div class="form-group">
               <label>Nett (Kg)</label>
@@ -1225,19 +1247,7 @@
       `).join('');
 
       updatePackingWeightTotalsUI();
-    }
-
-    function addPackingBoxRow() {
-      packingBoxesData.push({ jumlah_box: 1, dimensi: '', nett: 0, gross: 0 });
-      renderPackingBoxes();
-      recalcFreight();
-    }
-
-    function removePackingBoxRow(idx) {
-      if (packingBoxesData.length <= 1) return;
-      packingBoxesData.splice(idx, 1);
-      renderPackingBoxes();
-      recalcFreight();
+      syncRemarksCartonCount();
     }
 
     function updatePackingBoxRow(idx, field, val) {
@@ -1260,17 +1270,13 @@
             <strong style="font-size:12.5px; color:#1e3a8a;">Pihak Tambahan #${idx + 1}</strong>
             <button type="button" class="btn btn-danger btn-small" onclick="removeExtraParty(${idx})">Hapus</button>
           </div>
-          <div class="grid-4" style="margin-bottom:0;">
+          <div class="grid-3" style="margin-bottom:0;">
             <div class="form-group">
               <label>Jenis</label>
               <select onchange="updateExtraParty(${idx}, 'party_type', this.value)">
                 <option value="Delivery To" ${p.party_type === 'Delivery To' ? 'selected' : ''}>Delivery To</option>
                 <option value="Notify" ${p.party_type === 'Notify' ? 'selected' : ''}>Notify</option>
               </select>
-            </div>
-            <div class="form-group">
-              <label>Consignee / Nama</label>
-              <input type="text" value="${esc(p.name)}" oninput="updateExtraParty(${idx}, 'name', this.value)" />
             </div>
             <div class="form-group">
               <label>Address</label>
@@ -1288,7 +1294,6 @@
     function addExtraParty() {
       extraPartiesData.push({
         party_type: 'Delivery To',
-        name: '',
         address: '',
         pic: ''
       });
@@ -1313,10 +1318,10 @@
       const nextRate = getRateForCurrency(curr);
 
       if (curr === 'YEN') {
-        rateLabel.textContent = 'Kurs Hari Ini (IDR / YEN)';
+        rateLabel.textContent = 'Kurs Pajak (IDR / YEN)';
         freightLabel.textContent = 'Freight (YEN)';
       } else {
-        rateLabel.textContent = 'Kurs Hari Ini (IDR / USD)';
+        rateLabel.textContent = 'Kurs Pajak (IDR / USD)';
         freightLabel.textContent = 'Freight (USD)';
       }
       rateInput.value = nextRate;
@@ -1336,12 +1341,23 @@
       recalcFreight();
     }
 
+    function updateFreightNote(country, weightKg) {
+      const noteEl = document.getElementById('freightZoneWeightNote');
+      if (!noteEl) return;
+      const zone = getZoneByCountry(country);
+      const billedWeight = ceilToHalfKg(weightKg);
+      const zoneText = zone ? `Zone ${zone}` : 'Zone tidak ditemukan';
+      noteEl.textContent = `Catatan: ${zoneText} | Weight: ${Number(weightKg || 0).toFixed(2)} Kg (Billed: ${billedWeight.toFixed(1)} Kg)`;
+    }
+
     function recalcFreight() {
       const country = document.getElementById('countryDischargeInput').value;
       const { totalNett, totalGross } = getTotalPackingWeights();
       const weightForCalc = totalGross > 0 ? totalGross : totalNett;
       const rate = Number(document.getElementById('exchangeRateInput').value || 0);
       const zoneIdr = getZoneFreightIdr(country, weightForCalc);
+
+      updateFreightNote(country, weightForCalc);
 
       if (zoneIdr > 0 && rate > 0) {
         document.getElementById('freightAmountInput').value = Number((zoneIdr / rate).toFixed(2));
@@ -1516,13 +1532,13 @@
       document.getElementById('doBookingInput').value = '';
       document.getElementById('volInput').value = '';
       document.getElementById('additionalInput').value = '';
-      document.getElementById('remarksBlInput').value = '';
+      document.getElementById('remarksBlInput').value = '1 Carton';
 
       document.getElementById('priceTermInput').value = 'CFR';
       document.getElementById('freightTermInput').value = 'Prepaid in Japan';
       document.getElementById('paymentTermInput').value = 'FOC';
       document.getElementById('paymentCurrencySelect').value = 'USD';
-      document.getElementById('exchangeRateLabel').textContent = 'Kurs Hari Ini (IDR / USD)';
+      document.getElementById('exchangeRateLabel').textContent = 'Kurs Pajak (IDR / USD)';
       document.getElementById('freightAmountLabel').textContent = 'Freight (USD)';
       document.getElementById('exchangeRateInput').value = getRateForCurrency('USD');
       document.getElementById('freightAmountInput').value = '0.00';
@@ -1588,7 +1604,7 @@
       document.getElementById('stuffingDateInput').value = stuffing;
       recalcScheduleFromStuffing();
 
-      packingBoxesData = getTrPackingBoxes(tr);
+      packingBoxesData = expandTrPackingIndividually(tr);
       renderPackingBoxes();
 
       document.getElementById('blTypeSelect').value = 'AIR WAYBILL';
@@ -1703,13 +1719,10 @@
 
       const { totalNett, totalGross } = getTotalPackingWeights();
       const dimensionJoined = packingBoxesData
-        .map((b) => {
-          const boxCnt = String(b.jumlah_box || '').trim();
+        .map((b, i) => {
           const dimStr = String(b.dimensi || '').trim();
-          if (boxCnt && dimStr) return `${boxCnt} BOX (${dimStr})`;
-          return dimStr || (boxCnt ? `${boxCnt} BOX` : '');
+          return dimStr ? `Box ${i + 1} (${dimStr})` : `Box ${i + 1}`;
         })
-        .filter(Boolean)
         .join(', ');
 
       const newDoc = {
