@@ -127,7 +127,7 @@
       line-height: 1.35;
     }
 
-    /* Blok Port Loading ke bawah: pakai ":" dan garis sekat di tengah */
+    /* Blok Port Loading ke bawah: pakai ":" + garis pinggiran penuh + sekat tengah */
     .ship-grid {
       width: 100%;
       border-collapse: collapse;
@@ -135,17 +135,14 @@
       background: #ffffff;
     }
     .ship-grid td {
-      border-top: 1px solid #000000;
-      border-bottom: 1px solid #000000;
-      border-left: none;
-      border-right: none;
+      border: 1px solid #000000;
       padding: 2.5px 5.5px;
       vertical-align: top;
       line-height: 1.28;
       font-size: 8.8px;
     }
     .ship-grid td.mid-divider {
-      border-right: 1px solid #000000;
+      border-right: 1.5px solid #000000;
     }
     .ship-key {
       width: 106px;
@@ -506,9 +503,6 @@
                   <div><span class="fld-lbl">Factory:</span> <span class="bold">${esc(factoryCode)}</span></div>
                   <div style="margin-top:3px;"><span class="fld-lbl">Invoice No.:</span> <span class="bold">${esc(inv.invoice_no || '-')}</span></div>
                   <div style="margin-top:3px;"><span class="fld-lbl">Tgl Invoice:</span> ${fmtLongDate(inv.doc_date)}</div>
-                  <div style="margin-top:5px; padding-top:4px; border-top:1px dashed #9ca3af;">
-                    <span class="fld-lbl">Case Mark:</span> <span class="bold">${esc(caseMarkText)}</span>
-                  </div>
                 </td>
               </tr>
             </table>
@@ -546,7 +540,9 @@
               </tr>
               <tr>
                 <td class="ship-key">Purpose</td>
-                <td colspan="3" class="purpose-note">: "${esc(purposeText)}"</td>
+                <td class="mid-divider purpose-note">: "${esc(purposeText)}"</td>
+                <td class="ship-key">Case Mark</td>
+                <td>: <span class="bold">${esc(caseMarkText)}</span></td>
               </tr>
             </table>
 
@@ -609,7 +605,7 @@
                   <td class="c">Total Box: ${totalBox.toLocaleString('id-ID')}</td>
                   <td class="r">Total Net: ${totalNet.toFixed(2)} Kgs</td>
                   <td class="r">Total Gross: ${totalGross.toFixed(2)} Kgs</td>
-                  <td class="c">${isMultiDistinctBox ? 'Sesuai Detail Box' : esc(packRows[0].dimension)}</td>
+                  <td class="c"></td>
                 </tr>
               </tbody>
             </table>
