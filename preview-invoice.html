@@ -28,7 +28,7 @@
         width: 210mm !important;
         min-height: 297mm !important;
         max-width: 210mm !important;
-        padding: 40mm 13mm 25mm 13mm !important;
+        padding: 38mm 13mm 24mm 13mm !important;
       }
     }
 
@@ -68,17 +68,17 @@
       background-size: 100% 100%;
       background-position: center top;
       background-repeat: no-repeat;
-      padding: 152px 44px 92px 44px;
+      padding: 146px 42px 88px 42px;
       border: 1px solid #cbd5e1;
       box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
       font-family: Arial, Helvetica, sans-serif;
-      font-size: 9.5px;
+      font-size: 9px;
       color: #000000;
       box-sizing: border-box;
     }
 
     .sheet-layer {
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       padding: 4px 6px;
     }
 
@@ -95,35 +95,36 @@
     .doc-title {
       flex: 1;
       text-align: center;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.4px;
     }
     .doc-page {
-      font-size: 9px;
+      font-size: 8.5px;
       white-space: nowrap;
     }
 
     .header-top-grid {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
       background: #ffffff;
     }
     .header-top-grid td {
       border: 1px solid #000000;
-      padding: 3px 6px;
+      padding: 3px 5.5px;
       vertical-align: top;
-      line-height: 1.35;
+      line-height: 1.32;
+      font-size: 8.8px;
     }
     .fld-lbl {
       font-weight: 700;
-      font-size: 9px;
+      font-size: 8.5px;
       color: #111827;
     }
     .consignee-detail {
       margin-top: 2px;
-      line-height: 1.38;
+      line-height: 1.35;
     }
 
     .ship-grid {
@@ -134,51 +135,53 @@
     }
     .ship-grid td {
       border: 1px solid #000000;
-      padding: 2.5px 6px;
+      padding: 2.5px 5.5px;
       vertical-align: top;
-      line-height: 1.3;
+      line-height: 1.28;
+      font-size: 8.8px;
     }
     .ship-key {
-      width: 112px;
+      width: 106px;
       font-weight: 700;
       white-space: nowrap;
+      font-size: 8.5px;
     }
-
-    .desc-purpose-box {
-      border: 1px solid #000000;
-      padding: 3px 6px;
-      margin-bottom: 6px;
-      background: #ffffff;
-      line-height: 1.35;
+    .purpose-subline {
+      font-style: italic;
+      margin-top: 2px;
+      font-size: 8.4px;
     }
 
     .sec-caption {
       font-weight: 700;
-      font-size: 9.5px;
-      margin: 6px 0 3px;
+      font-size: 9px;
+      margin: 5px 0 2.5px;
       text-transform: uppercase;
-      letter-spacing: 0.2px;
+      letter-spacing: 0.25px;
     }
 
     .full-table {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 7px;
+      margin-bottom: 6px;
       background: #ffffff;
+      font-size: 8.6px;
     }
     .full-table th {
       border: 1px solid #000000;
-      padding: 3px 5px;
+      padding: 3px 4.5px;
       font-weight: 700;
+      font-size: 8.4px;
       text-align: center;
       background: #f3f4f6;
-      line-height: 1.25;
+      line-height: 1.22;
     }
     .full-table td {
       border: 1px solid #000000;
-      padding: 2.5px 5px;
+      padding: 2.5px 4.5px;
+      font-size: 8.6px;
       vertical-align: middle;
-      line-height: 1.28;
+      line-height: 1.25;
     }
     .full-table tr.sum-row td {
       font-weight: 700;
@@ -191,6 +194,18 @@
       border-bottom: 1.5px solid #000000;
     }
 
+    .pack-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .pack-sum-left { text-align: left; }
+    .pack-sum-center { text-align: center; }
+    .pack-sum-right { text-align: right; }
+
     .sign-footer-box {
       margin-top: 8px;
       padding-top: 4px;
@@ -199,17 +214,17 @@
       background: #ffffff;
     }
     .sign-area {
-      width: 220px;
+      width: 215px;
       text-align: center;
-      line-height: 1.35;
+      line-height: 1.32;
     }
     .sign-company {
       font-weight: 700;
-      font-size: 9.5px;
+      font-size: 9px;
       margin-bottom: 2px;
     }
     .sign-stamp-slot {
-      min-height: 34px;
+      min-height: 32px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -234,11 +249,11 @@
     }
     .sign-name {
       font-weight: 700;
-      font-size: 9.5px;
+      font-size: 9px;
       text-decoration: underline;
     }
     .sign-pos {
-      font-size: 9px;
+      font-size: 8.5px;
     }
 
     .c { text-align: center; }
@@ -299,6 +314,18 @@
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
       });
+    }
+
+    function resolveFactoryCode(inv) {
+      const raw = String(inv?.factory_label || inv?.factory || inv?.factory_key || '').trim().toUpperCase();
+      if (raw === 'GB2' || raw === 'II' || raw === '2' || raw === 'FACTORY II' || raw === 'FACTORY 2') {
+        return 'Factory II';
+      }
+      if (raw === 'GB1' || raw === 'I' || raw === '1' || raw === 'FACTORY I' || raw === 'FACTORY 1') {
+        return 'Factory I';
+      }
+      const refNo = String(inv?.tr_no || inv?.po_no || inv?.invoice_no || '').toUpperCase();
+      return refNo.includes('-II-') ? 'Factory II' : 'Factory I';
     }
 
     function prosesApprovalInvoice(decision) {
@@ -399,7 +426,7 @@
       const grandTotal = subTotal + forwardingCharges + freightAmt;
 
       const totalItemCols = showItemPicColumn ? 8 : 7;
-      const itemSummaryColspan = totalItemCols - 2;
+      const summaryLabelColspan = totalItemCols - 1;
 
       const itemRowsHtml = items.map((it) => {
         const itemPic = String(it.pic_subpart || it.pic || '-').trim() || '-';
@@ -441,7 +468,7 @@
           </tr>
         `;
 
-      const factoryText = inv.factory_label || inv.factory || 'PT. Sumi Rubber Indonesia';
+      const factoryCode = resolveFactoryCode(inv);
       const caseMarkText = inv.case_mark || inv.remarks_bl || `${totalBox} Carton`;
       const portLoadingText = [inv.port_loading, inv.country_loading].filter(Boolean).join(' - ') || '-';
       const portDischargeText = [inv.port_discharge, inv.country_discharge].filter(Boolean).join(' - ') || '-';
@@ -482,7 +509,7 @@
                   </div>
                 </td>
                 <td>
-                  <div><span class="fld-lbl">Factory:</span> <span class="bold">${esc(factoryText)}</span></div>
+                  <div><span class="fld-lbl">Factory:</span> <span class="bold">${esc(factoryCode)}</span></div>
                   <div style="margin-top:3px;"><span class="fld-lbl">Invoice No.:</span> <span class="bold">${esc(inv.invoice_no || '-')}</span></div>
                   <div style="margin-top:3px;"><span class="fld-lbl">Tgl Invoice:</span> ${fmtLongDate(inv.doc_date)}</div>
                   <div style="margin-top:5px; padding-top:4px; border-top:1px dashed #9ca3af;">
@@ -493,6 +520,12 @@
             </table>
 
             <table class="ship-grid">
+              <colgroup>
+                <col style="width:16%;" />
+                <col style="width:34%;" />
+                <col style="width:16%;" />
+                <col style="width:34%;" />
+              </colgroup>
               <tr>
                 <td class="ship-key">Port Loading</td>
                 <td>: ${esc(portLoadingText)}</td>
@@ -513,14 +546,14 @@
               </tr>
               <tr>
                 <td class="ship-key">Price</td>
-                <td colspan="3">: ${esc(inv.price_term || '-')}</td>
+                <td>: ${esc(inv.price_term || '-')}</td>
+                <td class="ship-key">Description</td>
+                <td>
+                  <div>: <span class="bold">${esc(descText)}</span></div>
+                  <div class="purpose-subline"><span class="fld-lbl" style="font-style:normal;">Purpose:</span> "${esc(purposeText)}"</div>
+                </td>
               </tr>
             </table>
-
-            <div class="desc-purpose-box">
-              <div><span class="fld-lbl">Description:</span> <span class="bold">${esc(descText)}</span></div>
-              <div style="font-style:italic; margin-top:2px;"><span class="fld-lbl" style="font-style:normal;">Purpose:</span> "${esc(purposeText)}"</div>
-            </div>
 
             <!-- DATA BARANG -->
             <div class="sec-caption">Data Barang</div>
@@ -540,19 +573,19 @@
               <tbody>
                 ${itemRowsHtml || `<tr><td colspan="${totalItemCols}" class="c">Tidak ada data barang</td></tr>`}
                 <tr class="sum-row">
-                  <td colspan="${itemSummaryColspan}" class="r">Subtotal</td>
+                  <td colspan="${summaryLabelColspan}" class="r">Subtotal</td>
                   <td class="r">${fmtNum(subTotal)}</td>
                 </tr>
                 <tr class="sum-row">
-                  <td colspan="${itemSummaryColspan}" class="r">Forwarding Charges</td>
+                  <td colspan="${summaryLabelColspan}" class="r">Forwarding Charges</td>
                   <td class="r">${fmtNum(forwardingCharges)}</td>
                 </tr>
                 <tr class="sum-row">
-                  <td colspan="${itemSummaryColspan}" class="r">Freight</td>
+                  <td colspan="${summaryLabelColspan}" class="r">Freight</td>
                   <td class="r">${fmtNum(freightAmt)}</td>
                 </tr>
                 <tr class="grand-row">
-                  <td colspan="${itemSummaryColspan}" class="r">Total</td>
+                  <td colspan="${summaryLabelColspan}" class="r">Total</td>
                   <td class="r">${fmtNum(grandTotal)}</td>
                 </tr>
               </tbody>
@@ -561,6 +594,12 @@
             <!-- PACKING LIST -->
             <div class="sec-caption">Packing List</div>
             <table class="full-table">
+              <colgroup>
+                <col style="width:22%;" />
+                <col style="width:20%;" />
+                <col style="width:20%;" />
+                <col style="width:38%;" />
+              </colgroup>
               <thead>
                 <tr>
                   <th>Jumlah Box</th>
@@ -572,10 +611,13 @@
               <tbody>
                 ${packingBodyHtml}
                 <tr class="grand-row">
-                  <td class="c">Total Box: ${totalBox.toLocaleString('id-ID')}</td>
-                  <td class="r">Total Net: ${totalNet.toFixed(2)} Kgs</td>
-                  <td class="r">Total Gross: ${totalGross.toFixed(2)} Kgs</td>
-                  <td class="c">${isMultiDistinctBox ? `${packRows.length} Jenis Dimensi` : esc(packRows[0].dimension)}</td>
+                  <td colspan="4">
+                    <div class="pack-summary-grid">
+                      <div class="pack-sum-left">Total Box: ${totalBox.toLocaleString('id-ID')}</div>
+                      <div class="pack-sum-center">Total Net: ${totalNet.toFixed(2)} Kgs</div>
+                      <div class="pack-sum-right">Total Gross: ${totalGross.toFixed(2)} Kgs</div>
+                    </div>
+                  </td>
                 </tr>
               </tbody>
             </table>
