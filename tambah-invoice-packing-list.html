@@ -182,7 +182,7 @@
 
         <div id="trSelectionPanel">
           <div class="form-group">
-            <label for="trSelect">No. TR (Approved)</label>
+            <label for="trSelect">No. TR</label>
             <select id="trSelect" onchange="renderTrPreview()">
               <option value="">-- Pilih No. TR --</option>
             </select>
@@ -619,7 +619,37 @@
     document.getElementById('topbarRoleBadge').textContent =
       `🧾 ${currentUser.display_name || 'Admin Purchasing'} | Purchasing Dept.`;
 
-    const allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
+    function getTrDocNumber(tr) {
+      return String(
+        tr.request_no || tr.tr_no || tr.no_tr || tr.doc_no || tr.doc_number || ''
+      ).trim();
+    }
+
+    function loadAllTrRequestsFromStorage() {
+      const candidateKeys = ['requests', 'tr_requests', 'finished_goods_requests', 'fg_requests', 'data_tr'];
+      const merged = [];
+      const seen = new Set();
+
+      candidateKeys.forEach((key) => {
+        try {
+          const raw = JSON.parse(localStorage.getItem(key) || 'null');
+          const arr = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.data) ? raw.data : []);
+          arr.forEach((item, idx) => {
+            if (!item || typeof item !== 'object') return;
+            const docNo = getTrDocNumber(item);
+            const uniqueKey = String(item.id ?? `${key}-${idx}-${docNo}`);
+            if (!seen.has(uniqueKey)) {
+              seen.add(uniqueKey);
+              merged.push(item);
+            }
+          });
+        } catch (_) {}
+      });
+
+      return merged;
+    }
+
+    const allRequests = loadAllTrRequestsFromStorage();
     const allInvoices = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
     let selectedTr = null;
     let itemsData = [];
@@ -767,14 +797,27 @@
     }
 
     function getApprovedTrList() {
-      return allRequests.filter((r) => {
-        if ((r.system_key || 'FINISHED_GOODS') !== 'FINISHED_GOODS') return false;
-        if (r.type !== 'OUT') return false;
-        const docNo = String(r.request_no || r.doc_no || r.doc_number || '').trim();
-        if (!docNo || docNo.toUpperCase().startsWith('SCR-') || docNo.toUpperCase().startsWith('MTP-')) return false;
-        const st = String(r.status || '').toLowerCase();
-        return st === 'approved' || st === 'completed';
+      const filtered = allRequests.filter((r) => {
+        const docNo = getTrDocNumber(r);
+        if (!docNo) return false;
+        const upperNo = docNo.toUpperCase();
+        if (upperNo.startsWith('SCR-') || upperNo.startsWith('MTP-')) return false;
+
+        const sysKey = String(r.system_key || 'FINISHED_GOODS').toUpperCase();
+        if (sysKey !== 'FINISHED_GOODS' && sysKey !== 'FG') return false;
+
+        const typeVal = String(r.type || 'OUT').toUpperCase();
+        if (typeVal && typeVal !== 'OUT' && typeVal !== 'EXPORT') return false;
+
+        return true;
       });
+
+      const approvedOnly = filtered.filter((r) => {
+        const st = String(r.status || '').toLowerCase();
+        return st === 'approved' || st === 'completed' || st === 'disetujui';
+      });
+
+      return approvedOnly.length > 0 ? approvedOnly : filtered;
     }
 
     function getTrItems(tr) {
@@ -787,7 +830,7 @@
       const sel = document.getElementById('trSelect');
       sel.innerHTML = '<option value="">-- Pilih No. TR --</option>';
       getApprovedTrList().forEach((tr) => {
-        const no = tr.request_no || tr.doc_no || tr.doc_number || '-';
+        const no = getTrDocNumber(tr) || '-';
         const opt = document.createElement('option');
         opt.value = String(tr.id ?? no);
         opt.textContent = `${no} (${tr.tanggal || '-'})`;
@@ -799,7 +842,7 @@
       const val = document.getElementById('trSelect').value;
       const box = document.getElementById('trPreviewBox');
       const btn = document.getElementById('btnGunakanTr');
-      const tr = getApprovedTrList().find((r) => String(r.id ?? (r.request_no || r.doc_no || r.doc_number)) === String(val));
+      const tr = getApprovedTrList().find((r) => String(r.id ?? getTrDocNumber(r)) === String(val));
 
       if (!tr) {
         selectedTr = null;
@@ -810,7 +853,7 @@
 
       selectedTr = tr;
       btn.disabled = false;
-      const no = tr.request_no || tr.doc_no || tr.doc_number || '-';
+      const no = getTrDocNumber(tr) || '-';
       const rows = getTrItems(tr).map((it, i) => `
         <tr>
           <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${i + 1}</td>
@@ -929,7 +972,7 @@
       resetAllFormFields();
 
       const tr = selectedTr;
-      const trNo = tr.request_no || tr.doc_no || tr.doc_number || '';
+      const trNo = getTrDocNumber(tr);
       const sendBy = String(tr.send_by || 'AIR').trim().toUpperCase();
       const rawItems = getTrItems(tr);
       const firstItemName = rawItems[0]?.part_name || rawItems[0]?.part_group || 'Golf Ball';
@@ -1049,7 +1092,7 @@
       const newDoc = {
         id: 'INV-' + Date.now(),
         tr_id: selectedTr ? String(selectedTr.id ?? '') : '',
-        tr_no: selectedTr ? (selectedTr.request_no || selectedTr.doc_no || '') : '',
+        tr_no: selectedTr ? getTrDocNumber(selectedTr) : '',
         pic: document.getElementById('picInput').value.trim(),
         shipping: document.getElementById('shippingInput').value.trim(),
         forwarder: document.getElementById('forwarderInput').value.trim(),
