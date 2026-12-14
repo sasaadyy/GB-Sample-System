@@ -496,7 +496,7 @@
             <td colspan="2" class="c">0 Item(s)</td>
           </tr>`;
 
-      // ===== Baris Packing List (Tgl Stuffing sebagai kolom dalam tabel) =====
+      // ===== Baris Packing List =====
       let totalBoxes = 0;
       let hasBoxNum = false;
       let totalGross = 0;
@@ -506,9 +506,6 @@
 
       const builtPackingRows = packing.length > 0
         ? packing.map(pk => {
-            const rowStuffingRaw = pk.stuffing_date || pk.tgl_stuffing || stuffingRaw;
-            const rowStuffingText = rowStuffingRaw ? fmtDate(rowStuffingRaw) : '-';
-
             const rawBox = String(pk.jumlah_box ?? '').trim();
             const parsedBox = Number(rawBox);
             const isBoxNumeric = rawBox !== '' && !isNaN(parsedBox);
@@ -542,7 +539,6 @@
 
             return `
               <tr>
-                <td class="c">${rowStuffingText}</td>
                 <td class="c bold">${boxDisplay}</td>
                 <td class="c">${dimText}</td>
                 <td class="r">${gValid ? gVal.toFixed(2) : '-'}</td>
@@ -550,7 +546,6 @@
               </tr>`;
           }).join('') + `
             <tr class="tot-row">
-              <td class="c">TOTAL</td>
               <td class="c">${(hasBoxNum ? totalBoxes : packing.length).toLocaleString('id-ID')} Box(es)</td>
               <td class="r">TOTAL WEIGHT (KG)</td>
               <td class="r">${hasGross ? totalGross.toFixed(2) + ' kg' : '-'}</td>
@@ -558,10 +553,9 @@
             </tr>`
         : `
           <tr>
-            <td class="c" colspan="5">Belum ada data packing list</td>
+            <td class="c" colspan="4">Belum ada data packing list</td>
           </tr>
           <tr class="tot-row">
-            <td class="c">TOTAL</td>
             <td class="c">0 Box(es)</td>
             <td class="r">TOTAL WEIGHT (KG)</td>
             <td class="r">-</td>
@@ -640,9 +634,7 @@
           </tr>
           <tr>
             <td class="lbl-cell">Request Section</td>
-            <td>${esc(requestSectionText)}</td>
-            <td class="lbl-cell c">Stuffing Date</td>
-            <td class="c bold">${stuffingFormatted}</td>
+            <td colspan="3">${esc(requestSectionText)}</td>
           </tr>
           <tr>
             <td class="lbl-cell">Sender</td>
@@ -692,15 +684,13 @@
         <div class="sec-title">PACKING LIST</div>
         <table class="sheet-table">
           <colgroup>
-            <col style="width:18%;">
-            <col style="width:16%;">
-            <col style="width:34%;">
-            <col style="width:16%;">
-            <col style="width:16%;">
+            <col style="width:20%;">
+            <col style="width:40%;">
+            <col style="width:20%;">
+            <col style="width:20%;">
           </colgroup>
           <thead>
             <tr>
-              <th>Stuffing Date</th>
               <th>Jumlah Box</th>
               <th>Dimension (L x W x H)</th>
               <th>Gross (Kg)</th>
@@ -712,12 +702,16 @@
           </tbody>
         </table>
 
-        <!-- BLOK SEND BY & CHARGE (NILAI DEFAULT TETAP DITAMPILKAN) -->
+        <!-- BLOK STUFFING DATE, SEND BY & CHARGE -->
         <table class="sheet-table">
           <colgroup>
             <col style="width:22%;">
             <col style="width:78%;">
           </colgroup>
+          <tr>
+            <td class="lbl-cell">Stuffing Date</td>
+            <td class="bold">${stuffingFormatted}</td>
+          </tr>
           <tr>
             <td class="lbl-cell">Send By</td>
             <td class="bold">${esc(DEFAULT_SEND_BY)}</td>
