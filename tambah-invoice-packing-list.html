@@ -233,6 +233,22 @@
       gap: 10px;
       margin-bottom: 10px;
     }
+    .extra-remark-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .extra-remark-row input {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 13px;
+      font-family: inherit;
+      box-sizing: border-box;
+      background: #ffffff;
+    }
     .items-summary-bar {
       display: flex;
       justify-content: flex-end;
@@ -332,16 +348,17 @@
         <div id="selectedTrSummary" style="display:none; font-size:13px; color:#0f172a;"></div>
       </div>
 
-      <!-- AREA 3 TAB FORM INPUT (MUNCUL SETELAH NO. TR DIPILIH) -->
+      <!-- AREA 4 TAB FORM INPUT (MUNCUL SETELAH NO. TR DIPILIH) -->
       <div id="invoiceTabsWrapper" style="display:none;">
         <div class="tabnav">
-          <button type="button" class="active" id="btnTab1" onclick="switchTab('dokumen', this)">1. Dokumen &amp; Pengiriman</button>
-          <button type="button" id="btnTab2" onclick="switchTab('barang', this)" disabled>2. Barang</button>
-          <button type="button" id="btnTab3" onclick="switchTab('payment', this)" disabled>3. Payment &amp; Approval</button>
+          <button type="button" class="active" id="btnTab1" onclick="switchTab('document', this)">1. Document</button>
+          <button type="button" id="btnTab2" onclick="switchTab('pengiriman', this)" disabled>2. Pengiriman</button>
+          <button type="button" id="btnTab3" onclick="switchTab('barang', this)" disabled>3. Data Barang</button>
+          <button type="button" id="btnTab4" onclick="switchTab('payment', this)" disabled>4. Payment &amp; Approval</button>
         </div>
 
-        <!-- ================= TAB 1: DOKUMEN & PENGIRIMAN ================= -->
-        <div class="tab-content active" id="tab-dokumen">
+        <!-- ================= TAB 1: DOCUMENT (STOP SAMPAI CONSIGNEE) ================= -->
+        <div class="tab-content active" id="tab-document">
           <!-- CARD 1.1: PIC & SHIPPING LINE -->
           <div class="form-section-card">
             <div class="section-title"><span class="card-step-badge">1.1</span>PIC &amp; Shipping Line</div>
@@ -352,11 +369,19 @@
               </div>
               <div class="form-group">
                 <label for="shippingInput">Shipping</label>
-                <input type="text" id="shippingInput" value="AIRINDO" />
+                <input type="text" id="shippingInput" list="shippingOptions" value="AIRINDO" />
+                <datalist id="shippingOptions">
+                  <option value="AIRINDO"></option>
+                  <option value="PT. SUMISO LOGISTICS INDONESIA"></option>
+                </datalist>
               </div>
               <div class="form-group">
                 <label for="forwarderInput">Forwarder</label>
-                <input type="text" id="forwarderInput" value="AIRINDO" />
+                <input type="text" id="forwarderInput" list="forwarderOptions" value="AIRINDO" />
+                <datalist id="forwarderOptions">
+                  <option value="AIRINDO"></option>
+                  <option value="PT. MULTISARANA BAHTERA MANDIRI"></option>
+                </datalist>
               </div>
               <div class="form-group">
                 <label for="sendByInput">Send By</label>
@@ -368,17 +393,21 @@
           <!-- CARD 1.2: NOMOR DOKUMEN & TANGGAL -->
           <div class="form-section-card">
             <div class="section-title"><span class="card-step-badge">1.2</span>Nomor Dokumen &amp; Tanggal</div>
-            <div class="grid-3" style="margin-bottom:0;">
-              <div class="form-group">
-                <label for="invoiceNoInput">Invoice No. *</label>
-                <input type="text" id="invoiceNoInput" placeholder="Masukkan No. Invoice" oninput="syncSiNoFromInvoice()" />
-              </div>
+            <div class="grid-4" style="margin-bottom:0;">
               <div class="form-group">
                 <label for="siNoInput">SI No.</label>
                 <input type="text" id="siNoInput" readonly />
               </div>
               <div class="form-group">
-                <label for="docDateInput">Date</label>
+                <label for="siDateInput">Tgl SI</label>
+                <input type="date" id="siDateInput" />
+              </div>
+              <div class="form-group">
+                <label for="invoiceNoInput">Invoice No. *</label>
+                <input type="text" id="invoiceNoInput" placeholder="Masukkan No. Invoice" oninput="syncSiNoFromInvoice()" />
+              </div>
+              <div class="form-group">
+                <label for="docDateInput">Tgl Invoice</label>
                 <input type="date" id="docDateInput" />
               </div>
             </div>
@@ -414,13 +443,16 @@
             </div>
           </div>
 
-          <!-- CARD 1.4: CONSIGNEE & DELIVERY TO / NOTIFY -->
+          <!-- CARD 1.4: CONSIGNEE -->
           <div class="form-section-card">
             <div class="section-title"><span class="card-step-badge">1.4</span>Consignee</div>
             <div class="grid-2">
               <div class="form-group">
                 <label for="soldTypeInput">Sold Type</label>
-                <input type="text" id="soldTypeInput" value="JPN" />
+                <select id="soldTypeInput">
+                  <option value="Japan" selected>Japan</option>
+                  <option value="Non Japan">Non Japan</option>
+                </select>
               </div>
               <div class="form-group">
                 <label for="onBehalfInput">On Behalf</label>
@@ -449,11 +481,18 @@
                 + Tambah Delivery To / Notify
               </button>
             </div>
-          </div>
 
-          <!-- CARD 1.5: PORT PENGIRIMAN -->
+            <div class="step-footer" style="justify-content:flex-end;">
+              <button type="button" class="btn btn-primary" onclick="lanjutKePengiriman()">Lanjut ke Pengiriman →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= TAB 2: PENGIRIMAN ================= -->
+        <div class="tab-content" id="tab-pengiriman">
+          <!-- CARD 2.1: PORT PENGIRIMAN -->
           <div class="form-section-card">
-            <div class="section-title"><span class="card-step-badge">1.5</span>Port Pengiriman</div>
+            <div class="section-title"><span class="card-step-badge">2.1</span>Port Pengiriman</div>
             <div class="grid-2">
               <div class="form-group">
                 <label for="portLoadingInput">Port Loading</label>
@@ -486,9 +525,9 @@
             </div>
           </div>
 
-          <!-- CARD 1.6: VESSEL NAME -->
+          <!-- CARD 2.2: VESSEL NAME -->
           <div class="form-section-card">
-            <div class="section-title"><span class="card-step-badge">1.6</span>Vessel Name</div>
+            <div class="section-title"><span class="card-step-badge">2.2</span>Vessel Name</div>
             <div class="grid-3" style="margin-bottom:0;">
               <div class="form-group">
                 <label for="feederInput">Feeder</label>
@@ -505,9 +544,9 @@
             </div>
           </div>
 
-          <!-- CARD 1.7: JADWAL STUFFING, ETD, ETD TRANSIT, ETA 1ST, ETA 2ND -->
+          <!-- CARD 2.3: JADWAL STUFFING, ETD, ETD TRANSIT, ETA 1ST, ETA 2ND -->
           <div class="form-section-card">
-            <div class="section-title"><span class="card-step-badge">1.7</span>Jadwal Stuffing, ETD &amp; ETA</div>
+            <div class="section-title"><span class="card-step-badge">2.3</span>Jadwal Stuffing, ETD &amp; ETA</div>
             <div class="grid-2">
               <div class="form-group">
                 <label for="stuffingDateInput">Stuffing Date (dari TR)</label>
@@ -557,9 +596,9 @@
             </div>
           </div>
 
-          <!-- CARD 1.8: DETAIL PACKING (SATU PER SATU DARI TR + TOTAL NETT & GROSS) -->
+          <!-- CARD 2.4: DETAIL PACKING & BL TYPE -->
           <div class="form-section-card">
-            <div class="section-title"><span class="card-step-badge">1.8</span>Detail Packing &amp; BL Type</div>
+            <div class="section-title"><span class="card-step-badge">2.4</span>Detail Packing &amp; BL Type</div>
 
             <div class="weight-total-bar">
               <div>Total Nett: <strong id="totalNettDisplay">0.00 Kg</strong></div>
@@ -596,20 +635,27 @@
               </div>
               <div class="form-group">
                 <label for="remarksBlInput">Remarks on BL</label>
-                <input type="text" id="remarksBlInput" />
+                <input type="text" id="remarksBlInput" value="1 Carton" />
+                <div id="extraRemarksContainer"></div>
+                <div style="margin-top:8px;">
+                  <button type="button" class="btn btn-secondary btn-small" onclick="addExtraRemark()">
+                    + Tambah Remarks
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div class="step-footer" style="justify-content:flex-end;">
+            <div class="step-footer">
+              <button type="button" class="btn btn-secondary" onclick="switchTab('document', document.getElementById('btnTab1'))">← Kembali ke Document</button>
               <button type="button" class="btn btn-primary" onclick="lanjutKeBarang()">Lanjut ke Data Barang →</button>
             </div>
           </div>
         </div>
 
-        <!-- ================= TAB 2: BARANG ================= -->
+        <!-- ================= TAB 3: DATA BARANG ================= -->
         <div class="tab-content" id="tab-barang">
           <div class="form-section-card">
-            <div class="section-title"><span class="card-step-badge">2.1</span>Daftar Item &amp; Harga Unit</div>
+            <div class="section-title"><span class="card-step-badge">3.1</span>Daftar Item &amp; Harga Unit</div>
             <div class="table-wrap">
               <table class="items-table">
                 <thead>
@@ -636,20 +682,23 @@
             </div>
 
             <div class="step-footer">
-              <button type="button" class="btn btn-secondary" onclick="switchTab('dokumen', document.getElementById('btnTab1'))">← Kembali ke Dokumen &amp; Pengiriman</button>
+              <button type="button" class="btn btn-secondary" onclick="switchTab('pengiriman', document.getElementById('btnTab2'))">← Kembali ke Pengiriman</button>
               <button type="button" class="btn btn-primary" onclick="lanjutKePayment()">Lanjut ke Payment &amp; Approval →</button>
             </div>
           </div>
         </div>
 
-        <!-- ================= TAB 3: PAYMENT & APPROVAL ================= -->
+        <!-- ================= TAB 4: PAYMENT & APPROVAL ================= -->
         <div class="tab-content" id="tab-payment">
           <div class="form-section-card">
-            <div class="section-title"><span class="card-step-badge">3.1</span>Terms &amp; Mata Uang</div>
+            <div class="section-title"><span class="card-step-badge">4.1</span>Terms &amp; Mata Uang</div>
             <div class="grid-4" style="margin-bottom:0;">
               <div class="form-group">
-                <label for="priceTermInput">Price</label>
-                <input type="text" id="priceTermInput" value="CFR" />
+                <label for="priceTermSelect">Price</label>
+                <select id="priceTermSelect">
+                  <option value="CFR" selected>CFR</option>
+                  <option value="CIF">CIF</option>
+                </select>
               </div>
               <div class="form-group">
                 <label for="freightTermInput">Freight</label>
@@ -670,7 +719,7 @@
           </div>
 
           <div class="form-section-card">
-            <div class="section-title"><span class="card-step-badge">3.2</span>Kalkulasi Qty, Freight &amp; Total</div>
+            <div class="section-title"><span class="card-step-badge">4.2</span>Kalkulasi Qty, Freight &amp; Total</div>
             <div class="grid-4">
               <div class="form-group">
                 <label for="paymentQtyInput">Qty</label>
@@ -714,7 +763,7 @@
           </div>
 
           <div class="form-section-card">
-            <div class="section-title"><span class="card-step-badge">3.3</span>Approval &amp; Simpan</div>
+            <div class="section-title"><span class="card-step-badge">4.3</span>Approval &amp; Simpan</div>
             <div class="grid-2" style="margin-bottom:0;">
               <div class="form-group">
                 <label for="signByInput">Sign by</label>
@@ -727,7 +776,7 @@
             </div>
 
             <div class="step-footer">
-              <button type="button" class="btn btn-secondary" onclick="switchTab('barang', document.getElementById('btnTab2'))">← Kembali ke Data Barang</button>
+              <button type="button" class="btn btn-secondary" onclick="switchTab('barang', document.getElementById('btnTab3'))">← Kembali ke Data Barang</button>
               <button type="button" class="btn btn-success" style="padding: 12px 24px; font-size: 15px;" onclick="submitInvoicePackingList()">
                 Simpan Invoice &amp; Packing List
               </button>
@@ -1077,8 +1126,9 @@
     let itemsData = [];
     let packingBoxesData = [];
     let extraPartiesData = [];
+    let extraRemarksData = [];
 
-    // ================= TAB NAVIGATION =================
+    // ================= TAB NAVIGATION (4 BAGIAN) =================
     function switchTab(tab, btn) {
       if (btn && btn.disabled) return;
       document.querySelectorAll('.tabnav button').forEach((b) => b.classList.remove('active'));
@@ -1088,7 +1138,7 @@
       if (panel) panel.classList.add('active');
     }
 
-    function lanjutKeBarang() {
+    function lanjutKePengiriman() {
       const invNo = document.getElementById('invoiceNoInput').value.trim();
       if (!invNo) {
         alert('Invoice No. wajib diisi terlebih dahulu.');
@@ -1097,7 +1147,13 @@
       }
       const btnTab2 = document.getElementById('btnTab2');
       btnTab2.disabled = false;
-      switchTab('barang', btnTab2);
+      switchTab('pengiriman', btnTab2);
+    }
+
+    function lanjutKeBarang() {
+      const btnTab3 = document.getElementById('btnTab3');
+      btnTab3.disabled = false;
+      switchTab('barang', btnTab3);
     }
 
     function lanjutKePayment() {
@@ -1106,9 +1162,9 @@
         return;
       }
       recalcPaymentTotals();
-      const btnTab3 = document.getElementById('btnTab3');
-      btnTab3.disabled = false;
-      switchTab('payment', btnTab3);
+      const btnTab4 = document.getElementById('btnTab4');
+      btnTab4.disabled = false;
+      switchTab('payment', btnTab4);
     }
 
     // ================= KALKULASI TANGGAL, SI NO, PACKING & FREIGHT =================
@@ -1202,6 +1258,32 @@
       if (remarksEl) {
         remarksEl.value = `${boxCount} Carton`;
       }
+    }
+
+    function renderExtraRemarks() {
+      const container = document.getElementById('extraRemarksContainer');
+      if (!container) return;
+
+      container.innerHTML = extraRemarksData.map((r, idx) => `
+        <div class="extra-remark-row">
+          <input type="text" value="${esc(r)}" placeholder="Remarks tambahan..." oninput="updateExtraRemark(${idx}, this.value)" />
+          <button type="button" class="btn btn-danger btn-small" onclick="removeExtraRemark(${idx})">Hapus</button>
+        </div>
+      `).join('');
+    }
+
+    function addExtraRemark() {
+      extraRemarksData.push('');
+      renderExtraRemarks();
+    }
+
+    function removeExtraRemark(idx) {
+      extraRemarksData.splice(idx, 1);
+      renderExtraRemarks();
+    }
+
+    function updateExtraRemark(idx, val) {
+      extraRemarksData[idx] = val;
     }
 
     function updatePackingWeightTotalsUI() {
@@ -1487,15 +1569,16 @@
       document.getElementById('shippingInput').value = 'AIRINDO';
       document.getElementById('forwarderInput').value = 'AIRINDO';
       document.getElementById('sendByInput').value = 'AIR';
-      document.getElementById('invoiceNoInput').value = '';
       document.getElementById('siNoInput').value = '';
+      document.getElementById('siDateInput').value = todayIso();
+      document.getElementById('invoiceNoInput').value = '';
       document.getElementById('docDateInput').value = todayIso();
       document.getElementById('poNoInput').value = '';
       document.getElementById('descriptionInput').value = 'Sample of Finish Ball';
       document.getElementById('deliveryInput').value = 'Finish Ball';
       document.getElementById('etdRequestInput').value = '';
 
-      document.getElementById('soldTypeInput').value = 'JPN';
+      document.getElementById('soldTypeInput').value = 'Japan';
       document.getElementById('onBehalfInput').value = 'on behalf of';
       document.getElementById('consigneeInput').value = '';
       document.getElementById('consigneeAddressInput').value = '';
@@ -1533,8 +1616,10 @@
       document.getElementById('volInput').value = '';
       document.getElementById('additionalInput').value = '';
       document.getElementById('remarksBlInput').value = '1 Carton';
+      extraRemarksData = [];
+      renderExtraRemarks();
 
-      document.getElementById('priceTermInput').value = 'CFR';
+      document.getElementById('priceTermSelect').value = 'CFR';
       document.getElementById('freightTermInput').value = 'Prepaid in Japan';
       document.getElementById('paymentTermInput').value = 'FOC';
       document.getElementById('paymentCurrencySelect').value = 'USD';
@@ -1550,7 +1635,8 @@
 
       document.getElementById('btnTab2').disabled = true;
       document.getElementById('btnTab3').disabled = true;
-      switchTab('dokumen', document.getElementById('btnTab1'));
+      document.getElementById('btnTab4').disabled = true;
+      switchTab('document', document.getElementById('btnTab1'));
 
       itemsData = [];
       renderItemsTable();
@@ -1585,12 +1671,13 @@
       const curr = document.getElementById('paymentCurrencySelect').value;
 
       document.getElementById('sendByInput').value = sendBy;
+      document.getElementById('siDateInput').value = todayIso();
       document.getElementById('docDateInput').value = todayIso();
       document.getElementById('poNoInput').value = trNo;
       document.getElementById('descriptionInput').value = `Sample of ${topItemName}`;
       document.getElementById('deliveryInput').value = rawItems[0]?.category || 'Finish Ball';
 
-      document.getElementById('soldTypeInput').value = 'JPN';
+      document.getElementById('soldTypeInput').value = parsedDest.country === 'JAPAN' ? 'Japan' : 'Non Japan';
       document.getElementById('onBehalfInput').value = 'on behalf of';
       document.getElementById('consigneeInput').value = tr.supplier_name || 'SUMITOMO RUBBER INDUSTRIES, LTD.';
       document.getElementById('consigneeAddressInput').value = tr.supplier_address || '';
@@ -1641,7 +1728,7 @@
       document.getElementById('selectedTrSummary').innerHTML =
         `No. TR aktif: <strong>${esc(trNo)}</strong> • Tanggal: <strong>${esc(tr.tanggal || '-')}</strong> • Factory: <strong>${esc(facLabel)}</strong> • Stuffing: <strong>${esc(stuffing)}</strong>`;
       document.getElementById('invoiceTabsWrapper').style.display = 'block';
-      switchTab('dokumen', document.getElementById('btnTab1'));
+      switchTab('document', document.getElementById('btnTab1'));
     }
 
     function updateItemsSummaryBar(totalQty, amountItems) {
@@ -1712,7 +1799,7 @@
       const invoiceNo = document.getElementById('invoiceNoInput').value.trim();
       if (!invoiceNo) {
         alert('Invoice No. wajib diisi.');
-        switchTab('dokumen', document.getElementById('btnTab1'));
+        switchTab('document', document.getElementById('btnTab1'));
         document.getElementById('invoiceNoInput').focus();
         return;
       }
@@ -1725,6 +1812,10 @@
         })
         .join(', ');
 
+      const cleanedExtraRemarks = extraRemarksData.map((r) => String(r || '').trim()).filter(Boolean);
+      const baseRemark = document.getElementById('remarksBlInput').value.trim();
+      const allRemarksJoined = [baseRemark, ...cleanedExtraRemarks].filter(Boolean).join(' | ');
+
       const newDoc = {
         id: 'INV-' + Date.now(),
         tr_id: selectedTr ? String(selectedTr.id ?? '') : '',
@@ -1734,8 +1825,9 @@
         shipping: document.getElementById('shippingInput').value.trim(),
         forwarder: document.getElementById('forwarderInput').value.trim(),
         send_by: document.getElementById('sendByInput').value.trim(),
-        invoice_no: invoiceNo,
         si_no: document.getElementById('siNoInput').value.trim(),
+        si_date: document.getElementById('siDateInput').value,
+        invoice_no: invoiceNo,
         doc_date: document.getElementById('docDateInput').value,
         po_no: document.getElementById('poNoInput').value.trim(),
         description: document.getElementById('descriptionInput').value.trim(),
@@ -1774,9 +1866,10 @@
         do_booking: document.getElementById('doBookingInput').value.trim(),
         vol: document.getElementById('volInput').value.trim(),
         additional: document.getElementById('additionalInput').value.trim(),
-        remarks_bl: document.getElementById('remarksBlInput').value.trim(),
+        remarks_bl: allRemarksJoined,
+        extra_remarks_bl: cleanedExtraRemarks,
         items: itemsData,
-        price_term: document.getElementById('priceTermInput').value.trim(),
+        price_term: document.getElementById('priceTermSelect').value,
         freight_term: document.getElementById('freightTermInput').value.trim(),
         payment_term: document.getElementById('paymentTermInput').value.trim(),
         payment_currency: document.getElementById('paymentCurrencySelect').value,
