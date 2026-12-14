@@ -191,13 +191,18 @@
       font-family: inherit;
       box-sizing: border-box;
       background: #ffffff;
+      height: 36px;
+    }
+    .form-group textarea {
+      height: auto;
     }
 
-    /* ================= COMBO INPUT (BISA DIKETIK + DROPDOWN) ================= */
+    /* ================= COMBO DROPDOWN SERAGAM (BISA DIKETIK + PILIHAN) ================= */
     .combo-box {
       position: relative;
       display: flex;
       align-items: center;
+      width: 100%;
     }
     .combo-box input {
       padding-right: 34px !important;
@@ -213,7 +218,8 @@
       cursor: pointer;
       padding: 4px 6px;
       font-size: 12px;
-      border-radius: 4px;
+      border-radius: 5px;
+      line-height: 1;
     }
     .combo-toggle-btn:hover {
       background: #f1f5f9;
@@ -225,7 +231,7 @@
       top: calc(100% + 4px);
       left: 0;
       right: 0;
-      z-index: 40;
+      z-index: 50;
       background: #ffffff;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
@@ -325,6 +331,7 @@
       font-family: inherit;
       box-sizing: border-box;
       background: #ffffff;
+      height: 36px;
     }
     .items-summary-bar {
       display: flex;
@@ -338,15 +345,16 @@
       margin-top: 12px;
       font-size: 13.5px;
     }
-    .fx-meta-row {
+    .field-helper {
       margin-top: 5px;
       font-size: 11.5px;
       color: #64748b;
+      line-height: 1.35;
     }
-    .freight-note {
-      margin-top: 5px;
-      font-size: 11.5px;
-      color: #475569;
+    .field-helper a {
+      color: #1e3a8a;
+      text-decoration: underline;
+      font-weight: 600;
     }
     .table-wrap {
       overflow-x: auto;
@@ -359,6 +367,11 @@
       border-radius: 5px;
       width: 100%;
       box-sizing: border-box;
+      height: 32px;
+    }
+    .items-table input.price-invalid {
+      border-color: #dc2626 !important;
+      background: #fef2f2 !important;
     }
     .step-footer {
       display: flex;
@@ -501,15 +514,7 @@
               </div>
               <div class="form-group">
                 <label for="deliveryInput">Delivery</label>
-                <input type="text" id="deliveryInput" list="deliveryOptions" value="Finish Ball" oninput="syncDescriptionFromDelivery()" />
-                <datalist id="deliveryOptions">
-                  <option value="Finish Ball"></option>
-                  <option value="Final Ball"></option>
-                  <option value="Core Ball"></option>
-                  <option value="Packaging"></option>
-                  <option value="Equipment"></option>
-                  <option value="Material"></option>
-                </datalist>
+                <input type="text" id="deliveryInput" value="Finish Ball" oninput="syncDescriptionFromDelivery()" />
               </div>
               <div class="form-group">
                 <label for="descriptionInput">Description</label>
@@ -529,8 +534,8 @@
               <div class="form-group">
                 <label for="soldTypeInput">Sold Type</label>
                 <select id="soldTypeInput">
-                  <option value="JAPAN" selected>JAPAN</option>
-                  <option value="NON JAPAN">NON JAPAN</option>
+                  <option value="Japan" selected>Japan</option>
+                  <option value="Non Japan">Non Japan</option>
                 </select>
               </div>
               <div class="form-group">
@@ -748,7 +753,7 @@
                     <th style="width:85px; text-align:right;">Qty</th>
                     <th style="width:95px;">Unit</th>
                     <th style="width:85px;">Currency</th>
-                    <th style="width:115px; text-align:right;">Price</th>
+                    <th style="width:120px; text-align:right;">Price *</th>
                     <th style="width:125px; text-align:right;">Total</th>
                     <th style="width:140px;">PIC / Sub Part</th>
                   </tr>
@@ -775,22 +780,22 @@
             <div class="section-title"><span class="card-step-badge">4.1</span>Terms &amp; Mata Uang</div>
             <div class="grid-4" style="margin-bottom:0;">
               <div class="form-group">
-                <label for="priceTermSelect">Price</label>
+                <label for="priceTermSelect">Price Term</label>
                 <select id="priceTermSelect">
                   <option value="CFR" selected>CFR</option>
                   <option value="CIF">CIF</option>
                 </select>
               </div>
               <div class="form-group">
-                <label for="freightTermInput">Freight</label>
-                <input type="text" id="freightTermInput" value="Prepaid in Japan" />
+                <label for="freightTermInput">Freight Term</label>
+                <input type="text" id="freightTermInput" value="PREPAID IN JAPAN" oninput="this.value = this.value.toUpperCase()" />
               </div>
               <div class="form-group">
                 <label for="paymentTermInput">Payment Term</label>
                 <input type="text" id="paymentTermInput" value="FOC" />
               </div>
               <div class="form-group">
-                <label for="paymentCurrencySelect">Amount (USD / YEN)</label>
+                <label for="paymentCurrencySelect">Mata Uang (USD / YEN)</label>
                 <select id="paymentCurrencySelect" onchange="handleCurrencyChange()">
                   <option value="USD" selected>USD</option>
                   <option value="YEN">YEN</option>
@@ -807,37 +812,44 @@
               </button>
             </div>
 
-            <div class="grid-4">
+            <!-- Baris 1: Kurs Pajak & Freight -->
+            <div class="grid-2">
               <div class="form-group">
-                <label for="paymentQtyInput">Qty</label>
-                <input type="number" id="paymentQtyInput" readonly />
-              </div>
-              <div class="form-group">
-                <label for="paymentUnitInput">Unit</label>
-                <input type="text" id="paymentUnitInput" value="DOZEN" />
-              </div>
-              <div class="form-group">
-                <label for="exchangeRateInput" id="exchangeRateLabel">Kurs Pajak</label>
-                <input type="number" min="0.0001" step="any" id="exchangeRateInput" value="16000" oninput="recalcFreight()" />
-                <div class="fx-meta-row">
-                  <span id="fxStatusText">Kurs pajak harian</span>
+                <label for="exchangeRateInput" id="exchangeRateLabel">Kurs Pajak (IDR / USD)</label>
+                <input type="number" min="0.0001" step="any" id="exchangeRateInput" value="18407" oninput="recalcFreight()" />
+                <div class="field-helper">
+                  <span id="fxStatusText">Acuan Kurs Pajak Kemenkeu</span> •
+                  <a href="https://fiskal.kemenkeu.go.id/informasi-publik/kurs-pajak" target="_blank" rel="noopener noreferrer">Buka Kurs Pajak Kemenkeu</a>
                 </div>
               </div>
               <div class="form-group">
-                <label for="freightAmountInput" id="freightAmountLabel">Freight</label>
+                <label for="freightAmountInput" id="freightAmountLabel">Freight (USD)</label>
                 <input type="number" min="0" step="0.01" id="freightAmountInput" oninput="recalcPaymentTotals()" />
-                <div class="freight-note" id="freightZoneWeightNote">Zone: - | Weight: 0.00 Kg</div>
+                <div class="field-helper" id="freightZoneWeightNote">Zone: - | Weight: 0.00 Kg</div>
               </div>
             </div>
 
-            <div class="grid-3" style="margin-bottom:0;">
+            <!-- Baris 2: Qty, Unit & Forwarding Charge -->
+            <div class="grid-3">
               <div class="form-group">
-                <label for="amountItemsInput">Subtotal Amount</label>
-                <input type="number" id="amountItemsInput" readonly />
+                <label for="paymentQtyInput">Total Qty</label>
+                <input type="number" id="paymentQtyInput" readonly />
+              </div>
+              <div class="form-group">
+                <label for="paymentUnitInput">Satuan (Unit)</label>
+                <input type="text" id="paymentUnitInput" value="DOZEN" />
               </div>
               <div class="form-group">
                 <label for="forwardingChargeInput">Forwarding Charge</label>
-                <input type="text" id="forwardingChargeInput" value="" />
+                <input type="text" id="forwardingChargeInput" value="" placeholder="Opsional" />
+              </div>
+            </div>
+
+            <!-- Baris 3: Subtotal & Total Amount -->
+            <div class="grid-2" style="margin-bottom:0;">
+              <div class="form-group">
+                <label for="amountItemsInput">Subtotal Barang</label>
+                <input type="number" id="amountItemsInput" readonly />
               </div>
               <div class="form-group">
                 <label for="totalAmountInput">Total Amount</label>
@@ -877,9 +889,9 @@
     const SIDEBAR_STATE_KEY = 'sidebar_hidden';
     const SESSION_STORAGE_KEY = 'current_user';
     const INVOICES_STORAGE_KEY = 'invoices';
-    const FX_CACHE_KEY = 'daily_fx_rates_cache_v1';
-    const DEFAULT_RATE_USD = 16000;
-    const DEFAULT_RATE_YEN = 105;
+    const FX_CACHE_KEY = 'daily_fx_rates_cache_v2';
+    const DEFAULT_RATE_USD = 18407;
+    const DEFAULT_RATE_YEN = 114.63;
 
     let dailyRates = {
       usdToIdr: DEFAULT_RATE_USD,
@@ -972,7 +984,7 @@
     document.getElementById('topbarRoleBadge').textContent =
       `${currentUser.display_name || currentUser.role || 'Admin Purchasing'} | Purchasing Dept.`;
 
-    // ================= KURS PAJAK OTOMATIS HARIAN (CACHE + API) =================
+    // ================= KURS PAJAK (RUJUKAN KEMENKEU + AUTO SYNC) =================
     function todayIso() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -985,10 +997,40 @@
     function updateFxStatusLabel() {
       const el = document.getElementById('fxStatusText');
       if (!el) return;
-      const u = Number(dailyRates.usdToIdr || DEFAULT_RATE_USD).toLocaleString('id-ID', { maximumFractionDigits: 2 });
-      const y = Number(dailyRates.yenToIdr || DEFAULT_RATE_YEN).toLocaleString('id-ID', { maximumFractionDigits: 2 });
-      const srcLabel = dailyRates.source === 'api' ? `API (${dailyRates.date})` : 'Default/Cache';
-      el.textContent = `Kurs pajak — USD: ${u} | YEN: ${y} (${srcLabel})`;
+      const u = Number(dailyRates.usdToIdr || DEFAULT_RATE_USD).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const y = Number(dailyRates.yenToIdr || DEFAULT_RATE_YEN).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const srcLabel = dailyRates.source === 'api'
+        ? `Sinkronisasi ${dailyRates.date}`
+        : (dailyRates.source === 'cache' ? 'Cache Tersimpan' : 'Acuan Kurs Pajak');
+      el.textContent = `${srcLabel} (USD: ${u} | YEN: ${y})`;
+    }
+
+    function convertItemsToCurrency(targetCurr) {
+      const curr = targetCurr === 'YEN' ? 'YEN' : 'USD';
+      const usdRate = Number(dailyRates.usdToIdr || DEFAULT_RATE_USD);
+      const yenRate = Number(dailyRates.yenToIdr || DEFAULT_RATE_YEN);
+
+      itemsData.forEach((it) => {
+        const prevCurr = it.currency || 'USD';
+        const currentPrice = Number(it.price || 0);
+
+        if (typeof it.base_price_usd === 'number' && it.base_price_usd > 0) {
+          it.price = curr === 'YEN'
+            ? Number(((it.base_price_usd * usdRate) / yenRate).toFixed(2))
+            : Number(it.base_price_usd.toFixed(2));
+        } else if (prevCurr !== curr && currentPrice > 0) {
+          if (prevCurr === 'USD' && curr === 'YEN') {
+            it.price = Number(((currentPrice * usdRate) / yenRate).toFixed(2));
+          } else if (prevCurr === 'YEN' && curr === 'USD') {
+            it.price = Number(((currentPrice * yenRate) / usdRate).toFixed(2));
+          }
+        }
+
+        it.currency = curr;
+        it.total = Number(it.qty || 0) * Number(it.price || 0);
+      });
+
+      renderItemsTable();
     }
 
     function applyDailyRateToInputs(recalcPrices = false) {
@@ -998,15 +1040,8 @@
       if (rateInput) rateInput.value = nextRate;
       updateFxStatusLabel();
 
-      if (recalcPrices && curr === 'YEN' && itemsData.length) {
-        itemsData.forEach((it) => {
-          it.currency = 'YEN';
-          if (typeof it.base_price_usd === 'number' && it.base_price_usd > 0) {
-            it.price = Number(((it.base_price_usd * Number(dailyRates.usdToIdr || DEFAULT_RATE_USD)) / nextRate).toFixed(2));
-            it.total = Number(it.qty || 0) * Number(it.price || 0);
-          }
-        });
-        renderItemsTable();
+      if (recalcPrices && itemsData.length) {
+        convertItemsToCurrency(curr);
       }
       recalcFreight();
     }
@@ -1053,7 +1088,7 @@
           return;
         }
       } catch (_) {
-        // Fallback aman ke cache / default jika offline atau diblokir jaringan
+        // Fallback ke nilai acuan / cache jika browser memblokir fetch langsung ke situs Kemenkeu/API
       }
 
       updateFxStatusLabel();
@@ -1271,11 +1306,30 @@
       switchTab('barang', btnTab3);
     }
 
-    function lanjutKePayment() {
+    function validateItemPrices() {
       if (!itemsData.length) {
         alert('Data barang tidak boleh kosong.');
-        return;
+        return false;
       }
+      const invalidIdx = itemsData.findIndex((it) => {
+        const p = Number(it.price);
+        return !Number.isFinite(p) || p <= 0;
+      });
+      if (invalidIdx !== -1) {
+        const btnTab3 = document.getElementById('btnTab3');
+        btnTab3.disabled = false;
+        switchTab('barang', btnTab3);
+        renderItemsTable();
+        const inp = document.getElementById(`priceInp_${invalidIdx}`);
+        if (inp) inp.focus();
+        alert(`Price pada item No. ${invalidIdx + 1} wajib diisi dan lebih dari 0.`);
+        return false;
+      }
+      return true;
+    }
+
+    function lanjutKePayment() {
+      if (!validateItemPrices()) return;
       recalcPaymentTotals();
       const btnTab4 = document.getElementById('btnTab4');
       btnTab4.disabled = false;
@@ -1536,17 +1590,7 @@
       rateInput.value = nextRate;
       updateFxStatusLabel();
 
-      const usdRate = Number(dailyRates.usdToIdr || DEFAULT_RATE_USD);
-      itemsData.forEach((it) => {
-        it.currency = curr;
-        if (typeof it.base_price_usd === 'number' && it.base_price_usd > 0) {
-          it.price = curr === 'YEN'
-            ? Number(((it.base_price_usd * usdRate) / nextRate).toFixed(2))
-            : Number(it.base_price_usd.toFixed(2));
-          it.total = Number(it.qty || 0) * Number(it.price || 0);
-        }
-      });
-      renderItemsTable();
+      convertItemsToCurrency(curr);
       recalcFreight();
     }
 
@@ -1555,8 +1599,8 @@
       if (!noteEl) return;
       const zone = getZoneByCountry(country);
       const billedWeight = ceilToHalfKg(weightKg);
-      const zoneText = zone ? `Zone ${zone}` : 'Zone tidak ditemukan';
-      noteEl.textContent = `Catatan: ${zoneText} | Weight: ${Number(weightKg || 0).toFixed(2)} Kg (Billed: ${billedWeight.toFixed(1)} Kg)`;
+      const zoneText = zone ? `Zone ${zone}` : 'Zone tidak terdeteksi';
+      noteEl.textContent = `${zoneText} • Berat dihitung: ${Number(weightKg || 0).toFixed(2)} Kg (Tarif ${billedWeight.toFixed(1)} Kg)`;
     }
 
     function recalcFreight() {
@@ -1629,7 +1673,6 @@
 
       const facKey = getTrFactoryKey(tr);
       const facLabel = getTrFactoryLabel(tr);
-      const stuffing = getTrStuffingDate(tr);
       const items = Array.isArray(tr.items) ? tr.items : [];
 
       let previewSubtotal = 0;
@@ -1659,13 +1702,11 @@
       }).join('') || '<tr><td colspan="8" style="text-align:center;padding:8px;">Tidak ada item</td></tr>';
 
       box.innerHTML = `
-        <div class="grid-3" style="margin-bottom:10px;">
+        <div class="grid-4" style="margin-bottom:10px;">
           <div><strong>No. TR:</strong> ${esc(getDisplayTrNo(tr))}</div>
           <div><strong>Tanggal:</strong> ${esc(tr.tanggal || '-')}</div>
           <div><strong>Factory:</strong> ${esc(facLabel)}</div>
-          <div><strong>Stuffing Date:</strong> ${esc(stuffing)}</div>
           <div><strong>Consignee:</strong> ${esc(tr.supplier_name || '-')}</div>
-          <div><strong>PIC:</strong> ${esc(tr.supplier_pic || '-')}</div>
         </div>
         <table style="width:100%; border-collapse:collapse; background:#fff; font-size:12px;">
           <thead>
@@ -1746,7 +1787,7 @@
       renderExtraRemarks();
 
       document.getElementById('priceTermSelect').value = 'CFR';
-      document.getElementById('freightTermInput').value = 'Prepaid in Japan';
+      document.getElementById('freightTermInput').value = 'PREPAID IN JAPAN';
       document.getElementById('paymentTermInput').value = 'FOC';
       document.getElementById('paymentCurrencySelect').value = 'USD';
       document.getElementById('exchangeRateLabel').textContent = 'Kurs Pajak (IDR / USD)';
@@ -1829,6 +1870,12 @@
         const qty = Number(it.qty_out ?? it.qty ?? 1);
         const masterPriceUsd = getMasterPriceUsd(it.part_no, it.part_name, facKey);
         const resolvedPrice = masterPriceUsd !== null ? masterPriceUsd : 0;
+        const usdRate = Number(dailyRates.usdToIdr || DEFAULT_RATE_USD);
+        const yenRate = Number(dailyRates.yenToIdr || DEFAULT_RATE_YEN);
+        const displayPrice = curr === 'YEN' && resolvedPrice > 0
+          ? Number(((resolvedPrice * usdRate) / yenRate).toFixed(2))
+          : resolvedPrice;
+
         return {
           part_group: it.category || 'Finish Ball',
           part_no: it.part_no || '-',
@@ -1837,8 +1884,8 @@
           unit: it.unit || 'DOZEN',
           currency: curr,
           base_price_usd: resolvedPrice,
-          price: resolvedPrice,
-          total: qty * resolvedPrice,
+          price: displayPrice,
+          total: qty * displayPrice,
           pic_subpart: tr.supplier_pic || ''
         };
       });
@@ -1874,25 +1921,39 @@
         return;
       }
 
-      tbody.innerHTML = itemsData.map((it, idx) => `
-        <tr>
-          <td style="text-align:center;">${idx + 1}</td>
-          <td><input type="text" value="${esc(it.part_group)}" onchange="updateItemRow(${idx}, 'part_group', this.value)" /></td>
-          <td><input type="text" value="${esc(it.part_no)}" onchange="updateItemRow(${idx}, 'part_no', this.value)" /></td>
-          <td><input type="text" value="${esc(it.part_name)}" onchange="updateItemRow(${idx}, 'part_name', this.value)" /></td>
-          <td><input type="number" min="0" step="any" value="${esc(it.qty)}" oninput="updateItemRow(${idx}, 'qty', Number(this.value || 0))" /></td>
-          <td><input type="text" value="${esc(it.unit)}" onchange="updateItemRow(${idx}, 'unit', this.value)" /></td>
-          <td>
-            <select onchange="updateItemRow(${idx}, 'currency', this.value)">
-              <option value="USD" ${it.currency === 'USD' ? 'selected' : ''}>USD</option>
-              <option value="YEN" ${it.currency === 'YEN' ? 'selected' : ''}>YEN</option>
-            </select>
-          </td>
-          <td><input type="number" min="0" step="any" value="${esc(it.price)}" oninput="updateItemRow(${idx}, 'price', Number(this.value || 0))" /></td>
-          <td style="text-align:right; font-weight:700;" id="rowTot_${idx}">${Number(it.total || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-          <td><input type="text" value="${esc(it.pic_subpart)}" onchange="updateItemRow(${idx}, 'pic_subpart', this.value)" /></td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = itemsData.map((it, idx) => {
+        const isInvalidPrice = !(Number(it.price) > 0);
+        return `
+          <tr>
+            <td style="text-align:center;">${idx + 1}</td>
+            <td><input type="text" value="${esc(it.part_group)}" onchange="updateItemRow(${idx}, 'part_group', this.value)" /></td>
+            <td><input type="text" value="${esc(it.part_no)}" onchange="updateItemRow(${idx}, 'part_no', this.value)" /></td>
+            <td><input type="text" value="${esc(it.part_name)}" onchange="updateItemRow(${idx}, 'part_name', this.value)" /></td>
+            <td><input type="number" min="0" step="any" value="${esc(it.qty)}" oninput="updateItemRow(${idx}, 'qty', Number(this.value || 0))" /></td>
+            <td><input type="text" value="${esc(it.unit)}" onchange="updateItemRow(${idx}, 'unit', this.value)" /></td>
+            <td>
+              <select onchange="updateItemRow(${idx}, 'currency', this.value)">
+                <option value="USD" ${it.currency === 'USD' ? 'selected' : ''}>USD</option>
+                <option value="YEN" ${it.currency === 'YEN' ? 'selected' : ''}>YEN</option>
+              </select>
+            </td>
+            <td>
+              <input
+                type="number"
+                id="priceInp_${idx}"
+                min="0.01"
+                step="any"
+                required
+                class="${isInvalidPrice ? 'price-invalid' : ''}"
+                value="${esc(it.price)}"
+                oninput="updateItemRow(${idx}, 'price', Number(this.value || 0))"
+              />
+            </td>
+            <td style="text-align:right; font-weight:700;" id="rowTot_${idx}">${Number(it.total || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td><input type="text" value="${esc(it.pic_subpart)}" onchange="updateItemRow(${idx}, 'pic_subpart', this.value)" /></td>
+          </tr>
+        `;
+      }).join('');
 
       const totalQty = itemsData.reduce((s, it) => s + Number(it.qty || 0), 0);
       const amountItems = itemsData.reduce((s, it) => s + Number(it.total || 0), 0);
@@ -1901,14 +1962,47 @@
 
     function updateItemRow(idx, field, val) {
       if (!itemsData[idx]) return;
-      itemsData[idx][field] = val;
-      if (field === 'price' && itemsData[idx].currency === 'USD') {
-        itemsData[idx].base_price_usd = Number(val || 0);
+      const item = itemsData[idx];
+      const usdRate = Number(dailyRates.usdToIdr || DEFAULT_RATE_USD);
+      const yenRate = Number(dailyRates.yenToIdr || DEFAULT_RATE_YEN);
+
+      if (field === 'currency') {
+        const nextCurr = val === 'YEN' ? 'YEN' : 'USD';
+        const prevCurr = item.currency || 'USD';
+        const currPrice = Number(item.price || 0);
+        if (prevCurr !== nextCurr && currPrice > 0) {
+          item.price = nextCurr === 'YEN'
+            ? Number(((currPrice * usdRate) / yenRate).toFixed(2))
+            : Number(((currPrice * yenRate) / usdRate).toFixed(2));
+          if (nextCurr === 'USD') {
+            item.base_price_usd = item.price;
+          }
+        }
+        item.currency = nextCurr;
+        renderItemsTable();
+        recalcPaymentTotals();
+        return;
       }
-      itemsData[idx].total = Number(itemsData[idx].qty || 0) * Number(itemsData[idx].price || 0);
+
+      item[field] = val;
+
+      if (field === 'price') {
+        const numPrice = Number(val || 0);
+        if (item.currency === 'USD') {
+          item.base_price_usd = numPrice;
+        } else if (item.currency === 'YEN' && numPrice > 0 && usdRate > 0) {
+          item.base_price_usd = Number(((numPrice * yenRate) / usdRate).toFixed(4));
+        }
+        const priceEl = document.getElementById(`priceInp_${idx}`);
+        if (priceEl) {
+          priceEl.classList.toggle('price-invalid', !(numPrice > 0));
+        }
+      }
+
+      item.total = Number(item.qty || 0) * Number(item.price || 0);
       const cell = document.getElementById(`rowTot_${idx}`);
       if (cell) {
-        cell.textContent = itemsData[idx].total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        cell.textContent = item.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       }
       recalcPaymentTotals();
     }
@@ -1929,6 +2023,10 @@
         alert('Invoice No. wajib diisi.');
         switchTab('document', document.getElementById('btnTab1'));
         document.getElementById('invoiceNoInput').focus();
+        return;
+      }
+
+      if (!validateItemPrices()) {
         return;
       }
 
@@ -1998,7 +2096,7 @@
         extra_remarks_bl: cleanedExtraRemarks,
         items: itemsData,
         price_term: document.getElementById('priceTermSelect').value,
-        freight_term: document.getElementById('freightTermInput').value.trim(),
+        freight_term: document.getElementById('freightTermInput').value.trim().toUpperCase(),
         payment_term: document.getElementById('paymentTermInput').value.trim(),
         payment_currency: document.getElementById('paymentCurrencySelect').value,
         payment_qty: Number(document.getElementById('paymentQtyInput').value || 0),
