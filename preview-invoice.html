@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Preview Commercial Invoice &amp; Packing List</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .toolbar {
+      max-width: 1020px;
+      margin: 0 auto 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #ffffff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .btn-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .btn-back {
+      background: #e2e8f0;
+      color: #1e293b;
+      border-color: #cbd5e1;
+    }
+    .btn-print {
+      background: #1e3a8a;
+      color: #ffffff;
+    }
+    .sheet {
+      max-width: 1020px;
+      margin: 0 auto 24px;
+      background: #ffffff;
+      padding: 28px 32px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+    .page-break {
+      page-break-before: always;
+    }
+    h2 {
+      margin: 0 0 8px;
+      color: #1e3a8a;
+      font-size: 20px;
+      letter-spacing: 0.02em;
+    }
+    .meta {
+      font-size: 12.5px;
+      line-height: 1.7;
+      margin: 10px 0 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 11.5px;
+    }
+    th {
+      background: #1e3a8a;
+      color: #ffffff;
+      border: 1px solid #334155;
+      padding: 6px 8px;
+    }
+    td {
+      border: 1px solid #334155;
+      padding: 6px 8px;
+    }
+    .pay-box {
+      margin-top: 12px;
+      font-size: 12.5px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 10px 14px;
+      border-radius: 6px;
+      line-height: 1.65;
+    }
+    .sign-box {
+      margin-top: 26px;
+      width: 300px;
+      text-align: center;
+      font-size: 12.5px;
+    }
+    .sign-space {
+      height: 52px;
+    }
+    .empty-state {
+      max-width: 680px;
+      margin: 40px auto;
+      background: #ffffff;
+      padding: 28px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      text-align: center;
+    }
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .sheet {
+        max-width: none;
+        margin: 0;
+        padding: 16px;
+        border: none;
+        box-shadow: none;
+        border-radius: 0;
+      }
+      .page-break {
+        margin-top: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="previewRoot"></div>
+
+  <script>
+    const INVOICES_STORAGE_KEY = 'invoices';
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+
+    function renderPreviewPage() {
+      const root = document.getElementById('previewRoot');
+      const params = new URLSearchParams(window.location.search);
+      const idParam = params.get('id') || '';
+      const invNoParam = params.get('invoice_no') || '';
+
+      let list = [];
+      try {
+        list = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
+      } catch (_) {
+        list = [];
+      }
+
+      const inv = list.find((x) =>
+        (idParam && String(x.id) === String(idParam)) ||
+        (invNoParam && String(x.invoice_no) === String(invNoParam))
+      );
+
+      if (!inv) {
+        root.innerHTML = `
+          <div class="empty-state">
+            <h3 style="margin:0 0 8px;color:#1e3a8a;">Dokumen Tidak Ditemukan</h3>
+            <p style="margin:0 0 16px;color:#64748b;font-size:13.5px;">
+              Data Invoice &amp; Packing List tidak ditemukan di penyimpanan browser.
+            </p>
+            <a href="/invoice-packing-list.html" class="btn-action btn-back">← Kembali ke Riwayat</a>
+          </div>
+        `;
+        return;
+      }
+
+      document.title = `Preview ${inv.invoice_no || 'Invoice & Packing List'}`;
+
+      const curr = inv.payment_currency || 'USD';
+      const totQty = (inv.items || []).reduce((s, it) => s + Number(it.qty || 0), 0);
+      const totItems = (inv.items || []).reduce((s, it) => s + Number(it.total || 0), 0);
+      const freightAmt = Number(inv.freight_amount || 0);
+      const grandTotal = totItems + freightAmt;
+
+      const extraPartiesText = Array.isArray(inv.additional_parties) && inv.additional_parties.length
+        ? `<br/><strong>Additional Parties:</strong> ${inv.additional_parties.map((p) =>
+            `${esc(p.party_type)}: ${esc(p.address || '-')} (${esc(p.pic || '-')})`
+          ).join(' | ')}`
+        : '';
+
+      const rows = (inv.items || []).map((it, idx) => `
+        <tr>
+          <td style="text-align:center;">${idx + 1}</td>
+          <td>${esc(it.part_group || '-')}</td>
+          <td>${esc(it.part_no || '-')}</td>
+          <td>${esc(it.part_name || '-')}</td>
+          <td style="text-align:right;">${Number(it.qty || 0).toLocaleString('id-ID')}</td>
+          <td>${esc(it.unit || 'DOZEN')}</td>
+          <td>${esc(it.currency || curr)}</td>
+          <td style="text-align:right;">${Number(it.price || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td style="text-align:right;">${Number(it.total || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td>${esc(it.pic_subpart || '-')}</td>
+        </tr>
+      `).join('');
+
+      const itemTableHtml = `
+        <table>
+          <thead>
+            <tr>
+              <th style="width:38px;">No</th>
+              <th>Part Group</th>
+              <th>Part No.</th>
+              <th>Part Name</th>
+              <th style="text-align:right;">Qty</th>
+              <th>Unit</th>
+              <th>Curr</th>
+              <th style="text-align:right;">Price</th>
+              <th style="text-align:right;">Total</th>
+              <th>PIC / Sub Part</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+            <tr>
+              <td colspan="4" style="text-align:right;font-weight:bold;">TOTAL</td>
+              <td style="text-align:right;font-weight:bold;">${totQty.toLocaleString('id-ID')}</td>
+              <td colspan="3"></td>
+              <td style="text-align:right;font-weight:bold;">${totItems.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+
+      root.innerHTML = `
+        <div class="toolbar no-print">
+          <a href="/invoice-packing-list.html" class="btn-action btn-back">← Kembali ke Riwayat</a>
+          <button type="button" class="btn-action btn-print" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+        </div>
+
+        <div class="sheet">
+          <h2>COMMERCIAL INVOICE</h2>
+          <div class="meta">
+            <strong>Invoice No:</strong> ${esc(inv.invoice_no)} (Tgl: ${esc(inv.doc_date || '-')}) |
+            <strong>SI No:</strong> ${esc(inv.si_no || '-')} (Tgl: ${esc(inv.si_date || '-')}) |
+            <strong>PO No:</strong> ${esc(inv.po_no || '-')}<br/>
+            <strong>PIC:</strong> ${esc(inv.pic || '-')} |
+            <strong>Shipping:</strong> ${esc(inv.shipping || '-')} |
+            <strong>Forwarder:</strong> ${esc(inv.forwarder || '-')} |
+            <strong>Send By:</strong> ${esc(inv.send_by || '-')}<br/>
+            <strong>Description:</strong> ${esc(inv.description || '-')} |
+            <strong>Delivery:</strong> ${esc(inv.delivery || '-')} |
+            <strong>ETD Request:</strong> ${esc(inv.etd_request || '-')}<br/>
+            <strong>Sold Type:</strong> ${esc(inv.sold_type || '-')} |
+            <strong>Consignee:</strong> ${esc(inv.consignee || '-')} |
+            <strong>PIC:</strong> ${esc(inv.pic_consignee || '-')}
+            ${extraPartiesText}
+          </div>
+
+          ${itemTableHtml}
+
+          <div class="pay-box">
+            <strong>Price:</strong> ${esc(inv.price_term || '-')} |
+            <strong>Freight Term:</strong> ${esc(inv.freight_term || '-')} |
+            <strong>Payment Term:</strong> ${esc(inv.payment_term || '-')} |
+            <strong>Currency:</strong> ${esc(curr)}<br/>
+            <strong>Total Qty:</strong> ${totQty.toLocaleString('id-ID')} ${esc(inv.payment_unit || '')} |
+            <strong>Amount:</strong> ${totItems.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${esc(curr)} |
+            <strong>Freight:</strong> ${freightAmt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${esc(curr)} |
+            <strong>Total Amount:</strong> ${grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${esc(curr)}
+          </div>
+
+          <div class="sign-box">
+            <div>Approved By,</div>
+            <div class="sign-space"></div>
+            <div><strong><u>${esc(inv.sign_by || '-')}</u></strong></div>
+            <div>${esc(inv.position || '-')}</div>
+          </div>
+        </div>
+
+        <div class="sheet page-break">
+          <h2>PACKING LIST</h2>
+          <div class="meta">
+            <strong>Invoice No:</strong> ${esc(inv.invoice_no)} (Tgl: ${esc(inv.doc_date || '-')}) |
+            <strong>SI No:</strong> ${esc(inv.si_no || '-')} (Tgl: ${esc(inv.si_date || '-')}) |
+            <strong>PO No:</strong> ${esc(inv.po_no || '-')}<br/>
+            <strong>Port Loading:</strong> ${esc(inv.port_loading || '-')} (${esc(inv.country_loading || '-')}) |
+            <strong>Port Discharges:</strong> ${esc(inv.port_discharge || '-')} (${esc(inv.country_discharge || '-')})<br/>
+            <strong>Feeder:</strong> ${esc(inv.feeder || '-')} |
+            <strong>Stuffing:</strong> ${esc(inv.stuffing_date || '-')} |
+            <strong>ETD:</strong> ${esc(inv.etd_date || '-')} |
+            <strong>ETA 1st:</strong> ${esc(inv.eta1_date || '-')}<br/>
+            <strong>Net:</strong> ${esc(inv.net_weight ?? '-')} |
+            <strong>Gross:</strong> ${esc(inv.gross_weight ?? '-')} |
+            <strong>BL Type:</strong> ${esc(inv.bl_type || '-')} |
+            <strong>Dimension:</strong> ${esc(inv.dimension || '-')} |
+            <strong>Container:</strong> ${esc(inv.container_info || '-')}<br/>
+            <strong>Remarks on BL:</strong> ${esc(inv.remarks_bl || '-')}
+          </div>
+
+          ${itemTableHtml}
+
+          <div class="sign-box">
+            <div>Approved By,</div>
+            <div class="sign-space"></div>
+            <div><strong><u>${esc(inv.sign_by || '-')}</u></strong></div>
+            <div>${esc(inv.position || '-')}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    renderPreviewPage();
+  </script>
+</body>
+</html>
