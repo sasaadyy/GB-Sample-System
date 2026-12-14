@@ -28,6 +28,21 @@
     body.sidebar-hidden .topbar {
       padding-left: 64px;
     }
+    .burger-btn-sidebar {
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px 8px;
+      border-radius: 6px;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .burger-btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
     .floating-burger-btn {
       display: none;
       position: fixed;
@@ -166,6 +181,15 @@
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
 
+    function bindSidebarCloseBtn(container) {
+      if (!container) return;
+      const closeBtn = container.querySelector('.burger-btn-sidebar');
+      if (closeBtn && !closeBtn.dataset.boundToggle) {
+        closeBtn.dataset.boundToggle = 'true';
+        closeBtn.addEventListener('click', toggleSidebar);
+      }
+    }
+
     function renderFallbackSidebar(container, user, activeKey, onLogout) {
       if (!container) return;
       const roleLabel = user && user.display_name ? user.display_name : 'Admin Purchasing';
@@ -178,8 +202,13 @@
       ];
       container.innerHTML = `
         <div style="padding:18px 16px;color:#ffffff;display:flex;flex-direction:column;height:100%;box-sizing:border-box;">
-          <div style="font-weight:800;font-size:15px;line-height:1.35;margin-bottom:4px;">Finished Goods</div>
-          <div style="font-size:12px;color:#bfdbfe;margin-bottom:18px;">${esc(roleLabel)}</div>
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:18px;">
+            <div>
+              <div style="font-weight:800;font-size:15px;line-height:1.35;margin-bottom:4px;">Finished Goods</div>
+              <div style="font-size:12px;color:#bfdbfe;">${esc(roleLabel)}</div>
+            </div>
+            <button type="button" class="burger-btn-sidebar" title="Tutup Sidebar">✕</button>
+          </div>
           <nav style="display:flex;flex-direction:column;gap:6px;">
             ${navItems.map((item) => {
               const isActive = item.key === activeKey;
@@ -191,6 +220,7 @@
           </div>
         </div>
       `;
+      bindSidebarCloseBtn(container);
       const logoutBtn = document.getElementById('fallbackLogoutBtn');
       if (logoutBtn && typeof onLogout === 'function') logoutBtn.addEventListener('click', onLogout);
     }
@@ -201,6 +231,8 @@
     }
     if (sidebarEl && sidebarEl.innerHTML.trim() === '') {
       renderFallbackSidebar(sidebarEl, currentUser, 'invoice-pl', handleLogout);
+    } else {
+      bindSidebarCloseBtn(sidebarEl);
     }
     applySidebarState();
     document.getElementById('topbarRoleBadge').textContent =
