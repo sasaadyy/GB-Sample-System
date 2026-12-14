@@ -529,8 +529,8 @@
               <div class="form-group">
                 <label for="soldTypeInput">Sold Type</label>
                 <select id="soldTypeInput">
-                  <option value="Japan" selected>Japan</option>
-                  <option value="Non Japan">Non Japan</option>
+                  <option value="JAPAN" selected>JAPAN</option>
+                  <option value="Non JAPAN">Non JAPAN</option>
                 </select>
               </div>
               <div class="form-group">
@@ -817,14 +817,14 @@
                 <input type="text" id="paymentUnitInput" value="DOZEN" />
               </div>
               <div class="form-group">
-                <label for="exchangeRateInput" id="exchangeRateLabel">Kurs Pajak (IDR / USD)</label>
+                <label for="exchangeRateInput" id="exchangeRateLabel">Kurs Pajak</label>
                 <input type="number" min="0.0001" step="any" id="exchangeRateInput" value="16000" oninput="recalcFreight()" />
                 <div class="fx-meta-row">
                   <span id="fxStatusText">Kurs pajak harian</span>
                 </div>
               </div>
               <div class="form-group">
-                <label for="freightAmountInput" id="freightAmountLabel">Freight (USD)</label>
+                <label for="freightAmountInput" id="freightAmountLabel">Freight</label>
                 <input type="number" min="0" step="0.01" id="freightAmountInput" oninput="recalcPaymentTotals()" />
                 <div class="freight-note" id="freightZoneWeightNote">Zone: - | Weight: 0.00 Kg</div>
               </div>
