@@ -28,7 +28,7 @@
         width: 210mm !important;
         min-height: 297mm !important;
         max-width: 210mm !important;
-        padding: 42mm 14mm 26mm 14mm !important;
+        padding: 40mm 13mm 25mm 13mm !important;
       }
     }
 
@@ -59,7 +59,6 @@
     .status-pill.approved { background: #d1fae5; color: #065f46; }
     .status-pill.rejected { background: #fee2e2; color: #991b1b; }
 
-    /* Kertas A4 dengan kop_surat.jpg sebagai background penuh */
     .doc-box {
       width: 794px;
       min-height: 1122px;
@@ -69,13 +68,18 @@
       background-size: 100% 100%;
       background-position: center top;
       background-repeat: no-repeat;
-      padding: 158px 46px 96px 46px;
+      padding: 152px 44px 92px 44px;
       border: 1px solid #cbd5e1;
       box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
       font-family: Arial, Helvetica, sans-serif;
-      font-size: 10px;
+      font-size: 9.5px;
       color: #000000;
       box-sizing: border-box;
+    }
+
+    .sheet-layer {
+      background: rgba(255, 255, 255, 0.9);
+      padding: 4px 6px;
     }
 
     .doc-title-bar {
@@ -85,8 +89,8 @@
       border-top: 1.5px solid #000000;
       border-bottom: 1.5px solid #000000;
       padding: 3px 6px;
-      margin-bottom: 7px;
-      background: rgba(255, 255, 255, 0.85);
+      margin-bottom: 6px;
+      background: #ffffff;
     }
     .doc-title {
       flex: 1;
@@ -96,131 +100,116 @@
       letter-spacing: 0.4px;
     }
     .doc-page {
-      font-size: 9.5px;
+      font-size: 9px;
       white-space: nowrap;
     }
 
-    .top-meta-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 14px;
-      margin-bottom: 7px;
-      background: rgba(255, 255, 255, 0.85);
+    .header-top-grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 6px;
+      background: #ffffff;
     }
-    .inv-no-line {
-      font-weight: 700;
-      font-size: 11px;
-      margin-bottom: 3px;
-    }
-    .consignee-block { line-height: 1.35; }
-    .consignee-label {
-      text-decoration: underline;
-      font-size: 9.5px;
-      margin-bottom: 1px;
-    }
-    .right-meta-block {
-      min-width: 175px;
-      text-align: left;
+    .header-top-grid td {
+      border: 1px solid #000000;
+      padding: 3px 6px;
+      vertical-align: top;
       line-height: 1.35;
+    }
+    .fld-lbl {
+      font-weight: 700;
+      font-size: 9px;
+      color: #111827;
+    }
+    .consignee-detail {
+      margin-top: 2px;
+      line-height: 1.38;
     }
 
     .ship-grid {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 7px;
-      font-size: 9.5px;
-      background: rgba(255, 255, 255, 0.9);
+      margin-bottom: 6px;
+      background: #ffffff;
     }
     .ship-grid td {
       border: 1px solid #000000;
-      padding: 2px 6px;
+      padding: 2.5px 6px;
       vertical-align: top;
+      line-height: 1.3;
     }
-    .ship-lbl {
-      width: 108px;
+    .ship-key {
+      width: 112px;
+      font-weight: 700;
       white-space: nowrap;
     }
 
-    .items-table {
+    .desc-purpose-box {
+      border: 1px solid #000000;
+      padding: 3px 6px;
+      margin-bottom: 6px;
+      background: #ffffff;
+      line-height: 1.35;
+    }
+
+    .sec-caption {
+      font-weight: 700;
+      font-size: 9.5px;
+      margin: 6px 0 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+    }
+
+    .full-table {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 8px;
-      font-size: 9.5px;
-      background: rgba(255, 255, 255, 0.92);
+      margin-bottom: 7px;
+      background: #ffffff;
     }
-    .items-table th {
-      border-top: 1.5px solid #000000;
-      border-bottom: 1.5px solid #000000;
-      border-left: 1px solid #000000;
-      border-right: 1px solid #000000;
+    .full-table th {
+      border: 1px solid #000000;
       padding: 3px 5px;
       font-weight: 700;
       text-align: center;
+      background: #f3f4f6;
+      line-height: 1.25;
+    }
+    .full-table td {
+      border: 1px solid #000000;
+      padding: 2.5px 5px;
+      vertical-align: middle;
+      line-height: 1.28;
+    }
+    .full-table tr.sum-row td {
+      font-weight: 700;
       background: #ffffff;
     }
-    .items-table td {
-      border-left: 1px solid #000000;
-      border-right: 1px solid #000000;
-      padding: 2px 5px;
-      vertical-align: top;
-    }
-    .items-table tr.summary-line td { border-top: 1px solid #000000; }
-    .items-table tr.grand-total td {
+    .full-table tr.grand-row td {
+      font-weight: 700;
+      background: #e5e7eb;
       border-top: 1.5px solid #000000;
       border-bottom: 1.5px solid #000000;
-      font-weight: 700;
     }
 
-    .bottom-grid {
+    .sign-footer-box {
+      margin-top: 8px;
+      padding-top: 4px;
       display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-      margin-top: 6px;
-      background: rgba(255, 255, 255, 0.9);
-    }
-    .pl-block {
-      flex: 1;
-      font-size: 9.5px;
-    }
-    .pl-title {
-      font-weight: 700;
-      margin-bottom: 3px;
-    }
-    .pl-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 9px;
+      justify-content: flex-end;
       background: #ffffff;
     }
-    .pl-table th {
-      border: 1px solid #000000;
-      padding: 2px 4px;
-      font-weight: 700;
-      text-align: center;
-      background: #f8fafc;
-    }
-    .pl-table td {
-      border: 1px solid #000000;
-      padding: 2px 4px;
-      vertical-align: middle;
-    }
-    .pl-table tr.pl-total td {
-      font-weight: 700;
-      background: #f1f5f9;
-    }
-
-    .sign-block {
-      width: 205px;
+    .sign-area {
+      width: 220px;
       text-align: center;
       line-height: 1.35;
-      flex-shrink: 0;
-      font-size: 9.5px;
     }
-    .sign-company { font-weight: 700; margin-bottom: 3px; }
-    .sign-stamp-area {
-      min-height: 36px;
+    .sign-company {
+      font-weight: 700;
+      font-size: 9.5px;
+      margin-bottom: 2px;
+    }
+    .sign-stamp-slot {
+      min-height: 34px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -243,7 +232,15 @@
       color: #991b1b;
       background: #fef2f2;
     }
-    .sign-name { font-weight: 700; text-decoration: underline; }
+    .sign-name {
+      font-weight: 700;
+      font-size: 9.5px;
+      text-decoration: underline;
+    }
+    .sign-pos {
+      font-size: 9px;
+    }
+
     .c { text-align: center; }
     .r { text-align: right; }
     .bold { font-weight: 700; }
@@ -328,6 +325,27 @@
       renderPreviewPage();
     }
 
+    function buildPackingRows(inv) {
+      const rawBoxes = Array.isArray(inv.packing_boxes) ? inv.packing_boxes : [];
+      if (rawBoxes.length > 0) {
+        return rawBoxes.map((b, i) => ({
+          label: rawBoxes.length > 1 ? `Box ${i + 1}` : 'Box',
+          jumlahBox: Math.max(1, Number(b.jumlah_box || 1)),
+          netWeight: Number(b.nett || 0),
+          grossWeight: Number(b.gross || 0),
+          dimension: String(b.dimensi || inv.dimension || '-').trim() || '-'
+        }));
+      }
+
+      return [{
+        label: 'Box',
+        jumlahBox: Math.max(1, Number(inv.total_box || 1)),
+        netWeight: Number(inv.net_weight || 0),
+        grossWeight: Number(inv.gross_weight || 0),
+        dimension: String(inv.dimension || '-').trim() || '-'
+      }];
+    }
+
     function renderPreviewPage() {
       const list = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
       const inv = list.find((x) =>
@@ -342,7 +360,7 @@
         statusBadge.textContent = 'Status: -';
         atasanGroup.style.display = 'none';
         document.getElementById('docContent').innerHTML = `
-          <div class="doc-box"><p class="c" style="padding:24px 0;">Data Invoice &amp; Packing List tidak ditemukan.</p></div>
+          <div class="doc-box"><div class="sheet-layer"><p class="c" style="padding:24px 0;">Data Invoice &amp; Packing List tidak ditemukan.</p></div></div>
         `;
         return;
       }
@@ -365,49 +383,70 @@
 
       const curr = inv.payment_currency || 'USD';
       const items = Array.isArray(inv.items) ? inv.items : [];
-      const packingBoxes = Array.isArray(inv.packing_boxes) ? inv.packing_boxes : [];
+
+      const consigneePic = String(inv.pic_consignee || '').trim();
+      const itemPics = items
+        .map((it) => String(it.pic_subpart || it.pic || '').trim())
+        .filter(Boolean);
+      const uniqueItemPics = Array.from(new Set(itemPics));
+      const showItemPicColumn =
+        uniqueItemPics.length > 1 ||
+        (uniqueItemPics.length === 1 && uniqueItemPics[0].toLowerCase() !== consigneePic.toLowerCase());
 
       const subTotal = items.reduce((s, it) => s + Number(it.total || 0), 0);
-      const forwardingCharges = Number(inv.forwarding_charges || 0);
+      const forwardingCharges = Number(inv.forwarding_charges ?? inv.forwarding_charge ?? 0);
       const freightAmt = Number(inv.freight_amount || 0);
       const grandTotal = subTotal + forwardingCharges + freightAmt;
 
-      const normalizedBoxes = packingBoxes.length
-        ? packingBoxes
-        : [{
-            jumlah_box: inv.total_box || 1,
-            dimensi: inv.dimension || '-',
-            nett: inv.net_weight || 0,
-            gross: inv.gross_weight || 0
-          }];
+      const totalItemCols = showItemPicColumn ? 8 : 7;
+      const itemSummaryColspan = totalItemCols - 2;
 
-      const totalCartons = normalizedBoxes.reduce((s, b) => s + Math.max(1, Number(b.jumlah_box || 1)), 0);
-      const totalNett = normalizedBoxes.reduce((s, b) => s + Number(b.nett || 0), 0);
-      const totalGross = normalizedBoxes.reduce((s, b) => s + Number(b.gross || 0), 0);
+      const itemRowsHtml = items.map((it) => {
+        const itemPic = String(it.pic_subpart || it.pic || '-').trim() || '-';
+        return `
+          <tr>
+            <td>${esc(it.part_group || it.category || '-')}</td>
+            <td class="c">${esc(it.part_no || '-')}</td>
+            <td>${esc(it.part_name || '-')}</td>
+            <td class="r">${Number(it.qty || 0).toLocaleString('id-ID')}</td>
+            <td class="c">${esc(it.unit || 'DOZEN')}</td>
+            <td class="r">${fmtNum(it.price)}</td>
+            ${showItemPicColumn ? `<td class="c">${esc(itemPic)}</td>` : ''}
+            <td class="r">${fmtNum(it.total)}</td>
+          </tr>
+        `;
+      }).join('');
 
-      const caseMarkText = inv.case_mark || inv.remarks_bl || `${totalCartons} CARTON`;
+      const packRows = buildPackingRows(inv);
+      const isMultiDistinctBox = packRows.length > 1;
+      const totalBox = packRows.reduce((s, r) => s + Number(r.jumlahBox || 0), 0);
+      const totalNet = packRows.reduce((s, r) => s + Number(r.netWeight || 0), 0);
+      const totalGross = packRows.reduce((s, r) => s + Number(r.grossWeight || 0), 0);
+
+      const packingBodyHtml = isMultiDistinctBox
+        ? packRows.map((r) => `
+            <tr>
+              <td class="c">${Number(r.jumlahBox).toLocaleString('id-ID')} (${esc(r.label)})</td>
+              <td class="r">${r.netWeight.toFixed(2)} Kgs</td>
+              <td class="r">${r.grossWeight.toFixed(2)} Kgs</td>
+              <td class="c">${esc(r.dimension)}</td>
+            </tr>
+          `).join('')
+        : `
+          <tr>
+            <td class="c">${totalBox.toLocaleString('id-ID')}</td>
+            <td class="r">${totalNet.toFixed(2)} Kgs</td>
+            <td class="r">${totalGross.toFixed(2)} Kgs</td>
+            <td class="c">${esc(packRows[0].dimension)}</td>
+          </tr>
+        `;
+
+      const factoryText = inv.factory_label || inv.factory || 'PT. Sumi Rubber Indonesia';
+      const caseMarkText = inv.case_mark || inv.remarks_bl || `${totalBox} Carton`;
       const portLoadingText = [inv.port_loading, inv.country_loading].filter(Boolean).join(' - ') || '-';
       const portDischargeText = [inv.port_discharge, inv.country_discharge].filter(Boolean).join(' - ') || '-';
-
-      const itemRowsHtml = items.map((it) => `
-        <tr>
-          <td class="c">${esc(it.part_no || '-')}</td>
-          <td>${esc(it.part_name || '-')}</td>
-          <td class="r">${Number(it.qty || 0).toLocaleString('id-ID')}</td>
-          <td class="c">${esc(it.unit || 'DOZEN')}</td>
-          <td class="r">${fmtNum(it.price)}</td>
-          <td class="r">${fmtNum(it.total)}</td>
-        </tr>
-      `).join('');
-
-      const packingRowsHtml = normalizedBoxes.map((b, i) => `
-        <tr>
-          <td class="c">${Number(b.jumlah_box || 1).toLocaleString('id-ID')} Carton (#${i + 1})</td>
-          <td class="c">${esc(b.dimensi || '-')}</td>
-          <td class="r">${Number(b.nett || 0).toFixed(2)} Kgs</td>
-          <td class="r">${Number(b.gross || 0).toFixed(2)} Kgs</td>
-        </tr>
-      `).join('');
+      const purposeText = inv.purpose || 'Value for Customs purpose only';
+      const descText = inv.description || 'Sample of Finish Ball';
 
       const approverName = inv.approved_by || inv.sign_by || 'Indra Ari Yudhanto';
       const approverPos = inv.position || 'GM Purchasing Dept.';
@@ -420,142 +459,135 @@
 
       document.getElementById('docContent').innerHTML = `
         <div class="doc-box">
-          <div class="doc-title-bar">
-            <span class="doc-title">INVOICE &amp; PACKING LIST</span>
-            <span class="doc-page">Page 1 of 1</span>
-          </div>
-
-          <div class="top-meta-row">
-            <div>
-              <div class="inv-no-line">${esc(inv.invoice_no || '-')}</div>
-              <div class="consignee-block">
-                <div class="consignee-label">Consignee :</div>
-                <div class="bold">${esc(inv.consignee || '-')}</div>
-                <div>${esc(inv.consignee_address || '-').replace(/\n/g, '<br/>')}</div>
-                ${inv.consignee_tel ? `<div>Tel : ${esc(inv.consignee_tel)}</div>` : ''}
-                ${inv.consignee_fax ? `<div>Fax : ${esc(inv.consignee_fax)}</div>` : ''}
-                <div>Attn : ${esc(inv.pic_consignee || '-')}</div>
-              </div>
+          <div class="sheet-layer">
+            <div class="doc-title-bar">
+              <span class="doc-title">INVOICE &amp; PACKING LIST</span>
+              <span class="doc-page">Page 1 of 1</span>
             </div>
 
-            <div class="right-meta-block">
-              <div>${fmtLongDate(inv.doc_date)}</div>
-              <div style="margin-top:8px;">
-                <div class="consignee-label">Case mark :</div>
-                <div>${esc(caseMarkText)}</div>
-              </div>
-            </div>
-          </div>
-
-          <table class="ship-grid">
-            <tr>
-              <td class="ship-lbl">Port Loading</td>
-              <td>: ${esc(portLoadingText)}</td>
-              <td class="ship-lbl">Port Discharges</td>
-              <td>: ${esc(portDischargeText)}</td>
-            </tr>
-            <tr>
-              <td class="ship-lbl">Sailing on or about</td>
-              <td>: ${fmtLongDate(inv.etd_date)}</td>
-              <td class="ship-lbl">Feeder Vessel</td>
-              <td>: ${esc(inv.feeder || inv.send_by || '-')}</td>
-            </tr>
-            <tr>
-              <td class="ship-lbl">Payment</td>
-              <td>: ${esc(inv.payment_term || '-')}</td>
-              <td class="ship-lbl">Freight</td>
-              <td>: ${esc(inv.freight_term || '-')}</td>
-            </tr>
-            <tr>
-              <td class="ship-lbl">Price</td>
-              <td>: ${esc(inv.price_term || '-')}</td>
-              <td colspan="2"></td>
-            </tr>
-          </table>
-
-          <table class="items-table">
-            <thead>
+            <!-- HEADER -->
+            <table class="header-top-grid">
+              <colgroup>
+                <col style="width:56%;" />
+                <col style="width:44%;" />
+              </colgroup>
               <tr>
-                <th style="width:15%;">C.No</th>
-                <th style="width:39%;">Description</th>
-                <th style="width:9%;">Qty</th>
-                <th style="width:10%;">Unit</th>
-                <th style="width:13%;">Unit Price (${esc(curr)})</th>
-                <th style="width:14%;">Total (${esc(curr)})</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td></td>
-                <td class="bold">${esc(inv.description || 'SAMPLE OF GOLF BALL')}</td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-              </tr>
-              ${itemRowsHtml}
-              <tr>
-                <td></td>
-                <td style="font-style:italic; padding-top:3px; padding-bottom:6px;">
-                  ${esc(inv.customs_note || '"Value for Customs purpose only"')}
+                <td>
+                  <div class="fld-lbl">Consignee</div>
+                  <div class="consignee-detail">
+                    <div class="bold">${esc(inv.consignee || '-')}</div>
+                    <div><span class="fld-lbl">Address:</span> ${esc(inv.consignee_address || '-').replace(/\n/g, '<br/>')}</div>
+                    <div><span class="fld-lbl">Tel:</span> ${esc(inv.consignee_tel || '-')} &nbsp;|&nbsp; <span class="fld-lbl">Fax:</span> ${esc(inv.consignee_fax || '-')}</div>
+                    <div><span class="fld-lbl">PIC / Attn:</span> ${esc(consigneePic || '-')}</div>
+                  </div>
                 </td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
+                <td>
+                  <div><span class="fld-lbl">Factory:</span> <span class="bold">${esc(factoryText)}</span></div>
+                  <div style="margin-top:3px;"><span class="fld-lbl">Invoice No.:</span> <span class="bold">${esc(inv.invoice_no || '-')}</span></div>
+                  <div style="margin-top:3px;"><span class="fld-lbl">Tgl Invoice:</span> ${fmtLongDate(inv.doc_date)}</div>
+                  <div style="margin-top:5px; padding-top:4px; border-top:1px dashed #9ca3af;">
+                    <span class="fld-lbl">Case Mark:</span> <span class="bold">${esc(caseMarkText)}</span>
+                  </div>
+                </td>
               </tr>
-              <tr class="summary-line">
-                <td colspan="4"></td>
-                <td>Sub Total</td>
-                <td class="r">${fmtNum(subTotal)}</td>
-              </tr>
-              <tr>
-                <td colspan="4"></td>
-                <td>Forwarding Charges</td>
-                <td class="r">${fmtNum(forwardingCharges)}</td>
-              </tr>
-              <tr>
-                <td colspan="4"></td>
-                <td>Freight</td>
-                <td class="r">${fmtNum(freightAmt)}</td>
-              </tr>
-              <tr class="grand-total">
-                <td colspan="4"></td>
-                <td>Total</td>
-                <td class="r">${fmtNum(grandTotal)}</td>
-              </tr>
-            </tbody>
-          </table>
+            </table>
 
-          <div class="bottom-grid">
-            <div class="pl-block">
-              <div class="pl-title">Packing List :</div>
-              <table class="pl-table">
-                <thead>
-                  <tr>
-                    <th>Box / Carton</th>
-                    <th>Dimension</th>
-                    <th>Nett Weight</th>
-                    <th>Gross Weight</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${packingRowsHtml}
-                  <tr class="pl-total">
-                    <td>Total: ${totalCartons.toLocaleString('id-ID')} Carton</td>
-                    <td class="c">-</td>
-                    <td class="r">${totalNett.toFixed(2)} Kgs</td>
-                    <td class="r">${totalGross.toFixed(2)} Kgs</td>
-                  </tr>
-                </tbody>
-              </table>
+            <table class="ship-grid">
+              <tr>
+                <td class="ship-key">Port Loading</td>
+                <td>: ${esc(portLoadingText)}</td>
+                <td class="ship-key">Port Discharges</td>
+                <td>: ${esc(portDischargeText)}</td>
+              </tr>
+              <tr>
+                <td class="ship-key">Sailing on or abt</td>
+                <td>: ${fmtLongDate(inv.etd_date)}</td>
+                <td class="ship-key">Feeder Vessel</td>
+                <td>: ${esc(inv.feeder || inv.send_by || '-')}</td>
+              </tr>
+              <tr>
+                <td class="ship-key">Payment</td>
+                <td>: ${esc(inv.payment_term || '-')}</td>
+                <td class="ship-key">Freight</td>
+                <td>: ${esc(inv.freight_term || '-')}</td>
+              </tr>
+              <tr>
+                <td class="ship-key">Price</td>
+                <td colspan="3">: ${esc(inv.price_term || '-')}</td>
+              </tr>
+            </table>
+
+            <div class="desc-purpose-box">
+              <div><span class="fld-lbl">Description:</span> <span class="bold">${esc(descText)}</span></div>
+              <div style="font-style:italic; margin-top:2px;"><span class="fld-lbl" style="font-style:normal;">Purpose:</span> "${esc(purposeText)}"</div>
             </div>
 
-            <div class="sign-block">
-              <div class="sign-company">PT. SUMI RUBBER INDONESIA</div>
-              <div class="sign-stamp-area">${approvalStampHtml}</div>
-              <div class="sign-name">${esc(approverName)}</div>
-              <div>${esc(approverPos)}</div>
+            <!-- DATA BARANG -->
+            <div class="sec-caption">Data Barang</div>
+            <table class="full-table">
+              <thead>
+                <tr>
+                  <th>Kategori / Part Group</th>
+                  <th>Part Number</th>
+                  <th>Part Name</th>
+                  <th>Qty</th>
+                  <th>Unit</th>
+                  <th>Unit Price (${esc(curr)})</th>
+                  ${showItemPicColumn ? '<th>PIC</th>' : ''}
+                  <th>Total (${esc(curr)})</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${itemRowsHtml || `<tr><td colspan="${totalItemCols}" class="c">Tidak ada data barang</td></tr>`}
+                <tr class="sum-row">
+                  <td colspan="${itemSummaryColspan}" class="r">Subtotal</td>
+                  <td class="r">${fmtNum(subTotal)}</td>
+                </tr>
+                <tr class="sum-row">
+                  <td colspan="${itemSummaryColspan}" class="r">Forwarding Charges</td>
+                  <td class="r">${fmtNum(forwardingCharges)}</td>
+                </tr>
+                <tr class="sum-row">
+                  <td colspan="${itemSummaryColspan}" class="r">Freight</td>
+                  <td class="r">${fmtNum(freightAmt)}</td>
+                </tr>
+                <tr class="grand-row">
+                  <td colspan="${itemSummaryColspan}" class="r">Total</td>
+                  <td class="r">${fmtNum(grandTotal)}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- PACKING LIST -->
+            <div class="sec-caption">Packing List</div>
+            <table class="full-table">
+              <thead>
+                <tr>
+                  <th>Jumlah Box</th>
+                  <th>Net Weight</th>
+                  <th>Gross Weight</th>
+                  <th>Dimention</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${packingBodyHtml}
+                <tr class="grand-row">
+                  <td class="c">Total Box: ${totalBox.toLocaleString('id-ID')}</td>
+                  <td class="r">Total Net: ${totalNet.toFixed(2)} Kgs</td>
+                  <td class="r">Total Gross: ${totalGross.toFixed(2)} Kgs</td>
+                  <td class="c">${isMultiDistinctBox ? `${packRows.length} Jenis Dimensi` : esc(packRows[0].dimension)}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- FOOTER -->
+            <div class="sign-footer-box">
+              <div class="sign-area">
+                <div class="sign-company">PT. SUMI RUBBER INDONESIA</div>
+                <div class="sign-stamp-slot">${approvalStampHtml}</div>
+                <div class="sign-name">${esc(approverName)}</div>
+                <div class="sign-pos">${esc(approverPos)}</div>
+              </div>
             </div>
           </div>
         </div>
