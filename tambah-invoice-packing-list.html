@@ -510,7 +510,7 @@
       </div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <span id="topbarRoleBadge" class="role-pill">Admin Purchasing</span>
-        <a href="/invoice-packing-list.html" class="btn btn-secondary btn-small">← Kembali ke Tabel</a>
+        <a href="/invoice-packing-list.html" id="btnBackTopbar" class="btn btn-secondary btn-small">← Kembali ke Tabel</a>
       </div>
     </div>
 
@@ -935,7 +935,6 @@
               </button>
             </div>
 
-            <!-- Baris 1: Kurs Pajak & Freight -->
             <div class="grid-2">
               <div class="form-group">
                 <label for="exchangeRateInput" id="exchangeRateLabel">Kurs Pajak</label>
@@ -952,7 +951,6 @@
               </div>
             </div>
 
-            <!-- Baris 2: Qty, Unit & Forwarding Charge -->
             <div class="grid-3">
               <div class="form-group">
                 <label for="paymentQtyInput">Total Qty</label>
@@ -968,7 +966,6 @@
               </div>
             </div>
 
-            <!-- Baris 3: Subtotal & Total Amount -->
             <div class="grid-2" style="margin-bottom:0;">
               <div class="form-group">
                 <label for="amountItemsInput">Subtotal Barang</label>
@@ -1039,6 +1036,13 @@
       window.location.href = '/index.html';
     }
 
+    const fromParam = (new URLSearchParams(location.search).get('from') || '').toLowerCase();
+    const btnBackTopbar = document.getElementById('btnBackTopbar');
+    if (btnBackTopbar && (fromParam === 'dashboard' || fromParam === 'dashboard.html')) {
+      btnBackTopbar.href = '/dashboard.html';
+      btnBackTopbar.textContent = '← Kembali ke Dashboard';
+    }
+
     function handleLogout(e) {
       if (e) e.preventDefault();
       localStorage.removeItem(SESSION_STORAGE_KEY);
@@ -1048,6 +1052,16 @@
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
+
+    function formatRoleDisplayName(user) {
+      if (!user) return 'Admin Purchasing';
+      if (user.display_name) return user.display_name;
+      const r = String(user.role || '').trim().toLowerCase();
+      if (r === 'atasan_purchasing' || r === 'atasan-purchasing' || r === 'purchasing_atasan' || r === 'atasan') {
+        return 'Indra Ari Yudhanto';
+      }
+      return user.role || 'Admin Purchasing';
+    }
 
     function openComboMenu(menuId) {
       document.querySelectorAll('.combo-menu.open').forEach((m) => {
@@ -1112,7 +1126,7 @@
     }
     applySidebarState();
     document.getElementById('topbarRoleBadge').textContent =
-      `${currentUser.display_name || currentUser.role || 'Admin Purchasing'} | Purchasing Dept.`;
+      `${formatRoleDisplayName(currentUser)} | Purchasing Dept.`;
 
     // ================= KURS PAJAK (RUJUKAN KEMENKEU + AUTO SYNC) =================
     function todayIso() {
@@ -1218,7 +1232,7 @@
           return;
         }
       } catch (_) {
-        // Fallback ke nilai acuan / cache jika browser memblokir fetch langsung ke situs Kemenkeu/API
+        // Fallback ke nilai acuan / cache
       }
 
       updateFxStatusLabel();
@@ -2339,7 +2353,9 @@
         return;
       }
 
-      const { totalNett, totalGross } = getTotalPackingWeights();
+      const { totalNett, totalGross, totalBoxes } = getTotalPackingWeights();
+      const facKey = selectedTr ? getTrFactoryKey(selectedTr) : 'GB1';
+      const facLabel = selectedTr ? getTrFactoryLabel(selectedTr) : 'Factory I';
       const dimensionJoined = packingBoxesData
         .map((b, i) => {
           const dimStr = String(b.dimensi || '').trim();
@@ -2357,6 +2373,8 @@
         tr_id: selectedTr ? String(selectedTr.id ?? '') : '',
         tr_no: selectedTr ? getDisplayTrNo(selectedTr) : '',
         out_doc_no: selectedTr ? getDisplayTrNo(selectedTr) : '',
+        factory_key: facKey,
+        factory_label: facLabel,
         pic: document.getElementById('picInput').value.trim(),
         shipping: document.getElementById('shippingInput').value.trim(),
         forwarder: document.getElementById('forwarderInput').value.trim(),
@@ -2395,8 +2413,12 @@
         eta2_port: document.getElementById('eta2PortInput').value.trim(),
         eta2_date: document.getElementById('eta2DateInput').value,
         packing_boxes: packingBoxesData,
+        total_box: totalBoxes,
+        total_carton: totalBoxes,
         net_weight: totalNett,
         gross_weight: totalGross,
+        total_net_weight: totalNett,
+        total_gross_weight: totalGross,
         bl_type: document.getElementById('blTypeSelect').value,
         dimension: dimensionJoined,
         container_info: document.getElementById('containerInput').value.trim(),
@@ -2420,7 +2442,8 @@
         sign_by: document.getElementById('signByInput').value.trim(),
         position: document.getElementById('positionInput').value.trim(),
         status: 'pending',
-        created_by: currentUser.display_name || currentUser.username || 'Admin Purchasing',
+        forwarder_sent_at: null,
+        created_by: formatRoleDisplayName(currentUser),
         created_at: new Date().toISOString()
       };
 
