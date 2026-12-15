@@ -113,26 +113,14 @@
     .table-wrap {
       overflow-x: auto;
     }
+    table.progress-table {
+      width: 100%;
+      min-width: 1120px;
+      border-collapse: collapse;
+    }
     th, td {
       font-size: 13px;
       vertical-align: middle;
-    }
-    .doc-num-line {
-      font-size: 12.5px;
-      line-height: 1.5;
-    }
-    .file-link {
-      color: #1d4ed8;
-      text-decoration: underline;
-      font-size: 12px;
-      cursor: pointer;
-      background: none;
-      border: none;
-      padding: 0;
-      text-align: left;
-    }
-    .file-link:hover {
-      color: #1e3a8a;
     }
     .btn-small {
       padding: 6px 11px;
@@ -166,6 +154,19 @@
     }
     .btn-mail:hover {
       background: #0369a1;
+    }
+    .btn-view-doc {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .btn-view-doc:hover {
+      background: #dbeafe;
     }
 
     .modal-backdrop {
@@ -282,8 +283,8 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-      margin-top: 2px;
-      font-size: 11.5px;
+      margin-top: 4px;
+      font-size: 12px;
       color: #334155;
     }
     .modal-footer {
@@ -323,20 +324,23 @@
             type="text"
             id="awbPebSearch"
             class="search-box"
-            placeholder="Cari Invoice, PO, AWB/BL, PEB, GP..."
+            placeholder="Cari Invoice, PO, AWB, PEB, GP..."
             oninput="renderAwbPebTable()"
           />
         </div>
 
         <div class="table-wrap">
-          <table>
+          <table class="progress-table">
             <thead>
               <tr>
                 <th>No. Invoice</th>
                 <th>PO No.</th>
                 <th>Consignee</th>
-                <th>Export Progress</th>
-                <th>File Dokumen</th>
+                <th>AWB No.</th>
+                <th>PEB No.</th>
+                <th>Inv Tagihan</th>
+                <th>GP No.</th>
+                <th>GP Tax No.</th>
                 <th>Aksi</th>
               </tr>
             </thead>
@@ -355,25 +359,25 @@
         <button type="button" class="modal-close-btn" onclick="closeProgressModal()">✕</button>
       </div>
       <div class="modal-body">
-        <!-- 1. AWB / BL -->
+        <!-- 1. AWB -->
         <div class="step-section">
-          <div class="step-heading">1. AWB / BL</div>
+          <div class="step-heading">1. AWB</div>
           <div class="grid-3">
             <div class="field-group">
-              <label for="awbNo">No. AWB / BL</label>
+              <label for="awbNo">AWB No.</label>
               <input type="text" id="awbNo" />
             </div>
             <div class="field-group">
-              <label for="awbDate">Tanggal AWB / BL</label>
+              <label for="awbDate">AWB Date</label>
               <input type="date" id="awbDate" />
             </div>
             <div class="field-group">
-              <label for="flightCode">Flight / Vessel Code</label>
+              <label for="flightCode">Flight Code</label>
               <input type="text" id="flightCode" />
             </div>
           </div>
           <div class="field-group" style="margin-top:10px;">
-            <label for="awbFile">File AWB / BL</label>
+            <label for="awbFile">File AWB</label>
             <input type="file" id="awbFile" accept=".pdf,.png,.jpg,.jpeg" onchange="handleFileSelect('awb', this)" />
             <div class="file-preview-row" id="awbFilePreview"></div>
           </div>
@@ -388,11 +392,11 @@
           <div class="step-heading">2. PEB</div>
           <div class="grid-2">
             <div class="field-group">
-              <label for="pebNo">No. PEB</label>
+              <label for="pebNo">PEB No.</label>
               <input type="text" id="pebNo" />
             </div>
             <div class="field-group">
-              <label for="pebDate">Tanggal PEB</label>
+              <label for="pebDate">PEB Date</label>
               <input type="date" id="pebDate" />
             </div>
           </div>
@@ -418,11 +422,11 @@
           <div class="step-heading">3. Tagihan Forwarder</div>
           <div class="grid-3">
             <div class="field-group">
-              <label for="billInvoiceNo">Invoice No.</label>
+              <label for="billInvoiceNo">Inv Tagihan</label>
               <input type="text" id="billInvoiceNo" />
             </div>
             <div class="field-group">
-              <label for="billInvoiceDate">Invoice Date</label>
+              <label for="billInvoiceDate">Inv Date</label>
               <input type="date" id="billInvoiceDate" />
             </div>
             <div class="field-group">
@@ -488,6 +492,7 @@
     const SESSION_STORAGE_KEY = 'current_user';
     const INVOICES_STORAGE_KEY = 'invoices';
     const REQUESTS_STORAGE_KEY = 'requests';
+    const VIEWER_PAYLOAD_KEY = 'active_doc_viewer';
     const MAX_FILE_BYTES = 1.5 * 1024 * 1024;
 
     function applySidebarState() {
@@ -582,28 +587,24 @@
       }));
     }
 
-    function openStoredFile(fileObj) {
-      if (!fileObj) return;
-      if (fileObj.dataUrl) {
-        const win = window.open('', '_blank');
-        if (win) {
-          win.document.write(`
-            <html>
-            <head><title>${esc(fileObj.name || 'Dokumen')}</title></head>
-            <body style="margin:0;font-family:Arial,sans-serif;background:#0f172a;color:#fff;display:flex;flex-direction:column;height:100vh;">
-              <div style="padding:10px 16px;background:#1e3a8a;display:flex;justify-content:space-between;align-items:center;">
-                <span><strong>${esc(fileObj.name || 'Dokumen')}</strong></span>
-                <a href="${fileObj.dataUrl}" download="${esc(fileObj.name || 'dokumen')}" style="color:#fff;background:#059669;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:13px;">Unduh</a>
-              </div>
-              <iframe src="${fileObj.dataUrl}" style="flex:1;border:none;width:100%;background:#fff;"></iframe>
-            </body>
-            </html>
-          `);
-          win.document.close();
-        }
-      } else if (fileObj.name) {
-        alert(`File tercatat: ${fileObj.name}`);
-      }
+    // Mengalihkan ke halaman tampilan dokumen baru
+    function navigateToDocumentPage({ kindLabel, docNo, fileObj, invId, docKind }) {
+      const payload = {
+        kindLabel: kindLabel || 'Dokumen',
+        docNo: docNo || '',
+        fileName: fileObj?.name || '',
+        dataUrl: fileObj?.dataUrl || '',
+        invId: invId || '',
+        docKind: docKind || '',
+        returnTo: '/awb-peb.html'
+      };
+      localStorage.setItem(VIEWER_PAYLOAD_KEY, JSON.stringify(payload));
+      const params = new URLSearchParams({
+        invId: String(invId || ''),
+        doc: String(docKind || ''),
+        from: 'awb-peb'
+      });
+      window.location.href = `/doc-viewer.html?${params.toString()}`;
     }
 
     function normalizeFileRecord(existing, nameVal, dataUrlVal) {
@@ -676,39 +677,49 @@
     let draftWtSentAt = '';
     let draftPebMailSentAt = '';
 
-    const FILE_PREVIEW_MAP = {
-      awb: 'awbFilePreview',
-      peb: 'pebFilePreview',
-      billing: 'billingFilePreview',
-      pvAfa: 'pvAfaFilePreview',
-      pvNonAfa: 'pvNonAfaFilePreview'
+    const FILE_META_MAP = {
+      awb: { previewId: 'awbFilePreview', label: 'File AWB', noInputId: 'awbNo' },
+      peb: { previewId: 'pebFilePreview', label: 'File PEB', noInputId: 'pebNo' },
+      billing: { previewId: 'billingFilePreview', label: 'File Tagihan', noInputId: 'billInvoiceNo' },
+      pvAfa: { previewId: 'pvAfaFilePreview', label: 'Payment Voucher AFA', noInputId: 'gpNo' },
+      pvNonAfa: { previewId: 'pvNonAfaFilePreview', label: 'Payment Voucher Non-AFA', noInputId: 'gpNo' }
     };
 
     function renderFilePreview(kind) {
-      const el = document.getElementById(FILE_PREVIEW_MAP[kind]);
+      const meta = FILE_META_MAP[kind];
+      if (!meta) return;
+      const el = document.getElementById(meta.previewId);
       if (!el) return;
       const f = draftFiles[kind];
       if (!f || !f.name) {
         el.innerHTML = '';
         return;
       }
-      if (f.dataUrl) {
-        el.innerHTML = `<span>${esc(f.name)}</span> • <button type="button" class="file-link" onclick="openDraftFile('${esc(kind)}')">Lihat File</button>`;
-      } else {
-        el.innerHTML = `<span>${esc(f.name)}</span>`;
-      }
+      el.innerHTML = `
+        <span>${esc(f.name)}</span>
+        <button type="button" class="btn-view-doc" onclick="openDraftDocumentPage('${esc(kind)}')">Lihat Dokumen</button>
+      `;
     }
 
-    function openDraftFile(kind) {
+    function openDraftDocumentPage(kind) {
       const f = draftFiles[kind];
-      if (f) openStoredFile(f);
+      if (!f || !f.name) return;
+      const meta = FILE_META_MAP[kind];
+      const docNoVal = meta?.noInputId ? document.getElementById(meta.noInputId)?.value?.trim() || '' : '';
+      navigateToDocumentPage({
+        kindLabel: meta?.label || 'Dokumen',
+        docNo: docNoVal,
+        fileObj: f,
+        invId: editingInvoiceId || '',
+        docKind: kind
+      });
     }
 
     function handleFileSelect(kind, inputEl) {
       const file = inputEl?.files?.[0];
       if (!file) return;
       if (file.size > MAX_FILE_BYTES) {
-        alert('Ukuran file maksimal 1.5 MB agar tersimpan lancar di browser.');
+        alert('Ukuran file maksimal 1.5 MB.');
         inputEl.value = '';
         return;
       }
@@ -865,7 +876,7 @@
       if (!editingInvoiceId) return;
       const awbNo = document.getElementById('awbNo').value.trim();
       if (!awbNo) {
-        alert('Isi No. AWB / BL terlebih dahulu.');
+        alert('Isi AWB No. terlebih dahulu.');
         document.getElementById('awbNo').focus();
         return;
       }
@@ -928,19 +939,6 @@
       renderAwbPebTable();
     }
 
-    function openRowFileByInvoiceAndKind(invId, kind) {
-      const inv = getInvoices().find((item) => String(item.id) === String(invId));
-      const p = inv?.export_progress || {};
-      const map = {
-        awb: p.awb_file_obj || (p.awb_file ? { name: p.awb_file, dataUrl: '' } : null),
-        peb: p.peb_file_obj || (p.peb_file ? { name: p.peb_file, dataUrl: '' } : null),
-        billing: p.billing_file_obj || (p.billing_file ? { name: p.billing_file, dataUrl: '' } : null),
-        pvAfa: p.pv_afa_file_obj || (p.pv_afa_file ? { name: p.pv_afa_file, dataUrl: '' } : null),
-        pvNonAfa: p.pv_non_afa_file_obj || (p.pv_non_afa_file ? { name: p.pv_non_afa_file, dataUrl: '' } : null)
-      };
-      if (map[kind]) openStoredFile(map[kind]);
-    }
-
     function renderAwbPebTable() {
       const q = String(document.getElementById('awbPebSearch')?.value || '').trim().toLowerCase();
       const rows = getInvoices().filter((inv) => {
@@ -957,7 +955,7 @@
       const tbody = document.getElementById('awbPebBody');
 
       if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Belum ada data.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;">Belum ada data.</td></tr>';
         return;
       }
 
@@ -969,34 +967,16 @@
         const gpNo = p.gp_no || '';
         const gpTaxNo = p.gp_tax_no || '';
 
-        // Hanya nomor dokumen saja di kolom Export Progress
-        const numLines = [];
-        if (awbNo) numLines.push(`<div>AWB/BL: <strong>${esc(awbNo)}</strong></div>`);
-        if (pebNo) numLines.push(`<div>PEB: <strong>${esc(pebNo)}</strong></div>`);
-        if (billNo) numLines.push(`<div>Inv Tagihan: <strong>${esc(billNo)}</strong></div>`);
-        if (gpNo) numLines.push(`<div>GP: <strong>${esc(gpNo)}</strong></div>`);
-        if (gpTaxNo) numLines.push(`<div>GP Tax: <strong>${esc(gpTaxNo)}</strong></div>`);
-
-        const fileLinks = [];
-        const fAwb = p.awb_file_obj?.name || p.awb_file || '';
-        const fPeb = p.peb_file_obj?.name || p.peb_file || '';
-        const fBill = p.billing_file_obj?.name || p.billing_file || '';
-        const fAfa = p.pv_afa_file_obj?.name || p.pv_afa_file || '';
-        const fNon = p.pv_non_afa_file_obj?.name || p.pv_non_afa_file || '';
-
-        if (fAwb) fileLinks.push(`<div>AWB/BL: <button type="button" class="file-link" onclick="openRowFileByInvoiceAndKind('${esc(String(inv.id))}','awb')">${esc(fAwb)}</button></div>`);
-        if (fPeb) fileLinks.push(`<div>PEB: <button type="button" class="file-link" onclick="openRowFileByInvoiceAndKind('${esc(String(inv.id))}','peb')">${esc(fPeb)}</button></div>`);
-        if (fBill) fileLinks.push(`<div>Tagihan: <button type="button" class="file-link" onclick="openRowFileByInvoiceAndKind('${esc(String(inv.id))}','billing')">${esc(fBill)}</button></div>`);
-        if (fAfa) fileLinks.push(`<div>PV AFA: <button type="button" class="file-link" onclick="openRowFileByInvoiceAndKind('${esc(String(inv.id))}','pvAfa')">${esc(fAfa)}</button></div>`);
-        if (fNon) fileLinks.push(`<div>PV Non-AFA: <button type="button" class="file-link" onclick="openRowFileByInvoiceAndKind('${esc(String(inv.id))}','pvNonAfa')">${esc(fNon)}</button></div>`);
-
         return `
           <tr>
             <td><strong>${esc(inv.invoice_no || '')}</strong></td>
             <td>${esc(inv.po_no || '')}</td>
             <td>${esc(inv.consignee || '')}</td>
-            <td class="doc-num-line">${numLines.join('')}</td>
-            <td class="doc-num-line">${fileLinks.join('')}</td>
+            <td><strong>${esc(awbNo)}</strong></td>
+            <td><strong>${esc(pebNo)}</strong></td>
+            <td><strong>${esc(billNo)}</strong></td>
+            <td><strong>${esc(gpNo)}</strong></td>
+            <td><strong>${esc(gpTaxNo)}</strong></td>
             <td>
               <button type="button" class="btn btn-primary btn-small" onclick="openProgressModal('${esc(String(inv.id))}')">
                 Input Progress
