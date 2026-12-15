@@ -1291,14 +1291,30 @@
     }
 
     function getTrAddress(tr) {
-      return String(
-        tr?.supplier_address ||
-        tr?.consignee_address ||
-        tr?.address ||
-        tr?.alamat ||
-        tr?.destination_address ||
-        ''
-      ).trim();
+      if (!tr || typeof tr !== 'object') return '';
+      const candidates = [
+        tr.supplier_address,
+        tr.consignee_address,
+        tr.consignee_addr,
+        tr.alamat_consignee,
+        tr.delivery_address,
+        tr.alamat_pengiriman,
+        tr.destination_address,
+        tr.destination,
+        tr.tujuan,
+        tr.address,
+        tr.alamat
+      ];
+      for (const val of candidates) {
+        if (typeof val === 'string' && val.trim()) return val.trim();
+        if (val && typeof val === 'object') {
+          const joined = [val.address, val.alamat, val.street, val.city, val.country]
+            .filter((x) => typeof x === 'string' && x.trim())
+            .join(', ');
+          if (joined) return joined;
+        }
+      }
+      return '';
     }
 
     function getTrTel(tr) {
@@ -1897,7 +1913,7 @@
       const facLabel = getTrFactoryLabel(tr);
       const items = Array.isArray(tr.items) ? tr.items : [];
       const trAddr = getTrAddress(tr);
-      const parsedDest = parseDestinationCityAndCountry(`${trAddr} ${tr.supplier_name || ''}`);
+      const parsedDest = parseDestinationCityAndCountry(`${trAddr} ${tr.destination || ''} ${tr.tujuan || ''} ${tr.supplier_name || ''}`);
       const trSoldType = resolveTrSoldType(tr, parsedDest.country);
       const stuffingDate = getTrStuffingDate(tr);
 
@@ -1955,11 +1971,11 @@
         <div class="tr-summary-strip">
           <div class="tr-summary-cell">
             <div class="tr-summary-label">Consignee</div>
-            <div class="tr-summary-val">${esc(tr.supplier_name || '-')}</div>
+            <div class="tr-summary-val">${esc(tr.supplier_name || tr.consignee || '-')}</div>
             <div class="tr-summary-sub">PIC: ${esc(tr.supplier_pic || '-')}</div>
           </div>
           <div class="tr-summary-cell">
-            <div class="tr-summary-label">Tujuan</div>
+            <div class="tr-summary-label">Tujuan &amp; Address</div>
             <div class="tr-summary-val">${esc(parsedDest.city || '-')} (${esc(parsedDest.country || '-')})</div>
             <div class="tr-summary-sub">${esc(trAddr || '-')}</div>
           </div>
@@ -2120,7 +2136,7 @@
       const trAddress = getTrAddress(tr);
       const trTel = getTrTel(tr);
       const trFax = getTrFax(tr);
-      const destSource = `${trAddress} ${tr.supplier_name || ''}`;
+      const destSource = `${trAddress} ${tr.destination || ''} ${tr.tujuan || ''} ${tr.supplier_name || ''}`;
       const parsedDest = parseDestinationCityAndCountry(destSource);
       const soldTypeVal = resolveTrSoldType(tr, parsedDest.country);
       const curr = document.getElementById('paymentCurrencySelect').value;
@@ -2133,7 +2149,7 @@
       document.getElementById('descriptionInput').value = `Sample of ${deliveryVal || topItemName}`;
 
       document.getElementById('soldTypeInput').value = soldTypeVal;
-      document.getElementById('consigneeInput').value = tr.supplier_name || 'SUMITOMO RUBBER INDUSTRIES, LTD.';
+      document.getElementById('consigneeInput').value = tr.supplier_name || tr.consignee || 'SUMITOMO RUBBER INDUSTRIES, LTD.';
       document.getElementById('consigneeAddressInput').value = trAddress;
       document.getElementById('picConsigneeInput').value = tr.supplier_pic || '';
       document.getElementById('consigneeTelInput').value = trTel;
