@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>AWB &amp; PEB — Finished Goods</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .sidebar {
+      width: 250px !important;
+      min-width: 250px !important;
+      max-width: 250px !important;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1001;
+      overflow-x: hidden;
+      will-change: transform, margin-left, opacity;
+      transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+                  margin-left 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+                  opacity 0.25s ease !important;
+    }
+    .main-content {
+      flex: 1;
+      min-width: 0;
+      will-change: margin-left, width;
+      transition: margin-left 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+                  width 0.32s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    }
+    .topbar {
+      transition: padding-left 0.32s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    }
+    body.sidebar-hidden .sidebar {
+      transform: translateX(-100%) !important;
+      margin-left: -250px !important;
+      opacity: 0;
+      pointer-events: none;
+    }
+    body.sidebar-hidden .main-content {
+      margin-left: 0 !important;
+      width: 100% !important;
+    }
+    body.sidebar-hidden .topbar {
+      padding-left: 64px !important;
+    }
+    .burger-btn-sidebar {
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px 8px;
+      border-radius: 6px;
+      line-height: 1;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1002;
+      pointer-events: auto !important;
+      transition: background 0.15s ease;
+    }
+    .burger-btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .floating-burger-btn {
+      display: none;
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 1000;
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    body.sidebar-hidden .floating-burger-btn {
+      display: flex;
+    }
+
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: #f5f3ff;
+      color: #5b21b6;
+      border: 1px solid #ddd6fe;
+    }
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .search-box {
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      min-width: 250px;
+      background: #ffffff;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    th, td {
+      font-size: 13px;
+      vertical-align: middle;
+    }
+    .sub-text {
+      font-size: 11.5px;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .btn-small {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      line-height: 1.2;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      background: #ffffff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 740px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+    .modal-header {
+      padding: 14px 20px;
+      background: #1e3a8a;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h4 {
+      margin: 0;
+      font-size: 15px;
+    }
+    .modal-close-btn {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 20px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .step-section {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #f8fafc;
+    }
+    .step-heading {
+      font-size: 12px;
+      font-weight: 800;
+      color: #1e3a8a;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-group label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+    }
+    .field-group input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 13px;
+      background: #ffffff;
+    }
+    .modal-footer {
+      padding: 12px 20px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
+  <div class="sidebar" id="sidebarNav"></div>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h3 style="margin:0;">✈️ AWB, PEB &amp; Billing</h3>
+      </div>
+      <div>
+        <span id="topbarRoleBadge" class="role-pill">Admin Purchasing</span>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="card">
+        <div class="header-bar">
+          <div>
+            <h3 style="margin:0;">Update Progress AWB, PEB &amp; Tagihan</h3>
+            <div style="font-size:12.5px; color:#64748b; margin-top:2px;">
+              Total dokumen: <strong id="awbPebCount">0</strong>
+            </div>
+          </div>
+          <input
+            type="text"
+            id="awbPebSearch"
+            class="search-box"
+            placeholder="Cari No. Invoice, PO, AWB, Flight, PEB, GP..."
+            oninput="renderAwbPebTable()"
+          />
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No. Invoice</th>
+                <th>PO No.</th>
+                <th>Consignee</th>
+                <th>AWB &amp; Flight</th>
+                <th>PEB</th>
+                <th>Tagihan &amp; Voucher</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="awbPebBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Input Progress 1 - 5 -->
+  <div class="modal-backdrop" id="progressModal" onclick="if(event.target.id==='progressModal') closeProgressModal()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h4 id="progressModalTitle">Update Progress Dokumen</h4>
+        <button type="button" class="modal-close-btn" onclick="closeProgressModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- 1. AWB -->
+        <div class="step-section">
+          <div class="step-heading">1. Air Waybill (AWB)</div>
+          <div class="grid-3">
+            <div class="field-group">
+              <label for="awbNo">No. AWB</label>
+              <input type="text" id="awbNo" placeholder="Nomor AWB" />
+            </div>
+            <div class="field-group">
+              <label for="awbDate">Tanggal AWB</label>
+              <input type="date" id="awbDate" />
+            </div>
+            <div class="field-group">
+              <label for="flightCode">Flight Code</label>
+              <input type="text" id="flightCode" placeholder="Kode Flight" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. PEB -->
+        <div class="step-section">
+          <div class="step-heading">2. PEB</div>
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="pebNo">No. PEB</label>
+              <input type="text" id="pebNo" placeholder="Nomor PEB" />
+            </div>
+            <div class="field-group">
+              <label for="pebDate">Tanggal PEB</label>
+              <input type="date" id="pebDate" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Status Ekspor -->
+        <div class="step-section">
+          <div class="step-heading">3. Status Ekspor</div>
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="exportStatus">Status</label>
+              <input type="text" id="exportStatus" placeholder="Contoh: Departed / Completed" />
+            </div>
+            <div class="field-group">
+              <label for="exportStatusDate">Tanggal Status</label>
+              <input type="date" id="exportStatusDate" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Tagihan -->
+        <div class="step-section">
+          <div class="step-heading">4. Tagihan</div>
+          <div class="grid-3">
+            <div class="field-group">
+              <label for="billInvoiceNo">Invoice No.</label>
+              <input type="text" id="billInvoiceNo" placeholder="No. Tagihan Forwarder" />
+            </div>
+            <div class="field-group">
+              <label for="billInvoiceDate">Invoice Date</label>
+              <input type="date" id="billInvoiceDate" />
+            </div>
+            <div class="field-group">
+              <label for="billAmount">Amount</label>
+              <input type="number" step="any" id="billAmount" placeholder="0.00" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Payment Voucher -->
+        <div class="step-section">
+          <div class="step-heading">5. Payment Voucher</div>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <div class="field-group">
+              <label for="gpNo">GP No.</label>
+              <input type="text" id="gpNo" placeholder="Nomor GP" />
+            </div>
+            <div class="field-group">
+              <label for="gpAmount">GP Amount</label>
+              <input type="number" step="any" id="gpAmount" placeholder="0.00" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="gpTaxNo">GP Tax No.</label>
+              <input type="text" id="gpTaxNo" placeholder="Nomor Tax GP" />
+            </div>
+            <div class="field-group">
+              <label for="gpTaxAmount">GP Tax Amount</label>
+              <input type="number" step="any" id="gpTaxAmount" placeholder="0.00" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-small btn-secondary" onclick="closeProgressModal()">Batal</button>
+        <button type="button" class="btn btn-primary btn-small" onclick="saveProgressData()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/masterData.js"></script>
+  <script src="/js/systemConfig.js"></script>
+  <script>
+    const SIDEBAR_STATE_KEY = 'sidebar_hidden';
+    const SESSION_STORAGE_KEY = 'current_user';
+    const INVOICES_STORAGE_KEY = 'invoices';
+
+    function applySidebarState() {
+      document.body.classList.toggle('sidebar-hidden', localStorage.getItem(SIDEBAR_STATE_KEY) === 'true');
+    }
+
+    function toggleSidebar() {
+      const next = !document.body.classList.contains('sidebar-hidden');
+      localStorage.setItem(SIDEBAR_STATE_KEY, next ? 'true' : 'false');
+      applySidebarState();
+    }
+
+    document.addEventListener('click', (e) => {
+      const closeTrigger = e.target.closest(
+        '.burger-btn-sidebar, [data-close-sidebar], .btn-close-sidebar, .sidebar-close, #closeSidebar'
+      );
+      if (closeTrigger && closeTrigger.closest('#sidebarNav')) {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleSidebar();
+      }
+    });
+
+    const currentUser = (() => {
+      try { return JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null'); }
+      catch (_) { return null; }
+    })();
+    if (!currentUser || !currentUser.role) {
+      window.location.href = '/index.html';
+    }
+
+    function handleLogout(e) {
+      if (e) e.preventDefault();
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      window.location.href = '/index.html';
+    }
+
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+
+    function ensureSidebarCloseWired(container) {
+      if (!container) return;
+      container.querySelectorAll('.burger-btn-sidebar, [data-close-sidebar], .btn-close-sidebar, .sidebar-close').forEach((btn) => {
+        btn.setAttribute('type', 'button');
+        btn.style.pointerEvents = 'auto';
+        btn.style.cursor = 'pointer';
+        btn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleSidebar();
+        };
+      });
+    }
+
+    const sidebarEl = document.getElementById('sidebarNav');
+    if (sidebarEl) {
+      const observer = new MutationObserver(() => ensureSidebarCloseWired(sidebarEl));
+      observer.observe(sidebarEl, { childList: true, subtree: true });
+    }
+    if (typeof renderSystemSidebar === 'function') {
+      renderSystemSidebar(sidebarEl, currentUser, 'awb-peb', handleLogout);
+    }
+    ensureSidebarCloseWired(sidebarEl);
+    applySidebarState();
+
+    document.getElementById('topbarRoleBadge').textContent =
+      `✈️ ${currentUser.display_name || 'Admin Purchasing'} | Purchasing Dept.`;
+
+    function getInvoices() {
+      try {
+        const list = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveInvoices(list) {
+      localStorage.setItem(INVOICES_STORAGE_KEY, JSON.stringify(list));
+    }
+
+    let editingInvoiceId = null;
+
+    function openProgressModal(id) {
+      const inv = getInvoices().find((item) => String(item.id) === String(id));
+      if (!inv) return;
+
+      editingInvoiceId = inv.id;
+      const p = inv.export_progress || {};
+
+      document.getElementById('progressModalTitle').textContent =
+        `Update Progress — ${inv.invoice_no || inv.id}`;
+
+      document.getElementById('awbNo').value = p.awb_no || inv.awb_no || '';
+      document.getElementById('awbDate').value = p.awb_date || inv.awb_date || '';
+      document.getElementById('flightCode').value = p.flight_code || inv.flight_code || '';
+
+      document.getElementById('pebNo').value = p.peb_no || inv.peb_no || '';
+      document.getElementById('pebDate').value = p.peb_date || inv.peb_date || '';
+
+      document.getElementById('exportStatus').value = p.export_status || '';
+      document.getElementById('exportStatusDate').value = p.export_status_date || '';
+
+      document.getElementById('billInvoiceNo').value = p.billing_invoice_no || '';
+      document.getElementById('billInvoiceDate').value = p.billing_invoice_date || '';
+      document.getElementById('billAmount').value = p.billing_amount ?? '';
+
+      document.getElementById('gpNo').value = p.gp_no || '';
+      document.getElementById('gpAmount').value = p.gp_amount ?? '';
+      document.getElementById('gpTaxNo').value = p.gp_tax_no || '';
+      document.getElementById('gpTaxAmount').value = p.gp_tax_amount ?? '';
+
+      document.getElementById('progressModal').classList.add('open');
+    }
+
+    function closeProgressModal() {
+      document.getElementById('progressModal').classList.remove('open');
+      editingInvoiceId = null;
+    }
+
+    function saveProgressData() {
+      if (!editingInvoiceId) return;
+      const list = getInvoices();
+      const idx = list.findIndex((item) => String(item.id) === String(editingInvoiceId));
+      if (idx === -1) return;
+
+      const awbNo = document.getElementById('awbNo').value.trim();
+      const awbDate = document.getElementById('awbDate').value;
+      const flightCode = document.getElementById('flightCode').value.trim().toUpperCase();
+
+      const pebNo = document.getElementById('pebNo').value.trim();
+      const pebDate = document.getElementById('pebDate').value;
+
+      const exportStatus = document.getElementById('exportStatus').value.trim();
+      const exportStatusDate = document.getElementById('exportStatusDate').value;
+
+      const billingInvoiceNo = document.getElementById('billInvoiceNo').value.trim();
+      const billingInvoiceDate = document.getElementById('billInvoiceDate').value;
+      const billingAmountRaw = document.getElementById('billAmount').value;
+
+      const gpNo = document.getElementById('gpNo').value.trim();
+      const gpAmountRaw = document.getElementById('gpAmount').value;
+      const gpTaxNo = document.getElementById('gpTaxNo').value.trim();
+      const gpTaxAmountRaw = document.getElementById('gpTaxAmount').value;
+
+      list[idx] = {
+        ...list[idx],
+        awb_no: awbNo,
+        awb_date: awbDate,
+        flight_code: flightCode,
+        peb_no: pebNo,
+        peb_date: pebDate,
+        export_progress: {
+          awb_no: awbNo,
+          awb_date: awbDate,
+          flight_code: flightCode,
+          peb_no: pebNo,
+          peb_date: pebDate,
+          export_status: exportStatus,
+          export_status_date: exportStatusDate,
+          billing_invoice_no: billingInvoiceNo,
+          billing_invoice_date: billingInvoiceDate,
+          billing_amount: billingAmountRaw === '' ? '' : Number(billingAmountRaw),
+          gp_no: gpNo,
+          gp_amount: gpAmountRaw === '' ? '' : Number(gpAmountRaw),
+          gp_tax_no: gpTaxNo,
+          gp_tax_amount: gpTaxAmountRaw === '' ? '' : Number(gpTaxAmountRaw),
+          updated_at: new Date().toISOString()
+        }
+      };
+
+      saveInvoices(list);
+      closeProgressModal();
+      renderAwbPebTable();
+    }
+
+    function renderAwbPebTable() {
+      const q = String(document.getElementById('awbPebSearch')?.value || '').trim().toLowerCase();
+      const rows = getInvoices().filter((inv) => {
+        if (!q) return true;
+        const p = inv.export_progress || {};
+        const hay = [
+          inv.invoice_no, inv.po_no, inv.consignee,
+          p.awb_no, p.flight_code, p.peb_no, p.billing_invoice_no, p.gp_no, p.gp_tax_no
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+
+      document.getElementById('awbPebCount').textContent = rows.length.toLocaleString('id-ID');
+      const tbody = document.getElementById('awbPebBody');
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Belum ada data dokumen.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map((inv) => {
+        const p = inv.export_progress || {};
+        const awbNo = p.awb_no || inv.awb_no || '-';
+        const awbDate = p.awb_date || inv.awb_date || '-';
+        const flightCode = p.flight_code || inv.flight_code || '-';
+        const pebNo = p.peb_no || inv.peb_no || '-';
+        const pebDate = p.peb_date || inv.peb_date || '-';
+        const billNo = p.billing_invoice_no || '-';
+        const gpNo = p.gp_no || '-';
+
+        return `
+          <tr>
+            <td><strong>${esc(inv.invoice_no || '-')}</strong></td>
+            <td>${esc(inv.po_no || '-')}</td>
+            <td>${esc(inv.consignee || '-')}</td>
+            <td>
+              <div><strong>${esc(awbNo)}</strong></div>
+              <div class="sub-text">Tgl: ${esc(awbDate)} • Flight: ${esc(flightCode)}</div>
+            </td>
+            <td>
+              <div><strong>${esc(pebNo)}</strong></div>
+              <div class="sub-text">Tgl: ${esc(pebDate)}</div>
+            </td>
+            <td>
+              <div>Inv: <strong>${esc(billNo)}</strong></div>
+              <div class="sub-text">GP: ${esc(gpNo)}</div>
+            </td>
+            <td>
+              <button type="button" class="btn btn-primary btn-small" onclick="openProgressModal('${esc(String(inv.id))}')">
+                Input Progress
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === INVOICES_STORAGE_KEY) renderAwbPebTable();
+      if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
+      if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
+    });
+
+    renderAwbPebTable();
+  </script>
+</body>
+</html>
