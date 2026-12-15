@@ -260,7 +260,7 @@
     <div class="container">
       <div class="no-print preview-toolbar">
         <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
-        <a href="/invoice-packing-list.html" class="btn btn-secondary">← Kembali ke Riwayat</a>
+        <a href="/invoice-packing-list.html" id="btnKembaliAsal" class="btn btn-secondary" onclick="kembaliKeAsal(event)">← Kembali ke Riwayat</a>
         <span id="atasanActionGroup" style="display:none; gap:8px; align-items:center;"></span>
         <span id="statusBadge" class="status-pill">Status: -</span>
       </div>
@@ -285,8 +285,50 @@
 
     const isAtasan = String(currentUser?.role || '').trim().toLowerCase() === 'atasan';
     const params = new URLSearchParams(location.search);
-    const invId = params.get('id');
+    const invId = params.get('id') || params.get('invId');
     const invNoParam = params.get('invoice_no');
+    const fromParam = (params.get('from') || '').toLowerCase();
+    const refUrl = document.referrer || '';
+
+    // ================= TOMBOL KEMBALI SESUAI HALAMAN ASAL =================
+    function resolveBackTarget() {
+      if (fromParam === 'dashboard' || fromParam === 'dashboard.html') {
+        return { href: '/dashboard.html', label: '← Kembali ke Dashboard' };
+      }
+      if (fromParam === 'tambah' || fromParam === 'tambah-invoice' || fromParam === 'tambah-invoice-packing-list' || fromParam === 'tambah-invoice-packing-list.html') {
+        return { href: '/tambah-invoice-packing-list.html', label: '← Kembali ke Tambah Invoice' };
+      }
+      if (fromParam === 'invoice-list' || fromParam === 'riwayat' || fromParam === 'invoice-packing-list' || fromParam === 'invoice-packing-list.html') {
+        return { href: '/invoice-packing-list.html', label: '← Kembali ke Riwayat' };
+      }
+      if (refUrl.includes('/dashboard')) {
+        return { href: '/dashboard.html', label: '← Kembali ke Dashboard' };
+      }
+      if (refUrl.includes('/tambah-invoice-packing-list')) {
+        return { href: '/tambah-invoice-packing-list.html', label: '← Kembali ke Tambah Invoice' };
+      }
+      if (refUrl.includes('/invoice-packing-list')) {
+        return { href: '/invoice-packing-list.html', label: '← Kembali ke Riwayat' };
+      }
+      return { href: '/invoice-packing-list.html', label: '← Kembali ke Riwayat' };
+    }
+
+    const backTarget = resolveBackTarget();
+    const btnKembaliAsal = document.getElementById('btnKembaliAsal');
+    if (btnKembaliAsal) {
+      btnKembaliAsal.href = backTarget.href;
+      btnKembaliAsal.textContent = backTarget.label;
+    }
+
+    function kembaliKeAsal(e) {
+      if (fromParam) return;
+      try {
+        if (window.history.length > 1 && refUrl && new URL(refUrl).origin === window.location.origin) {
+          e.preventDefault();
+          window.history.back();
+        }
+      } catch (_) {}
+    }
 
     const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
