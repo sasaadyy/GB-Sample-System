@@ -963,6 +963,45 @@
       return [];
     }
 
+    // Helper terpusat untuk menentukan tombol Preview/Detail dokumen
+    function getDocumentPreviewActionHtml(r, btnVariant = 'btn-secondary') {
+      const subType = getOutSubType(r);
+      const st = getEffectiveDocStatus(r);
+      const lookupKey = escAttr(getDocLookupKey(r));
+      const idParam = encodeURIComponent(String(r.id ?? ''));
+
+      // 1. Finished Goods - OUT Export -> preview.html (Transport Request)
+      if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS' && r.type === 'OUT' && subType === 'export') {
+        let html = `<a href="/preview.html?id=${idParam}&from=dashboard" class="btn ${btnVariant} btn-small">Preview TR</a>`;
+        if (st === 'rejected') {
+          html += ` <button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Info Reject</button>`;
+        }
+        return html;
+      }
+
+      // 2. Spare Part & Mold / Raw Material - IN -> preview-rr.html (Receiving Report)
+      if (r.type === 'IN' && isTwoCardSystem()) {
+        return `<a href="/preview-rr.html?id=${idParam}&from=dashboard" class="btn ${btnVariant} btn-small">Preview RR</a>`;
+      }
+
+      // 3. Raw Material - OUT -> preview-consumption-report.html (Consumption Report)
+      if (r.type === 'OUT' && ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
+        return `<a href="/preview-consumption-report.html?id=${idParam}&from=dashboard" class="btn ${btnVariant} btn-small">Preview Report</a>`;
+      }
+
+      // 4. Transaksi tanpa halaman preview cetak khusus (IN FG, OUT Scrap, OUT Move Produksi, OUT Spare Part) -> Modal Detail
+      if (r.type === 'IN') {
+        return `<button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Detail IN</button>`;
+      }
+      if (subType === 'scrap' && !isTwoCardSystem()) {
+        return `<button type="button" class="btn ${btnVariant} btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Detail Scrap</button>`;
+      }
+      if (subType === 'move_produksi' && !isTwoCardSystem()) {
+        return `<button type="button" class="btn ${btnVariant} btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Detail Produksi</button>`;
+      }
+      return `<button type="button" class="btn ${btnVariant} btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Detail OUT</button>`;
+    }
+
     // ================= 1. PANEL RINGKASAN DOKUMEN PER KATEGORI =================
     function renderSummary() {
       const scopedDocs = getScopedRequests();
@@ -1089,27 +1128,10 @@
       tbody.innerHTML = pendingDocs.map(r => {
         const docNo = getDocNumber(r);
         const factoryKey = getDocFactoryKey(r);
-        const subType = getOutSubType(r);
         const lookupKey = escAttr(getDocLookupKey(r));
         const items = getDocItems(r);
         const totalQty = items.reduce((acc, it) => acc + Number(it.qty || 0), 0);
-        const idParam = encodeURIComponent(String(r.id ?? ''));
-
-        let viewBtn = '';
-        if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS' && r.type === 'OUT' && subType === 'export') {
-          viewBtn = `<a href="/preview-transport-request.html?id=${idParam}&from=dashboard" class="btn btn-secondary btn-small">Preview TR</a>`;
-        } else if (r.type === 'IN' && isTwoCardSystem()) {
-          viewBtn = `<a href="/preview-rr.html?id=${idParam}&from=dashboard" class="btn btn-secondary btn-small">Preview RR</a>`;
-        } else if (r.type === 'OUT' && ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
-          viewBtn = `<a href="/preview-consumption-report.html?id=${idParam}&from=dashboard" class="btn btn-secondary btn-small">Preview Report</a>`;
-        } else {
-          const btnLabel = r.type === 'IN'
-            ? 'Detail IN'
-            : (subType === 'scrap'
-                ? 'Detail Scrap'
-                : (subType === 'move_produksi' ? 'Detail Produksi' : 'Detail OUT'));
-          viewBtn = `<button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailDokumen('${lookupKey}')">${btnLabel}</button>`;
-        }
+        const viewBtn = getDocumentPreviewActionHtml(r, 'btn-secondary');
 
         return `
           <tr>
@@ -1303,26 +1325,7 @@
 
         const lookupKey = escAttr(getDocLookupKey(r));
         const idParam = encodeURIComponent(String(r.id ?? ''));
-        let detailOrPreviewBtn = '';
-
-        if (r.type === 'OUT' && subType === 'export' && ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
-          detailOrPreviewBtn = `<a href="/preview-transport-request.html?id=${idParam}&from=dashboard" class="btn btn-primary btn-small">Preview TR</a>`;
-          if (st === 'rejected') {
-            detailOrPreviewBtn += `<button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Info Reject</button>`;
-          }
-        } else if (r.type === 'IN' && isTwoCardSystem()) {
-          detailOrPreviewBtn = `<a href="/preview-rr.html?id=${idParam}&from=dashboard" class="btn btn-primary btn-small">Preview RR</a>`;
-        } else if (r.type === 'OUT' && ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
-          detailOrPreviewBtn = `<a href="/preview-consumption-report.html?id=${idParam}&from=dashboard" class="btn btn-primary btn-small">Preview Report</a>`;
-        } else if (r.type === 'OUT' && subType === 'scrap' && !isTwoCardSystem()) {
-          detailOrPreviewBtn = `<button type="button" class="btn btn-primary btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Detail Scrap</button>`;
-        } else if (r.type === 'OUT' && subType === 'move_produksi' && !isTwoCardSystem()) {
-          detailOrPreviewBtn = `<button type="button" class="btn btn-primary btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Detail Produksi</button>`;
-        } else if (r.type === 'OUT') {
-          detailOrPreviewBtn = `<button type="button" class="btn btn-primary btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Detail OUT</button>`;
-        } else if (r.type === 'IN') {
-          detailOrPreviewBtn = `<button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Detail IN</button>`;
-        }
+        const detailOrPreviewBtn = getDocumentPreviewActionHtml(r, 'btn-primary');
 
         let roleActionBtns = '';
         if (isStaff) {
@@ -1336,7 +1339,7 @@
           const existingInv = findLinkedInvoiceForTr(r);
           if (existingInv) {
             const invIdParam = encodeURIComponent(String(existingInv.id ?? ''));
-            roleActionBtns = `<a href="/invoice-packing-list.html?invId=${invIdParam}" class="btn btn-secondary btn-small">🧾 Lihat Invoice & PL</a>`;
+            roleActionBtns = `<a href="/preview-invoice.html?invId=${invIdParam}&from=dashboard" class="btn btn-secondary btn-small">🧾 Lihat Invoice & PL</a>`;
           } else {
             roleActionBtns = `<a href="/invoice-packing-list.html?trId=${idParam}" class="btn btn-invoice btn-small">🧾 Buat Invoice & PL</a>`;
           }
