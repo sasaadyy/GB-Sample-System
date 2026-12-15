@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Report Export — Finished Goods</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .sidebar {
+      width: 250px !important;
+      min-width: 250px !important;
+      max-width: 250px !important;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1001;
+      overflow-x: hidden;
+      will-change: transform, margin-left, opacity;
+      transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+                  margin-left 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+                  opacity 0.25s ease !important;
+    }
+    .main-content {
+      flex: 1;
+      min-width: 0;
+      will-change: margin-left, width;
+      transition: margin-left 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+                  width 0.32s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    }
+    .topbar {
+      transition: padding-left 0.32s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    }
+    body.sidebar-hidden .sidebar {
+      transform: translateX(-100%) !important;
+      margin-left: -250px !important;
+      opacity: 0;
+      pointer-events: none;
+    }
+    body.sidebar-hidden .main-content {
+      margin-left: 0 !important;
+      width: 100% !important;
+    }
+    body.sidebar-hidden .topbar {
+      padding-left: 64px !important;
+    }
+    .burger-btn-sidebar {
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px 8px;
+      border-radius: 6px;
+      line-height: 1;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1002;
+      pointer-events: auto !important;
+      transition: background 0.15s ease;
+    }
+    .burger-btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .floating-burger-btn {
+      display: none;
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 1000;
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    body.sidebar-hidden .floating-burger-btn {
+      display: flex;
+    }
+
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: #f5f3ff;
+      color: #5b21b6;
+      border: 1px solid #ddd6fe;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 1024px) {
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 560px) {
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .summary-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid var(--accent, #1e3a8a);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .summary-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+    }
+    .summary-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent, #0f172a);
+      margin-top: 4px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .filters {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .filters select,
+    .filters input {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 13px;
+      background: #ffffff;
+    }
+    .filters input {
+      min-width: 230px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    th, td {
+      font-size: 12.5px;
+      vertical-align: middle;
+    }
+    .sub-text {
+      font-size: 11px;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .btn-small {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+  </style>
+</head>
+<body>
+  <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
+  <div class="sidebar" id="sidebarNav"></div>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h3 style="margin:0;">📈 Report Export — Finished Goods</h3>
+      </div>
+      <div>
+        <span id="topbarRoleBadge" class="role-pill">Admin Purchasing</span>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- Ringkasan -->
+      <div class="summary-grid">
+        <div class="summary-card" style="--accent: #1e3a8a;">
+          <div class="summary-label">Total Invoice</div>
+          <div class="summary-value" id="repTotalInvoices">0</div>
+        </div>
+        <div class="summary-card" style="--accent: #0284c7;">
+          <div class="summary-label">AWB Tercatat</div>
+          <div class="summary-value" id="repTotalAwb">0</div>
+        </div>
+        <div class="summary-card" style="--accent: #059669;">
+          <div class="summary-label">PEB Tercatat</div>
+          <div class="summary-value" id="repTotalPeb">0</div>
+        </div>
+        <div class="summary-card" style="--accent: #6d28d9;">
+          <div class="summary-label">Voucher (GP) Tercatat</div>
+          <div class="summary-value" id="repTotalGp">0</div>
+        </div>
+      </div>
+
+      <!-- Tabel Rekap Export -->
+      <div class="card">
+        <div class="toolbar">
+          <div class="filters">
+            <select id="repStageFilter" onchange="renderReportTable()">
+              <option value="all">Semua Tahap</option>
+              <option value="approved">Invoice Approved</option>
+              <option value="pending">Invoice Waiting Approval</option>
+              <option value="has_awb">Sudah Ada AWB</option>
+              <option value="has_peb">Sudah Ada PEB</option>
+              <option value="has_gp">Sudah Ada GP</option>
+            </select>
+            <input
+              type="text"
+              id="repSearchInput"
+              placeholder="Cari Invoice, TR, Consignee, AWB, PEB, GP..."
+              oninput="renderReportTable()"
+            />
+            <button type="button" class="btn-small btn-secondary" onclick="resetReportFilter()">Reset</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span style="font-size:12.5px; color:#64748b;">
+              Menampilkan <strong id="repCountLabel">0</strong> baris
+            </span>
+            <button type="button" class="btn btn-primary btn-small" onclick="exportReportCsv()">
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No. Invoice</th>
+                <th>Consignee &amp; Tgl</th>
+                <th>Approval &amp; Forwarder</th>
+                <th>AWB &amp; Flight</th>
+                <th>PEB &amp; Status</th>
+                <th>Tagihan &amp; GP Voucher</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="reportExportBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/masterData.js"></script>
+  <script src="/js/systemConfig.js"></script>
+  <script>
+    const SIDEBAR_STATE_KEY = 'sidebar_hidden';
+    const SESSION_STORAGE_KEY = 'current_user';
+    const INVOICES_STORAGE_KEY = 'invoices';
+
+    function applySidebarState() {
+      document.body.classList.toggle('sidebar-hidden', localStorage.getItem(SIDEBAR_STATE_KEY) === 'true');
+    }
+
+    function toggleSidebar() {
+      const next = !document.body.classList.contains('sidebar-hidden');
+      localStorage.setItem(SIDEBAR_STATE_KEY, next ? 'true' : 'false');
+      applySidebarState();
+    }
+
+    document.addEventListener('click', (e) => {
+      const closeTrigger = e.target.closest(
+        '.burger-btn-sidebar, [data-close-sidebar], .btn-close-sidebar, .sidebar-close, #closeSidebar'
+      );
+      if (closeTrigger && closeTrigger.closest('#sidebarNav')) {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleSidebar();
+      }
+    });
+
+    const currentUser = (() => {
+      try { return JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null'); }
+      catch (_) { return null; }
+    })();
+    if (!currentUser || !currentUser.role) {
+      window.location.href = '/index.html';
+    }
+
+    function handleLogout(e) {
+      if (e) e.preventDefault();
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      window.location.href = '/index.html';
+    }
+
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+
+    function ensureSidebarCloseWired(container) {
+      if (!container) return;
+      container.querySelectorAll('.burger-btn-sidebar, [data-close-sidebar], .btn-close-sidebar, .sidebar-close').forEach((btn) => {
+        btn.setAttribute('type', 'button');
+        btn.style.pointerEvents = 'auto';
+        btn.style.cursor = 'pointer';
+        btn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleSidebar();
+        };
+      });
+    }
+
+    const sidebarEl = document.getElementById('sidebarNav');
+    if (sidebarEl) {
+      const observer = new MutationObserver(() => ensureSidebarCloseWired(sidebarEl));
+      observer.observe(sidebarEl, { childList: true, subtree: true });
+    }
+    if (typeof renderSystemSidebar === 'function') {
+      renderSystemSidebar(sidebarEl, currentUser, 'report-export', handleLogout);
+    }
+    ensureSidebarCloseWired(sidebarEl);
+    applySidebarState();
+
+    document.getElementById('topbarRoleBadge').textContent =
+      `📈 ${currentUser.display_name || 'Admin Purchasing'} | Purchasing Dept.`;
+
+    function getInvoices() {
+      try {
+        const list = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function getProgress(inv) {
+      const p = inv?.export_progress || {};
+      return {
+        awbNo: String(p.awb_no || inv?.awb_no || '').trim(),
+        awbDate: p.awb_date || inv?.awb_date || '',
+        flightCode: String(p.flight_code || inv?.flight_code || '').trim(),
+        pebNo: String(p.peb_no || inv?.peb_no || '').trim(),
+        pebDate: p.peb_date || inv?.peb_date || '',
+        exportStatus: String(p.export_status || '').trim(),
+        exportStatusDate: p.export_status_date || '',
+        billingInvoiceNo: String(p.billing_invoice_no || '').trim(),
+        billingInvoiceDate: p.billing_invoice_date || '',
+        billingAmount: p.billing_amount ?? '',
+        gpNo: String(p.gp_no || '').trim(),
+        gpAmount: p.gp_amount ?? '',
+        gpTaxNo: String(p.gp_tax_no || '').trim(),
+        gpTaxAmount: p.gp_tax_amount ?? ''
+      };
+    }
+
+    function fmtNum(val) {
+      if (val === '' || val === null || val === undefined || Number.isNaN(Number(val))) return '-';
+      return Number(val).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function updateSummary(allInvs) {
+      let awbCount = 0;
+      let pebCount = 0;
+      let gpCount = 0;
+
+      allInvs.forEach((inv) => {
+        const p = getProgress(inv);
+        if (p.awbNo) awbCount += 1;
+        if (p.pebNo) pebCount += 1;
+        if (p.gpNo) gpCount += 1;
+      });
+
+      document.getElementById('repTotalInvoices').textContent = allInvs.length.toLocaleString('id-ID');
+      document.getElementById('repTotalAwb').textContent = awbCount.toLocaleString('id-ID');
+      document.getElementById('repTotalPeb').textContent = pebCount.toLocaleString('id-ID');
+      document.getElementById('repTotalGp').textContent = gpCount.toLocaleString('id-ID');
+    }
+
+    function resetReportFilter() {
+      document.getElementById('repStageFilter').value = 'all';
+      document.getElementById('repSearchInput').value = '';
+      renderReportTable();
+    }
+
+    function getFilteredRows() {
+      const allInvs = [...getInvoices()].sort(
+        (a, b) => new Date(b.created_at || b.doc_date || 0) - new Date(a.created_at || a.doc_date || 0)
+      );
+      updateSummary(allInvs);
+
+      const stage = document.getElementById('repStageFilter').value;
+      const q = String(document.getElementById('repSearchInput')?.value || '').trim().toLowerCase();
+
+      return allInvs.filter((inv) => {
+        const st = String(inv.status || 'pending').toLowerCase();
+        const p = getProgress(inv);
+
+        if (stage === 'approved' && st !== 'approved' && st !== 'completed') return false;
+        if (stage === 'pending' && st !== 'pending') return false;
+        if (stage === 'has_awb' && !p.awbNo) return false;
+        if (stage === 'has_peb' && !p.pebNo) return false;
+        if (stage === 'has_gp' && !p.gpNo) return false;
+
+        if (q) {
+          const hay = [
+            inv.invoice_no, inv.tr_no, inv.po_no, inv.consignee, inv.doc_date,
+            p.awbNo, p.flightCode, p.pebNo, p.exportStatus,
+            p.billingInvoiceNo, p.gpNo, p.gpTaxNo
+          ].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderReportTable() {
+      const rows = getFilteredRows();
+      document.getElementById('repCountLabel').textContent = rows.length.toLocaleString('id-ID');
+      const tbody = document.getElementById('reportExportBody');
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Tidak ada data report ekspor.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map((inv) => {
+        const invIdParam = encodeURIComponent(String(inv.id ?? ''));
+        const st = String(inv.status || 'pending').toLowerCase();
+        const p = getProgress(inv);
+
+        const appBadge = (st === 'approved' || st === 'completed')
+          ? '<span class="pill" style="background:#d1fae5;color:#065f46;">Approved</span>'
+          : (st === 'rejected'
+              ? '<span class="pill" style="background:#fee2e2;color:#991b1b;">Rejected</span>'
+              : '<span class="pill" style="background:#fef3c7;color:#92400e;">Waiting Approval</span>');
+
+        const fwText = inv.forwarder_sent_at
+          ? '<div class="sub-text" style="color:#0369a1;font-weight:700;">✓ Forwarder Sent</div>'
+          : '<div class="sub-text">Belum kirim forwarder</div>';
+
+        return `
+          <tr>
+            <td>
+              <strong>${esc(inv.invoice_no || '-')}</strong>
+              <div class="sub-text">TR: ${esc(inv.tr_no || '-')} • PO: ${esc(inv.po_no || '-')}</div>
+            </td>
+            <td>
+              <div><strong>${esc(inv.consignee || '-')}</strong></div>
+              <div class="sub-text">Tgl: ${esc(inv.doc_date || '-')}</div>
+            </td>
+            <td>${appBadge}${fwText}</td>
+            <td>
+              <div><strong>${esc(p.awbNo || '-')}</strong></div>
+              <div class="sub-text">Tgl: ${esc(p.awbDate || '-')} • Flight: ${esc(p.flightCode || '-')}</div>
+            </td>
+            <td>
+              <div><strong>${esc(p.pebNo || '-')}</strong>${p.pebDate ? ` <span class="sub-text">(${esc(p.pebDate)})</span>` : ''}</div>
+              <div class="sub-text">Status: ${esc(p.exportStatus || '-')}${p.exportStatusDate ? ` (${esc(p.exportStatusDate)})` : ''}</div>
+            </td>
+            <td>
+              <div>Inv: <strong>${esc(p.billingInvoiceNo || '-')}</strong> (${fmtNum(p.billingAmount)})</div>
+              <div class="sub-text">GP: ${esc(p.gpNo || '-')} (${fmtNum(p.gpAmount)}) • Tax: ${esc(p.gpTaxNo || '-')} (${fmtNum(p.gpTaxAmount)})</div>
+            </td>
+            <td>
+              <a href="/preview-invoice.html?id=${invIdParam}&from=report-export" class="btn btn-primary btn-small">Preview</a>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportReportCsv() {
+      const rows = getFilteredRows();
+      const headers = [
+        'Invoice No', 'TR No', 'PO No', 'Doc Date', 'Consignee', 'Approval Status',
+        'AWB No', 'AWB Date', 'Flight Code', 'PEB No', 'PEB Date',
+        'Export Status', 'Export Status Date',
+        'Billing Invoice No', 'Billing Invoice Date', 'Billing Amount',
+        'GP No', 'GP Amount', 'GP Tax No', 'GP Tax Amount'
+      ];
+
+      const csvLines = [headers.join(',')];
+      rows.forEach((inv) => {
+        const p = getProgress(inv);
+        const vals = [
+          inv.invoice_no || '', inv.tr_no || '', inv.po_no || '', inv.doc_date || '',
+          inv.consignee || '', inv.status || 'pending',
+          p.awbNo, p.awbDate, p.flightCode, p.pebNo, p.pebDate,
+          p.exportStatus, p.exportStatusDate,
+          p.billingInvoiceNo, p.billingInvoiceDate, p.billingAmount,
+          p.gpNo, p.gpAmount, p.gpTaxNo, p.gpTaxAmount
+        ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`);
+        csvLines.push(vals.join(','));
+      });
+
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `report-export-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === INVOICES_STORAGE_KEY) renderReportTable();
+      if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
+      if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
+    });
+
+    renderReportTable();
+  </script>
+</body>
+</html>
