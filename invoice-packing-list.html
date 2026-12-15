@@ -156,6 +156,10 @@
     .btn-small:hover {
       opacity: 0.92;
     }
+    .btn-small:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
     .btn-email {
       background: #0284c7;
       color: #ffffff;
@@ -297,6 +301,8 @@
       color: #475569;
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 </head>
 <body>
   <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
@@ -321,7 +327,7 @@
               Total: <strong id="invoiceHistoryCount">0</strong> dokumen
             </div>
           </div>
-          <a href="/tambah-invoice-packing-list.html" class="btn btn-primary" style="text-decoration:none;">
+          <a href="/tambah-invoice-packing-list.html?from=riwayat" class="btn btn-primary" style="text-decoration:none;">
             + Buat Invoice &amp; Packing List
           </a>
         </div>
@@ -398,7 +404,7 @@
               <span id="attachmentFileName">-</span>
               <span id="attachmentFileSize" style="color:#64748b; font-weight:400;"></span>
             </div>
-            <button type="button" class="btn-small btn-secondary" onclick="downloadCurrentInvoicePdf()">
+            <button type="button" id="btnDownloadPdf" class="btn-small btn-secondary" onclick="downloadCurrentInvoicePdf()">
               Unduh PDF
             </button>
           </div>
@@ -415,7 +421,7 @@
           <button type="button" class="btn-small btn-secondary" onclick="copyEmailContent()">
             Copy Isi Email
           </button>
-          <button type="button" class="btn-small btn-email" onclick="sendEmailToForwarder()">
+          <button type="button" id="btnSendForwarderEmail" class="btn-small btn-email" onclick="sendEmailToForwarder()">
             Kirim Email &amp; Lampirkan PDF
           </button>
         </div>
@@ -667,83 +673,336 @@
       };
     }
 
-    // --- Generator File PDF Invoice & Packing List Otomatis ---
-    function createInvoicePdfFile(inv) {
-      const safeInvNo = String(inv.invoice_no || 'INVOICE').replace(/[^\w\-]+/g, '_');
-      const fileName = `${safeInvNo}.pdf`;
-      const meta = extractInvoiceMeta(inv);
-      const items = Array.isArray(inv.items) ? inv.items : [];
+    // --- Helper Format & Render Dokumen Persis Preview Invoice ---
+    const INVOICE_MONTHS_EN = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
 
-      const lines = [
-        'PT SUMI RUBBER INDONESIA',
-        'COMMERCIAL INVOICE & PACKING LIST',
-        '------------------------------------------------------------',
-        `Invoice No   : ${inv.invoice_no || '-'}`,
-        `Date         : ${inv.doc_date || '-'}`,
-        `SI No        : ${inv.si_no || '-'}`,
-        `PO No        : ${inv.po_no || '-'}`,
-        `Consignee    : ${inv.consignee || '-'}`,
-        `Stuffing Date: ${inv.stuffing_date || '-'}`,
-        `ETD / ETA 1st: ${inv.etd_date || '-'} / ${inv.eta1_date || '-'}`,
-        `Category     : ${meta.category}`,
-        `Total GW     : ${meta.gwFormatted} Kg (${meta.totalCarton} Carton)`,
-        '------------------------------------------------------------',
-        'ITEMS:'
-      ];
+    function fmtInvoiceLongDate(v) {
+      if (!v) return '-';
+      const d = new Date(v);
+      if (isNaN(d)) return esc(v);
+      return `${INVOICE_MONTHS_EN[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+    }
 
-      if (items.length) {
-        items.forEach((it, idx) => {
-          const desc = it.description || it.item_name || it.part_name || '-';
-          const qty = it.qty ?? it.quantity ?? '-';
-          const gw = it.gross_weight ?? it.gw ?? '-';
-          lines.push(`${idx + 1}. ${desc} | Qty: ${qty} | GW: ${gw} Kg`);
-        });
-      } else {
-        lines.push(`1. Sample of ${meta.category} | GW: ${meta.gwFormatted} Kg (${meta.totalCarton} Carton)`);
+    function fmtInvoiceCurrency(val) {
+      return Number(val || 0).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function resolveInvoiceFactoryText(inv) {
+      const raw = String(inv?.factory_label || inv?.factory || inv?.factory_key || '').trim().toUpperCase();
+      if (raw === 'GB2' || raw === 'II' || raw === '2' || raw === 'FACTORY II' || raw === 'FACTORY 2') {
+        return 'Factory II';
+      }
+      if (raw === 'GB1' || raw === 'I' || raw === '1' || raw === 'FACTORY I' || raw === 'FACTORY 1') {
+        return 'Factory I';
+      }
+      const refNo = String(inv?.tr_no || inv?.po_no || inv?.invoice_no || '').toUpperCase();
+      return refNo.includes('-II-') ? 'Factory II' : 'Factory I';
+    }
+
+    function buildInvoicePackingRowsForPdf(inv) {
+      const rawBoxes = Array.isArray(inv.packing_boxes) ? inv.packing_boxes : [];
+      if (rawBoxes.length > 0) {
+        return rawBoxes.map((b, i) => ({
+          label: rawBoxes.length > 1 ? `Box ${i + 1}` : 'Box',
+          jumlahBox: Math.max(1, Number(b.jumlah_box || 1)),
+          netWeight: Number(b.nett || 0),
+          grossWeight: Number(b.gross || 0),
+          dimension: String(b.dimensi || inv.dimension || '-').trim() || '-'
+        }));
       }
 
-      const escapePdfText = (s) =>
-        String(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+      return [{
+        label: 'Box',
+        jumlahBox: Math.max(1, Number(inv.total_box || 1)),
+        netWeight: Number(inv.net_weight || 0),
+        grossWeight: Number(inv.gross_weight || 0),
+        dimension: String(inv.dimension || '-').trim() || '-'
+      }];
+    }
 
-      const y = 780;
-      const contentOps = ['BT', '/F1 10 Tf'];
-      lines.forEach((line, idx) => {
-        if (idx === 0) {
-          contentOps.push(`/F1 13 Tf 50 ${y} Td (${escapePdfText(line)}) Tj /F1 10 Tf`);
+    function buildInvoiceSheetHtmlForPdf(inv) {
+      const st = String(inv.status || 'pending').toLowerCase();
+      const curr = inv.payment_currency || 'USD';
+      const items = Array.isArray(inv.items) ? inv.items : [];
+
+      const consigneePic = String(inv.pic_consignee || '').trim();
+      const itemPics = items
+        .map((it) => String(it.pic_subpart || it.pic || '').trim())
+        .filter(Boolean);
+      const uniqueItemPics = Array.from(new Set(itemPics));
+      const showItemPicColumn =
+        uniqueItemPics.length > 1 ||
+        (uniqueItemPics.length === 1 && uniqueItemPics[0].toLowerCase() !== consigneePic.toLowerCase());
+
+      const subTotal = items.reduce((s, it) => s + Number(it.total || 0), 0);
+      const forwardingCharges = Number(inv.forwarding_charges ?? inv.forwarding_charge ?? 0);
+      const freightAmt = Number(inv.freight_amount || 0);
+      const grandTotal = subTotal + forwardingCharges + freightAmt;
+
+      const totalItemCols = showItemPicColumn ? 8 : 7;
+      const summaryLabelColspan = totalItemCols - 1;
+
+      const itemRowsHtml = items.map((it) => {
+        const itemPic = String(it.pic_subpart || it.pic || '-').trim() || '-';
+        return `
+          <tr>
+            <td style="border:1px solid #000;padding:2.5px 4.5px;font-size:8.5px;">${esc(it.part_group || it.category || '-')}</td>
+            <td style="border:1px solid #000;padding:2.5px 4.5px;font-size:8.5px;text-align:center;">${esc(it.part_no || '-')}</td>
+            <td style="border:1px solid #000;padding:2.5px 4.5px;font-size:8.5px;">${esc(it.part_name || '-')}</td>
+            <td style="border:1px solid #000;padding:2.5px 4.5px;font-size:8.5px;text-align:right;">${Number(it.qty || 0).toLocaleString('id-ID')}</td>
+            <td style="border:1px solid #000;padding:2.5px 4.5px;font-size:8.5px;text-align:center;">${esc(it.unit || 'DOZEN')}</td>
+            <td style="border:1px solid #000;padding:2.5px 4.5px;font-size:8.5px;text-align:right;">${fmtInvoiceCurrency(it.price)}</td>
+            ${showItemPicColumn ? `<td style="border:1px solid #000;padding:2.5px 4.5px;font-size:8.5px;text-align:center;">${esc(itemPic)}</td>` : ''}
+            <td style="border:1px solid #000;padding:2.5px 4.5px;font-size:8.5px;text-align:right;">${fmtInvoiceCurrency(it.total)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const packRows = buildInvoicePackingRowsForPdf(inv);
+      const isMultiDistinctBox = packRows.length > 1;
+      const totalBox = packRows.reduce((s, r) => s + Number(r.jumlahBox || 0), 0);
+      const totalNet = packRows.reduce((s, r) => s + Number(r.netWeight || 0), 0);
+      const totalGross = packRows.reduce((s, r) => s + Number(r.grossWeight || 0), 0);
+
+      const packingBodyHtml = isMultiDistinctBox
+        ? packRows.map((r) => `
+            <tr>
+              <td style="border:1px solid #000;padding:2.5px 4.5px;font-size:8.5px;text-align:center;">${Number(r.jumlahBox).toLocaleString('id-ID')} (${esc(r.label)})</td>
+              <td style="border:1px solid #000;padding:2.5px 4.5px;font-size:8.5px;text-align:right;">${r.netWeight.toFixed(2)} Kgs</td>
+              <td style="border:1px solid #000;padding:2.5px 4.5px;font-size:8.5px;text-align:right;">${r.grossWeight.toFixed(2)} Kgs</td>
+              <td style="border:1px solid #000;padding:2.5px 4.5px;font-size:8.5px;text-align:center;">${esc(r.dimension)}</td>
+            </tr>
+          `).join('')
+        : `
+          <tr>
+            <td style="border:1px solid #000;padding:2.5px 4.5px;font-size:8.5px;text-align:center;">${totalBox.toLocaleString('id-ID')}</td>
+            <td style="border:1px solid #000;padding:2.5px 4.5px;font-size:8.5px;text-align:right;">${totalNet.toFixed(2)} Kgs</td>
+            <td style="border:1px solid #000;padding:2.5px 4.5px;font-size:8.5px;text-align:right;">${totalGross.toFixed(2)} Kgs</td>
+            <td style="border:1px solid #000;padding:2.5px 4.5px;font-size:8.5px;text-align:center;">${esc(packRows[0].dimension)}</td>
+          </tr>
+        `;
+
+      const factoryCode = resolveInvoiceFactoryText(inv);
+      const caseMarkText = inv.case_mark || inv.remarks_bl || `${totalBox} Carton`;
+      const portLoadingText = [inv.port_loading, inv.country_loading].filter(Boolean).join(' - ') || '-';
+      const portDischargeText = [inv.port_discharge, inv.country_discharge].filter(Boolean).join(' - ') || '-';
+      const purposeText = inv.purpose || 'Value for Customs purpose only';
+      const descText = inv.description || 'Sample of Finish Ball';
+      const approverName = inv.approved_by || inv.sign_by || 'Indra Ari Yudhanto';
+      const approverPos = inv.position || 'GM Purchasing Dept.';
+
+      const approvalStampHtml = st === 'approved'
+        ? `<div style="display:inline-flex;flex-direction:column;align-items:center;border:1.5px solid #047857;border-radius:4px;padding:2px 6px;color:#065f46;background:#ecfdf5;font-size:7.5px;line-height:1.15;"><strong>APPROVED</strong><span>${esc(approverName)}</span></div>`
+        : st === 'rejected'
+          ? `<div style="display:inline-flex;flex-direction:column;align-items:center;border:1.5px solid #b91c1c;border-radius:4px;padding:2px 6px;color:#991b1b;background:#fef2f2;font-size:7.5px;line-height:1.15;"><strong>REJECTED</strong><span>${esc(approverName)}</span></div>`
+          : '';
+
+      return `
+        <div style="width:794px;min-height:1122px;background-color:#ffffff;background-image:url('./assets/kop_surat.jpg');background-size:100% 100%;background-position:center top;background-repeat:no-repeat;padding:146px 42px 88px 42px;font-family:Arial,Helvetica,sans-serif;font-size:10.8px;color:#000000;box-sizing:border-box;">
+          <div style="background:rgba(255,255,255,0.92);padding:4px 6px;">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:3px 6px;margin-bottom:6px;background:#fff;">
+              <span style="flex:1;text-align:center;font-size:12.5px;font-weight:700;letter-spacing:0.4px;">INVOICE &amp; PACKING LIST</span>
+              <span style="font-size:9px;white-space:nowrap;">Page 1 of 1</span>
+            </div>
+
+            <table style="width:100%;border-collapse:collapse;margin-bottom:5px;background:#fff;">
+              <colgroup>
+                <col style="width:56%;" />
+                <col style="width:44%;" />
+              </colgroup>
+              <tr>
+                <td style="border:1px solid #000;padding:3.5px 6px;vertical-align:top;line-height:1.35;font-size:10.8px;">
+                  <div style="font-weight:700;font-size:10.5px;color:#111827;">Consignee</div>
+                  <div style="margin-top:2px;line-height:1.35;">
+                    <div style="font-weight:700;">${esc(inv.consignee || '-')}</div>
+                    <div><span style="font-weight:700;font-size:10.5px;">Address:</span> ${esc(inv.consignee_address || '-').replace(/\n/g, '<br/>')}</div>
+                    <div><span style="font-weight:700;font-size:10.5px;">Tel:</span> ${esc(inv.consignee_tel || '-')} &nbsp;|&nbsp; <span style="font-weight:700;font-size:10.5px;">Fax:</span> ${esc(inv.consignee_fax || '-')}</div>
+                    <div><span style="font-weight:700;font-size:10.5px;">PIC / Attn:</span> ${esc(consigneePic || '-')}</div>
+                  </div>
+                </td>
+                <td style="border:1px solid #000;padding:3.5px 6px;vertical-align:top;line-height:1.35;font-size:10.8px;">
+                  <div><span style="font-weight:700;font-size:10.5px;">Factory:</span> <span style="font-weight:700;">${esc(factoryCode)}</span></div>
+                  <div style="margin-top:3px;"><span style="font-weight:700;font-size:10.5px;">Invoice No.:</span> <span style="font-weight:700;">${esc(inv.invoice_no || '-')}</span></div>
+                  <div style="margin-top:3px;"><span style="font-weight:700;font-size:10.5px;">Tgl Invoice:</span> ${fmtInvoiceLongDate(inv.doc_date)}</div>
+                </td>
+              </tr>
+            </table>
+
+            <table style="width:100%;border-collapse:collapse;margin-bottom:6px;background:#fff;">
+              <colgroup>
+                <col style="width:16%;" />
+                <col style="width:34%;" />
+                <col style="width:16%;" />
+                <col style="width:34%;" />
+              </colgroup>
+              <tr>
+                <td style="border:1px solid #000;padding:3px 6px;font-weight:700;font-size:10.5px;white-space:nowrap;">Port Loading</td>
+                <td style="border:1px solid #000;border-right:1.5px solid #000;padding:3px 6px;font-size:10.8px;">: ${esc(portLoadingText)}</td>
+                <td style="border:1px solid #000;padding:3px 6px;font-weight:700;font-size:10.5px;white-space:nowrap;">Port Discharges</td>
+                <td style="border:1px solid #000;padding:3px 6px;font-size:10.8px;">: ${esc(portDischargeText)}</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #000;padding:3px 6px;font-weight:700;font-size:10.5px;white-space:nowrap;">Sailing on or abt</td>
+                <td style="border:1px solid #000;border-right:1.5px solid #000;padding:3px 6px;font-size:10.8px;">: ${fmtInvoiceLongDate(inv.etd_date)}</td>
+                <td style="border:1px solid #000;padding:3px 6px;font-weight:700;font-size:10.5px;white-space:nowrap;">Feeder Vessel</td>
+                <td style="border:1px solid #000;padding:3px 6px;font-size:10.8px;">: ${esc(inv.feeder || inv.send_by || '-')}</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #000;padding:3px 6px;font-weight:700;font-size:10.5px;white-space:nowrap;">Payment</td>
+                <td style="border:1px solid #000;border-right:1.5px solid #000;padding:3px 6px;font-size:10.8px;">: ${esc(inv.payment_term || '-')}</td>
+                <td style="border:1px solid #000;padding:3px 6px;font-weight:700;font-size:10.5px;white-space:nowrap;">Freight</td>
+                <td style="border:1px solid #000;padding:3px 6px;font-size:10.8px;">: ${esc(inv.freight_term || '-')}</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #000;padding:3px 6px;font-weight:700;font-size:10.5px;white-space:nowrap;">Price</td>
+                <td style="border:1px solid #000;border-right:1.5px solid #000;padding:3px 6px;font-size:10.8px;">: ${esc(inv.price_term || '-')}</td>
+                <td style="border:1px solid #000;padding:3px 6px;font-weight:700;font-size:10.5px;white-space:nowrap;">Description</td>
+                <td style="border:1px solid #000;padding:3px 6px;font-size:10.8px;">: <span style="font-weight:700;">${esc(descText)}</span></td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #000;padding:3px 6px;font-weight:700;font-size:10.5px;white-space:nowrap;">Purpose</td>
+                <td style="border:1px solid #000;border-right:1.5px solid #000;padding:3px 6px;font-style:italic;font-size:10.8px;">: "${esc(purposeText)}"</td>
+                <td style="border:1px solid #000;padding:3px 6px;font-weight:700;font-size:10.5px;white-space:nowrap;">Case Mark</td>
+                <td style="border:1px solid #000;padding:3px 6px;font-size:10.8px;">: <span style="font-weight:700;">${esc(caseMarkText)}</span></td>
+              </tr>
+            </table>
+
+            <div style="font-weight:700;font-size:9.5px;margin:6px 0 3px;text-transform:uppercase;">Data Barang</div>
+            <table style="width:100%;border-collapse:collapse;margin-bottom:6px;background:#fff;font-size:8.5px;">
+              <thead>
+                <tr>
+                  <th style="border:1px solid #000;padding:3px 4.5px;font-weight:700;font-size:8.5px;text-align:center;background:#f3f4f6;">Kategori / Part Group</th>
+                  <th style="border:1px solid #000;padding:3px 4.5px;font-weight:700;font-size:8.5px;text-align:center;background:#f3f4f6;">Part Number</th>
+                  <th style="border:1px solid #000;padding:3px 4.5px;font-weight:700;font-size:8.5px;text-align:center;background:#f3f4f6;">Part Name</th>
+                  <th style="border:1px solid #000;padding:3px 4.5px;font-weight:700;font-size:8.5px;text-align:center;background:#f3f4f6;">Qty</th>
+                  <th style="border:1px solid #000;padding:3px 4.5px;font-weight:700;font-size:8.5px;text-align:center;background:#f3f4f6;">Unit</th>
+                  <th style="border:1px solid #000;padding:3px 4.5px;font-weight:700;font-size:8.5px;text-align:center;background:#f3f4f6;">Unit Price (${esc(curr)})</th>
+                  ${showItemPicColumn ? '<th style="border:1px solid #000;padding:3px 4.5px;font-weight:700;font-size:8.5px;text-align:center;background:#f3f4f6;">PIC</th>' : ''}
+                  <th style="border:1px solid #000;padding:3px 4.5px;font-weight:700;font-size:8.5px;text-align:center;background:#f3f4f6;">Total (${esc(curr)})</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${itemRowsHtml || `<tr><td colspan="${totalItemCols}" style="border:1px solid #000;padding:3px;text-align:center;">Tidak ada data barang</td></tr>`}
+                <tr style="font-weight:700;background:#fff;">
+                  <td colspan="${summaryLabelColspan}" style="border:1px solid #000;padding:2.5px 4.5px;text-align:right;">Subtotal</td>
+                  <td style="border:1px solid #000;padding:2.5px 4.5px;text-align:right;">${fmtInvoiceCurrency(subTotal)}</td>
+                </tr>
+                <tr style="font-weight:700;background:#fff;">
+                  <td colspan="${summaryLabelColspan}" style="border:1px solid #000;padding:2.5px 4.5px;text-align:right;">Forwarding Charges</td>
+                  <td style="border:1px solid #000;padding:2.5px 4.5px;text-align:right;">${fmtInvoiceCurrency(forwardingCharges)}</td>
+                </tr>
+                <tr style="font-weight:700;background:#fff;">
+                  <td colspan="${summaryLabelColspan}" style="border:1px solid #000;padding:2.5px 4.5px;text-align:right;">Freight</td>
+                  <td style="border:1px solid #000;padding:2.5px 4.5px;text-align:right;">${fmtInvoiceCurrency(freightAmt)}</td>
+                </tr>
+                <tr style="font-weight:700;background:#e5e7eb;">
+                  <td colspan="${summaryLabelColspan}" style="border:1px solid #000;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:2.5px 4.5px;text-align:right;">Total</td>
+                  <td style="border:1px solid #000;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:2.5px 4.5px;text-align:right;">${fmtInvoiceCurrency(grandTotal)}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div style="font-weight:700;font-size:9.5px;margin:6px 0 3px;text-transform:uppercase;">Packing List</div>
+            <table style="width:100%;border-collapse:collapse;margin-bottom:6px;background:#fff;font-size:8.5px;">
+              <colgroup>
+                <col style="width:20%;" />
+                <col style="width:20%;" />
+                <col style="width:20%;" />
+                <col style="width:40%;" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th style="border:1px solid #000;padding:3px 4.5px;font-weight:700;font-size:8.5px;text-align:center;background:#f3f4f6;">Jumlah Box</th>
+                  <th style="border:1px solid #000;padding:3px 4.5px;font-weight:700;font-size:8.5px;text-align:center;background:#f3f4f6;">Net Weight</th>
+                  <th style="border:1px solid #000;padding:3px 4.5px;font-weight:700;font-size:8.5px;text-align:center;background:#f3f4f6;">Gross Weight</th>
+                  <th style="border:1px solid #000;padding:3px 4.5px;font-weight:700;font-size:8.5px;text-align:center;background:#f3f4f6;">Dimention</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${packingBodyHtml}
+                <tr style="font-weight:700;background:#e5e7eb;">
+                  <td style="border:1px solid #000;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:2.5px 4.5px;text-align:center;">Total Box: ${totalBox.toLocaleString('id-ID')}</td>
+                  <td style="border:1px solid #000;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:2.5px 4.5px;text-align:right;">Total Net: ${totalNet.toFixed(2)} Kgs</td>
+                  <td style="border:1px solid #000;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:2.5px 4.5px;text-align:right;">Total Gross: ${totalGross.toFixed(2)} Kgs</td>
+                  <td style="border:1px solid #000;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:2.5px 4.5px;text-align:center;"></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div style="margin-top:8px;padding-top:4px;display:flex;justify-content:flex-end;background:#fff;">
+              <div style="width:215px;text-align:center;line-height:1.32;font-size:9.5px;">
+                <div style="font-weight:700;font-size:9.5px;margin-bottom:2px;">PT. SUMI RUBBER INDONESIA</div>
+                <div style="min-height:32px;display:flex;align-items:center;justify-content:center;margin:2px 0;">${approvalStampHtml}</div>
+                <div style="font-weight:700;font-size:9.5px;text-decoration:underline;">${esc(approverName)}</div>
+                <div style="font-size:9px;">${esc(approverPos)}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- Generator File PDF Invoice & Packing List Persis Preview ---
+    async function createInvoicePdfFile(inv) {
+      const safeInvNo = String(inv.invoice_no || 'INVOICE').replace(/[^\w\-]+/g, '_');
+      const fileName = `${safeInvNo}.pdf`;
+
+      const host = document.createElement('div');
+      host.style.position = 'fixed';
+      host.style.left = '-9999px';
+      host.style.top = '0';
+      host.style.zIndex = '-1';
+      host.innerHTML = buildInvoiceSheetHtmlForPdf(inv);
+      document.body.appendChild(host);
+
+      try {
+        const targetEl = host.firstElementChild;
+        const canvas = await html2canvas(targetEl, {
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: '#ffffff'
+        });
+
+        const imgData = canvas.toDataURL('image/jpeg', 0.96);
+        const { jsPDF } = window.jspdf;
+        const pdfDoc = new jsPDF({
+          orientation: 'portrait',
+          unit: 'mm',
+          format: 'a4'
+        });
+
+        const pageWidth = pdfDoc.internal.pageSize.getWidth();
+        const pageHeight = pdfDoc.internal.pageSize.getHeight();
+        const imgRatio = canvas.width / canvas.height;
+        const pageRatio = pageWidth / pageHeight;
+
+        let renderW = pageWidth;
+        let renderH = pageHeight;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        if (imgRatio > pageRatio) {
+          renderH = pageWidth / imgRatio;
+          offsetY = (pageHeight - renderH) / 2;
         } else {
-          contentOps.push(`0 -16 Td (${escapePdfText(line)}) Tj`);
+          renderW = pageHeight * imgRatio;
+          offsetX = (pageWidth - renderW) / 2;
         }
-      });
-      contentOps.push('ET');
-      const streamData = contentOps.join('\n');
 
-      const objects = [];
-      objects.push('1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj');
-      objects.push('2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj');
-      objects.push(
-        '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj'
-      );
-      objects.push(`4 0 obj << /Length ${streamData.length} >> stream\n${streamData}\nendstream endobj`);
-      objects.push('5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj');
-
-      let pdf = '%PDF-1.4\n';
-      const offsets = [0];
-      objects.forEach((obj) => {
-        offsets.push(pdf.length);
-        pdf += obj + '\n';
-      });
-      const xrefStart = pdf.length;
-      pdf += `xref\n0 ${objects.length + 1}\n`;
-      pdf += '0000000000 65535 f \n';
-      offsets.slice(1).forEach((off) => {
-        pdf += String(off).padStart(10, '0') + ' 00000 n \n';
-      });
-      pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
-
-      const bytes = new TextEncoder().encode(pdf);
-      const blob = new Blob([bytes], { type: 'application/pdf' });
-      const file = new File([blob], fileName, { type: 'application/pdf' });
-      return { file, blob, fileName };
+        pdfDoc.addImage(imgData, 'JPEG', offsetX, offsetY, renderW, renderH);
+        const blob = pdfDoc.output('blob');
+        const file = new File([blob], fileName, { type: 'application/pdf' });
+        return { file, blob, fileName };
+      } finally {
+        host.remove();
+      }
     }
 
     let activeEmailInvoice = null;
@@ -774,12 +1033,12 @@
       ].join('\n');
     }
 
-    function openEmailModal(id) {
+    async function openEmailModal(id) {
       const inv = getInvoices().find((item) => String(item.id) === String(id));
       if (!inv) return;
 
       activeEmailInvoice = inv;
-      activeInvoicePdf = createInvoicePdfFile(inv);
+      activeInvoicePdf = null;
 
       const meta = extractInvoiceMeta(inv);
       document.getElementById('emailCategoryInput').value = meta.category;
@@ -787,12 +1046,32 @@
       document.getElementById('emailSubjectInput').value =
         `Ekspor Sample of ${meta.category} - Inv ${inv.invoice_no || '-'}`;
 
-      document.getElementById('attachmentFileName').textContent = activeInvoicePdf.fileName;
-      document.getElementById('attachmentFileSize').textContent =
-        `(${Math.max(1, Math.round(activeInvoicePdf.blob.size / 1024))} KB)`;
+      const safeInvNo = String(inv.invoice_no || 'INVOICE').replace(/[^\w\-]+/g, '_');
+      document.getElementById('attachmentFileName').textContent = `${safeInvNo}.pdf`;
+      document.getElementById('attachmentFileSize').textContent = '(Menyiapkan PDF...)';
+
+      const btnDl = document.getElementById('btnDownloadPdf');
+      const btnSend = document.getElementById('btnSendForwarderEmail');
+      if (btnDl) btnDl.disabled = true;
+      if (btnSend) btnSend.disabled = true;
 
       syncEmailBodyFromFields();
       document.getElementById('emailForwarderModal').classList.add('open');
+
+      try {
+        activeInvoicePdf = await createInvoicePdfFile(inv);
+        if (activeEmailInvoice && String(activeEmailInvoice.id) === String(inv.id)) {
+          document.getElementById('attachmentFileName').textContent = activeInvoicePdf.fileName;
+          document.getElementById('attachmentFileSize').textContent =
+            `(${Math.max(1, Math.round(activeInvoicePdf.blob.size / 1024))} KB)`;
+        }
+      } catch (err) {
+        console.error('Gagal membuat PDF invoice:', err);
+        document.getElementById('attachmentFileSize').textContent = '(Gagal membuat PDF)';
+      } finally {
+        if (btnDl) btnDl.disabled = false;
+        if (btnSend) btnSend.disabled = false;
+      }
     }
 
     function syncEmailBodyFromFields() {
@@ -825,7 +1104,10 @@
       }
     }
 
-    function downloadCurrentInvoicePdf() {
+    async function downloadCurrentInvoicePdf() {
+      if (!activeInvoicePdf && activeEmailInvoice) {
+        activeInvoicePdf = await createInvoicePdfFile(activeEmailInvoice);
+      }
       if (!activeInvoicePdf) return;
       const url = URL.createObjectURL(activeInvoicePdf.blob);
       const a = document.createElement('a');
@@ -851,7 +1133,10 @@
     }
 
     async function sendEmailToForwarder() {
-      if (!activeEmailInvoice || !activeInvoicePdf) return;
+      if (!activeEmailInvoice) return;
+      if (!activeInvoicePdf) {
+        activeInvoicePdf = await createInvoicePdfFile(activeEmailInvoice);
+      }
 
       const to = document.getElementById('emailToInput').value.trim();
       const ccRaw = document.getElementById('emailCcInput').value.trim();
@@ -874,7 +1159,7 @@
         }
       }
 
-      downloadCurrentInvoicePdf();
+      await downloadCurrentInvoicePdf();
 
       const emailAddressesOnly = ccRaw
         .split(/[;,]/)
@@ -911,7 +1196,7 @@
           <td>${renderStatusBadge(inv.status)}</td>
           <td>
             <div class="action-group">
-              <a href="/preview-invoice.html?id=${encodeURIComponent(String(inv.id))}" class="btn btn-primary btn-small">
+              <a href="/preview-invoice.html?id=${encodeURIComponent(String(inv.id))}&from=riwayat" class="btn btn-primary btn-small">
                 Preview Invoice
               </a>
               <button type="button" class="btn-small btn-email" onclick="openEmailModal('${esc(String(inv.id))}')">
