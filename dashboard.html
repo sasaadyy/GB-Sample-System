@@ -139,6 +139,14 @@
       color: #3730a3;
       white-space: nowrap;
     }
+    .pill-mini {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
 
     /* Executive Overview Banner + Visual Ratio */
     .overview-banner {
@@ -301,6 +309,14 @@
     .btn-invoice:hover {
       background: #5b21b6;
     }
+    .btn-sky {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+    }
+    .btn-sky:hover {
+      background: #0369a1;
+    }
 
     /* Filter Riwayat */
     .history-toolbar {
@@ -329,8 +345,11 @@
       width: 220px;
       max-width: 100%;
     }
+    .table-wrap {
+      overflow-x: auto;
+    }
 
-    /* Modal Detail IN, Scrap, Move Produksi & Reject */
+    /* Modal Detail IN, Scrap, Move Produksi, Reject, & Tracking AWB/PEB */
     .detail-modal-overlay {
       position: fixed;
       inset: 0;
@@ -355,6 +374,9 @@
     }
     .reject-modal-box {
       width: min(480px, 94vw);
+    }
+    .tracking-modal-box {
+      width: min(580px, 95vw);
     }
     .detail-modal-header {
       display: flex;
@@ -419,6 +441,69 @@
       justify-content: flex-end;
       gap: 10px;
       margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    /* Form Tracking AWB & PEB (Admin Purchasing) */
+    .step-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 13px 15px;
+      margin-bottom: 12px;
+      background: #f8fafc;
+    }
+    .step-card-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #1e3a8a;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .form-row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+    .track-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .track-field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+    }
+    .track-field input {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      background: #ffffff;
+    }
+    .check-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-top: 8px;
+      cursor: pointer;
+    }
+    .check-inline input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #2563eb;
+      cursor: pointer;
     }
   </style>
 </head>
@@ -441,147 +526,303 @@
     </div>
 
     <div class="container">
-      <!-- PANEL RINGKASAN DOKUMEN PER KATEGORI -->
-      <div class="overview-banner">
-        <div class="overview-metrics-grid" id="overviewMetricsGrid">
-          <div class="metric-tile" style="--accent: #059669; --icon-bg: #ecfdf5;">
-            <div class="metric-top">
-              <span class="metric-label">Transaksi IN</span>
-              <span class="metric-icon">📥</span>
+      <!-- ==================== VIEW KHUSUS ADMIN PURCHASING ==================== -->
+      <div id="purchasingAdminView" style="display: none;">
+        <!-- 1. Ringkasan Fokus Purchasing -->
+        <div class="overview-banner">
+          <div class="overview-metrics-grid">
+            <div class="metric-tile" style="--accent: #6d28d9; --icon-bg: #f5f3ff;">
+              <div class="metric-top">
+                <span class="metric-label">TR Approved Siap Invoice</span>
+                <span class="metric-icon">📋</span>
+              </div>
+              <div class="metric-value"><span id="purTrReadyCount" style="font-size:24px; font-weight:800; color:#6d28d9; margin-left:0;">0</span><span>TR</span></div>
+              <div id="purTrReadySub" class="metric-sub">Total TR Export Approved: 0</div>
             </div>
-            <div class="metric-value"><span id="ovTransaksiInDocs" style="font-size:24px; font-weight:800; color:#059669; margin-left:0;">0</span><span>Dokumen</span></div>
-            <div id="ovTransaksiInSub" class="metric-sub">Status: Received</div>
+
+            <div class="metric-tile" style="--accent: #d97706; --icon-bg: #fffbeb;">
+              <div class="metric-top">
+                <span class="metric-label">Invoice Waiting Approval</span>
+                <span class="metric-icon">⏳</span>
+              </div>
+              <div class="metric-value"><span id="purInvWaitingCount" style="font-size:24px; font-weight:800; color:#d97706; margin-left:0;">0</span><span>Invoice</span></div>
+              <div id="purInvWaitingSub" class="metric-sub">Approved: 0 • Rejected: 0</div>
+            </div>
+
+            <div class="metric-tile" style="--accent: #0284c7; --icon-bg: #f0f9ff;">
+              <div class="metric-top">
+                <span class="metric-label">Proses Forwarder &amp; AWB</span>
+                <span class="metric-icon">✈️</span>
+              </div>
+              <div class="metric-value"><span id="purAwbProcessCount" style="font-size:24px; font-weight:800; color:#0284c7; margin-left:0;">0</span><span>Dokumen</span></div>
+              <div id="purAwbProcessSub" class="metric-sub">AWB diterima &amp; dikirim ke PPC: 0</div>
+            </div>
+
+            <div class="metric-tile" style="--accent: #059669; --icon-bg: #ecfdf5;">
+              <div class="metric-top">
+                <span class="metric-label">PEB Terkirim ke Forwarder</span>
+                <span class="metric-icon">📑</span>
+              </div>
+              <div class="metric-value"><span id="purPebDoneCount" style="font-size:24px; font-weight:800; color:#059669; margin-left:0;">0</span><span>Dokumen</span></div>
+              <div id="purPebDoneSub" class="metric-sub">Alur Invoice → AWB → PPC → PEB selesai</div>
+            </div>
           </div>
 
-          <div class="metric-tile" id="cardTransaksiOutGeneral" style="display:none; --accent: #2563eb; --icon-bg: #eff6ff;">
-            <div class="metric-top">
-              <span class="metric-label">Transaksi OUT</span>
-              <span class="metric-icon">📤</span>
+          <div class="flow-ratio-box">
+            <div class="flow-ratio-header">
+              <span><strong>Progres Penyelesaian Ekspor (PEB Terkirim vs Dalam Proses)</strong></span>
+              <span id="purRatioCaption">Selesai PEB: 0% (0 dok) • Dalam Proses: 0% (0 dok)</span>
             </div>
-            <div class="metric-value"><span id="ovTransaksiOutDocs" style="font-size:24px; font-weight:800; color:#2563eb; margin-left:0;">0</span><span>Dokumen</span></div>
-            <div id="ovTransaksiOutSub" class="metric-sub">Approved: 0 • Waiting Approval: 0</div>
-          </div>
-
-          <div id="fgOutSubCards" style="display:contents;">
-            <div class="metric-tile" style="--accent: #2563eb; --icon-bg: #eff6ff;">
-              <div class="metric-top">
-                <span class="metric-label">OUT Export</span>
-                <span class="metric-icon">📦</span>
-              </div>
-              <div class="metric-value"><span id="ovOutExportDocs" style="font-size:24px; font-weight:800; color:#2563eb; margin-left:0;">0</span><span>Dokumen</span></div>
-              <div id="ovOutExportSub" class="metric-sub">Approved: 0 • Waiting Approval: 0</div>
-            </div>
-
-            <div class="metric-tile" style="--accent: #dc2626; --icon-bg: #fef2f2;">
-              <div class="metric-top">
-                <span class="metric-label">OUT Scrap</span>
-                <span class="metric-icon">🗑️</span>
-              </div>
-              <div class="metric-value"><span id="ovOutScrapDocs" style="font-size:24px; font-weight:800; color:#dc2626; margin-left:0;">0</span><span>Dokumen</span></div>
-              <div id="ovOutScrapSub" class="metric-sub">Approved: 0 • Waiting Approval: 0</div>
-            </div>
-
-            <div class="metric-tile" style="--accent: #0d9488; --icon-bg: #f0fdfa;">
-              <div class="metric-top">
-                <span class="metric-label">OUT Move to Produksi</span>
-                <span class="metric-icon">🏭</span>
-              </div>
-              <div class="metric-value"><span id="ovOutMoveProdDocs" style="font-size:24px; font-weight:800; color:#0d9488; margin-left:0;">0</span><span>Dokumen</span></div>
-              <div id="ovOutMoveProdSub" class="metric-sub">Approved: 0 • Waiting Approval: 0</div>
+            <div class="flow-ratio-track">
+              <div id="purRatioBarDone" class="flow-bar-approved" style="width: 0%; background:#059669;"></div>
+              <div id="purRatioBarProgress" class="flow-bar-pending" style="width: 0%;"></div>
             </div>
           </div>
         </div>
 
-        <div class="flow-ratio-box">
-          <div class="flow-ratio-header">
-            <span id="ratioHeaderLabel"><strong>Status Seluruh Dokumen OUT (Approved vs Waiting Approval)</strong></span>
-            <span id="ratioCaptionText">Approved: 0% (0 dok) • Waiting Approval: 0% (0 dok)</span>
+        <!-- 2. Tabel Utama Kerja Purchasing: Invoice, Forwarder, AWB & PEB -->
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin: 6px 0 10px;">
+          <h3 style="margin:0;">🧾 Monitoring Invoice, AWB &amp; PEB (Purchasing)</h3>
+          <a href="/tambah-invoice-packing-list.html?from=dashboard" class="btn btn-invoice btn-small" style="text-decoration:none;">
+            + Buat Invoice &amp; Packing List
+          </a>
+        </div>
+
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="history-toolbar">
+            <div class="history-filters">
+              <select id="purInvStatusFilter" onchange="renderPurchasingInvoiceTable()">
+                <option value="all">Semua Tahap Invoice</option>
+                <option value="waiting_approval">Waiting Approval Atasan Purchasing</option>
+                <option value="approved">Approved Atasan Purchasing</option>
+                <option value="sent_forwarder">Sudah Kirim Email ke Forwarder</option>
+                <option value="awb_received">AWB Diterima (Belum ke PPC)</option>
+                <option value="awb_sent_ppc">AWB Terkirim ke PPC (Siap PEB)</option>
+                <option value="peb_sent">PEB Terkirim ke Forwarder (Selesai)</option>
+                <option value="rejected">Rejected</option>
+              </select>
+              <input
+                type="text"
+                id="purInvSearchInput"
+                placeholder="Cari No. Invoice, TR, Consignee, AWB, PEB..."
+                oninput="renderPurchasingInvoiceTable()"
+              />
+              <button type="button" class="btn btn-secondary btn-small" onclick="resetPurchasingInvFilter()">Reset</button>
+            </div>
+            <div style="font-size: 13px; color: #64748b;">
+              Menampilkan <strong id="purInvCountLabel">0</strong> invoice
+            </div>
           </div>
-          <div class="flow-ratio-track">
-            <div id="ratioBarApproved" class="flow-bar-approved" style="width: 0%;"></div>
-            <div id="ratioBarPending" class="flow-bar-pending" style="width: 0%;"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>No. Invoice</th>
+                  <th>Ref. TR No.</th>
+                  <th>Consignee</th>
+                  <th>Approval Purchasing</th>
+                  <th>AWB &amp; Info ke PPC</th>
+                  <th>PEB &amp; Forwarder</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="purInvoiceBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3. Panel Referensi TR dari PPC (Read-Only + Quick Create Invoice) -->
+        <h3 style="margin-top: 6px; margin-bottom: 10px;">📦 Referensi Dokumen TR (OUT Export dari PPC)</h3>
+        <div class="card">
+          <div class="history-toolbar">
+            <div class="history-filters">
+              <select id="purTrFilter" onchange="renderPurchasingTrReference()">
+                <option value="ready">TR Approved — Siap Dibuatkan Invoice</option>
+                <option value="all">Semua TR Export (I &amp; II)</option>
+                <option value="invoiced">TR Sudah Ada Invoice</option>
+                <option value="pending_ppc">Menunggu Approval Atasan PPC</option>
+              </select>
+              <select id="purTrFactoryFilter" onchange="renderPurchasingTrReference()">
+                <option value="ALL">Semua Factory (I &amp; II)</option>
+                <option value="GB1">Factory I (GB1)</option>
+                <option value="GB2">Factory II (GB2)</option>
+              </select>
+              <input
+                type="text"
+                id="purTrSearchInput"
+                placeholder="Cari No. TR, PIC, Tanggal..."
+                oninput="renderPurchasingTrReference()"
+              />
+            </div>
+            <div style="font-size: 13px; color: #64748b;">
+              Menampilkan <strong id="purTrCountLabel">0</strong> TR
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>No. TR</th>
+                  <th>Factory</th>
+                  <th>Tanggal</th>
+                  <th>PIC PPC</th>
+                  <th>Approval PPC</th>
+                  <th>Status Invoice / AWB / PEB</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="purTrReferenceBody"></tbody>
+            </table>
           </div>
         </div>
       </div>
 
-      <!-- PANEL KHUSUS APPROVAL ATASAN -->
-      <div id="atasanApprovalSection" class="approval-queue-card" style="display: none;">
-        <div class="approval-queue-header">
-          <div>
-            <h3 style="margin: 0; color: #92400e;">⏳ Persetujuan Dokumen Waiting Approval (<span id="pendingQueueCount">0</span>)</h3>
-            <div id="approvalQueueSubtitle" style="font-size: 12.5px; color: #78350f; margin-top: 3px;">
-              Tinjau rincian barang lalu pilih <strong>Approve</strong> atau <strong>Reject</strong>.
+      <!-- ==================== VIEW STANDAR (PPC STAFF & ATASAN PPC) ==================== -->
+      <div id="standardPpcView">
+        <!-- PANEL RINGKASAN DOKUMEN PER KATEGORI -->
+        <div class="overview-banner">
+          <div class="overview-metrics-grid" id="overviewMetricsGrid">
+            <div class="metric-tile" style="--accent: #059669; --icon-bg: #ecfdf5;">
+              <div class="metric-top">
+                <span class="metric-label">Transaksi IN</span>
+                <span class="metric-icon">📥</span>
+              </div>
+              <div class="metric-value"><span id="ovTransaksiInDocs" style="font-size:24px; font-weight:800; color:#059669; margin-left:0;">0</span><span>Dokumen</span></div>
+              <div id="ovTransaksiInSub" class="metric-sub">Status: Received</div>
+            </div>
+
+            <div class="metric-tile" id="cardTransaksiOutGeneral" style="display:none; --accent: #2563eb; --icon-bg: #eff6ff;">
+              <div class="metric-top">
+                <span class="metric-label">Transaksi OUT</span>
+                <span class="metric-icon">📤</span>
+              </div>
+              <div class="metric-value"><span id="ovTransaksiOutDocs" style="font-size:24px; font-weight:800; color:#2563eb; margin-left:0;">0</span><span>Dokumen</span></div>
+              <div id="ovTransaksiOutSub" class="metric-sub">Approved: 0 • Waiting Approval: 0</div>
+            </div>
+
+            <div id="fgOutSubCards" style="display:contents;">
+              <div class="metric-tile" style="--accent: #2563eb; --icon-bg: #eff6ff;">
+                <div class="metric-top">
+                  <span class="metric-label">OUT Export</span>
+                  <span class="metric-icon">📦</span>
+                </div>
+                <div class="metric-value"><span id="ovOutExportDocs" style="font-size:24px; font-weight:800; color:#2563eb; margin-left:0;">0</span><span>Dokumen</span></div>
+                <div id="ovOutExportSub" class="metric-sub">Approved: 0 • Waiting Approval: 0</div>
+              </div>
+
+              <div class="metric-tile" style="--accent: #dc2626; --icon-bg: #fef2f2;">
+                <div class="metric-top">
+                  <span class="metric-label">OUT Scrap</span>
+                  <span class="metric-icon">🗑️</span>
+                </div>
+                <div class="metric-value"><span id="ovOutScrapDocs" style="font-size:24px; font-weight:800; color:#dc2626; margin-left:0;">0</span><span>Dokumen</span></div>
+                <div id="ovOutScrapSub" class="metric-sub">Approved: 0 • Waiting Approval: 0</div>
+              </div>
+
+              <div class="metric-tile" style="--accent: #0d9488; --icon-bg: #f0fdfa;">
+                <div class="metric-top">
+                  <span class="metric-label">OUT Move to Produksi</span>
+                  <span class="metric-icon">🏭</span>
+                </div>
+                <div class="metric-value"><span id="ovOutMoveProdDocs" style="font-size:24px; font-weight:800; color:#0d9488; margin-left:0;">0</span><span>Dokumen</span></div>
+                <div id="ovOutMoveProdSub" class="metric-sub">Approved: 0 • Waiting Approval: 0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flow-ratio-box">
+            <div class="flow-ratio-header">
+              <span id="ratioHeaderLabel"><strong>Status Seluruh Dokumen OUT (Approved vs Waiting Approval)</strong></span>
+              <span id="ratioCaptionText">Approved: 0% (0 dok) • Waiting Approval: 0% (0 dok)</span>
+            </div>
+            <div class="flow-ratio-track">
+              <div id="ratioBarApproved" class="flow-bar-approved" style="width: 0%;"></div>
+              <div id="ratioBarPending" class="flow-bar-pending" style="width: 0%;"></div>
             </div>
           </div>
         </div>
 
-        <table>
-          <thead>
-            <tr>
-              <th>Doc Number</th>
-              <th>Factory</th>
-              <th>Jenis Transaksi</th>
-              <th>Tanggal</th>
-              <th>PIC</th>
-              <th style="text-align:right;">Total Qty</th>
-              <th>Aksi Approval</th>
-            </tr>
-          </thead>
-          <tbody id="atasanApprovalBody"></tbody>
-        </table>
-      </div>
+        <!-- PANEL KHUSUS APPROVAL ATASAN -->
+        <div id="atasanApprovalSection" class="approval-queue-card" style="display: none;">
+          <div class="approval-queue-header">
+            <div>
+              <h3 style="margin: 0; color: #92400e;">⏳ Persetujuan Dokumen Waiting Approval (<span id="pendingQueueCount">0</span>)</h3>
+              <div id="approvalQueueSubtitle" style="font-size: 12.5px; color: #78350f; margin-top: 3px;">
+                Tinjau rincian barang lalu pilih <strong>Approve</strong> atau <strong>Reject</strong>.
+              </div>
+            </div>
+          </div>
 
-      <!-- RIWAYAT DOKUMEN -->
-      <h3 style="margin-top: 10px; margin-bottom: 10px;">Riwayat Dokumen</h3>
-      <div class="card">
-        <div class="history-toolbar">
-          <div class="history-filters">
-            <select id="filterDocFactory" onchange="refreshAllDashboard()">
-              <option value="ALL">Semua Factory (I &amp; II)</option>
-              <option value="GB1">Factory I</option>
-              <option value="GB2">Factory II</option>
-            </select>
-            <select id="filterDocType" onchange="renderHistory()">
-              <option value="all">Semua Tipe</option>
-              <option value="IN">IN</option>
-              <option value="OUT_EXPORT">OUT Export</option>
-              <option value="OUT_SCRAP">OUT Scrap</option>
-              <option value="OUT_MOVE_PRODUKSI">OUT Move to Produksi</option>
-            </select>
-            <select id="filterDocStatus" onchange="renderHistory()">
-              <option value="all">Semua Status</option>
-              <option value="pending">Waiting Approval</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-              <option value="received">Received</option>
-            </select>
-            <input
-              type="text"
-              id="searchHistoryInput"
-              placeholder="Cari Doc No, PIC, Tanggal..."
-              oninput="renderHistory()"
-            />
-            <button type="button" class="btn btn-secondary btn-small" onclick="resetHistoryFilter()">Reset</button>
-          </div>
-          <div style="font-size: 13px; color: #64748b;">
-            Menampilkan <strong id="historyCountLabel">0</strong> dokumen
-          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Doc Number</th>
+                <th>Factory</th>
+                <th>Jenis Transaksi</th>
+                <th>Tanggal</th>
+                <th>PIC</th>
+                <th style="text-align:right;">Total Qty</th>
+                <th>Aksi Approval</th>
+              </tr>
+            </thead>
+            <tbody id="atasanApprovalBody"></tbody>
+          </table>
         </div>
 
-        <table>
-          <thead>
-            <tr>
-              <th>Doc Number</th>
-              <th id="thHistoryFactory">Factory</th>
-              <th>Tipe</th>
-              <th>Tanggal</th>
-              <th>PIC</th>
-              <th>Status Approval</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="historyBody"></tbody>
-        </table>
+        <!-- RIWAYAT DOKUMEN -->
+        <h3 style="margin-top: 10px; margin-bottom: 10px;">Riwayat Dokumen</h3>
+        <div class="card">
+          <div class="history-toolbar">
+            <div class="history-filters">
+              <select id="filterDocFactory" onchange="refreshAllDashboard()">
+                <option value="ALL">Semua Factory (I &amp; II)</option>
+                <option value="GB1">Factory I</option>
+                <option value="GB2">Factory II</option>
+              </select>
+              <select id="filterDocType" onchange="renderHistory()">
+                <option value="all">Semua Tipe</option>
+                <option value="IN">IN</option>
+                <option value="OUT_EXPORT">OUT Export</option>
+                <option value="OUT_SCRAP">OUT Scrap</option>
+                <option value="OUT_MOVE_PRODUKSI">OUT Move to Produksi</option>
+              </select>
+              <select id="filterDocStatus" onchange="renderHistory()">
+                <option value="all">Semua Status</option>
+                <option value="pending">Waiting Approval</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+                <option value="received">Received</option>
+              </select>
+              <input
+                type="text"
+                id="searchHistoryInput"
+                placeholder="Cari Doc No, PIC, Tanggal..."
+                oninput="renderHistory()"
+              />
+              <button type="button" class="btn btn-secondary btn-small" onclick="resetHistoryFilter()">Reset</button>
+            </div>
+            <div style="font-size: 13px; color: #64748b;">
+              Menampilkan <strong id="historyCountLabel">0</strong> dokumen
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Doc Number</th>
+                <th id="thHistoryFactory">Factory</th>
+                <th>Tipe</th>
+                <th>Tanggal</th>
+                <th>PIC</th>
+                <th>Status Approval</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -641,6 +882,78 @@
       <div class="detail-modal-footer">
         <button type="button" class="btn btn-secondary" onclick="tutupRejectModal()">Batal</button>
         <button type="button" class="btn btn-danger" onclick="konfirmasiRejectDoc()">Konfirmasi Reject</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TRACKING FORWARDER, AWB & PEB (KHUSUS ADMIN PURCHASING) -->
+  <div class="detail-modal-overlay" id="exportTrackingModal" onclick="handleTrackingModalBackdrop(event)">
+    <div class="detail-modal-box tracking-modal-box">
+      <div class="detail-modal-header">
+        <h3 style="margin: 0; color: #1e3a8a;">✈️ Update Alur Ekspor (Forwarder → AWB → PPC → PEB)</h3>
+      </div>
+
+      <div style="font-size: 13px; color: #334155; margin-bottom: 12px;">
+        Dokumen Invoice: <strong id="trackInvNoLabel">-</strong> &nbsp;|&nbsp; Ref. TR: <strong id="trackTrNoLabel">-</strong>
+      </div>
+
+      <!-- Tahap 1: Pengiriman Invoice ke Forwarder -->
+      <div class="step-card">
+        <div class="step-card-title">
+          <span>1. Pengiriman Invoice ke Forwarder</span>
+          <a href="/invoice-packing-list.html" class="btn btn-secondary btn-small" style="text-decoration:none; font-size:11px;">Buka Menu Email Forwarder</a>
+        </div>
+        <label class="check-inline">
+          <input type="checkbox" id="trackForwarderSentChk" />
+          <span>Invoice &amp; Packing List sudah dikirim via email ke Forwarder</span>
+        </label>
+      </div>
+
+      <!-- Tahap 2: Balasan AWB dari Forwarder & Kirim ke PPC -->
+      <div class="step-card">
+        <div class="step-card-title">
+          <span>2. Balasan AWB dari Forwarder &amp; Teruskan ke PPC</span>
+        </div>
+        <div class="form-row-2">
+          <div class="track-field">
+            <label for="trackAwbNoInput">Nomor AWB (dari Forwarder)</label>
+            <input type="text" id="trackAwbNoInput" placeholder="Contoh: 131-12345678" />
+          </div>
+          <div class="track-field">
+            <label for="trackFlightInfoInput">Jadwal Flight / Keterangan</label>
+            <input type="text" id="trackFlightInfoInput" placeholder="Contoh: JL720 / 16 Des 2026" />
+          </div>
+        </div>
+        <label class="check-inline">
+          <input type="checkbox" id="trackAwbSentToPpcChk" />
+          <span>AWB sudah diterima Purchasing dan dikirimkan kembali ke PPC</span>
+        </label>
+      </div>
+
+      <!-- Tahap 3: Kirim PEB ke Forwarder Setelah Terima AWB -->
+      <div class="step-card">
+        <div class="step-card-title">
+          <span>3. Kirim PEB ke Forwarder (Setelah Terima AWB)</span>
+        </div>
+        <div class="form-row-2">
+          <div class="track-field">
+            <label for="trackPebNoInput">Nomor PEB / NPE</label>
+            <input type="text" id="trackPebNoInput" placeholder="Contoh: 001234 / 16-12-2026" />
+          </div>
+          <div class="track-field">
+            <label for="trackPebDateInput">Tanggal Kirim PEB</label>
+            <input type="date" id="trackPebDateInput" />
+          </div>
+        </div>
+        <label class="check-inline">
+          <input type="checkbox" id="trackPebSentToForwarderChk" />
+          <span>Dokumen PEB sudah dikirim ke Forwarder</span>
+        </label>
+      </div>
+
+      <div class="detail-modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="tutupTrackingModal()">Batal</button>
+        <button type="button" class="btn btn-primary" onclick="simpanExportTracking()">Simpan Update Progres</button>
       </div>
     </div>
   </div>
@@ -717,9 +1030,10 @@
     const isAtasan = userRole === 'atasan';
     const isStaff = userRole === 'staff';
     const isAdmin = userRole === 'admin' || userRole === 'admin-purchasing' || userRole === 'admin_purchasing';
-    const canApprove = isAtasan; // Approval khusus role Atasan (Admin Purchasing tidak approve TR)
+    const canApprove = isAtasan; // Approval TR khusus role Atasan PPC
 
     let pendingRejectKey = null;
+    let activeTrackingInvoiceId = null;
 
     function isTwoCardSystem() {
       return ACTIVE_SYSTEM_KEY === 'SPARE_PART_MOLD' || ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL';
@@ -852,10 +1166,27 @@
       }
       ensureSidebarCloseWired(sidebarNav);
       applySidebarState();
-      applySystemSpecificLabels();
 
       const topbarTitle = document.getElementById('topbarPageTitle');
       const roleBadge = document.getElementById('topbarRoleBadge');
+      const purchasingView = document.getElementById('purchasingAdminView');
+      const standardPpcView = document.getElementById('standardPpcView');
+
+      roleBadge.classList.remove('atasan', 'admin');
+
+      if (isAdmin && ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
+        purchasingView.style.display = 'block';
+        standardPpcView.style.display = 'none';
+        topbarTitle.textContent = `Dashboard Purchasing (Invoice, AWB & PEB) — ${activeSys.name}`;
+        roleBadge.textContent = `🧾 ${currentUser.display_name || 'Admin Purchasing'} | Purchasing Dept.`;
+        roleBadge.classList.add('admin');
+        return;
+      }
+
+      purchasingView.style.display = 'none';
+      standardPpcView.style.display = 'block';
+      applySystemSpecificLabels();
+
       const scopeInfo = getRoleScopeInfo();
       const factoryFilterEl = document.getElementById('filterDocFactory');
       const thHistoryFactory = document.getElementById('thHistoryFactory');
@@ -866,8 +1197,6 @@
         if (optGB1) optGB1.textContent = getFactoryLabel('GB1');
         if (optGB2) optGB2.textContent = getFactoryLabel('GB2');
       }
-
-      roleBadge.classList.remove('atasan', 'admin');
 
       if (isStaff) {
         const facLabel = getFactoryLabel(scopeInfo.lockedFactory);
@@ -1051,7 +1380,359 @@
       return `<button type="button" class="btn ${btnVariant} btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Detail OUT</button>`;
     }
 
-    // ================= 1. PANEL RINGKASAN DOKUMEN PER KATEGORI =================
+    // ================= DASHBOARD KHUSUS ADMIN PURCHASING =================
+    function getInvoiceApprovalStage(inv) {
+      const st = String(inv?.status || 'pending').toLowerCase();
+      if (st === 'approved' || st === 'completed') return 'approved';
+      if (st === 'rejected') return 'rejected';
+      return 'waiting_approval';
+    }
+
+    function getInvoiceLogisticsStage(inv) {
+      const approval = getInvoiceApprovalStage(inv);
+      if (approval === 'rejected') return 'rejected';
+      if (inv?.peb_sent_to_forwarder_at || inv?.peb_sent) return 'peb_sent';
+      if (inv?.awb_sent_to_ppc_at || inv?.awb_sent_to_ppc) return 'awb_sent_ppc';
+      if (String(inv?.awb_no || '').trim()) return 'awb_received';
+      if (inv?.forwarder_sent_at || inv?.sent_to_forwarder) return 'sent_forwarder';
+      return approval === 'approved' ? 'approved' : 'waiting_approval';
+    }
+
+    function renderPurchasingOverview() {
+      const fgExportTrs = getSystemFilteredRequests().filter(r =>
+        Boolean(getDocNumber(r)) && r.type === 'OUT' && getOutSubType(r) === 'export'
+      );
+      const approvedExportTrs = fgExportTrs.filter(r => {
+        const st = getEffectiveDocStatus(r);
+        return st === 'approved' || st === 'completed';
+      });
+      const trReadyForInvoice = approvedExportTrs.filter(r => !findLinkedInvoiceForTr(r));
+
+      let invWaiting = 0;
+      let invApproved = 0;
+      let invRejected = 0;
+      let awbInProgress = 0;
+      let awbSentToPpcCount = 0;
+      let pebDoneCount = 0;
+
+      allInvoices.forEach(inv => {
+        const ap = getInvoiceApprovalStage(inv);
+        const stage = getInvoiceLogisticsStage(inv);
+        if (ap === 'waiting_approval') invWaiting += 1;
+        else if (ap === 'approved') invApproved += 1;
+        else if (ap === 'rejected') invRejected += 1;
+
+        if (stage === 'sent_forwarder' || stage === 'awb_received' || stage === 'awb_sent_ppc') {
+          awbInProgress += 1;
+        }
+        if (stage === 'awb_sent_ppc' || stage === 'peb_sent') {
+          awbSentToPpcCount += 1;
+        }
+        if (stage === 'peb_sent') {
+          pebDoneCount += 1;
+        }
+      });
+
+      document.getElementById('purTrReadyCount').textContent = trReadyForInvoice.length.toLocaleString('id-ID');
+      document.getElementById('purTrReadySub').textContent = `Total TR Export Approved: ${approvedExportTrs.length.toLocaleString('id-ID')}`;
+
+      document.getElementById('purInvWaitingCount').textContent = invWaiting.toLocaleString('id-ID');
+      document.getElementById('purInvWaitingSub').textContent = `Approved: ${invApproved} • Rejected: ${invRejected}`;
+
+      document.getElementById('purAwbProcessCount').textContent = awbInProgress.toLocaleString('id-ID');
+      document.getElementById('purAwbProcessSub').textContent = `AWB diterima & dikirim ke PPC: ${awbSentToPpcCount}`;
+
+      document.getElementById('purPebDoneCount').textContent = pebDoneCount.toLocaleString('id-ID');
+      document.getElementById('purPebDoneSub').textContent = `Total Invoice dibuat: ${allInvoices.length.toLocaleString('id-ID')}`;
+
+      const activeTotal = Math.max(0, allInvoices.length - invRejected);
+      const inProgTotal = Math.max(0, activeTotal - pebDoneCount);
+      const pctDone = activeTotal > 0 ? Math.round((pebDoneCount / activeTotal) * 100) : 0;
+      const pctProg = activeTotal > 0 ? (100 - pctDone) : 0;
+
+      document.getElementById('purRatioBarDone').style.width = `${pctDone}%`;
+      document.getElementById('purRatioBarProgress').style.width = `${pctProg}%`;
+      document.getElementById('purRatioCaption').textContent =
+        `Selesai PEB: ${pctDone}% (${pebDoneCount} dok) • Dalam Proses: ${pctProg}% (${inProgTotal} dok)`;
+    }
+
+    function resetPurchasingInvFilter() {
+      document.getElementById('purInvStatusFilter').value = 'all';
+      document.getElementById('purInvSearchInput').value = '';
+      renderPurchasingInvoiceTable();
+    }
+
+    function renderPurchasingInvoiceTable() {
+      const statusFilter = document.getElementById('purInvStatusFilter').value;
+      const keyword = document.getElementById('purInvSearchInput').value.trim().toLowerCase();
+
+      const filtered = [...allInvoices]
+        .sort((a, b) => new Date(b.created_at || b.doc_date || 0) - new Date(a.created_at || a.doc_date || 0))
+        .filter(inv => {
+          const ap = getInvoiceApprovalStage(inv);
+          const stage = getInvoiceLogisticsStage(inv);
+
+          if (statusFilter === 'waiting_approval' && ap !== 'waiting_approval') return false;
+          if (statusFilter === 'approved' && ap !== 'approved') return false;
+          if (statusFilter === 'rejected' && ap !== 'rejected') return false;
+          if (statusFilter === 'sent_forwarder' && stage !== 'sent_forwarder') return false;
+          if (statusFilter === 'awb_received' && stage !== 'awb_received') return false;
+          if (statusFilter === 'awb_sent_ppc' && stage !== 'awb_sent_ppc') return false;
+          if (statusFilter === 'peb_sent' && stage !== 'peb_sent') return false;
+
+          if (keyword) {
+            const hay = [
+              inv.invoice_no,
+              inv.tr_no,
+              inv.si_no,
+              inv.po_no,
+              inv.consignee,
+              inv.awb_no,
+              inv.peb_no,
+              inv.doc_date
+            ].map(v => String(v ?? '').toLowerCase()).join(' | ');
+            if (!hay.includes(keyword)) return false;
+          }
+          return true;
+        });
+
+      document.getElementById('purInvCountLabel').textContent = filtered.length.toLocaleString('id-ID');
+      const tbody = document.getElementById('purInvoiceBody');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Belum ada dokumen invoice yang cocok.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(inv => {
+        const invId = escAttr(String(inv.id ?? ''));
+        const invIdParam = encodeURIComponent(String(inv.id ?? ''));
+        const ap = getInvoiceApprovalStage(inv);
+        const approvalBadge = ap === 'approved'
+          ? '<span class="pill-mini" style="background:#d1fae5;color:#065f46;">Approved Atasan</span>'
+          : (ap === 'rejected'
+              ? '<span class="pill-mini" style="background:#fee2e2;color:#991b1b;">Rejected</span>'
+              : '<span class="pill-mini" style="background:#fef3c7;color:#92400e;">Waiting Approval</span>');
+
+        const awbNo = String(inv.awb_no || '').trim();
+        let awbCellHtml = '<span style="color:#64748b;font-size:12px;">Belum ada AWB</span>';
+        if (awbNo) {
+          const ppcBadge = inv.awb_sent_to_ppc_at
+            ? '<span class="pill-mini" style="background:#dbeafe;color:#1e40af;">✓ AWB Terkirim ke PPC</span>'
+            : '<span class="pill-mini" style="background:#fef3c7;color:#92400e;">Belum kirim ke PPC</span>';
+          awbCellHtml = `<div style="font-weight:700;font-size:12.5px;">${escAttr(awbNo)}</div><div style="margin-top:3px;">${ppcBadge}</div>`;
+        } else if (inv.forwarder_sent_at) {
+          awbCellHtml = '<span class="pill-mini" style="background:#e0f2fe;color:#0369a1;">Menunggu balasan AWB</span>';
+        }
+
+        const pebNo = String(inv.peb_no || '').trim();
+        let pebCellHtml = '<span style="color:#64748b;font-size:12px;">Menunggu AWB</span>';
+        if (inv.peb_sent_to_forwarder_at) {
+          pebCellHtml = `<div style="font-weight:700;font-size:12.5px;">${escAttr(pebNo || 'PEB Tercatat')}</div><div style="margin-top:3px;"><span class="pill-mini" style="background:#d1fae5;color:#065f46;">✓ PEB Terkirim ke Forwarder</span></div>`;
+        } else if (awbNo) {
+          pebCellHtml = `<div style="font-size:12px;">${pebNo ? escAttr(pebNo) : 'Siap kirim PEB'}</div><div style="margin-top:3px;"><span class="pill-mini" style="background:#fef3c7;color:#92400e;">Belum kirim PEB</span></div>`;
+        }
+
+        return `
+          <tr>
+            <td>
+              <strong>${escAttr(inv.invoice_no || '-')}</strong>
+              <div style="font-size:11.5px;color:#64748b;">Tgl: ${escAttr(inv.doc_date || '-')}</div>
+            </td>
+            <td>${escAttr(inv.tr_no || '-')}</td>
+            <td>${escAttr(inv.consignee || '-')}</td>
+            <td>${approvalBadge}</td>
+            <td>${awbCellHtml}</td>
+            <td>${pebCellHtml}</td>
+            <td>
+              <div class="action-group">
+                <a href="/preview-invoice.html?id=${invIdParam}&from=dashboard" class="btn btn-primary btn-small">Preview</a>
+                <button type="button" class="btn btn-sky btn-small" onclick="bukaTrackingModal('${invId}')">AWB &amp; PEB</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderPurchasingTrReference() {
+      const modeFilter = document.getElementById('purTrFilter').value;
+      const factoryFilter = document.getElementById('purTrFactoryFilter').value;
+      const keyword = document.getElementById('purTrSearchInput').value.trim().toLowerCase();
+
+      const trList = getSystemFilteredRequests()
+        .filter(r => Boolean(getDocNumber(r)) && r.type === 'OUT' && getOutSubType(r) === 'export')
+        .filter(r => {
+          if (factoryFilter !== 'ALL' && getDocFactoryKey(r) !== factoryFilter) return false;
+          const st = getEffectiveDocStatus(r);
+          const isTrApproved = st === 'approved' || st === 'completed';
+          const linkedInv = findLinkedInvoiceForTr(r);
+
+          if (modeFilter === 'ready' && !(isTrApproved && !linkedInv)) return false;
+          if (modeFilter === 'invoiced' && !linkedInv) return false;
+          if (modeFilter === 'pending_ppc' && st !== 'pending') return false;
+
+          if (keyword) {
+            const hay = [
+              getDocNumber(r),
+              getFactoryLabel(getDocFactoryKey(r)),
+              r.tanggal,
+              r.surindo_pic || r.pic || r.created_by,
+              linkedInv?.invoice_no,
+              linkedInv?.awb_no,
+              linkedInv?.peb_no
+            ].map(v => String(v ?? '').toLowerCase()).join(' | ');
+            if (!hay.includes(keyword)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+
+      document.getElementById('purTrCountLabel').textContent = trList.length.toLocaleString('id-ID');
+      const tbody = document.getElementById('purTrReferenceBody');
+
+      if (trList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Tidak ada data TR Export yang sesuai filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = trList.map(r => {
+        const docNo = getDocNumber(r);
+        const factoryKey = getDocFactoryKey(r);
+        const st = getEffectiveDocStatus(r);
+        const isTrApproved = st === 'approved' || st === 'completed';
+        const linkedInv = findLinkedInvoiceForTr(r);
+        const trIdParam = encodeURIComponent(String(r.id ?? ''));
+
+        let statusChainHtml = '<span style="color:#64748b;font-size:12px;">Menunggu Approval PPC</span>';
+        let actionHtml = `<a href="/preview.html?id=${trIdParam}&from=dashboard" class="btn btn-secondary btn-small">Preview TR</a>`;
+
+        if (linkedInv) {
+          const invIdParam = encodeURIComponent(String(linkedInv.id ?? ''));
+          const awbInfo = linkedInv.awb_no ? ` • AWB: ${escAttr(linkedInv.awb_no)}` : '';
+          const pebInfo = linkedInv.peb_sent_to_forwarder_at ? ' • PEB ✓' : '';
+          statusChainHtml = `<span class="pill-mini" style="background:#f5f3ff;color:#5b21b6;">Inv: ${escAttr(linkedInv.invoice_no || '-')}</span><div style="font-size:11.5px;color:#475569;margin-top:2px;">${awbInfo}${pebInfo}</div>`;
+          actionHtml += ` <a href="/preview-invoice.html?id=${invIdParam}&from=dashboard" class="btn btn-primary btn-small">Lihat Invoice</a>`;
+        } else if (isTrApproved) {
+          statusChainHtml = '<span class="pill-mini" style="background:#fef3c7;color:#92400e;">Siap Dibuatkan Invoice</span>';
+          actionHtml += ` <a href="/tambah-invoice-packing-list.html?trId=${trIdParam}&from=dashboard" class="btn btn-invoice btn-small">+ Buat Invoice</a>`;
+        }
+
+        return `
+          <tr>
+            <td><strong>${escAttr(docNo)}</strong></td>
+            <td>${getFactoryBadgeHtml(factoryKey)}</td>
+            <td>${escAttr(r.tanggal || '-')}</td>
+            <td>${escAttr(r.surindo_pic || r.pic || r.created_by || '-')}</td>
+            <td>${renderStatusBadgeHtml(st)}</td>
+            <td>${statusChainHtml}</td>
+            <td><div class="action-group">${actionHtml}</div></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ================= MODAL TRACKING FORWARDER, AWB & PEB =================
+    function bukaTrackingModal(invId) {
+      const inv = allInvoices.find(item => String(item.id) === String(invId));
+      if (!inv) return alert('Data invoice tidak ditemukan.');
+
+      activeTrackingInvoiceId = String(inv.id);
+      document.getElementById('trackInvNoLabel').textContent = inv.invoice_no || '-';
+      document.getElementById('trackTrNoLabel').textContent = inv.tr_no || '-';
+
+      document.getElementById('trackForwarderSentChk').checked = Boolean(inv.forwarder_sent_at);
+      document.getElementById('trackAwbNoInput').value = inv.awb_no || '';
+      document.getElementById('trackFlightInfoInput').value = inv.flight_info || '';
+      document.getElementById('trackAwbSentToPpcChk').checked = Boolean(inv.awb_sent_to_ppc_at);
+      document.getElementById('trackPebNoInput').value = inv.peb_no || '';
+      document.getElementById('trackPebDateInput').value = inv.peb_date || '';
+      document.getElementById('trackPebSentToForwarderChk').checked = Boolean(inv.peb_sent_to_forwarder_at);
+
+      document.getElementById('exportTrackingModal').classList.add('open');
+    }
+
+    function tutupTrackingModal() {
+      activeTrackingInvoiceId = null;
+      document.getElementById('exportTrackingModal').classList.remove('open');
+    }
+
+    function handleTrackingModalBackdrop(e) {
+      if (e.target.id === 'exportTrackingModal') {
+        tutupTrackingModal();
+      }
+    }
+
+    function simpanExportTracking() {
+      if (!activeTrackingInvoiceId) return;
+      const idx = allInvoices.findIndex(item => String(item.id) === activeTrackingInvoiceId);
+      if (idx === -1) return;
+
+      const inv = allInvoices[idx];
+      const forwarderSent = document.getElementById('trackForwarderSentChk').checked;
+      const awbNo = document.getElementById('trackAwbNoInput').value.trim();
+      const flightInfo = document.getElementById('trackFlightInfoInput').value.trim();
+      const awbSentPpc = document.getElementById('trackAwbSentToPpcChk').checked;
+      const pebNo = document.getElementById('trackPebNoInput').value.trim();
+      const pebDate = document.getElementById('trackPebDateInput').value;
+      const pebSentForwarder = document.getElementById('trackPebSentToForwarderChk').checked;
+
+      if (awbSentPpc && !awbNo) {
+        alert('Isi Nomor AWB terlebih dahulu sebelum menandai AWB sudah dikirim ke PPC.');
+        document.getElementById('trackAwbNoInput').focus();
+        return;
+      }
+
+      if (pebSentForwarder && !awbNo) {
+        alert('PEB dikirim ke Forwarder setelah menerima AWB. Pastikan Nomor AWB sudah diisi.');
+        document.getElementById('trackAwbNoInput').focus();
+        return;
+      }
+
+      if (pebSentForwarder && !pebNo) {
+        alert('Isi Nomor PEB terlebih dahulu sebelum menandai PEB sudah dikirim ke Forwarder.');
+        document.getElementById('trackPebNoInput').focus();
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const updatedInv = {
+        ...inv,
+        forwarder_sent_at: forwarderSent ? (inv.forwarder_sent_at || nowIso) : '',
+        awb_no: awbNo,
+        flight_info: flightInfo,
+        awb_received_at: awbNo ? (inv.awb_received_at || nowIso) : '',
+        awb_sent_to_ppc_at: awbSentPpc ? (inv.awb_sent_to_ppc_at || nowIso) : '',
+        peb_no: pebNo,
+        peb_date: pebDate,
+        peb_sent_to_forwarder_at: pebSentForwarder ? (inv.peb_sent_to_forwarder_at || nowIso) : ''
+      };
+
+      allInvoices[idx] = updatedInv;
+      localStorage.setItem('invoices', JSON.stringify(allInvoices));
+
+      // Sinkronkan informasi Invoice, AWB & PEB ke dokumen TR terkait agar PPC dapat memantau
+      const trIdx = allRequests.findIndex(r =>
+        (inv.tr_id && String(r.id ?? '') === String(inv.tr_id)) ||
+        (inv.tr_no && String(getDocNumber(r)).trim() === String(inv.tr_no).trim())
+      );
+      if (trIdx !== -1) {
+        allRequests[trIdx] = {
+          ...allRequests[trIdx],
+          invoice_no: updatedInv.invoice_no || allRequests[trIdx].invoice_no || '',
+          awb_no: updatedInv.awb_no || '',
+          awb_sent_to_ppc_at: updatedInv.awb_sent_to_ppc_at || '',
+          peb_no: updatedInv.peb_no || '',
+          peb_sent_to_forwarder_at: updatedInv.peb_sent_to_forwarder_at || ''
+        };
+        localStorage.setItem('requests', JSON.stringify(allRequests));
+      }
+
+      tutupTrackingModal();
+      refreshAllDashboard();
+    }
+
+    // ================= 1. PANEL RINGKASAN DOKUMEN PER KATEGORI (PPC) =================
     function renderSummary() {
       const scopedDocs = getScopedRequests();
 
@@ -1146,7 +1827,7 @@
       document.getElementById('ratioCaptionText').textContent = `Approved: ${pctApproved}% (${totalApprovalApprovedDocs} dok) • Waiting Approval: ${pctWaiting}% (${totalApprovalWaitingDocs} dok)`;
     }
 
-    // ================= 2. ANTREAN APPROVAL KHUSUS ATASAN =================
+    // ================= 2. ANTREAN APPROVAL KHUSUS ATASAN PPC =================
     function renderAtasanQueue() {
       const section = document.getElementById('atasanApprovalSection');
       if (!canApprove) {
@@ -1294,7 +1975,7 @@
       refreshAllDashboard();
     }
 
-    // ================= 3. RIWAYAT DOKUMEN =================
+    // ================= 3. RIWAYAT DOKUMEN (PPC) =================
     function resetHistoryFilter() {
       const scopeInfo = getRoleScopeInfo();
       if (scopeInfo.mode === 'multi') {
@@ -1341,7 +2022,8 @@
               statusDisplay,
               r.production_destination,
               r.remarks,
-              r.rejected_reason
+              r.rejected_reason,
+              r.awb_no
             ].map(v => String(v ?? '').toLowerCase()).join(' | ');
             if (!hay.includes(keyword)) return false;
           }
@@ -1364,10 +2046,15 @@
         const factoryKey = getDocFactoryKey(r);
         const subType = getOutSubType(r);
         const st = getEffectiveDocStatus(r);
-        const statusBadge = renderStatusBadgeHtml(st);
+        const linkedInv = (r.type === 'OUT' && subType === 'export') ? findLinkedInvoiceForTr(r) : null;
 
+        let extraAwbBadge = '';
+        if (linkedInv && linkedInv.awb_sent_to_ppc_at && linkedInv.awb_no) {
+          extraAwbBadge = `<div style="margin-top:3px;"><span class="pill-mini" style="background:#e0f2fe;color:#0369a1;">AWB: ${escAttr(linkedInv.awb_no)}</span></div>`;
+        }
+
+        const statusBadge = renderStatusBadgeHtml(st) + extraAwbBadge;
         const lookupKey = escAttr(getDocLookupKey(r));
-        const idParam = encodeURIComponent(String(r.id ?? ''));
         const detailOrPreviewBtn = getDocumentPreviewActionHtml(r, 'btn-primary');
 
         let roleActionBtns = '';
@@ -1378,14 +2065,6 @@
             <button type="button" class="btn btn-approve btn-small" onclick="prosesApprovalDoc('${lookupKey}', 'approved')">Approve</button>
             <button type="button" class="btn btn-danger btn-small" onclick="bukaModalReject('${lookupKey}')">Reject</button>
           `;
-        } else if (isAdmin && r.type === 'OUT' && subType === 'export' && ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS' && (st === 'approved' || st === 'completed')) {
-          const existingInv = findLinkedInvoiceForTr(r);
-          if (existingInv) {
-            const invIdParam = encodeURIComponent(String(existingInv.id ?? ''));
-            roleActionBtns = `<a href="/preview-invoice.html?id=${invIdParam}" class="btn btn-secondary btn-small">🧾 Lihat Invoice &amp; PL</a>`;
-          } else {
-            roleActionBtns = `<a href="/invoice-packing-list.html?trId=${idParam}" class="btn btn-invoice btn-small">🧾 Buat Invoice &amp; PL</a>`;
-          }
         }
 
         const factoryCell = showFactoryCol ? `<td>${getFactoryBadgeHtml(factoryKey)}</td>` : '';
@@ -1463,7 +2142,7 @@
       document.getElementById('detailMetaGrid').innerHTML = `
         <div><strong>Doc Number:</strong> ${escAttr(getDocNumber(doc) || '-')}</div>
         <div><strong>Tanggal:</strong> ${escAttr(doc.tanggal || '-')}</div>
-        <div><strong>PIC:</strong> ${escAttr(doc.surindo_pic || doc.pic || r.received_by || doc.created_by || '-')}</div>
+        <div><strong>PIC:</strong> ${escAttr(doc.surindo_pic || doc.pic || doc.received_by || doc.created_by || '-')}</div>
         <div><strong>Jenis:</strong> ${escAttr(jenisText)}</div>
         <div><strong>Factory:</strong> ${escAttr(getFactoryLabel(docFactoryKey))}</div>
         <div><strong>Status:</strong> ${escAttr(statusText)}${doc.approved_by ? ` (${escAttr(doc.approved_by)})` : ''}</div>
@@ -1594,6 +2273,14 @@
     function refreshAllDashboard() {
       allRequests = JSON.parse(localStorage.getItem('requests') || '[]');
       allInvoices = JSON.parse(localStorage.getItem('invoices') || '[]');
+
+      if (isAdmin && ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
+        renderPurchasingOverview();
+        renderPurchasingInvoiceTable();
+        renderPurchasingTrReference();
+        return;
+      }
+
       renderSummary();
       renderAtasanQueue();
       renderHistory();
