@@ -543,7 +543,7 @@
                 <input type="text" id="consigneeInput" />
               </div>
             </div>
-            <div class="grid-2" style="margin-bottom:0;">
+            <div class="grid-2">
               <div class="form-group">
                 <label for="consigneeAddressInput">Address</label>
                 <input type="text" id="consigneeAddressInput" />
@@ -551,6 +551,16 @@
               <div class="form-group">
                 <label for="picConsigneeInput">PIC</label>
                 <input type="text" id="picConsigneeInput" />
+              </div>
+            </div>
+            <div class="grid-2" style="margin-bottom:0;">
+              <div class="form-group">
+                <label for="consigneeTelInput">Tel</label>
+                <input type="text" id="consigneeTelInput" placeholder="Masukkan nomor telepon" />
+              </div>
+              <div class="form-group">
+                <label for="consigneeFaxInput">Fax</label>
+                <input type="text" id="consigneeFaxInput" placeholder="Masukkan nomor fax" />
               </div>
             </div>
 
@@ -1167,6 +1177,26 @@
         tr?.address ||
         tr?.alamat ||
         tr?.destination_address ||
+        ''
+      ).trim();
+    }
+
+    function getTrTel(tr) {
+      return String(
+        tr?.supplier_tel ||
+        tr?.consignee_tel ||
+        tr?.tel ||
+        tr?.phone ||
+        tr?.no_telp ||
+        ''
+      ).trim();
+    }
+
+    function getTrFax(tr) {
+      return String(
+        tr?.supplier_fax ||
+        tr?.consignee_fax ||
+        tr?.fax ||
         ''
       ).trim();
     }
@@ -1791,6 +1821,8 @@
       document.getElementById('consigneeInput').value = '';
       document.getElementById('consigneeAddressInput').value = '';
       document.getElementById('picConsigneeInput').value = '';
+      document.getElementById('consigneeTelInput').value = '';
+      document.getElementById('consigneeFaxInput').value = '';
       extraPartiesData = [];
       renderExtraParties();
 
@@ -1876,6 +1908,8 @@
       const deliveryVal = rawItems[0]?.category || 'Finish Ball';
       const stuffing = getTrStuffingDate(tr);
       const trAddress = getTrAddress(tr);
+      const trTel = getTrTel(tr);
+      const trFax = getTrFax(tr);
       const destSource = `${trAddress} ${tr.supplier_name || ''}`;
       const parsedDest = parseDestinationCityAndCountry(destSource);
       const soldTypeVal = resolveTrSoldType(tr, parsedDest.country);
@@ -1892,6 +1926,8 @@
       document.getElementById('consigneeInput').value = tr.supplier_name || 'SUMITOMO RUBBER INDUSTRIES, LTD.';
       document.getElementById('consigneeAddressInput').value = trAddress;
       document.getElementById('picConsigneeInput').value = tr.supplier_pic || '';
+      document.getElementById('consigneeTelInput').value = trTel;
+      document.getElementById('consigneeFaxInput').value = trFax;
 
       document.getElementById('portLoadingInput').value = 'JAKARTA';
       document.getElementById('countryLoadingInput').value = 'INDONESIA';
@@ -2107,6 +2143,8 @@
         consignee: document.getElementById('consigneeInput').value.trim(),
         consignee_address: document.getElementById('consigneeAddressInput').value.trim(),
         pic_consignee: document.getElementById('picConsigneeInput').value.trim(),
+        consignee_tel: document.getElementById('consigneeTelInput').value.trim(),
+        consignee_fax: document.getElementById('consigneeFaxInput').value.trim(),
         additional_parties: extraPartiesData,
         port_loading: document.getElementById('portLoadingInput').value.trim().toUpperCase(),
         country_loading: document.getElementById('countryLoadingInput').value.trim().toUpperCase(),
