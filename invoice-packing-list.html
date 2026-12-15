@@ -128,6 +128,16 @@
       background: #fee2e2;
       color: #991b1b;
     }
+    .badge-sent-fw {
+      display: inline-block;
+      margin-top: 3px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
     .table-wrap {
       overflow-x: auto;
     }
@@ -173,7 +183,6 @@
       color: #1e293b;
     }
 
-    /* Modal Email Forwarder */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -446,7 +455,6 @@
       applySidebarState();
     }
 
-    // Delegasi global agar tombol close sidebar tetap jalan walau isi #sidebarNav di-render ulang
     document.addEventListener('click', (e) => {
       const closeTrigger = e.target.closest(
         '.burger-btn-sidebar, [data-close-sidebar], .btn-close-sidebar, .sidebar-close, #closeSidebar'
@@ -555,11 +563,37 @@
       localStorage.setItem(INVOICES_STORAGE_KEY, JSON.stringify(list));
     }
 
-    function renderStatusBadge(status) {
-      const st = String(status || 'pending').toLowerCase();
-      if (st === 'approved') return '<span class="badge-approved">Approved</span>';
-      if (st === 'rejected') return '<span class="badge-rejected">Rejected</span>';
-      return '<span class="badge-waiting">Waiting Approval</span>';
+    function markForwarderSent(invoiceId, forwarderTo) {
+      if (!invoiceId) return;
+      const list = getInvoices();
+      const idx = list.findIndex((item) => String(item.id) === String(invoiceId));
+      if (idx === -1) return;
+
+      const current = list[idx];
+      const nowIso = new Date().toISOString();
+      list[idx] = {
+        ...current,
+        forwarder_sent_at: current.forwarder_sent_at || nowIso,
+        forwarder_last_sent_at: nowIso,
+        forwarder_email: forwarderTo || current.forwarder_email || 'airindoame@gmail.com',
+        forwarder_sent_by: currentUser?.display_name || current.forwarder_sent_by || 'Admin Purchasing'
+      };
+      saveInvoices(list);
+      activeEmailInvoice = list[idx];
+      renderInvoiceHistory();
+    }
+
+    function renderStatusBadge(inv) {
+      const st = String(inv?.status || 'pending').toLowerCase();
+      let mainBadge = '<span class="badge-waiting">Waiting Approval</span>';
+      if (st === 'approved') mainBadge = '<span class="badge-approved">Approved</span>';
+      else if (st === 'rejected') mainBadge = '<span class="badge-rejected">Rejected</span>';
+
+      const fwBadge = inv?.forwarder_sent_at
+        ? '<div><span class="badge-sent-fw">✓ Forwarder Sent</span></div>'
+        : '';
+
+      return `${mainBadge}${fwBadge}`;
     }
 
     function deleteInvoice(id) {
@@ -576,7 +610,6 @@
       renderInvoiceHistory();
     }
 
-    // --- Helper Format Tanggal Pick Up (Hari DD-MM-YYYY) ---
     function formatPickupDate(rawDate) {
       if (!rawDate) return '-';
       const hariList = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', "Jum'at", 'Sabtu'];
@@ -603,7 +636,6 @@
       return `${hari} ${dd}-${mm}-${yyyy}`;
     }
 
-    // --- Helper Ambil Kategori, Gross Weight, Carton, & Tujuan ---
     function extractInvoiceMeta(inv) {
       const items = Array.isArray(inv.items) ? inv.items : [];
       const firstItem = items[0] || {};
@@ -673,7 +705,6 @@
       };
     }
 
-    // --- Helper Format & Render Dokumen Persis Preview Invoice ---
     const INVOICE_MONTHS_EN = [
       'January', 'February', 'March', 'April', 'May', 'June',
       'July', 'August', 'September', 'October', 'November', 'December'
@@ -798,9 +829,9 @@
       const approverPos = inv.position || 'GM Purchasing Dept.';
 
       const approvalStampHtml = st === 'approved'
-        ? `<div style="display:inline-flex;flex-direction:column;align-items:center;border:1.5px solid #047857;border-radius:4px;padding:2px 6px;color:#065f46;background:#ecfdf5;font-size:7.5px;line-height:1.15;"><strong>APPROVED</strong><span>${esc(approverName)}</span></div>`
+        ? `<div style="display:inline-flex;flex-direction:column;align-items:center;border:1.5px solid #047857;border-radius:4px;padding:2px 6px;color:#065f46;background:#ecfdf5;font-size:7.5px;line-height:1.15;"><strong>Approved By: ${esc(approverName)}</strong><span>Digitally Approved</span></div>`
         : st === 'rejected'
-          ? `<div style="display:inline-flex;flex-direction:column;align-items:center;border:1.5px solid #b91c1c;border-radius:4px;padding:2px 6px;color:#991b1b;background:#fef2f2;font-size:7.5px;line-height:1.15;"><strong>REJECTED</strong><span>${esc(approverName)}</span></div>`
+          ? `<div style="display:inline-flex;flex-direction:column;align-items:center;border:1.5px solid #b91c1c;border-radius:4px;padding:2px 6px;color:#991b1b;background:#fef2f2;font-size:7.5px;line-height:1.15;"><strong>Rejected By: ${esc(approverName)}</strong><span>${esc(inv.rejected_reason || 'Rejected')}</span></div>`
           : '';
 
       return `
@@ -936,9 +967,9 @@
             </table>
 
             <div style="margin-top:8px;padding-top:4px;display:flex;justify-content:flex-end;background:#fff;">
-              <div style="width:215px;text-align:center;line-height:1.32;font-size:9.5px;">
+              <div style="width:230px;text-align:center;line-height:1.32;font-size:9.5px;">
                 <div style="font-weight:700;font-size:9.5px;margin-bottom:2px;">PT. SUMI RUBBER INDONESIA</div>
-                <div style="min-height:32px;display:flex;align-items:center;justify-content:center;margin:2px 0;">${approvalStampHtml}</div>
+                <div style="min-height:36px;display:flex;align-items:center;justify-content:center;margin:2px 0;">${approvalStampHtml}</div>
                 <div style="font-weight:700;font-size:9.5px;text-decoration:underline;">${esc(approverName)}</div>
                 <div style="font-size:9px;">${esc(approverPos)}</div>
               </div>
@@ -948,7 +979,6 @@
       `;
     }
 
-    // --- Generator File PDF Invoice & Packing List Persis Preview ---
     async function createInvoicePdfFile(inv) {
       const safeInvNo = String(inv.invoice_no || 'INVOICE').replace(/[^\w\-]+/g, '_');
       const fileName = `${safeInvNo}.pdf`;
@@ -1138,6 +1168,7 @@
         activeInvoicePdf = await createInvoicePdfFile(activeEmailInvoice);
       }
 
+      const targetInvoiceId = activeEmailInvoice.id;
       const to = document.getElementById('emailToInput').value.trim();
       const ccRaw = document.getElementById('emailCcInput').value.trim();
       const subject = document.getElementById('emailSubjectInput').value.trim();
@@ -1153,12 +1184,14 @@
             text: body,
             files: [activeInvoicePdf.file]
           });
+          markForwarderSent(targetInvoiceId, to);
           return;
         } catch (err) {
           if (err && err.name === 'AbortError') return;
         }
       }
 
+      markForwarderSent(targetInvoiceId, to);
       await downloadCurrentInvoicePdf();
 
       const emailAddressesOnly = ccRaw
@@ -1193,7 +1226,7 @@
           <td>${esc(inv.po_no || '-')}</td>
           <td>${esc(inv.doc_date || '-')}</td>
           <td>${esc(inv.consignee || '-')}</td>
-          <td>${renderStatusBadge(inv.status)}</td>
+          <td>${renderStatusBadge(inv)}</td>
           <td>
             <div class="action-group">
               <a href="/preview-invoice.html?id=${encodeURIComponent(String(inv.id))}&from=riwayat" class="btn btn-primary btn-small">
