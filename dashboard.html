@@ -1382,7 +1382,7 @@
           const existingInv = findLinkedInvoiceForTr(r);
           if (existingInv) {
             const invIdParam = encodeURIComponent(String(existingInv.id ?? ''));
-            roleActionBtns = `<a href="/preview-invoice.html?invId=${invIdParam}&from=dashboard" class="btn btn-secondary btn-small">🧾 Lihat Invoice &amp; PL</a>`;
+            roleActionBtns = `<a href="/preview-invoice.html?id=${invIdParam}" class="btn btn-secondary btn-small">🧾 Lihat Invoice &amp; PL</a>`;
           } else {
             roleActionBtns = `<a href="/invoice-packing-list.html?trId=${idParam}" class="btn btn-invoice btn-small">🧾 Buat Invoice &amp; PL</a>`;
           }
@@ -1463,7 +1463,7 @@
       document.getElementById('detailMetaGrid').innerHTML = `
         <div><strong>Doc Number:</strong> ${escAttr(getDocNumber(doc) || '-')}</div>
         <div><strong>Tanggal:</strong> ${escAttr(doc.tanggal || '-')}</div>
-        <div><strong>PIC:</strong> ${escAttr(doc.surindo_pic || doc.pic || doc.received_by || doc.created_by || '-')}</div>
+        <div><strong>PIC:</strong> ${escAttr(doc.surindo_pic || doc.pic || r.received_by || doc.created_by || '-')}</div>
         <div><strong>Jenis:</strong> ${escAttr(jenisText)}</div>
         <div><strong>Factory:</strong> ${escAttr(getFactoryLabel(docFactoryKey))}</div>
         <div><strong>Status:</strong> ${escAttr(statusText)}${doc.approved_by ? ` (${escAttr(doc.approved_by)})` : ''}</div>
