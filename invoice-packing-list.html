@@ -97,13 +97,13 @@
       overflow-x: auto;
     }
     .action-group {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 6px;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
     }
     .btn-small {
-      padding: 5px 10px;
+      padding: 6px 11px;
       font-size: 12px;
       border-radius: 6px;
       border: none;
@@ -111,12 +111,15 @@
       font-weight: 600;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 4px;
       line-height: 1.2;
-      transition: opacity 0.15s, transform 0.1s;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: opacity 0.15s, background 0.15s;
     }
     .btn-small:hover {
-      opacity: 0.9;
+      opacity: 0.92;
     }
     .btn-email {
       background: #0284c7;
@@ -296,8 +299,7 @@
                 <th>No. SI</th>
                 <th>PO No.</th>
                 <th>Tanggal</th>
-                <th>Stuffing / ETD / ETA</th>
-                <th>Consignee / PIC</th>
+                <th>Consignee</th>
                 <th>Status</th>
                 <th>Aksi</th>
               </tr>
@@ -422,11 +424,29 @@
 
     function bindSidebarCloseBtn(container) {
       if (!container) return;
-      const closeBtn = container.querySelector('.burger-btn-sidebar');
-      if (closeBtn && !closeBtn.dataset.boundToggle) {
-        closeBtn.dataset.boundToggle = 'true';
-        closeBtn.addEventListener('click', toggleSidebar);
+      if (!container.dataset.boundDelegation) {
+        container.dataset.boundDelegation = 'true';
+        container.addEventListener('click', (e) => {
+          const btn = e.target.closest('.burger-btn-sidebar, [data-close-sidebar], .btn-close-sidebar, .sidebar-close');
+          if (btn) {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleSidebar();
+          }
+        });
       }
+      container.querySelectorAll('.burger-btn-sidebar, [data-close-sidebar], .btn-close-sidebar, .sidebar-close').forEach((btn) => {
+        btn.style.pointerEvents = 'auto';
+        btn.style.cursor = 'pointer';
+        if (!btn.dataset.boundDirect) {
+          btn.dataset.boundDirect = 'true';
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleSidebar();
+          });
+        }
+      });
     }
 
     function renderFallbackSidebar(container, user, activeKey, onLogout) {
@@ -470,9 +490,8 @@
     }
     if (sidebarEl && sidebarEl.innerHTML.trim() === '') {
       renderFallbackSidebar(sidebarEl, currentUser, 'invoice-pl', handleLogout);
-    } else {
-      bindSidebarCloseBtn(sidebarEl);
     }
+    bindSidebarCloseBtn(sidebarEl);
     applySidebarState();
     document.getElementById('topbarRoleBadge').textContent =
       `🧾 ${currentUser.display_name || 'Admin Purchasing'} | Purchasing Dept.`;
@@ -599,7 +618,6 @@
         `SI No        : ${inv.si_no || '-'}`,
         `PO No        : ${inv.po_no || '-'}`,
         `Consignee    : ${inv.consignee || '-'}`,
-        `PIC          : ${inv.pic_consignee || '-'}`,
         `Stuffing Date: ${inv.stuffing_date || '-'}`,
         `ETD / ETA 1st: ${inv.etd_date || '-'} / ${inv.eta1_date || '-'}`,
         `Category     : ${meta.category}`,
@@ -622,7 +640,7 @@
       const escapePdfText = (s) =>
         String(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
 
-      let y = 780;
+      const y = 780;
       const contentOps = ['BT', '/F1 10 Tf'];
       lines.forEach((line, idx) => {
         if (idx === 0) {
@@ -769,7 +787,6 @@
       const subject = document.getElementById('emailSubjectInput').value.trim();
       const body = document.getElementById('emailBodyInput').value;
 
-      // 1. Jika browser mendukung Web Share API dengan lampiran file nyata
       if (
         navigator.canShare &&
         navigator.canShare({ files: [activeInvoicePdf.file] })
@@ -786,7 +803,6 @@
         }
       }
 
-      // 2. Fallback Desktop: Otomatis unduh file PDF invoice + buka aplikasi Email (mailto)
       downloadCurrentInvoicePdf();
 
       const emailAddressesOnly = ccRaw
@@ -810,7 +826,7 @@
       document.getElementById('invoiceHistoryCount').textContent = allInvoices.length.toLocaleString('id-ID');
 
       if (!allInvoices.length) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada dokumen.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Belum ada dokumen.</td></tr>';
         return;
       }
 
@@ -820,15 +836,11 @@
           <td>${esc(inv.si_no || '-')}</td>
           <td>${esc(inv.po_no || '-')}</td>
           <td>${esc(inv.doc_date || '-')}</td>
-          <td style="font-size:12px;">
-            Stuffing: ${esc(inv.stuffing_date || '-')}<br/>
-            ETD: ${esc(inv.etd_date || '-')} | ETA 1st: ${esc(inv.eta1_date || '-')}
-          </td>
-          <td>${esc(inv.consignee || '-')}<br/><span style="font-size:12px;color:#64748b;">${esc(inv.pic_consignee || '-')}</span></td>
+          <td>${esc(inv.consignee || '-')}</td>
           <td><span class="badge-waiting">Waiting Approval</span></td>
           <td>
             <div class="action-group">
-              <a href="/preview-invoice.html?id=${encodeURIComponent(String(inv.id))}" class="btn btn-primary btn-small" style="text-decoration:none;">
+              <a href="/preview-invoice.html?id=${encodeURIComponent(String(inv.id))}" class="btn btn-primary btn-small">
                 Preview
               </a>
               <button type="button" class="btn-small btn-email" onclick="openEmailModal('${esc(String(inv.id))}')">
