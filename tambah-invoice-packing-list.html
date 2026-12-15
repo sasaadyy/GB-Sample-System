@@ -265,14 +265,6 @@
       margin-top: 12px;
       font-size: 13px;
     }
-    .tr-locked-alert {
-      padding: 12px 14px;
-      border-radius: 8px;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #991b1b;
-      line-height: 1.5;
-    }
     .price-missing-tag {
       display: inline-block;
       font-size: 11px;
@@ -1274,7 +1266,7 @@
       return null;
     }
 
-    // ================= TR DATA & VALIDASI 1 TR = 1 INVOICE =================
+    // ================= TR DATA & FILTER TR BELUM ADA INVOICE =================
     function readStoredInvoices() {
       try {
         const raw = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
@@ -1306,7 +1298,7 @@
       return latestInvoices.find((inv) => {
         if (!inv || typeof inv !== 'object') return false;
         const status = String(inv.status || 'pending').toLowerCase();
-        // Jika invoice ditolak (rejected), boleh dibuatkan ulang; jika dihapus (tidak ada di localStorage), otomatis bisa dibuat ulang
+        // Jika rejected atau dihapus (tidak ada di localStorage), TR bisa dibuatkan invoice lagi
         if (status === 'rejected') return false;
 
         const invTrId = String(inv.tr_id ?? '').trim();
@@ -1340,7 +1332,10 @@
         return st === 'approved' || st === 'completed';
       });
 
-      return approvedDocs.length > 0 ? approvedDocs : exportDocs;
+      const pool = approvedDocs.length > 0 ? approvedDocs : exportDocs;
+
+      // Hanya tampilkan TR yang belum memiliki invoice aktif
+      return pool.filter((tr) => !getExistingInvoiceForTr(tr));
     }
 
     function groupTrPackingBySpec(tr) {
@@ -1756,18 +1751,17 @@
         const trNo = getDisplayTrNo(tr);
         const fLabel = getTrFactoryLabel(tr);
         const tgl = tr.tanggal || '-';
-        const existingInv = getExistingInvoiceForTr(tr);
 
         const opt = document.createElement('option');
         opt.value = String(tr.id ?? trNo);
-        opt.textContent = existingInv
-          ? `${trNo} • ${tgl} • ${fLabel} [Sudah ada Invoice: ${existingInv.invoice_no || '-'}]`
-          : `${trNo} • ${tgl} • ${fLabel}`;
+        opt.textContent = `${trNo} • ${tgl} • ${fLabel}`;
         sel.appendChild(opt);
       });
 
       if (prevVal && Array.from(sel.options).some((o) => o.value === prevVal)) {
         sel.value = prevVal;
+      } else {
+        sel.value = '';
       }
     }
 
@@ -1780,30 +1774,11 @@
       if (!tr) {
         selectedTr = null;
         btn.disabled = true;
-        box.innerHTML = '<div style="color:#64748b;">Pilih No. TR untuk melihat detail data TR dan harga unit otomatis.</div>';
+        box.innerHTML = '<div style="color:#64748b;">Pilih No. TR yang belum dibuatkan invoice untuk melihat detail data TR dan harga unit otomatis.</div>';
         return;
       }
 
       selectedTr = tr;
-
-      const existingInv = getExistingInvoiceForTr(tr);
-      if (existingInv) {
-        btn.disabled = true;
-        const stLower = String(existingInv.status || 'pending').toLowerCase();
-        const stText = stLower === 'approved'
-          ? 'Approved (Sudah disetujui atasan)'
-          : 'Pending / Menunggu approval atasan';
-
-        box.innerHTML = `
-          <div class="tr-locked-alert">
-            <strong>No. TR ${esc(getDisplayTrNo(tr))} sudah dibuatkan Invoice (${esc(existingInv.invoice_no || '-')}).</strong><br/>
-            Status Invoice saat ini: <strong>${esc(stText)}</strong>. Satu TR hanya bisa dibuat 1 Invoice.
-            ${stLower !== 'approved' ? '<br/>Jika ingin membuat ulang, hapus invoice tersebut pada halaman <em>Riwayat Invoice &amp; Packing List</em> sebelum disetujui atasan.' : ''}
-          </div>
-        `;
-        return;
-      }
-
       btn.disabled = false;
 
       const facKey = getTrFactoryKey(tr);
@@ -1958,6 +1933,7 @@
     function ubahDocTrResetForm() {
       resetAllFormFields();
       selectedTr = null;
+      populateTrDropdown();
       document.getElementById('invoiceTabsWrapper').style.display = 'none';
       document.getElementById('btnUbahDocTr').style.display = 'none';
       document.getElementById('selectedTrSummary').style.display = 'none';
@@ -1969,9 +1945,8 @@
     function gunakanTrDanBukaForm() {
       if (!selectedTr) return;
 
-      const existingInv = getExistingInvoiceForTr(selectedTr);
-      if (existingInv) {
-        alert(`No. TR ${getDisplayTrNo(selectedTr)} sudah memiliki Invoice (${existingInv.invoice_no || '-'}). Satu TR hanya bisa dibuat 1 Invoice.`);
+      if (getExistingInvoiceForTr(selectedTr)) {
+        populateTrDropdown();
         renderTrPreview();
         return;
       }
@@ -2185,12 +2160,8 @@
         return;
       }
 
-      if (selectedTr) {
-        const existingInv = getExistingInvoiceForTr(selectedTr);
-        if (existingInv) {
-          alert(`No. TR ${getDisplayTrNo(selectedTr)} sudah memiliki Invoice (${existingInv.invoice_no || '-'}). Satu TR hanya bisa dibuat 1 Invoice.`);
-          return;
-        }
+      if (selectedTr && getExistingInvoiceForTr(selectedTr)) {
+        return;
       }
 
       if (!validateItemPrices()) {
