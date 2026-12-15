@@ -8,7 +8,8 @@ const SYSTEM_CONFIGS = {
     factoryNames: { GB1: 'Factory 1', GB2: 'Factory 2' },
     defaultSupplier: { GB1: 'Customer / Sample Factory 1', GB2: 'Customer / Sample Factory 2' },
     staffName: { GB1: 'Staff WTGB Factory 1', GB2: 'Staff WTGB Factory 2' },
-    defaultApprover: 'Asst. Manager WTGB'
+    defaultApprover: 'Asst. Manager WTGB',
+    purchasingApprover: 'Indra Ari Yudhanto'
   },
   SPARE_PART_MOLD: {
     key: 'SPARE_PART_MOLD',
@@ -96,9 +97,14 @@ function isPurchasingAdminUser(user) {
   return role === 'admin' || role === 'admin-purchasing' || role === 'admin_purchasing';
 }
 
+function isPurchasingAtasanUser(user) {
+  const role = String(user?.role || '').trim().toLowerCase();
+  return role === 'atasan_purchasing' || role === 'atasan-purchasing' || role === 'purchasing_atasan';
+}
+
 function canUserAccessAllFactories(user) {
   const role = String(user?.role || 'staff').trim().toLowerCase();
-  return isPurchasingAdminUser(user) || role === 'atasan';
+  return isPurchasingAdminUser(user) || isPurchasingAtasanUser(user) || role === 'atasan';
 }
 
 function getUserLockedFactory(user) {
@@ -121,6 +127,17 @@ function isDocInFactoryScope(doc, factoryFilter, user) {
 
 function getSidebarMenusForUser(user, systemKey) {
   const role = String(user?.role || 'staff').toLowerCase();
+
+  if (isPurchasingAtasanUser(user)) {
+    return [
+      { href: '/dashboard.html', label: '📊 Dashboard', key: 'dashboard' },
+      { href: '/invoice-packing-list.html', label: '🧾 Invoice & Packing List', key: 'invoice-pl' },
+      { href: '/report.html', label: '📑 Report', key: 'report' },
+      { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
+      { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' },
+      { href: '/master-data.html', label: '🗄️ Master Data', key: 'master-data' }
+    ];
+  }
 
   if (role === 'atasan') {
     return [
