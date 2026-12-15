@@ -309,16 +309,24 @@
         sub_role: 'all',
         factory_code: 'ALL',
         factory_name: 'Factory Golf Ball 1 & 2',
-        role_label: 'Atasan',
-        display_name: 'Atasan'
+        role_label: 'Atasan PPC / WTGB',
+        display_name: 'Atasan PPC / WTGB'
+      },
+      atasan_purchasing: {
+        role: 'atasan_purchasing',
+        sub_role: 'purchasing',
+        factory_code: 'ALL',
+        factory_name: 'Factory Golf Ball 1 & 2',
+        role_label: 'Atasan Purchasing',
+        display_name: 'Atasan Purchasing'
       },
       admin: {
         role: 'admin',
         sub_role: 'all',
         factory_code: 'ALL',
         factory_name: 'Factory Golf Ball 1 & 2',
-        role_label: 'Admin',
-        display_name: 'Admin'
+        role_label: 'Admin Purchasing',
+        display_name: 'Admin Purchasing'
       }
     };
 
@@ -327,6 +335,7 @@
         staff_gb1: { username: 'fgsystemgb1', password: 'fgsystemgb1' },
         staff_gb2: { username: 'fgsystemgb2', password: 'fgsystemgb2' },
         atasan: { username: 'fg_atasan', password: 'fg_atasan' },
+        atasan_purchasing: { username: 'fg_atasan_purchasing', password: 'fg_atasan_purchasing' },
         admin: { username: 'fg_admin', password: 'fg_admin' }
       },
       SPARE_PART_MOLD: {
@@ -342,6 +351,28 @@
         admin: { username: 'rm_admin', password: 'rm_admin' }
       }
     };
+
+    function populateRoleOptionsForSystem(sysKey) {
+      const roleSelect = document.getElementById('roleSelect');
+      if (!roleSelect) return;
+
+      if (sysKey === 'FINISHED_GOODS') {
+        roleSelect.innerHTML = `
+          <option value="staff_gb1">Staff PPC / WTGB — Factory I (GB1)</option>
+          <option value="staff_gb2">Staff PPC / WTGB — Factory II (GB2)</option>
+          <option value="atasan">Atasan PPC / WTGB (Approval TR)</option>
+          <option value="admin">Admin Purchasing (Invoice, AWB &amp; PEB)</option>
+          <option value="atasan_purchasing">Atasan Purchasing (Approval Invoice)</option>
+        `;
+      } else {
+        roleSelect.innerHTML = `
+          <option value="staff_gb1">Staff — Factory I (GB1)</option>
+          <option value="staff_gb2">Staff — Factory II (GB2)</option>
+          <option value="atasan">Atasan</option>
+          <option value="admin">Admin</option>
+        `;
+      }
+    }
 
     function setPasswordVisibility(isVisible) {
       const pwInput = document.getElementById('passwordInput');
@@ -395,6 +426,7 @@
       const loginCard = document.getElementById('roleLoginView');
       loginCard.classList.add('active');
 
+      populateRoleOptionsForSystem(chosenSystemKey);
       document.getElementById('roleSelect').value = 'staff_gb1';
       document.getElementById('selectedSystemTag').textContent = `PIC: ${cfg.picDept}`;
       document.getElementById('loginSystemTitle').textContent = `Login — ${portalTitle}`;
@@ -439,8 +471,14 @@
 
       let approverName = cfg.defaultApprover;
       let staffDocName = cfg.staffName?.[roleData.factory_code] || username;
+      let picDept = cfg.picDept;
 
-      if (chosenSystemKey === 'SPARE_PART_MOLD') {
+      if (roleKey === 'atasan_purchasing') {
+        approverName = cfg.purchasingApprover || 'Indra Ari Yudhanto';
+        picDept = 'Purchasing Dept.';
+      } else if (roleKey === 'admin' && chosenSystemKey === 'FINISHED_GOODS') {
+        picDept = 'Purchasing Dept.';
+      } else if (chosenSystemKey === 'SPARE_PART_MOLD') {
         approverName = 'Budi Hartoko';
         staffDocName = roleKey === 'staff_gb2' ? 'Bella Sri Wahyuni' : 'Linda Apriyani';
       } else if (chosenSystemKey === 'RAW_MATERIAL') {
@@ -458,7 +496,7 @@
         username,
         system_key: chosenSystemKey,
         system_name: portalTitle,
-        pic_dept: cfg.picDept,
+        pic_dept: picDept,
         staff_doc_name: staffDocName,
         approver_name: approverName,
         login_at: new Date().toISOString()
