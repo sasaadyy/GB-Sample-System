@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>AWB &amp; PEB — Finished Goods</title>
+  <title>Export Progress &amp; Billing — Finished Goods</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     .sidebar {
@@ -307,7 +307,7 @@
   <div class="main-content">
     <div class="topbar">
       <div class="topbar-left">
-        <h3 style="margin:0;">✈️ AWB, PEB &amp; Billing</h3>
+        <h3 style="margin:0;">✈️ Export Progress &amp; Billing</h3>
       </div>
       <div>
         <span id="topbarRoleBadge" class="role-pill">Admin Purchasing</span>
@@ -318,7 +318,7 @@
       <div class="card">
         <div class="header-bar">
           <div>
-            <h3 style="margin:0;">Update Progress AWB, PEB &amp; Tagihan</h3>
+            <h3 style="margin:0;">Update Export Progress &amp; Billing</h3>
             <div style="font-size:12.5px; color:#64748b; margin-top:2px;">
               Total dokumen: <strong id="awbPebCount">0</strong>
             </div>
@@ -327,7 +327,7 @@
             type="text"
             id="awbPebSearch"
             class="search-box"
-            placeholder="Cari No. Invoice, PO, AWB, Flight, PEB, GP..."
+            placeholder="Cari No. Invoice, PO, AWB/BL, Flight/Vessel, PEB, GP..."
             oninput="renderAwbPebTable()"
           />
         </div>
@@ -339,7 +339,7 @@
                 <th>No. Invoice</th>
                 <th>PO No.</th>
                 <th>Consignee</th>
-                <th>AWB &amp; WT</th>
+                <th>AWB / BL &amp; WT</th>
                 <th>PEB &amp; Email</th>
                 <th>Tagihan &amp; Voucher</th>
                 <th>Aksi</th>
@@ -352,39 +352,39 @@
     </div>
   </div>
 
-  <!-- Modal Input Progress 1 - 5 -->
+  <!-- Modal Input Export Progress & Billing -->
   <div class="modal-backdrop" id="progressModal" onclick="if(event.target.id==='progressModal') closeProgressModal()">
     <div class="modal-card" onclick="event.stopPropagation()">
       <div class="modal-header">
-        <h4 id="progressModalTitle">Update Progress Dokumen</h4>
+        <h4 id="progressModalTitle">Update Export Progress &amp; Billing</h4>
         <button type="button" class="modal-close-btn" onclick="closeProgressModal()">✕</button>
       </div>
       <div class="modal-body">
-        <!-- 1. AWB -->
+        <!-- 1. Dokumen Pengangkutan (AWB / BL) -->
         <div class="step-section">
-          <div class="step-heading">1. Air Waybill (AWB) — Kirim ke WT</div>
+          <div class="step-heading">1. Dokumen Pengangkutan (AWB / BL) — Kirim ke WT</div>
           <div class="grid-3">
             <div class="field-group">
-              <label for="awbNo">No. AWB</label>
-              <input type="text" id="awbNo" placeholder="Nomor AWB" />
+              <label for="awbNo">No. AWB / BL</label>
+              <input type="text" id="awbNo" />
             </div>
             <div class="field-group">
-              <label for="awbDate">Tanggal AWB</label>
+              <label for="awbDate">Tanggal AWB / BL</label>
               <input type="date" id="awbDate" />
             </div>
             <div class="field-group">
-              <label for="flightCode">Flight Code</label>
-              <input type="text" id="flightCode" placeholder="Kode Flight" />
+              <label for="flightCode">Flight / Vessel Code</label>
+              <input type="text" id="flightCode" />
             </div>
           </div>
           <div class="field-group" style="margin-top:10px;">
-            <label for="awbFile">Upload File AWB</label>
+            <label for="awbFile">Upload File AWB / BL</label>
             <input type="file" id="awbFile" accept=".pdf,.png,.jpg,.jpeg" onchange="handleFileSelect('awb', this)" />
-            <div class="file-note" id="awbFileName">Belum ada file AWB dipilih.</div>
+            <div class="file-note" id="awbFileName"></div>
           </div>
           <div class="step-action-row">
-            <span class="file-note" id="wtSentInfo">Status ke WT: Belum dikirim</span>
-            <button type="button" class="btn-small btn-wt" onclick="sendAwbToWt()">📤 Kirim AWB ke WT</button>
+            <span class="file-note" id="wtSentInfo"></span>
+            <button type="button" class="btn-small btn-wt" onclick="sendAwbToWt()">📤 Kirim &amp; Sinkron ke WT</button>
           </div>
         </div>
 
@@ -394,7 +394,7 @@
           <div class="grid-2">
             <div class="field-group">
               <label for="pebNo">No. PEB</label>
-              <input type="text" id="pebNo" placeholder="Nomor PEB" />
+              <input type="text" id="pebNo" />
             </div>
             <div class="field-group">
               <label for="pebDate">Tanggal PEB</label>
@@ -405,41 +405,26 @@
             <div class="field-group">
               <label for="pebFile">Upload File PEB</label>
               <input type="file" id="pebFile" accept=".pdf,.png,.jpg,.jpeg" onchange="handleFileSelect('peb', this)" />
-              <div class="file-note" id="pebFileName">Belum ada file PEB dipilih.</div>
+              <div class="file-note" id="pebFileName"></div>
             </div>
             <div class="field-group">
               <label for="forwarderEmailInput">Email Forwarder (To)</label>
-              <input type="email" id="forwarderEmailInput" placeholder="forwarder@domain.com" />
+              <input type="email" id="forwarderEmailInput" />
             </div>
           </div>
           <div class="step-action-row">
-            <span class="file-note" id="pebMailInfo">Status email PEB ke Forwarder: Belum dikirim</span>
+            <span class="file-note" id="pebMailInfo"></span>
             <button type="button" class="btn-small btn-mail" onclick="sendPebEmailOutlook()">✉️ Kirim PEB ke Forwarder (Outlook)</button>
           </div>
         </div>
 
-        <!-- 3. Status Ekspor -->
+        <!-- 3. Tagihan Forwarder -->
         <div class="step-section">
-          <div class="step-heading">3. Status Ekspor</div>
-          <div class="grid-2">
-            <div class="field-group">
-              <label for="exportStatus">Status</label>
-              <input type="text" id="exportStatus" placeholder="Contoh: Departed / Completed" />
-            </div>
-            <div class="field-group">
-              <label for="exportStatusDate">Tanggal Status</label>
-              <input type="date" id="exportStatusDate" />
-            </div>
-          </div>
-        </div>
-
-        <!-- 4. Tagihan Forwarder -->
-        <div class="step-section">
-          <div class="step-heading">4. Tagihan Forwarder</div>
+          <div class="step-heading">3. Tagihan Forwarder</div>
           <div class="grid-3">
             <div class="field-group">
               <label for="billInvoiceNo">Invoice No.</label>
-              <input type="text" id="billInvoiceNo" placeholder="No. Tagihan Forwarder" />
+              <input type="text" id="billInvoiceNo" />
             </div>
             <div class="field-group">
               <label for="billInvoiceDate">Invoice Date</label>
@@ -447,56 +432,56 @@
             </div>
             <div class="field-group">
               <label for="billAmount">Amount</label>
-              <input type="number" step="any" id="billAmount" placeholder="0.00" />
+              <input type="number" step="any" id="billAmount" />
             </div>
           </div>
           <div class="field-group" style="margin-top:10px;">
             <label for="billingFile">Upload File Tagihan Forwarder</label>
             <input type="file" id="billingFile" accept=".pdf,.png,.jpg,.jpeg,.xlsx,.xls" onchange="handleFileSelect('billing', this)" />
-            <div class="file-note" id="billingFileName">Belum ada file tagihan dipilih.</div>
+            <div class="file-note" id="billingFileName"></div>
           </div>
         </div>
 
-        <!-- 5. Payment Voucher -->
+        <!-- 4. Payment Voucher -->
         <div class="step-section">
-          <div class="step-heading">5. Payment Voucher</div>
+          <div class="step-heading">4. Payment Voucher</div>
           <div class="grid-2" style="margin-bottom:10px;">
             <div class="field-group">
               <label for="gpNo">GP No.</label>
-              <input type="text" id="gpNo" placeholder="Nomor GP" />
+              <input type="text" id="gpNo" />
             </div>
             <div class="field-group">
               <label for="gpAmount">GP Amount</label>
-              <input type="number" step="any" id="gpAmount" placeholder="0.00" />
+              <input type="number" step="any" id="gpAmount" />
             </div>
           </div>
           <div class="grid-2" style="margin-bottom:10px;">
             <div class="field-group">
               <label for="gpTaxNo">GP Tax No.</label>
-              <input type="text" id="gpTaxNo" placeholder="Nomor Tax GP" />
+              <input type="text" id="gpTaxNo" />
             </div>
             <div class="field-group">
               <label for="gpTaxAmount">GP Tax Amount</label>
-              <input type="number" step="any" id="gpTaxAmount" placeholder="0.00" />
+              <input type="number" step="any" id="gpTaxAmount" />
             </div>
           </div>
           <div class="grid-2">
             <div class="field-group">
               <label for="pvAfaFile">Upload Payment Voucher AFA</label>
               <input type="file" id="pvAfaFile" accept=".pdf,.png,.jpg,.jpeg,.xlsx,.xls" onchange="handleFileSelect('pvAfa', this)" />
-              <div class="file-note" id="pvAfaFileName">Belum ada file Payment Voucher AFA dipilih.</div>
+              <div class="file-note" id="pvAfaFileName"></div>
             </div>
             <div class="field-group">
               <label for="pvNonAfaFile">Upload Payment Voucher Non-AFA</label>
               <input type="file" id="pvNonAfaFile" accept=".pdf,.png,.jpg,.jpeg,.xlsx,.xls" onchange="handleFileSelect('pvNonAfa', this)" />
-              <div class="file-note" id="pvNonAfaFileName">Belum ada file Payment Voucher Non-AFA dipilih.</div>
+              <div class="file-note" id="pvNonAfaFileName"></div>
             </div>
           </div>
         </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-small btn-secondary" onclick="closeProgressModal()">Batal</button>
-        <button type="button" class="btn btn-primary btn-small" onclick="saveProgressData()">Simpan</button>
+        <button type="button" class="btn btn-primary btn-small" onclick="saveProgressData()">Simpan &amp; Sinkronkan</button>
       </div>
     </div>
   </div>
@@ -507,6 +492,7 @@
     const SIDEBAR_STATE_KEY = 'sidebar_hidden';
     const SESSION_STORAGE_KEY = 'current_user';
     const INVOICES_STORAGE_KEY = 'invoices';
+    const REQUESTS_STORAGE_KEY = 'requests';
 
     function applySidebarState() {
       document.body.classList.toggle('sidebar-hidden', localStorage.getItem(SIDEBAR_STATE_KEY) === 'true');
@@ -584,8 +570,69 @@
       }
     }
 
+    function getRequests() {
+      try {
+        const list = JSON.parse(localStorage.getItem(REQUESTS_STORAGE_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
     function saveInvoices(list) {
       localStorage.setItem(INVOICES_STORAGE_KEY, JSON.stringify(list));
+      window.dispatchEvent(new CustomEvent('export-progress-synced', {
+        detail: { key: INVOICES_STORAGE_KEY, updatedAt: Date.now() }
+      }));
+    }
+
+    function syncToWtSystem(inv, prog) {
+      if (!inv) return;
+      const reqs = getRequests();
+      if (!reqs.length) return;
+
+      let changed = false;
+      const updatedReqs = reqs.map((r) => {
+        const isFinishedGoods = (r.system_key || 'FINISHED_GOODS') === 'FINISHED_GOODS';
+        const docNo = String(r.request_no || r.doc_no || r.doc_number || '').trim();
+        const matchById = inv.tr_id && String(r.id) === String(inv.tr_id);
+        const matchByNo = inv.tr_no && docNo && docNo === String(inv.tr_no).trim();
+
+        if (isFinishedGoods && (matchById || matchByNo)) {
+          changed = true;
+          return {
+            ...r,
+            awb_no: prog.awb_no,
+            awb_date: prog.awb_date,
+            flight_code: prog.flight_code,
+            peb_no: prog.peb_no,
+            peb_date: prog.peb_date,
+            wt_synced_at: prog.wt_sent_at || new Date().toISOString(),
+            wt_synced_by: currentUser.display_name || currentUser.username || 'Admin Purchasing',
+            linked_invoice_no: inv.invoice_no || r.linked_invoice_no || '',
+            wt_export_progress: {
+              invoice_no: inv.invoice_no || '',
+              awb_no: prog.awb_no,
+              awb_date: prog.awb_date,
+              flight_code: prog.flight_code,
+              awb_file: prog.awb_file,
+              peb_no: prog.peb_no,
+              peb_date: prog.peb_date,
+              peb_file: prog.peb_file,
+              wt_sent_at: prog.wt_sent_at,
+              updated_at: prog.updated_at
+            }
+          };
+        }
+        return r;
+      });
+
+      if (changed) {
+        localStorage.setItem(REQUESTS_STORAGE_KEY, JSON.stringify(updatedReqs));
+        window.dispatchEvent(new CustomEvent('export-progress-synced', {
+          detail: { key: REQUESTS_STORAGE_KEY, updatedAt: Date.now() }
+        }));
+      }
     }
 
     let editingInvoiceId = null;
@@ -600,19 +647,18 @@
     let draftPebMailSentAt = '';
 
     const FILE_LABEL_MAP = {
-      awb: { el: 'awbFileName', empty: 'Belum ada file AWB dipilih.' },
-      peb: { el: 'pebFileName', empty: 'Belum ada file PEB dipilih.' },
-      billing: { el: 'billingFileName', empty: 'Belum ada file tagihan dipilih.' },
-      pvAfa: { el: 'pvAfaFileName', empty: 'Belum ada file Payment Voucher AFA dipilih.' },
-      pvNonAfa: { el: 'pvNonAfaFileName', empty: 'Belum ada file Payment Voucher Non-AFA dipilih.' }
+      awb: 'awbFileName',
+      peb: 'pebFileName',
+      billing: 'billingFileName',
+      pvAfa: 'pvAfaFileName',
+      pvNonAfa: 'pvNonAfaFileName'
     };
 
     function updateFileLabel(kind, filename) {
-      const cfg = FILE_LABEL_MAP[kind];
-      if (!cfg) return;
-      const el = document.getElementById(cfg.el);
+      const elId = FILE_LABEL_MAP[kind];
+      const el = elId ? document.getElementById(elId) : null;
       if (el) {
-        el.textContent = filename ? `File tersimpan: ${filename}` : cfg.empty;
+        el.textContent = filename ? `File tersimpan: ${filename}` : '';
       }
     }
 
@@ -632,12 +678,12 @@
 
     function refreshActionStatusLabels() {
       document.getElementById('wtSentInfo').textContent = draftWtSentAt
-        ? `Status ke WT: Terkirim (${formatShortTime(draftWtSentAt)})`
-        : 'Status ke WT: Belum dikirim';
+        ? `Tersinkron ke WT: ${formatShortTime(draftWtSentAt)}`
+        : '';
 
       document.getElementById('pebMailInfo').textContent = draftPebMailSentAt
-        ? `Status email PEB ke Forwarder: Dibuka di Outlook (${formatShortTime(draftPebMailSentAt)})`
-        : 'Status email PEB ke Forwarder: Belum dikirim';
+        ? `Email PEB ke Forwarder dibuka di Outlook: ${formatShortTime(draftPebMailSentAt)}`
+        : '';
     }
 
     function openProgressModal(id) {
@@ -648,7 +694,7 @@
       const p = inv.export_progress || {};
 
       document.getElementById('progressModalTitle').textContent =
-        `Update Progress — ${inv.invoice_no || inv.id}`;
+        `Export Progress & Billing — ${inv.invoice_no || inv.id}`;
 
       document.getElementById('awbNo').value = p.awb_no || inv.awb_no || '';
       document.getElementById('awbDate').value = p.awb_date || inv.awb_date || '';
@@ -658,17 +704,14 @@
       document.getElementById('pebDate').value = p.peb_date || inv.peb_date || '';
       document.getElementById('forwarderEmailInput').value = p.forwarder_email || inv.forwarder_email || '';
 
-      document.getElementById('exportStatus').value = p.export_status || '';
-      document.getElementById('exportStatusDate').value = p.export_status_date || '';
-
       document.getElementById('billInvoiceNo').value = p.billing_invoice_no || '';
       document.getElementById('billInvoiceDate').value = p.billing_invoice_date || '';
-      document.getElementById('billAmount').value = p.billing_amount ?? '';
+      document.getElementById('billAmount').value = (p.billing_amount ?? '') === '' ? '' : p.billing_amount;
 
       document.getElementById('gpNo').value = p.gp_no || '';
-      document.getElementById('gpAmount').value = p.gp_amount ?? '';
+      document.getElementById('gpAmount').value = (p.gp_amount ?? '') === '' ? '' : p.gp_amount;
       document.getElementById('gpTaxNo').value = p.gp_tax_no || '';
-      document.getElementById('gpTaxAmount').value = p.gp_tax_amount ?? '';
+      document.getElementById('gpTaxAmount').value = (p.gp_tax_amount ?? '') === '' ? '' : p.gp_tax_amount;
 
       ['awbFile', 'pebFile', 'billingFile', 'pvAfaFile', 'pvNonAfaFile'].forEach((inpId) => {
         const inp = document.getElementById(inpId);
@@ -697,7 +740,7 @@
       editingInvoiceId = null;
     }
 
-    function buildUpdatedProgressObject(existingInv) {
+    function buildProgressPayload(existingInv, wtSentTimestamp, pebMailTimestamp) {
       const prevP = existingInv?.export_progress || {};
       const awbNo = document.getElementById('awbNo').value.trim();
       const awbDate = document.getElementById('awbDate').value;
@@ -706,9 +749,6 @@
       const pebNo = document.getElementById('pebNo').value.trim();
       const pebDate = document.getElementById('pebDate').value;
       const forwarderEmail = document.getElementById('forwarderEmailInput').value.trim();
-
-      const exportStatus = document.getElementById('exportStatus').value.trim();
-      const exportStatusDate = document.getElementById('exportStatusDate').value;
 
       const billingInvoiceNo = document.getElementById('billInvoiceNo').value.trim();
       const billingInvoiceDate = document.getElementById('billInvoiceDate').value;
@@ -725,15 +765,13 @@
         awb_date: awbDate,
         flight_code: flightCode,
         awb_file: draftFiles.awb,
-        wt_sent_at: draftWtSentAt,
-        wt_sent_by: draftWtSentAt ? (currentUser.display_name || currentUser.username || 'Admin Purchasing') : '',
+        wt_sent_at: wtSentTimestamp,
+        wt_sent_by: wtSentTimestamp ? (currentUser.display_name || currentUser.username || 'Admin Purchasing') : '',
         peb_no: pebNo,
         peb_date: pebDate,
         peb_file: draftFiles.peb,
         forwarder_email: forwarderEmail,
-        peb_mail_sent_at: draftPebMailSentAt,
-        export_status: exportStatus,
-        export_status_date: exportStatusDate,
+        peb_mail_sent_at: pebMailTimestamp,
         billing_invoice_no: billingInvoiceNo,
         billing_invoice_date: billingInvoiceDate,
         billing_amount: billingAmountRaw === '' ? '' : Number(billingAmountRaw),
@@ -748,61 +786,12 @@
       };
     }
 
-    function sendAwbToWt() {
-      const awbNo = document.getElementById('awbNo').value.trim();
-      if (!awbNo) {
-        alert('Isi No. AWB terlebih dahulu sebelum mengirim ke WT.');
-        document.getElementById('awbNo').focus();
-        return;
-      }
-      draftWtSentAt = new Date().toISOString();
-      refreshActionStatusLabels();
-      alert(`Data AWB (${awbNo}) ditandai terkirim ke WT. Klik "Simpan" untuk menyimpan perubahan.`);
-    }
-
-    function sendPebEmailOutlook() {
-      const inv = getInvoices().find((item) => String(item.id) === String(editingInvoiceId));
-      const invNo = inv?.invoice_no || '-';
-      const poNo = inv?.po_no || '-';
-      const pebNo = document.getElementById('pebNo').value.trim();
-      const pebDate = document.getElementById('pebDate').value || '-';
-      const toEmail = document.getElementById('forwarderEmailInput').value.trim();
-      const ccEmail = 'purchasing@sumirubber.co.id';
-
-      const subject = `PEB Document — Invoice ${invNo} (PO: ${poNo})${pebNo ? ` / PEB: ${pebNo}` : ''}`;
-      const bodyLines = [
-        'Dear Forwarder Team,',
-        '',
-        `Berikut informasi PEB untuk Invoice ${invNo} (PO No: ${poNo}):`,
-        `- No. PEB: ${pebNo || '-'}`,
-        `- Tanggal PEB: ${pebDate}`,
-        `- File PEB: ${draftFiles.peb || '(lampirkan file PEB secara manual)'}`,
-        '',
-        'Terima kasih.',
-        `Salam,\n${currentUser.display_name || 'Purchasing Dept.'}`
-      ];
-
-      const mailtoUrl =
-        `mailto:${encodeURIComponent(toEmail)}` +
-        `?cc=${encodeURIComponent(ccEmail)}` +
-        `&subject=${encodeURIComponent(subject)}` +
-        `&body=${encodeURIComponent(bodyLines.join('\n'))}`;
-
-      draftPebMailSentAt = new Date().toISOString();
-      refreshActionStatusLabels();
-      window.location.href = mailtoUrl;
-      alert('Draft email Outlook dibuka. Pastikan file PEB sudah dilampirkan di Outlook sebelum dikirim, lalu klik "Simpan".');
-    }
-
-    function saveProgressData() {
-      if (!editingInvoiceId) return;
+    function persistInvoiceProgress(invId, prog) {
       const list = getInvoices();
-      const idx = list.findIndex((item) => String(item.id) === String(editingInvoiceId));
-      if (idx === -1) return;
+      const idx = list.findIndex((item) => String(item.id) === String(invId));
+      if (idx === -1) return null;
 
-      const prog = buildUpdatedProgressObject(list[idx]);
-
-      list[idx] = {
+      const updatedInv = {
         ...list[idx],
         awb_no: prog.awb_no,
         awb_date: prog.awb_date,
@@ -814,7 +803,75 @@
         export_progress: prog
       };
 
+      list[idx] = updatedInv;
       saveInvoices(list);
+      syncToWtSystem(updatedInv, prog);
+      return updatedInv;
+    }
+
+    function sendAwbToWt() {
+      if (!editingInvoiceId) return;
+      const awbNo = document.getElementById('awbNo').value.trim();
+      if (!awbNo) {
+        alert('Isi No. AWB / BL terlebih dahulu sebelum mengirim ke WT.');
+        document.getElementById('awbNo').focus();
+        return;
+      }
+
+      const existing = getInvoices().find((item) => String(item.id) === String(editingInvoiceId));
+      draftWtSentAt = new Date().toISOString();
+      const prog = buildProgressPayload(existing, draftWtSentAt, draftPebMailSentAt);
+      persistInvoiceProgress(editingInvoiceId, prog);
+      refreshActionStatusLabels();
+      renderAwbPebTable();
+      alert(`Data AWB / BL (${awbNo}) sudah tersimpan dan disinkronkan ke sistem WT.`);
+    }
+
+    function sendPebEmailOutlook() {
+      if (!editingInvoiceId) return;
+      const inv = getInvoices().find((item) => String(item.id) === String(editingInvoiceId));
+      const invNo = inv?.invoice_no || '';
+      const poNo = inv?.po_no || '';
+      const pebNo = document.getElementById('pebNo').value.trim();
+      const pebDate = document.getElementById('pebDate').value || '';
+      const toEmail = document.getElementById('forwarderEmailInput').value.trim();
+      const ccEmail = 'purchasing@sumirubber.co.id';
+
+      draftPebMailSentAt = new Date().toISOString();
+      const prog = buildProgressPayload(inv, draftWtSentAt, draftPebMailSentAt);
+      persistInvoiceProgress(editingInvoiceId, prog);
+      refreshActionStatusLabels();
+      renderAwbPebTable();
+
+      const subject = `PEB Document — Invoice ${invNo}${poNo ? ` (PO: ${poNo})` : ''}${pebNo ? ` / PEB: ${pebNo}` : ''}`;
+      const bodyLines = [
+        'Dear Forwarder Team,',
+        '',
+        `Berikut informasi PEB untuk Invoice ${invNo}${poNo ? ` (PO No: ${poNo})` : ''}:`,
+        `- No. PEB: ${pebNo}`,
+        `- Tanggal PEB: ${pebDate}`,
+        `- File PEB: ${draftFiles.peb}`,
+        '',
+        'Terima kasih.',
+        `Salam,\n${currentUser.display_name || 'Purchasing Dept.'}`
+      ];
+
+      const mailtoUrl =
+        `mailto:${encodeURIComponent(toEmail)}` +
+        `?cc=${encodeURIComponent(ccEmail)}` +
+        `&subject=${encodeURIComponent(subject)}` +
+        `&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+
+      window.location.href = mailtoUrl;
+    }
+
+    function saveProgressData() {
+      if (!editingInvoiceId) return;
+      const existing = getInvoices().find((item) => String(item.id) === String(editingInvoiceId));
+      if (!existing) return;
+
+      const prog = buildProgressPayload(existing, draftWtSentAt, draftPebMailSentAt);
+      persistInvoiceProgress(editingInvoiceId, prog);
       closeProgressModal();
       renderAwbPebTable();
     }
@@ -841,41 +898,46 @@
 
       tbody.innerHTML = rows.map((inv) => {
         const p = inv.export_progress || {};
-        const awbNo = p.awb_no || inv.awb_no || '-';
-        const awbDate = p.awb_date || inv.awb_date || '-';
-        const flightCode = p.flight_code || inv.flight_code || '-';
+        const awbNo = p.awb_no || inv.awb_no || '';
+        const awbDate = p.awb_date || inv.awb_date || '';
+        const flightCode = p.flight_code || inv.flight_code || '';
         const wtBadge = (p.wt_sent_at || inv.wt_sent_at)
-          ? '<div><span class="pill-ok">✓ Terkirim ke WT</span></div>'
+          ? '<div><span class="pill-ok">✓ Sinkron ke WT</span></div>'
           : '';
 
-        const pebNo = p.peb_no || inv.peb_no || '-';
-        const pebDate = p.peb_date || inv.peb_date || '-';
+        const pebNo = p.peb_no || inv.peb_no || '';
+        const pebDate = p.peb_date || inv.peb_date || '';
         const mailBadge = (p.peb_mail_sent_at || inv.peb_mail_sent_at)
           ? '<div><span class="pill-info">✉ Email PEB Dibuka</span></div>'
           : '';
 
-        const billNo = p.billing_invoice_no || '-';
-        const gpNo = p.gp_no || '-';
+        const billNo = p.billing_invoice_no || '';
+        const gpNo = p.gp_no || '';
+
+        const awbSubParts = [];
+        if (awbDate) awbSubParts.push(`Tgl: ${esc(awbDate)}`);
+        if (flightCode) awbSubParts.push(`Flight/Vessel: ${esc(flightCode)}`);
+
+        const tagParts = [];
+        if (billNo) tagParts.push(`<div>Inv: <strong>${esc(billNo)}</strong></div>`);
+        if (gpNo) tagParts.push(`<div class="sub-text">GP: ${esc(gpNo)}</div>`);
 
         return `
           <tr>
-            <td><strong>${esc(inv.invoice_no || '-')}</strong></td>
-            <td>${esc(inv.po_no || '-')}</td>
-            <td>${esc(inv.consignee || '-')}</td>
+            <td><strong>${esc(inv.invoice_no || '')}</strong></td>
+            <td>${esc(inv.po_no || '')}</td>
+            <td>${esc(inv.consignee || '')}</td>
             <td>
               <div><strong>${esc(awbNo)}</strong></div>
-              <div class="sub-text">Tgl: ${esc(awbDate)} • Flight: ${esc(flightCode)}</div>
+              ${awbSubParts.length ? `<div class="sub-text">${awbSubParts.join(' • ')}</div>` : ''}
               ${wtBadge}
             </td>
             <td>
               <div><strong>${esc(pebNo)}</strong></div>
-              <div class="sub-text">Tgl: ${esc(pebDate)}</div>
+              ${pebDate ? `<div class="sub-text">Tgl: ${esc(pebDate)}</div>` : ''}
               ${mailBadge}
             </td>
-            <td>
-              <div>Inv: <strong>${esc(billNo)}</strong></div>
-              <div class="sub-text">GP: ${esc(gpNo)}</div>
-            </td>
+            <td>${tagParts.join('')}</td>
             <td>
               <button type="button" class="btn btn-primary btn-small" onclick="openProgressModal('${esc(String(inv.id))}')">
                 Input Progress
@@ -887,9 +949,13 @@
     }
 
     window.addEventListener('storage', (e) => {
-      if (e.key === INVOICES_STORAGE_KEY) renderAwbPebTable();
+      if (e.key === INVOICES_STORAGE_KEY || e.key === REQUESTS_STORAGE_KEY) renderAwbPebTable();
       if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
       if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
+    });
+
+    window.addEventListener('export-progress-synced', () => {
+      renderAwbPebTable();
     });
 
     renderAwbPebTable();
