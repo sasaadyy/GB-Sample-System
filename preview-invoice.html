@@ -104,7 +104,6 @@
       white-space: nowrap;
     }
 
-    /* Header: +2.3px lebih besar dari tabel Data Barang & Packing List (8.5px -> 10.8px) */
     .header-top-grid {
       width: 100%;
       border-collapse: collapse;
@@ -128,7 +127,6 @@
       line-height: 1.35;
     }
 
-    /* Blok Port Loading ke bawah: pakai ":" + garis pinggiran penuh + sekat tengah */
     .ship-grid {
       width: 100%;
       border-collapse: collapse;
@@ -164,7 +162,6 @@
       letter-spacing: 0.25px;
     }
 
-    /* Tabel Data Barang & Packing List: 8.5px */
     .full-table {
       width: 100%;
       border-collapse: collapse;
@@ -207,7 +204,7 @@
       background: #ffffff;
     }
     .sign-area {
-      width: 215px;
+      width: 230px;
       text-align: center;
       line-height: 1.32;
       font-size: 9.5px;
@@ -218,7 +215,7 @@
       margin-bottom: 2px;
     }
     .sign-stamp-slot {
-      min-height: 32px;
+      min-height: 36px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -230,11 +227,11 @@
       align-items: center;
       border: 1.5px solid #047857;
       border-radius: 4px;
-      padding: 2px 6px;
+      padding: 3px 8px;
       color: #065f46;
       background: #ecfdf5;
-      font-size: 7.5px;
-      line-height: 1.15;
+      font-size: 7.8px;
+      line-height: 1.25;
     }
     .digital-stamp.rejected {
       border-color: #b91c1c;
@@ -283,14 +280,19 @@
       window.location.href = '/index.html';
     }
 
-    const isAtasan = String(currentUser?.role || '').trim().toLowerCase() === 'atasan';
+    const roleStr = String(currentUser?.role || '').trim().toLowerCase();
+    const canApproveInvoice =
+      roleStr === 'atasan' ||
+      roleStr === 'atasan_purchasing' ||
+      roleStr === 'atasan-purchasing' ||
+      roleStr === 'purchasing_atasan';
+
     const params = new URLSearchParams(location.search);
     const invId = params.get('id') || params.get('invId');
     const invNoParam = params.get('invoice_no');
     const fromParam = (params.get('from') || '').toLowerCase();
     const refUrl = document.referrer || '';
 
-    // ================= TOMBOL KEMBALI SESUAI HALAMAN ASAL =================
     function resolveBackTarget() {
       if (fromParam === 'dashboard' || fromParam === 'dashboard.html') {
         return { href: '/dashboard.html', label: '← Kembali ke Dashboard' };
@@ -365,7 +367,7 @@
     }
 
     function prosesApprovalInvoice(decision) {
-      if (!isAtasan) return alert('Hanya role Atasan yang dapat melakukan approval.');
+      if (!canApproveInvoice) return alert('Hanya role Atasan yang dapat melakukan approval.');
       const list = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
       const idx = list.findIndex((x) =>
         (invId && String(x.id) === String(invId)) ||
@@ -378,11 +380,21 @@
       if (!confirm(`Yakin ingin ${label} Invoice & Packing List ${targetDoc.invoice_no || '-'}?`)) return;
 
       const approverName = currentUser?.display_name || targetDoc.sign_by || 'Indra Ari Yudhanto';
+      let rejectedReason = targetDoc.rejected_reason || '';
+      if (decision === 'rejected') {
+        const inputReason = prompt('Masukkan alasan penolakan (Reject):', rejectedReason || '');
+        if (inputReason === null) return;
+        rejectedReason = inputReason.trim() || 'Perlu revisi dokumen Invoice & Packing List.';
+      } else {
+        rejectedReason = '';
+      }
+
       list[idx] = {
         ...targetDoc,
         status: decision,
         approved_by: approverName,
-        approved_at: new Date().toISOString()
+        approved_at: new Date().toISOString(),
+        rejected_reason: rejectedReason
       };
       localStorage.setItem(INVOICES_STORAGE_KEY, JSON.stringify(list));
       renderPreviewPage();
@@ -433,7 +445,7 @@
       statusBadge.textContent = 'Status: ' + st.toUpperCase();
       statusBadge.className = 'status-pill ' + (['pending', 'approved', 'rejected'].includes(st) ? st : '');
 
-      if (isAtasan && st === 'pending') {
+      if (canApproveInvoice && st === 'pending') {
         atasanGroup.style.display = 'inline-flex';
         atasanGroup.innerHTML = `
           <button type="button" class="btn btn-approve" onclick="prosesApprovalInvoice('approved')">✓ Approve</button>
@@ -515,9 +527,9 @@
       const approverPos = inv.position || 'GM Purchasing Dept.';
 
       const approvalStampHtml = st === 'approved'
-        ? `<div class="digital-stamp"><strong>APPROVED</strong><span>${esc(approverName)}</span></div>`
+        ? `<div class="digital-stamp"><strong>Approved By: ${esc(approverName)}</strong><span>Digitally Approved</span></div>`
         : st === 'rejected'
-          ? `<div class="digital-stamp rejected"><strong>REJECTED</strong><span>${esc(approverName)}</span></div>`
+          ? `<div class="digital-stamp rejected"><strong>Rejected By: ${esc(approverName)}</strong><span>${esc(inv.rejected_reason || 'Rejected')}</span></div>`
           : '';
 
       document.getElementById('docContent').innerHTML = `
