@@ -6,27 +6,31 @@
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     .sidebar {
-      transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
-      width: 250px;
-      min-width: 250px;
+      transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease !important;
+      width: 250px !important;
+      min-width: 250px !important;
       position: relative;
+      z-index: 1001;
     }
     .main-content {
-      transition: margin-left 0.25s ease, width 0.25s ease;
+      transition: margin-left 0.25s ease, width 0.25s ease !important;
     }
     body.sidebar-hidden .sidebar {
-      transform: translateX(-100%);
-      width: 0;
-      min-width: 0;
-      overflow: hidden;
-      padding: 0;
+      transform: translateX(-100%) !important;
+      width: 0 !important;
+      min-width: 0 !important;
+      max-width: 0 !important;
+      overflow: hidden !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: none !important;
     }
     body.sidebar-hidden .main-content {
-      margin-left: 0;
-      width: 100%;
+      margin-left: 0 !important;
+      width: 100% !important;
     }
     body.sidebar-hidden .topbar {
-      padding-left: 64px;
+      padding-left: 64px !important;
     }
     .burger-btn-sidebar {
       background: transparent;
@@ -38,6 +42,9 @@
       border-radius: 6px;
       line-height: 1;
       flex-shrink: 0;
+      position: relative;
+      z-index: 1002;
+      pointer-events: auto !important;
       transition: background 0.15s;
     }
     .burger-btn-sidebar:hover {
@@ -92,6 +99,24 @@
       font-weight: 700;
       background: #fef3c7;
       color: #92400e;
+    }
+    .badge-approved {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .badge-rejected {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: #fee2e2;
+      color: #991b1b;
     }
     .table-wrap {
       overflow-x: auto;
@@ -312,8 +337,8 @@
   </div>
 
   <!-- Modal Email to Forwarder -->
-  <div class="modal-backdrop" id="emailForwarderModal">
-    <div class="modal-card">
+  <div class="modal-backdrop" id="emailForwarderModal" onclick="handleBackdropClick(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
       <div class="modal-header">
         <h4>✉️ Email to Forwarder (Airindo)</h4>
         <button type="button" class="modal-close-btn" onclick="closeEmailModal()">✕</button>
@@ -398,11 +423,24 @@
     function applySidebarState() {
       document.body.classList.toggle('sidebar-hidden', localStorage.getItem(SIDEBAR_STATE_KEY) === 'true');
     }
+
     function toggleSidebar() {
       const next = !document.body.classList.contains('sidebar-hidden');
       localStorage.setItem(SIDEBAR_STATE_KEY, next ? 'true' : 'false');
       applySidebarState();
     }
+
+    // Delegasi global agar tombol close sidebar tetap jalan walau isi #sidebarNav di-render ulang
+    document.addEventListener('click', (e) => {
+      const closeTrigger = e.target.closest(
+        '.burger-btn-sidebar, [data-close-sidebar], .btn-close-sidebar, .sidebar-close, #closeSidebar'
+      );
+      if (closeTrigger && closeTrigger.closest('#sidebarNav')) {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleSidebar();
+      }
+    });
 
     const currentUser = (() => {
       try { return JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null'); }
@@ -422,30 +460,17 @@
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
 
-    function bindSidebarCloseBtn(container) {
+    function ensureSidebarCloseWired(container) {
       if (!container) return;
-      if (!container.dataset.boundDelegation) {
-        container.dataset.boundDelegation = 'true';
-        container.addEventListener('click', (e) => {
-          const btn = e.target.closest('.burger-btn-sidebar, [data-close-sidebar], .btn-close-sidebar, .sidebar-close');
-          if (btn) {
-            e.preventDefault();
-            e.stopPropagation();
-            toggleSidebar();
-          }
-        });
-      }
       container.querySelectorAll('.burger-btn-sidebar, [data-close-sidebar], .btn-close-sidebar, .sidebar-close').forEach((btn) => {
+        btn.setAttribute('type', 'button');
         btn.style.pointerEvents = 'auto';
         btn.style.cursor = 'pointer';
-        if (!btn.dataset.boundDirect) {
-          btn.dataset.boundDirect = 'true';
-          btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            toggleSidebar();
-          });
-        }
+        btn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleSidebar();
+        };
       });
     }
 
@@ -479,26 +504,32 @@
           </div>
         </div>
       `;
-      bindSidebarCloseBtn(container);
+      ensureSidebarCloseWired(container);
       const logoutBtn = document.getElementById('fallbackLogoutBtn');
       if (logoutBtn && typeof onLogout === 'function') logoutBtn.addEventListener('click', onLogout);
     }
 
     const sidebarEl = document.getElementById('sidebarNav');
+    if (sidebarEl) {
+      const observer = new MutationObserver(() => ensureSidebarCloseWired(sidebarEl));
+      observer.observe(sidebarEl, { childList: true, subtree: true });
+    }
     if (typeof renderSystemSidebar === 'function') {
       renderSystemSidebar(sidebarEl, currentUser, 'invoice-pl', handleLogout);
     }
     if (sidebarEl && sidebarEl.innerHTML.trim() === '') {
       renderFallbackSidebar(sidebarEl, currentUser, 'invoice-pl', handleLogout);
+    } else {
+      ensureSidebarCloseWired(sidebarEl);
     }
-    bindSidebarCloseBtn(sidebarEl);
     applySidebarState();
     document.getElementById('topbarRoleBadge').textContent =
       `🧾 ${currentUser.display_name || 'Admin Purchasing'} | Purchasing Dept.`;
 
     function getInvoices() {
       try {
-        return JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
+        const list = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
       } catch (_) {
         return [];
       }
@@ -506,6 +537,13 @@
 
     function saveInvoices(list) {
       localStorage.setItem(INVOICES_STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function renderStatusBadge(status) {
+      const st = String(status || 'pending').toLowerCase();
+      if (st === 'approved') return '<span class="badge-approved">Approved</span>';
+      if (st === 'rejected') return '<span class="badge-rejected">Rejected</span>';
+      return '<span class="badge-waiting">Waiting Approval</span>';
     }
 
     function deleteInvoice(id) {
@@ -558,18 +596,27 @@
         inv.category ||
         inv.kategori ||
         inv.item_category ||
+        firstItem.part_group ||
         firstItem.category ||
         firstItem.kategori ||
+        inv.delivery ||
         'Golf Ball';
 
       let totalGw = Number(
         inv.total_gross_weight ?? inv.gross_weight ?? inv.total_gw ?? inv.gw ?? NaN
       );
-      if (Number.isNaN(totalGw) && items.length) {
-        totalGw = items.reduce((sum, it) => {
-          const val = Number(it.gross_weight ?? it.gw ?? 0);
-          return sum + (Number.isNaN(val) ? 0 : val);
-        }, 0);
+      if (Number.isNaN(totalGw)) {
+        const boxes = Array.isArray(inv.packing_boxes) ? inv.packing_boxes : [];
+        if (boxes.length) {
+          totalGw = boxes.reduce((sum, b) => sum + Number(b?.gross ?? b?.gw ?? 0), 0);
+        } else if (items.length) {
+          totalGw = items.reduce((sum, it) => {
+            const val = Number(it.gross_weight ?? it.gw ?? 0);
+            return sum + (Number.isNaN(val) ? 0 : val);
+          }, 0);
+        } else {
+          totalGw = 0;
+        }
       }
       const gwFormatted = !Number.isNaN(totalGw) && totalGw > 0
         ? Number(totalGw.toFixed(2)).toString()
@@ -578,18 +625,26 @@
       let totalCarton = Number(
         inv.total_carton ?? inv.total_ctn ?? inv.carton ?? inv.ctn ?? NaN
       );
-      if (Number.isNaN(totalCarton) && items.length) {
-        totalCarton = items.reduce((sum, it) => {
-          const val = Number(it.carton ?? it.ctn ?? it.qty_carton ?? 0);
-          return sum + (Number.isNaN(val) ? 0 : val);
-        }, 0);
+      if (Number.isNaN(totalCarton)) {
+        const boxes = Array.isArray(inv.packing_boxes) ? inv.packing_boxes : [];
+        if (boxes.length) {
+          totalCarton = boxes.reduce((sum, b) => sum + Math.max(1, Number(b?.jumlah_box ?? 1)), 0);
+        } else if (items.length) {
+          totalCarton = items.reduce((sum, it) => {
+            const val = Number(it.carton ?? it.ctn ?? it.qty_carton ?? 0);
+            return sum + (Number.isNaN(val) ? 0 : val);
+          }, 0);
+        } else {
+          totalCarton = 1;
+        }
       }
       if (Number.isNaN(totalCarton) || totalCarton <= 0) {
-        totalCarton = items.length || 1;
+        totalCarton = 1;
       }
 
       const destination =
         inv.destination_country ||
+        inv.country_discharge ||
         inv.port_discharge ||
         inv.consignee_country ||
         'Jepang';
@@ -754,6 +809,12 @@
       activeInvoicePdf = null;
     }
 
+    function handleBackdropClick(e) {
+      if (e.target.id === 'emailForwarderModal') {
+        closeEmailModal();
+      }
+    }
+
     function downloadCurrentInvoicePdf() {
       if (!activeInvoicePdf) return;
       const url = URL.createObjectURL(activeInvoicePdf.blob);
@@ -837,7 +898,7 @@
           <td>${esc(inv.po_no || '-')}</td>
           <td>${esc(inv.doc_date || '-')}</td>
           <td>${esc(inv.consignee || '-')}</td>
-          <td><span class="badge-waiting">Waiting Approval</span></td>
+          <td>${renderStatusBadge(inv.status)}</td>
           <td>
             <div class="action-group">
               <a href="/preview-invoice.html?id=${encodeURIComponent(String(inv.id))}" class="btn btn-primary btn-small">
@@ -854,6 +915,12 @@
         </tr>
       `).join('');
     }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === INVOICES_STORAGE_KEY) renderInvoiceHistory();
+      if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
+      if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
+    });
 
     renderInvoiceHistory();
   </script>
