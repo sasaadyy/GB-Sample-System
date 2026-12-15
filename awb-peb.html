@@ -492,7 +492,6 @@
     const SESSION_STORAGE_KEY = 'current_user';
     const INVOICES_STORAGE_KEY = 'invoices';
     const REQUESTS_STORAGE_KEY = 'requests';
-    const VIEWER_PAYLOAD_KEY = 'active_doc_viewer';
     const MAX_FILE_BYTES = 1.5 * 1024 * 1024;
 
     function applySidebarState() {
@@ -587,24 +586,47 @@
       }));
     }
 
-    // Mengalihkan ke halaman tampilan dokumen baru
-    function navigateToDocumentPage({ kindLabel, docNo, fileObj, invId, docKind }) {
-      const payload = {
-        kindLabel: kindLabel || 'Dokumen',
-        docNo: docNo || '',
-        fileName: fileObj?.name || '',
-        dataUrl: fileObj?.dataUrl || '',
-        invId: invId || '',
-        docKind: docKind || '',
-        returnTo: '/awb-peb.html'
-      };
-      localStorage.setItem(VIEWER_PAYLOAD_KEY, JSON.stringify(payload));
-      const params = new URLSearchParams({
-        invId: String(invId || ''),
-        doc: String(docKind || ''),
-        from: 'awb-peb'
-      });
-      window.location.href = `/doc-viewer.html?${params.toString()}`;
+    // Membuka dokumen di tab baru tanpa butuh file doc-viewer.html terpisah
+    function openDocumentTab(kindLabel, docNo, fileObj) {
+      if (!fileObj || !fileObj.name) return;
+      if (!fileObj.dataUrl) {
+        alert(`File tercatat: ${fileObj.name}. Unggah ulang file jika ingin menampilkan pratinjau penuh.`);
+        return;
+      }
+
+      const win = window.open('', '_blank');
+      if (!win) {
+        alert('Pop-up diblokir browser. Izinkan pop-up untuk melihat dokumen.');
+        return;
+      }
+
+      const lower = String(fileObj.name || '').toLowerCase();
+      const isImage = fileObj.dataUrl.startsWith('data:image/') || /\.(png|jpe?g|gif|webp)$/i.test(lower);
+      const bodyContent = isImage
+        ? `<img src="${fileObj.dataUrl}" alt="${esc(fileObj.name)}" style="max-width:100%;max-height:85vh;display:block;margin:20px auto;border-radius:8px;border:1px solid #cbd5e1;" />`
+        : `<iframe src="${fileObj.dataUrl}" style="flex:1;border:none;width:100%;height:88vh;background:#fff;"></iframe>`;
+
+      win.document.write(`
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8" />
+          <title>${esc(kindLabel)} — ${esc(fileObj.name)}</title>
+        </head>
+        <body style="margin:0;font-family:Arial,sans-serif;background:#0f172a;color:#fff;display:flex;flex-direction:column;min-height:100vh;">
+          <div style="padding:12px 18px;background:#1e3a8a;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div>
+              <strong>${esc(kindLabel)}</strong>
+              ${docNo ? `<span style="margin-left:10px;font-size:13px;opacity:0.9;">No: ${esc(docNo)}</span>` : ''}
+              <span style="margin-left:10px;font-size:12.5px;opacity:0.85;">(${esc(fileObj.name)})</span>
+            </div>
+            <a href="${fileObj.dataUrl}" download="${esc(fileObj.name)}" style="color:#fff;background:#059669;padding:7px 14px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:700;">Unduh</a>
+          </div>
+          ${bodyContent}
+        </body>
+        </html>
+      `);
+      win.document.close();
     }
 
     function normalizeFileRecord(existing, nameVal, dataUrlVal) {
@@ -697,22 +719,16 @@
       }
       el.innerHTML = `
         <span>${esc(f.name)}</span>
-        <button type="button" class="btn-view-doc" onclick="openDraftDocumentPage('${esc(kind)}')">Lihat Dokumen</button>
+        <button type="button" class="btn-view-doc" onclick="openDraftDocument('${esc(kind)}')">Lihat Dokumen</button>
       `;
     }
 
-    function openDraftDocumentPage(kind) {
+    function openDraftDocument(kind) {
       const f = draftFiles[kind];
       if (!f || !f.name) return;
       const meta = FILE_META_MAP[kind];
       const docNoVal = meta?.noInputId ? document.getElementById(meta.noInputId)?.value?.trim() || '' : '';
-      navigateToDocumentPage({
-        kindLabel: meta?.label || 'Dokumen',
-        docNo: docNoVal,
-        fileObj: f,
-        invId: editingInvoiceId || '',
-        docKind: kind
-      });
+      openDocumentTab(meta?.label || 'Dokumen', docNoVal, f);
     }
 
     function handleFileSelect(kind, inputEl) {
