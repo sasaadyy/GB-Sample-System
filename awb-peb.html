@@ -122,6 +122,26 @@
       color: #475569;
       margin-top: 2px;
     }
+    .pill-ok {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .pill-info {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
     .btn-small {
       padding: 6px 11px;
       font-size: 12px;
@@ -141,6 +161,20 @@
       background: #e2e8f0;
       color: #1e293b;
     }
+    .btn-wt {
+      background: #059669;
+      color: #ffffff;
+    }
+    .btn-wt:hover {
+      background: #047857;
+    }
+    .btn-mail {
+      background: #0284c7;
+      color: #ffffff;
+    }
+    .btn-mail:hover {
+      background: #0369a1;
+    }
 
     .modal-backdrop {
       display: none;
@@ -159,7 +193,7 @@
       background: #ffffff;
       border-radius: 12px;
       width: 100%;
-      max-width: 740px;
+      max-width: 780px;
       max-height: 92vh;
       display: flex;
       flex-direction: column;
@@ -241,6 +275,21 @@
       font-size: 13px;
       background: #ffffff;
     }
+    .step-action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+    }
+    .file-note {
+      font-size: 11.5px;
+      color: #475569;
+      margin-top: 2px;
+    }
     .modal-footer {
       padding: 12px 20px;
       background: #f8fafc;
@@ -290,8 +339,8 @@
                 <th>No. Invoice</th>
                 <th>PO No.</th>
                 <th>Consignee</th>
-                <th>AWB &amp; Flight</th>
-                <th>PEB</th>
+                <th>AWB &amp; WT</th>
+                <th>PEB &amp; Email</th>
                 <th>Tagihan &amp; Voucher</th>
                 <th>Aksi</th>
               </tr>
@@ -313,7 +362,7 @@
       <div class="modal-body">
         <!-- 1. AWB -->
         <div class="step-section">
-          <div class="step-heading">1. Air Waybill (AWB)</div>
+          <div class="step-heading">1. Air Waybill (AWB) — Kirim ke WT</div>
           <div class="grid-3">
             <div class="field-group">
               <label for="awbNo">No. AWB</label>
@@ -328,11 +377,20 @@
               <input type="text" id="flightCode" placeholder="Kode Flight" />
             </div>
           </div>
+          <div class="field-group" style="margin-top:10px;">
+            <label for="awbFile">Upload File AWB</label>
+            <input type="file" id="awbFile" accept=".pdf,.png,.jpg,.jpeg" onchange="handleFileSelect('awb', this)" />
+            <div class="file-note" id="awbFileName">Belum ada file AWB dipilih.</div>
+          </div>
+          <div class="step-action-row">
+            <span class="file-note" id="wtSentInfo">Status ke WT: Belum dikirim</span>
+            <button type="button" class="btn-small btn-wt" onclick="sendAwbToWt()">📤 Kirim AWB ke WT</button>
+          </div>
         </div>
 
         <!-- 2. PEB -->
         <div class="step-section">
-          <div class="step-heading">2. PEB</div>
+          <div class="step-heading">2. PEB — Upload &amp; Kirim Email ke Forwarder</div>
           <div class="grid-2">
             <div class="field-group">
               <label for="pebNo">No. PEB</label>
@@ -342,6 +400,21 @@
               <label for="pebDate">Tanggal PEB</label>
               <input type="date" id="pebDate" />
             </div>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div class="field-group">
+              <label for="pebFile">Upload File PEB</label>
+              <input type="file" id="pebFile" accept=".pdf,.png,.jpg,.jpeg" onchange="handleFileSelect('peb', this)" />
+              <div class="file-note" id="pebFileName">Belum ada file PEB dipilih.</div>
+            </div>
+            <div class="field-group">
+              <label for="forwarderEmailInput">Email Forwarder (To)</label>
+              <input type="email" id="forwarderEmailInput" placeholder="forwarder@domain.com" />
+            </div>
+          </div>
+          <div class="step-action-row">
+            <span class="file-note" id="pebMailInfo">Status email PEB ke Forwarder: Belum dikirim</span>
+            <button type="button" class="btn-small btn-mail" onclick="sendPebEmailOutlook()">✉️ Kirim PEB ke Forwarder (Outlook)</button>
           </div>
         </div>
 
@@ -360,9 +433,9 @@
           </div>
         </div>
 
-        <!-- 4. Tagihan -->
+        <!-- 4. Tagihan Forwarder -->
         <div class="step-section">
-          <div class="step-heading">4. Tagihan</div>
+          <div class="step-heading">4. Tagihan Forwarder</div>
           <div class="grid-3">
             <div class="field-group">
               <label for="billInvoiceNo">Invoice No.</label>
@@ -376,6 +449,11 @@
               <label for="billAmount">Amount</label>
               <input type="number" step="any" id="billAmount" placeholder="0.00" />
             </div>
+          </div>
+          <div class="field-group" style="margin-top:10px;">
+            <label for="billingFile">Upload File Tagihan Forwarder</label>
+            <input type="file" id="billingFile" accept=".pdf,.png,.jpg,.jpeg,.xlsx,.xls" onchange="handleFileSelect('billing', this)" />
+            <div class="file-note" id="billingFileName">Belum ada file tagihan dipilih.</div>
           </div>
         </div>
 
@@ -392,7 +470,7 @@
               <input type="number" step="any" id="gpAmount" placeholder="0.00" />
             </div>
           </div>
-          <div class="grid-2">
+          <div class="grid-2" style="margin-bottom:10px;">
             <div class="field-group">
               <label for="gpTaxNo">GP Tax No.</label>
               <input type="text" id="gpTaxNo" placeholder="Nomor Tax GP" />
@@ -400,6 +478,18 @@
             <div class="field-group">
               <label for="gpTaxAmount">GP Tax Amount</label>
               <input type="number" step="any" id="gpTaxAmount" placeholder="0.00" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="pvAfaFile">Upload Payment Voucher AFA</label>
+              <input type="file" id="pvAfaFile" accept=".pdf,.png,.jpg,.jpeg,.xlsx,.xls" onchange="handleFileSelect('pvAfa', this)" />
+              <div class="file-note" id="pvAfaFileName">Belum ada file Payment Voucher AFA dipilih.</div>
+            </div>
+            <div class="field-group">
+              <label for="pvNonAfaFile">Upload Payment Voucher Non-AFA</label>
+              <input type="file" id="pvNonAfaFile" accept=".pdf,.png,.jpg,.jpeg,.xlsx,.xls" onchange="handleFileSelect('pvNonAfa', this)" />
+              <div class="file-note" id="pvNonAfaFileName">Belum ada file Payment Voucher Non-AFA dipilih.</div>
             </div>
           </div>
         </div>
@@ -499,6 +589,56 @@
     }
 
     let editingInvoiceId = null;
+    let draftFiles = {
+      awb: '',
+      peb: '',
+      billing: '',
+      pvAfa: '',
+      pvNonAfa: ''
+    };
+    let draftWtSentAt = '';
+    let draftPebMailSentAt = '';
+
+    const FILE_LABEL_MAP = {
+      awb: { el: 'awbFileName', empty: 'Belum ada file AWB dipilih.' },
+      peb: { el: 'pebFileName', empty: 'Belum ada file PEB dipilih.' },
+      billing: { el: 'billingFileName', empty: 'Belum ada file tagihan dipilih.' },
+      pvAfa: { el: 'pvAfaFileName', empty: 'Belum ada file Payment Voucher AFA dipilih.' },
+      pvNonAfa: { el: 'pvNonAfaFileName', empty: 'Belum ada file Payment Voucher Non-AFA dipilih.' }
+    };
+
+    function updateFileLabel(kind, filename) {
+      const cfg = FILE_LABEL_MAP[kind];
+      if (!cfg) return;
+      const el = document.getElementById(cfg.el);
+      if (el) {
+        el.textContent = filename ? `File tersimpan: ${filename}` : cfg.empty;
+      }
+    }
+
+    function handleFileSelect(kind, inputEl) {
+      const file = inputEl?.files?.[0];
+      const name = file ? file.name : '';
+      draftFiles[kind] = name;
+      updateFileLabel(kind, name);
+    }
+
+    function formatShortTime(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return isoStr;
+      return d.toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    function refreshActionStatusLabels() {
+      document.getElementById('wtSentInfo').textContent = draftWtSentAt
+        ? `Status ke WT: Terkirim (${formatShortTime(draftWtSentAt)})`
+        : 'Status ke WT: Belum dikirim';
+
+      document.getElementById('pebMailInfo').textContent = draftPebMailSentAt
+        ? `Status email PEB ke Forwarder: Dibuka di Outlook (${formatShortTime(draftPebMailSentAt)})`
+        : 'Status email PEB ke Forwarder: Belum dikirim';
+    }
 
     function openProgressModal(id) {
       const inv = getInvoices().find((item) => String(item.id) === String(id));
@@ -516,6 +656,7 @@
 
       document.getElementById('pebNo').value = p.peb_no || inv.peb_no || '';
       document.getElementById('pebDate').value = p.peb_date || inv.peb_date || '';
+      document.getElementById('forwarderEmailInput').value = p.forwarder_email || inv.forwarder_email || '';
 
       document.getElementById('exportStatus').value = p.export_status || '';
       document.getElementById('exportStatusDate').value = p.export_status_date || '';
@@ -529,6 +670,25 @@
       document.getElementById('gpTaxNo').value = p.gp_tax_no || '';
       document.getElementById('gpTaxAmount').value = p.gp_tax_amount ?? '';
 
+      ['awbFile', 'pebFile', 'billingFile', 'pvAfaFile', 'pvNonAfaFile'].forEach((inpId) => {
+        const inp = document.getElementById(inpId);
+        if (inp) inp.value = '';
+      });
+
+      draftFiles = {
+        awb: p.awb_file || inv.awb_file || '',
+        peb: p.peb_file || inv.peb_file || '',
+        billing: p.billing_file || '',
+        pvAfa: p.pv_afa_file || '',
+        pvNonAfa: p.pv_non_afa_file || ''
+      };
+
+      Object.keys(draftFiles).forEach((k) => updateFileLabel(k, draftFiles[k]));
+
+      draftWtSentAt = p.wt_sent_at || inv.wt_sent_at || '';
+      draftPebMailSentAt = p.peb_mail_sent_at || inv.peb_mail_sent_at || '';
+      refreshActionStatusLabels();
+
       document.getElementById('progressModal').classList.add('open');
     }
 
@@ -537,18 +697,15 @@
       editingInvoiceId = null;
     }
 
-    function saveProgressData() {
-      if (!editingInvoiceId) return;
-      const list = getInvoices();
-      const idx = list.findIndex((item) => String(item.id) === String(editingInvoiceId));
-      if (idx === -1) return;
-
+    function buildUpdatedProgressObject(existingInv) {
+      const prevP = existingInv?.export_progress || {};
       const awbNo = document.getElementById('awbNo').value.trim();
       const awbDate = document.getElementById('awbDate').value;
       const flightCode = document.getElementById('flightCode').value.trim().toUpperCase();
 
       const pebNo = document.getElementById('pebNo').value.trim();
       const pebDate = document.getElementById('pebDate').value;
+      const forwarderEmail = document.getElementById('forwarderEmailInput').value.trim();
 
       const exportStatus = document.getElementById('exportStatus').value.trim();
       const exportStatusDate = document.getElementById('exportStatusDate').value;
@@ -562,30 +719,99 @@
       const gpTaxNo = document.getElementById('gpTaxNo').value.trim();
       const gpTaxAmountRaw = document.getElementById('gpTaxAmount').value;
 
-      list[idx] = {
-        ...list[idx],
+      return {
+        ...prevP,
         awb_no: awbNo,
         awb_date: awbDate,
         flight_code: flightCode,
+        awb_file: draftFiles.awb,
+        wt_sent_at: draftWtSentAt,
+        wt_sent_by: draftWtSentAt ? (currentUser.display_name || currentUser.username || 'Admin Purchasing') : '',
         peb_no: pebNo,
         peb_date: pebDate,
-        export_progress: {
-          awb_no: awbNo,
-          awb_date: awbDate,
-          flight_code: flightCode,
-          peb_no: pebNo,
-          peb_date: pebDate,
-          export_status: exportStatus,
-          export_status_date: exportStatusDate,
-          billing_invoice_no: billingInvoiceNo,
-          billing_invoice_date: billingInvoiceDate,
-          billing_amount: billingAmountRaw === '' ? '' : Number(billingAmountRaw),
-          gp_no: gpNo,
-          gp_amount: gpAmountRaw === '' ? '' : Number(gpAmountRaw),
-          gp_tax_no: gpTaxNo,
-          gp_tax_amount: gpTaxAmountRaw === '' ? '' : Number(gpTaxAmountRaw),
-          updated_at: new Date().toISOString()
-        }
+        peb_file: draftFiles.peb,
+        forwarder_email: forwarderEmail,
+        peb_mail_sent_at: draftPebMailSentAt,
+        export_status: exportStatus,
+        export_status_date: exportStatusDate,
+        billing_invoice_no: billingInvoiceNo,
+        billing_invoice_date: billingInvoiceDate,
+        billing_amount: billingAmountRaw === '' ? '' : Number(billingAmountRaw),
+        billing_file: draftFiles.billing,
+        gp_no: gpNo,
+        gp_amount: gpAmountRaw === '' ? '' : Number(gpAmountRaw),
+        gp_tax_no: gpTaxNo,
+        gp_tax_amount: gpTaxAmountRaw === '' ? '' : Number(gpTaxAmountRaw),
+        pv_afa_file: draftFiles.pvAfa,
+        pv_non_afa_file: draftFiles.pvNonAfa,
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    function sendAwbToWt() {
+      const awbNo = document.getElementById('awbNo').value.trim();
+      if (!awbNo) {
+        alert('Isi No. AWB terlebih dahulu sebelum mengirim ke WT.');
+        document.getElementById('awbNo').focus();
+        return;
+      }
+      draftWtSentAt = new Date().toISOString();
+      refreshActionStatusLabels();
+      alert(`Data AWB (${awbNo}) ditandai terkirim ke WT. Klik "Simpan" untuk menyimpan perubahan.`);
+    }
+
+    function sendPebEmailOutlook() {
+      const inv = getInvoices().find((item) => String(item.id) === String(editingInvoiceId));
+      const invNo = inv?.invoice_no || '-';
+      const poNo = inv?.po_no || '-';
+      const pebNo = document.getElementById('pebNo').value.trim();
+      const pebDate = document.getElementById('pebDate').value || '-';
+      const toEmail = document.getElementById('forwarderEmailInput').value.trim();
+      const ccEmail = 'purchasing@sumirubber.co.id';
+
+      const subject = `PEB Document — Invoice ${invNo} (PO: ${poNo})${pebNo ? ` / PEB: ${pebNo}` : ''}`;
+      const bodyLines = [
+        'Dear Forwarder Team,',
+        '',
+        `Berikut informasi PEB untuk Invoice ${invNo} (PO No: ${poNo}):`,
+        `- No. PEB: ${pebNo || '-'}`,
+        `- Tanggal PEB: ${pebDate}`,
+        `- File PEB: ${draftFiles.peb || '(lampirkan file PEB secara manual)'}`,
+        '',
+        'Terima kasih.',
+        `Salam,\n${currentUser.display_name || 'Purchasing Dept.'}`
+      ];
+
+      const mailtoUrl =
+        `mailto:${encodeURIComponent(toEmail)}` +
+        `?cc=${encodeURIComponent(ccEmail)}` +
+        `&subject=${encodeURIComponent(subject)}` +
+        `&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+
+      draftPebMailSentAt = new Date().toISOString();
+      refreshActionStatusLabels();
+      window.location.href = mailtoUrl;
+      alert('Draft email Outlook dibuka. Pastikan file PEB sudah dilampirkan di Outlook sebelum dikirim, lalu klik "Simpan".');
+    }
+
+    function saveProgressData() {
+      if (!editingInvoiceId) return;
+      const list = getInvoices();
+      const idx = list.findIndex((item) => String(item.id) === String(editingInvoiceId));
+      if (idx === -1) return;
+
+      const prog = buildUpdatedProgressObject(list[idx]);
+
+      list[idx] = {
+        ...list[idx],
+        awb_no: prog.awb_no,
+        awb_date: prog.awb_date,
+        flight_code: prog.flight_code,
+        peb_no: prog.peb_no,
+        peb_date: prog.peb_date,
+        wt_sent_at: prog.wt_sent_at,
+        peb_mail_sent_at: prog.peb_mail_sent_at,
+        export_progress: prog
       };
 
       saveInvoices(list);
@@ -618,8 +844,16 @@
         const awbNo = p.awb_no || inv.awb_no || '-';
         const awbDate = p.awb_date || inv.awb_date || '-';
         const flightCode = p.flight_code || inv.flight_code || '-';
+        const wtBadge = (p.wt_sent_at || inv.wt_sent_at)
+          ? '<div><span class="pill-ok">✓ Terkirim ke WT</span></div>'
+          : '';
+
         const pebNo = p.peb_no || inv.peb_no || '-';
         const pebDate = p.peb_date || inv.peb_date || '-';
+        const mailBadge = (p.peb_mail_sent_at || inv.peb_mail_sent_at)
+          ? '<div><span class="pill-info">✉ Email PEB Dibuka</span></div>'
+          : '';
+
         const billNo = p.billing_invoice_no || '-';
         const gpNo = p.gp_no || '-';
 
@@ -631,10 +865,12 @@
             <td>
               <div><strong>${esc(awbNo)}</strong></div>
               <div class="sub-text">Tgl: ${esc(awbDate)} • Flight: ${esc(flightCode)}</div>
+              ${wtBadge}
             </td>
             <td>
               <div><strong>${esc(pebNo)}</strong></div>
               <div class="sub-text">Tgl: ${esc(pebDate)}</div>
+              ${mailBadge}
             </td>
             <td>
               <div>Inv: <strong>${esc(billNo)}</strong></div>
