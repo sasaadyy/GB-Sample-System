@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Riwayat Invoice &amp; Packing List</title>
+  <title>Invoice &amp; Packing List</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     .sidebar {
@@ -99,7 +99,15 @@
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
+    }
+    .search-box {
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      min-width: 240px;
+      background: #ffffff;
     }
     .badge-waiting {
       display: inline-block;
@@ -130,7 +138,7 @@
     }
     .badge-sent-fw {
       display: inline-block;
-      margin-top: 3px;
+      margin-top: 4px;
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 10.5px;
@@ -140,6 +148,10 @@
     }
     .table-wrap {
       overflow-x: auto;
+    }
+    th, td {
+      font-size: 13px;
+      vertical-align: middle;
     }
     .action-group {
       display: inline-flex;
@@ -217,7 +229,7 @@
     }
     .modal-header h4 {
       margin: 0;
-      font-size: 15.5px;
+      font-size: 15px;
     }
     .modal-close-btn {
       background: transparent;
@@ -265,9 +277,8 @@
       font-family: inherit;
     }
     .field-group textarea {
-      min-height: 210px;
+      min-height: 205px;
       line-height: 1.5;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
     .attachment-chip {
       display: flex;
@@ -300,14 +311,10 @@
       background: #f8fafc;
       border-top: 1px solid #e2e8f0;
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-end;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-    }
-    .helper-note {
-      font-size: 11.5px;
-      color: #475569;
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -331,14 +338,17 @@
       <div class="card">
         <div class="history-header-bar">
           <div>
-            <h3 style="margin:0;">Riwayat Invoice &amp; Packing List</h3>
+            <h3 style="margin:0;">Daftar Invoice &amp; Packing List</h3>
             <div style="font-size:12.5px; color:#64748b; margin-top:2px;">
-              Total: <strong id="invoiceHistoryCount">0</strong> dokumen
+              Total dokumen: <strong id="invoiceHistoryCount">0</strong>
             </div>
           </div>
-          <a href="/tambah-invoice-packing-list.html?from=riwayat" class="btn btn-primary" style="text-decoration:none;">
-            + Buat Invoice &amp; Packing List
-          </a>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <input type="text" id="invoiceSearchInput" class="search-box" placeholder="Cari No. Invoice, PO, Consignee..." oninput="renderInvoiceHistory()" />
+            <a href="/tambah-invoice-packing-list.html?from=riwayat" class="btn btn-primary" style="text-decoration:none;">
+              + Buat Invoice
+            </a>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -365,17 +375,17 @@
   <div class="modal-backdrop" id="emailForwarderModal" onclick="handleBackdropClick(event)">
     <div class="modal-card" onclick="event.stopPropagation()">
       <div class="modal-header">
-        <h4>✉️ Email to Forwarder (Airindo)</h4>
+        <h4>✉️ Kirim Email ke Forwarder (Airindo)</h4>
         <button type="button" class="modal-close-btn" onclick="closeEmailModal()">✕</button>
       </div>
       <div class="modal-body">
         <div class="form-grid-2">
           <div class="field-group">
-            <label for="emailToInput">To (Forwarder)</label>
+            <label for="emailToInput">To</label>
             <input type="text" id="emailToInput" value="airindoame@gmail.com" />
           </div>
           <div class="field-group">
-            <label for="emailRecipientName">Sapaan Penerima</label>
+            <label for="emailRecipientName">Nama Penerima</label>
             <input type="text" id="emailRecipientName" value="Bu Ambar" />
           </div>
         </div>
@@ -406,7 +416,7 @@
         </div>
 
         <div class="field-group">
-          <label>Lampiran Otomatis (Invoice &amp; Packing List PDF)</label>
+          <label>File PDF Invoice &amp; Packing List</label>
           <div class="attachment-chip">
             <div class="attachment-info">
               <span class="attachment-badge">PDF</span>
@@ -425,15 +435,12 @@
         </div>
       </div>
       <div class="modal-footer">
-        <span class="helper-note">File PDF invoice otomatis di-generate &amp; diunduh/dilampirkan saat kirim.</span>
-        <div class="action-group">
-          <button type="button" class="btn-small btn-secondary" onclick="copyEmailContent()">
-            Copy Isi Email
-          </button>
-          <button type="button" id="btnSendForwarderEmail" class="btn-small btn-email" onclick="sendEmailToForwarder()">
-            Kirim Email &amp; Lampirkan PDF
-          </button>
-        </div>
+        <button type="button" class="btn-small btn-secondary" onclick="copyEmailContent()">
+          Copy Isi Email
+        </button>
+        <button type="button" id="btnSendForwarderEmail" class="btn-small btn-email" onclick="sendEmailToForwarder()">
+          Buka Email &amp; Unduh PDF
+        </button>
       </div>
     </div>
   </div>
@@ -502,11 +509,11 @@
       if (!container) return;
       const roleLabel = user && user.display_name ? user.display_name : 'Admin Purchasing';
       const navItems = [
-        { key: 'dashboard', label: 'Dashboard', href: '/dashboard.html' },
-        { key: 'input-out', label: 'Input OUT', href: '/input-out.html' },
-        { key: 'invoice-pl', label: 'Invoice & Packing List', href: '/invoice-packing-list.html' },
-        { key: 'approval', label: 'Approval', href: '/approval.html' },
-        { key: 'report', label: 'Report', href: '/report.html' }
+        { key: 'dashboard', label: '📊 Dashboard', href: '/dashboard.html' },
+        { key: 'invoice-pl', label: '🧾 Invoice & Packing List', href: '/invoice-packing-list.html' },
+        { key: 'awb-peb', label: '✈️ AWB & PEB', href: '/awb-peb.html' },
+        { key: 'report-export', label: '📈 Report Export', href: '/report-export.html' },
+        { key: 'report', label: '📑 Report', href: '/report.html' }
       ];
       container.innerHTML = `
         <div style="padding:18px 16px;color:#ffffff;display:flex;flex-direction:column;height:100%;box-sizing:border-box;">
@@ -601,7 +608,7 @@
       const target = list.find((item) => String(item.id) === String(id));
       if (!target) return;
       const confirmed = window.confirm(
-        `Hapus dokumen Invoice & Packing List "${target.invoice_no || id}"? Data yang dihapus tidak dapat dikembalikan.`
+        `Hapus dokumen "${target.invoice_no || id}"?`
       );
       if (!confirmed) return;
 
@@ -1153,7 +1160,7 @@
       const text = document.getElementById('emailBodyInput').value;
       try {
         await navigator.clipboard.writeText(text);
-        alert('Isi email berhasil disalin ke clipboard.');
+        alert('Isi email berhasil disalin.');
       } catch (_) {
         const area = document.getElementById('emailBodyInput');
         area.select();
@@ -1210,7 +1217,15 @@
     }
 
     function renderInvoiceHistory() {
-      const allInvoices = getInvoices();
+      const q = String(document.getElementById('invoiceSearchInput')?.value || '').trim().toLowerCase();
+      const allInvoices = getInvoices().filter((inv) => {
+        if (!q) return true;
+        const hay = [inv.invoice_no, inv.si_no, inv.po_no, inv.consignee, inv.status]
+          .join(' ')
+          .toLowerCase();
+        return hay.includes(q);
+      });
+
       const tbody = document.getElementById('invoiceHistoryBody');
       document.getElementById('invoiceHistoryCount').textContent = allInvoices.length.toLocaleString('id-ID');
 
@@ -1230,10 +1245,10 @@
           <td>
             <div class="action-group">
               <a href="/preview-invoice.html?id=${encodeURIComponent(String(inv.id))}&from=riwayat" class="btn btn-primary btn-small">
-                Preview Invoice
+                Preview
               </a>
               <button type="button" class="btn-small btn-email" onclick="openEmailModal('${esc(String(inv.id))}')">
-                Email to Forwarder
+                Email Forwarder
               </button>
               <button type="button" class="btn-small btn-danger" onclick="deleteInvoice('${esc(String(inv.id))}')">
                 Hapus
