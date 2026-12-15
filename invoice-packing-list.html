@@ -6,24 +6,33 @@
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     .sidebar {
-      transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease !important;
       width: 250px !important;
       min-width: 250px !important;
+      max-width: 250px !important;
+      flex-shrink: 0;
       position: relative;
       z-index: 1001;
+      overflow-x: hidden;
+      will-change: transform, margin-left, opacity;
+      transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+                  margin-left 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+                  opacity 0.25s ease !important;
     }
     .main-content {
-      transition: margin-left 0.25s ease, width 0.25s ease !important;
+      flex: 1;
+      min-width: 0;
+      will-change: margin-left, width;
+      transition: margin-left 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+                  width 0.32s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    }
+    .topbar {
+      transition: padding-left 0.32s cubic-bezier(0.4, 0, 0.2, 1) !important;
     }
     body.sidebar-hidden .sidebar {
       transform: translateX(-100%) !important;
-      width: 0 !important;
-      min-width: 0 !important;
-      max-width: 0 !important;
-      overflow: hidden !important;
-      padding: 0 !important;
-      margin: 0 !important;
-      border: none !important;
+      margin-left: -250px !important;
+      opacity: 0;
+      pointer-events: none;
     }
     body.sidebar-hidden .main-content {
       margin-left: 0 !important;
@@ -45,7 +54,7 @@
       position: relative;
       z-index: 1002;
       pointer-events: auto !important;
-      transition: background 0.15s;
+      transition: background 0.15s ease;
     }
     .burger-btn-sidebar:hover {
       background: rgba(255, 255, 255, 0.14);
@@ -67,6 +76,7 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
       align-items: center;
       justify-content: center;
+      transition: transform 0.2s ease, opacity 0.2s ease;
     }
     body.sidebar-hidden .floating-burger-btn {
       display: flex;
@@ -141,7 +151,7 @@
       line-height: 1.2;
       white-space: nowrap;
       text-decoration: none;
-      transition: opacity 0.15s, background 0.15s;
+      transition: opacity 0.15s ease, background 0.15s ease;
     }
     .btn-small:hover {
       opacity: 0.92;
