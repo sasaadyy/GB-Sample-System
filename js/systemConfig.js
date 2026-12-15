@@ -132,7 +132,7 @@ function getSidebarMenusForUser(user, systemKey) {
     return [
       { href: '/dashboard.html', label: '📊 Dashboard', key: 'dashboard' },
       { href: '/invoice-packing-list.html', label: '🧾 Invoice & Packing List', key: 'invoice-pl' },
-      { href: '/awb-peb.html', label: '✈️ AWB & PEB', key: 'awb-peb' },
+      { href: '/awb-peb.html', label: '✈️ Export Progress & Billing', key: 'awb-peb' },
       { href: '/report-export.html', label: '📈 Report Export', key: 'report-export' },
       { href: '/report.html', label: '📑 Report', key: 'report' },
       { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
@@ -155,7 +155,7 @@ function getSidebarMenusForUser(user, systemKey) {
     return [
       { href: '/dashboard.html', label: '📊 Dashboard', key: 'dashboard' },
       { href: '/invoice-packing-list.html', label: '🧾 Invoice & Packing List', key: 'invoice-pl' },
-      { href: '/awb-peb.html', label: '✈️ AWB & PEB', key: 'awb-peb' },
+      { href: '/awb-peb.html', label: '✈️ Export Progress & Billing', key: 'awb-peb' },
       { href: '/report-export.html', label: '📈 Report Export', key: 'report-export' },
       { href: '/report.html', label: '📑 Report', key: 'report' },
       { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
