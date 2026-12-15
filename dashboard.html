@@ -7,35 +7,40 @@
   <style>
     /* ================= SIDEBAR TOGGLE ================= */
     .sidebar {
-      transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
-      width: 250px;
-      min-width: 250px;
+      width: 250px !important;
+      min-width: 250px !important;
+      max-width: 250px !important;
+      flex-shrink: 0;
       position: relative;
+      z-index: 1001;
+      overflow-x: hidden;
+      will-change: transform, margin-left, opacity;
+      transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+                  margin-left 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+                  opacity 0.25s ease !important;
     }
     .main-content {
-      transition: margin-left 0.25s ease, width 0.25s ease;
+      flex: 1;
+      min-width: 0;
+      will-change: margin-left, width;
+      transition: margin-left 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+                  width 0.32s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    }
+    .topbar {
+      transition: padding-left 0.32s cubic-bezier(0.4, 0, 0.2, 1) !important;
     }
     body.sidebar-hidden .sidebar {
-      transform: translateX(-100%);
-      width: 0;
-      min-width: 0;
-      overflow: hidden;
-      padding: 0;
+      transform: translateX(-100%) !important;
+      margin-left: -250px !important;
+      opacity: 0;
+      pointer-events: none;
     }
     body.sidebar-hidden .main-content {
-      margin-left: 0;
-      width: 100%;
+      margin-left: 0 !important;
+      width: 100% !important;
     }
     body.sidebar-hidden .topbar {
-      padding-left: 64px;
-    }
-
-    .sidebar-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 18px;
+      padding-left: 64px !important;
     }
 
     /* Tombol Burger di dalam Sidebar */
@@ -49,7 +54,10 @@
       border-radius: 6px;
       line-height: 1;
       flex-shrink: 0;
-      transition: background 0.15s;
+      position: relative;
+      z-index: 1002;
+      pointer-events: auto !important;
+      transition: background 0.15s ease;
     }
     .burger-btn-sidebar:hover {
       background: rgba(255, 255, 255, 0.14);
@@ -70,9 +78,10 @@
       height: 40px;
       font-size: 20px;
       cursor: pointer;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
       align-items: center;
       justify-content: center;
+      transition: transform 0.2s ease, opacity 0.2s ease;
     }
     body.sidebar-hidden .floating-burger-btn {
       display: flex;
@@ -329,7 +338,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      z-index: 1000;
+      z-index: 2000;
       padding: 16px;
     }
     .detail-modal-overlay.open {
@@ -653,6 +662,31 @@
       applySidebarState();
     }
 
+    document.addEventListener('click', (e) => {
+      const closeTrigger = e.target.closest(
+        '.burger-btn-sidebar, [data-close-sidebar], .btn-close-sidebar, .sidebar-close, #closeSidebar'
+      );
+      if (closeTrigger && closeTrigger.closest('#sidebarNav')) {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleSidebar();
+      }
+    });
+
+    function ensureSidebarCloseWired(container) {
+      if (!container) return;
+      container.querySelectorAll('.burger-btn-sidebar, [data-close-sidebar], .btn-close-sidebar, .sidebar-close').forEach((btn) => {
+        btn.setAttribute('type', 'button');
+        btn.style.pointerEvents = 'auto';
+        btn.style.cursor = 'pointer';
+        btn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleSidebar();
+        };
+      });
+    }
+
     // ================= USER SESSION & ROLE =================
     const SESSION_STORAGE_KEY = 'current_user';
 
@@ -812,9 +846,11 @@
     function applyRoleLayout() {
       if (!currentUser) return;
 
+      const sidebarNav = document.getElementById('sidebarNav');
       if (typeof renderSystemSidebar === 'function') {
-        renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'dashboard', handleLogout);
+        renderSystemSidebar(sidebarNav, currentUser, 'dashboard', handleLogout);
       }
+      ensureSidebarCloseWired(sidebarNav);
       applySidebarState();
       applySystemSpecificLabels();
 
@@ -937,6 +973,23 @@
       return statusVal || '-';
     }
 
+    function renderStatusBadgeHtml(statusVal) {
+      const st = String(statusVal || 'pending').toLowerCase();
+      if (st === 'pending') {
+        return '<span class="badge" style="background:#fef3c7;color:#92400e;">Waiting Approval</span>';
+      }
+      if (st === 'approved' || st === 'completed') {
+        return '<span class="badge" style="background:#d1fae5;color:#065f46;">Approved</span>';
+      }
+      if (st === 'rejected') {
+        return '<span class="badge" style="background:#fee2e2;color:#991b1b;">Rejected</span>';
+      }
+      if (st === 'received') {
+        return '<span class="badge" style="background:#dbeafe;color:#1e40af;">Received</span>';
+      }
+      return `<span class="badge" style="background:#e2e8f0;color:#334155;">${escAttr(formatStatusDisplayText(st))}</span>`;
+    }
+
     function getDocItems(doc) {
       if (Array.isArray(doc.items) && doc.items.length > 0) {
         return doc.items.map(it => ({
@@ -963,14 +1016,13 @@
       return [];
     }
 
-    // Helper terpusat untuk menentukan tombol Preview/Detail dokumen
+    // Helper terpusat untuk link preview dokumen
     function getDocumentPreviewActionHtml(r, btnVariant = 'btn-secondary') {
       const subType = getOutSubType(r);
       const st = getEffectiveDocStatus(r);
       const lookupKey = escAttr(getDocLookupKey(r));
       const idParam = encodeURIComponent(String(r.id ?? ''));
 
-      // 1. Finished Goods - OUT Export -> preview.html (Transport Request)
       if (ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS' && r.type === 'OUT' && subType === 'export') {
         let html = `<a href="/preview.html?id=${idParam}&from=dashboard" class="btn ${btnVariant} btn-small">Preview TR</a>`;
         if (st === 'rejected') {
@@ -979,17 +1031,14 @@
         return html;
       }
 
-      // 2. Spare Part & Mold / Raw Material - IN -> preview-rr.html (Receiving Report)
       if (r.type === 'IN' && isTwoCardSystem()) {
         return `<a href="/preview-rr.html?id=${idParam}&from=dashboard" class="btn ${btnVariant} btn-small">Preview RR</a>`;
       }
 
-      // 3. Raw Material - OUT -> preview-consumption-report.html (Consumption Report)
       if (r.type === 'OUT' && ACTIVE_SYSTEM_KEY === 'RAW_MATERIAL') {
         return `<a href="/preview-consumption-report.html?id=${idParam}&from=dashboard" class="btn ${btnVariant} btn-small">Preview Report</a>`;
       }
 
-      // 4. Transaksi tanpa halaman preview cetak khusus (IN FG, OUT Scrap, OUT Move Produksi, OUT Spare Part) -> Modal Detail
       if (r.type === 'IN') {
         return `<button type="button" class="btn btn-secondary btn-small" onclick="bukaDetailDokumen('${lookupKey}')">Detail IN</button>`;
       }
@@ -1315,13 +1364,7 @@
         const factoryKey = getDocFactoryKey(r);
         const subType = getOutSubType(r);
         const st = getEffectiveDocStatus(r);
-        let statusBadge = '-';
-
-        if (st === 'pending') statusBadge = '<span class="badge" style="background:#fef3c7;color:#92400e;">Waiting Approval</span>';
-        else if (st === 'approved' || st === 'completed') statusBadge = '<span class="badge" style="background:#d1fae5;color:#065f46;">Approved</span>';
-        else if (st === 'rejected') statusBadge = '<span class="badge" style="background:#fee2e2;color:#991b1b;">Rejected</span>';
-        else if (st === 'received') statusBadge = '<span class="badge" style="background:#dbeafe;color:#1e40af;">Received</span>';
-        else statusBadge = `<span class="badge" style="background:#e2e8f0;color:#334155;">${escAttr(formatStatusDisplayText(st))}</span>`;
+        const statusBadge = renderStatusBadgeHtml(st);
 
         const lookupKey = escAttr(getDocLookupKey(r));
         const idParam = encodeURIComponent(String(r.id ?? ''));
@@ -1339,9 +1382,9 @@
           const existingInv = findLinkedInvoiceForTr(r);
           if (existingInv) {
             const invIdParam = encodeURIComponent(String(existingInv.id ?? ''));
-            roleActionBtns = `<a href="/preview-invoice.html?invId=${invIdParam}&from=dashboard" class="btn btn-secondary btn-small">🧾 Lihat Invoice & PL</a>`;
+            roleActionBtns = `<a href="/preview-invoice.html?invId=${invIdParam}&from=dashboard" class="btn btn-secondary btn-small">🧾 Lihat Invoice &amp; PL</a>`;
           } else {
-            roleActionBtns = `<a href="/invoice-packing-list.html?trId=${idParam}" class="btn btn-invoice btn-small">🧾 Buat Invoice & PL</a>`;
+            roleActionBtns = `<a href="/invoice-packing-list.html?trId=${idParam}" class="btn btn-invoice btn-small">🧾 Buat Invoice &amp; PL</a>`;
           }
         }
 
