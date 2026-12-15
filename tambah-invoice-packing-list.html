@@ -265,6 +265,14 @@
       margin-top: 12px;
       font-size: 13px;
     }
+    .tr-locked-alert {
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      line-height: 1.5;
+    }
     .price-missing-tag {
       display: inline-block;
       font-size: 11px;
@@ -442,7 +450,7 @@
           <button type="button" id="btnTab4" onclick="switchTab('payment', this)" disabled>4. Payment &amp; Approval</button>
         </div>
 
-        <!-- ================= TAB 1: DOCUMENT (STOP SAMPAI CONSIGNEE) ================= -->
+        <!-- ================= TAB 1: DOCUMENT ================= -->
         <div class="tab-content active" id="tab-document">
           <!-- CARD 1.1: PIC & SHIPPING LINE -->
           <div class="form-section-card">
@@ -969,6 +977,13 @@
     window.addEventListener('storage', (e) => {
       if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
       if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
+      if (e.key === INVOICES_STORAGE_KEY) {
+        allInvoices = readStoredInvoices();
+        populateTrDropdown();
+        if (!selectedTr || document.getElementById('trSelectionPanel').style.display !== 'none') {
+          renderTrPreview();
+        }
+      }
     });
 
     if (typeof renderSystemSidebar === 'function') {
@@ -1259,7 +1274,16 @@
       return null;
     }
 
-    // ================= TR DATA & HELPER =================
+    // ================= TR DATA & VALIDASI 1 TR = 1 INVOICE =================
+    function readStoredInvoices() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
+        return Array.isArray(raw) ? raw : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
     function getOutType(r) {
       if (r.out_type === 'scrap') return 'scrap';
       if (r.out_type === 'move_produksi') return 'move_produksi';
@@ -1271,6 +1295,27 @@
 
     function getDisplayTrNo(tr) {
       return String(tr.request_no || '').trim() || '-';
+    }
+
+    function getExistingInvoiceForTr(tr) {
+      if (!tr) return null;
+      const latestInvoices = readStoredInvoices();
+      const trId = String(tr.id ?? '').trim();
+      const trNo = String(getDisplayTrNo(tr) || '').trim().toUpperCase();
+
+      return latestInvoices.find((inv) => {
+        if (!inv || typeof inv !== 'object') return false;
+        const status = String(inv.status || 'pending').toLowerCase();
+        // Jika invoice ditolak (rejected), boleh dibuatkan ulang; jika dihapus (tidak ada di localStorage), otomatis bisa dibuat ulang
+        if (status === 'rejected') return false;
+
+        const invTrId = String(inv.tr_id ?? '').trim();
+        const invTrNo = String(inv.tr_no || inv.out_doc_no || inv.po_no || '').trim().toUpperCase();
+
+        const matchById = Boolean(trId && invTrId && invTrId === trId);
+        const matchByNo = Boolean(trNo && trNo !== '-' && invTrNo && invTrNo === trNo);
+        return matchById || matchByNo;
+      }) || null;
     }
 
     function getExportOutRequests() {
@@ -1334,7 +1379,7 @@
       }];
     }
 
-    const allInvoices = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
+    let allInvoices = readStoredInvoices();
     let selectedTr = null;
     let itemsData = [];
     let packingBoxesData = [];
@@ -1703,6 +1748,7 @@
     // ================= PREVIEW & SELECTION TR =================
     function populateTrDropdown() {
       const sel = document.getElementById('trSelect');
+      const prevVal = sel.value;
       const list = getExportOutRequests();
       sel.innerHTML = '<option value="">-- Pilih No. TR --</option>';
 
@@ -1710,12 +1756,19 @@
         const trNo = getDisplayTrNo(tr);
         const fLabel = getTrFactoryLabel(tr);
         const tgl = tr.tanggal || '-';
+        const existingInv = getExistingInvoiceForTr(tr);
 
         const opt = document.createElement('option');
         opt.value = String(tr.id ?? trNo);
-        opt.textContent = `${trNo} • ${tgl} • ${fLabel}`;
+        opt.textContent = existingInv
+          ? `${trNo} • ${tgl} • ${fLabel} [Sudah ada Invoice: ${existingInv.invoice_no || '-'}]`
+          : `${trNo} • ${tgl} • ${fLabel}`;
         sel.appendChild(opt);
       });
+
+      if (prevVal && Array.from(sel.options).some((o) => o.value === prevVal)) {
+        sel.value = prevVal;
+      }
     }
 
     function renderTrPreview() {
@@ -1732,6 +1785,25 @@
       }
 
       selectedTr = tr;
+
+      const existingInv = getExistingInvoiceForTr(tr);
+      if (existingInv) {
+        btn.disabled = true;
+        const stLower = String(existingInv.status || 'pending').toLowerCase();
+        const stText = stLower === 'approved'
+          ? 'Approved (Sudah disetujui atasan)'
+          : 'Pending / Menunggu approval atasan';
+
+        box.innerHTML = `
+          <div class="tr-locked-alert">
+            <strong>No. TR ${esc(getDisplayTrNo(tr))} sudah dibuatkan Invoice (${esc(existingInv.invoice_no || '-')}).</strong><br/>
+            Status Invoice saat ini: <strong>${esc(stText)}</strong>. Satu TR hanya bisa dibuat 1 Invoice.
+            ${stLower !== 'approved' ? '<br/>Jika ingin membuat ulang, hapus invoice tersebut pada halaman <em>Riwayat Invoice &amp; Packing List</em> sebelum disetujui atasan.' : ''}
+          </div>
+        `;
+        return;
+      }
+
       btn.disabled = false;
 
       const facKey = getTrFactoryKey(tr);
@@ -1896,6 +1968,14 @@
 
     function gunakanTrDanBukaForm() {
       if (!selectedTr) return;
+
+      const existingInv = getExistingInvoiceForTr(selectedTr);
+      if (existingInv) {
+        alert(`No. TR ${getDisplayTrNo(selectedTr)} sudah memiliki Invoice (${existingInv.invoice_no || '-'}). Satu TR hanya bisa dibuat 1 Invoice.`);
+        renderTrPreview();
+        return;
+      }
+
       resetAllFormFields();
 
       const tr = selectedTr;
@@ -2105,6 +2185,14 @@
         return;
       }
 
+      if (selectedTr) {
+        const existingInv = getExistingInvoiceForTr(selectedTr);
+        if (existingInv) {
+          alert(`No. TR ${getDisplayTrNo(selectedTr)} sudah memiliki Invoice (${existingInv.invoice_no || '-'}). Satu TR hanya bisa dibuat 1 Invoice.`);
+          return;
+        }
+      }
+
       if (!validateItemPrices()) {
         return;
       }
@@ -2194,6 +2282,7 @@
         created_at: new Date().toISOString()
       };
 
+      allInvoices = readStoredInvoices();
       allInvoices.unshift(newDoc);
       localStorage.setItem(INVOICES_STORAGE_KEY, JSON.stringify(allInvoices));
       alert(`Invoice & Packing List (${invoiceNo}) berhasil disimpan.`);
