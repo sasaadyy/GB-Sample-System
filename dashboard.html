@@ -146,26 +146,20 @@
     }
     .sub-meta {
       font-size: 11.5px;
-      color: #475569;
+      color: #64748b;
       margin-top: 2px;
     }
-    .file-link-btn {
+    .tr-ref-tag {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      margin-top: 4px;
-      padding: 2px 8px;
-      border-radius: 6px;
       font-size: 11px;
-      font-weight: 700;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      cursor: pointer;
-      text-decoration: none;
-    }
-    .file-link-btn:hover {
-      background: #dbeafe;
+      color: #475569;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-top: 3px;
     }
 
     /* Executive Overview Banner */
@@ -329,14 +323,6 @@
     .btn-invoice:hover {
       background: #5b21b6;
     }
-    .btn-sky {
-      background: #0284c7;
-      color: #ffffff;
-      border: none;
-    }
-    .btn-sky:hover {
-      background: #0369a1;
-    }
 
     /* Filter Riwayat */
     .history-toolbar {
@@ -362,7 +348,7 @@
       background: #ffffff;
     }
     .history-filters input {
-      width: 220px;
+      width: 240px;
       max-width: 100%;
     }
     .table-wrap {
@@ -532,7 +518,7 @@
               <thead>
                 <tr>
                   <th>No. Invoice</th>
-                  <th>Ref. TR No.</th>
+                  <th>PO No. (Ref. TR)</th>
                   <th>Tanggal</th>
                   <th>Consignee</th>
                   <th>Stuffing / ETD</th>
@@ -551,7 +537,7 @@
           <div class="history-toolbar">
             <div class="history-filters">
               <select id="purAtasanStatusFilter" onchange="renderPurchasingAtasanHistory()">
-                <option value="all">Semua Status Approval</option>
+                <option value="all">Semua Status</option>
                 <option value="waiting_approval">Waiting Approval</option>
                 <option value="approved">Approved</option>
                 <option value="rejected">Rejected</option>
@@ -559,7 +545,7 @@
               <input
                 type="text"
                 id="purAtasanSearchInput"
-                placeholder="Cari No. Invoice, Ref TR, Consignee..."
+                placeholder="Cari No. Invoice, PO, TR, Consignee..."
                 oninput="renderPurchasingAtasanHistory()"
               />
             </div>
@@ -573,7 +559,7 @@
               <thead>
                 <tr>
                   <th>No. Invoice</th>
-                  <th>Ref. TR No.</th>
+                  <th>PO No. (Ref. TR)</th>
                   <th>Consignee</th>
                   <th>Approval</th>
                   <th>AWB &amp; Flight</th>
@@ -640,13 +626,10 @@
           </div>
         </div>
 
-        <!-- Tabel Utama Monitoring Invoice, AWB & PEB -->
+        <!-- Tabel Utama Monitoring Invoice -->
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin: 6px 0 10px;">
-          <h3 style="margin:0;">🧾 Monitoring Invoice, AWB &amp; PEB</h3>
+          <h3 style="margin:0;">🧾 Monitoring Invoice</h3>
           <div class="action-group">
-            <a href="/awb-peb.html" class="btn btn-sky btn-small" style="text-decoration:none;">
-              ✈️ Input AWB &amp; PEB
-            </a>
             <a href="/tambah-invoice-packing-list.html?from=dashboard" class="btn btn-invoice btn-small" style="text-decoration:none;">
               + Buat Invoice &amp; Packing List
             </a>
@@ -657,18 +640,15 @@
           <div class="history-toolbar">
             <div class="history-filters">
               <select id="purInvStatusFilter" onchange="renderPurchasingInvoiceTable()">
-                <option value="all">Semua Tahap</option>
+                <option value="all">Semua Status</option>
                 <option value="waiting_approval">Waiting Approval</option>
                 <option value="approved">Approved</option>
-                <option value="sent_forwarder">Email Forwarder Terkirim</option>
-                <option value="awb_received">AWB Tercatat</option>
-                <option value="peb_sent">PEB Tercatat</option>
                 <option value="rejected">Rejected</option>
               </select>
               <input
                 type="text"
                 id="purInvSearchInput"
-                placeholder="Cari No. Invoice, TR, Consignee, AWB, PEB..."
+                placeholder="Cari No. Invoice, PO No., Ref. TR..."
                 oninput="renderPurchasingInvoiceTable()"
               />
               <button type="button" class="btn btn-secondary btn-small" onclick="resetPurchasingInvFilter()">Reset</button>
@@ -683,11 +663,10 @@
               <thead>
                 <tr>
                   <th>No. Invoice</th>
-                  <th>Ref. TR No.</th>
-                  <th>Consignee</th>
-                  <th>Approval</th>
-                  <th>AWB &amp; Flight</th>
-                  <th>PEB &amp; Tagihan</th>
+                  <th>Tanggal</th>
+                  <th>PO No.</th>
+                  <th>Factory</th>
+                  <th>Status</th>
                   <th>Aksi</th>
                 </tr>
               </thead>
@@ -715,7 +694,7 @@
               <input
                 type="text"
                 id="purTrSearchInput"
-                placeholder="Cari No. TR, PIC, Tanggal..."
+                placeholder="Cari No. TR, PO No., PIC..."
                 oninput="renderPurchasingTrReference()"
               />
             </div>
@@ -733,7 +712,7 @@
                   <th>Tanggal</th>
                   <th>PIC PPC</th>
                   <th>Approval PPC</th>
-                  <th>Invoice / AWB / PEB</th>
+                  <th>Status Invoice / PO</th>
                   <th>Aksi</th>
                 </tr>
               </thead>
@@ -858,7 +837,7 @@
               <input
                 type="text"
                 id="searchHistoryInput"
-                placeholder="Cari Doc No, PIC, Tanggal..."
+                placeholder="Cari Doc No, AWB, PIC, Tanggal..."
                 oninput="renderHistory()"
               />
               <button type="button" class="btn btn-secondary btn-small" onclick="resetHistoryFilter()">Reset</button>
@@ -876,7 +855,7 @@
                 <th>Tipe</th>
                 <th>Tanggal</th>
                 <th>PIC</th>
-                <th>Status &amp; AWB</th>
+                <th>Status &amp; Info AWB</th>
                 <th>Aksi</th>
               </tr>
             </thead>
@@ -1079,6 +1058,22 @@
       return 'GB1';
     }
 
+    function getInvoiceFactoryKey(inv) {
+      const rawFactory = inv?.factory_key || inv?.factory_code || inv?.factoryCode || inv?.factory;
+      if (rawFactory) {
+        return normalizeFactoryCode(rawFactory);
+      }
+      const linkedTr = findLinkedTrForInvoice(inv);
+      if (linkedTr) {
+        return getDocFactoryKey(linkedTr);
+      }
+      const refText = `${inv?.tr_no || ''} ${inv?.po_no || ''} ${inv?.invoice_no || ''}`.toUpperCase();
+      if (refText.includes('-II-') || refText.includes('J32EQ') || refText.includes('WTGB2') || refText.includes('GB2')) {
+        return 'GB2';
+      }
+      return 'GB1';
+    }
+
     function getFactoryLabel(factoryKey) {
       const code = normalizeFactoryCode(factoryKey);
       const facCode = activeSys.factoryCodes?.[code] || code;
@@ -1271,6 +1266,43 @@
       );
     }
 
+    function findLinkedTrForInvoice(inv) {
+      const trId = String(inv?.tr_id ?? '');
+      const trNo = String(inv?.tr_no ?? '').trim();
+      return allRequests.find(r =>
+        (r.system_key || 'FINISHED_GOODS') === ACTIVE_SYSTEM_KEY &&
+        ((trId && String(r.id ?? '') === trId) ||
+         (trNo && String(getDocNumber(r) || '').trim() === trNo))
+      );
+    }
+
+    // Format tampilan sel PO No. yang jelas terhubung dengan Ref. TR namun tetap ringkas
+    function renderPoWithTrRefHtml(inv) {
+      const poNo = String(inv?.po_no || '').trim();
+      const trNo = String(inv?.tr_no || '').trim();
+
+      if (poNo && trNo && poNo !== trNo) {
+        return `
+          <div title="No. PO Purchasing yang diterbitkan dari dokumen ${escAttr(trNo)}">
+            <strong>${escAttr(poNo)}</strong>
+            <div><span class="tr-ref-tag">↳ Ref. TR: ${escAttr(trNo)}</span></div>
+          </div>
+        `;
+      }
+      if (poNo) {
+        return `<strong>${escAttr(poNo)}</strong>`;
+      }
+      if (trNo) {
+        return `
+          <div title="Belum memiliki No. PO terpisah; menggunakan referensi TR">
+            <strong>${escAttr(trNo)}</strong>
+            <div class="sub-meta">Ref. TR (Belum input PO)</div>
+          </div>
+        `;
+      }
+      return '-';
+    }
+
     function getEffectiveDocStatus(doc) {
       const st = String(doc.status || '').toLowerCase();
       if (doc.type === 'IN') {
@@ -1396,16 +1428,6 @@
       return 'waiting_approval';
     }
 
-    function getInvoiceLogisticsStage(inv) {
-      const approval = getInvoiceApprovalStage(inv);
-      if (approval === 'rejected') return 'rejected';
-      const p = getInvProgress(inv);
-      if (p.pebNo || inv?.peb_sent_to_forwarder_at || inv?.peb_sent) return 'peb_sent';
-      if (p.awbNo) return 'awb_received';
-      if (inv?.forwarder_sent_at || inv?.sent_to_forwarder) return 'sent_forwarder';
-      return approval === 'approved' ? 'approved' : 'waiting_approval';
-    }
-
     // ================= DASHBOARD KHUSUS ATASAN PURCHASING =================
     function renderPurchasingAtasanDashboard() {
       let waitingCount = 0;
@@ -1447,7 +1469,7 @@
           return `
             <tr>
               <td><strong>${escAttr(inv.invoice_no || '-')}</strong></td>
-              <td>${escAttr(inv.tr_no || '-')}</td>
+              <td>${renderPoWithTrRefHtml(inv)}</td>
               <td>${escAttr(inv.doc_date || '-')}</td>
               <td>${escAttr(inv.consignee || '-')}</td>
               <td>${escAttr(inv.stuffing_date || '-')} / ${escAttr(inv.etd || inv.etd_date || '-')}</td>
@@ -1478,7 +1500,7 @@
           if (statusFilter !== 'all' && ap !== statusFilter) return false;
           if (keyword) {
             const p = getInvProgress(inv);
-            const hay = [inv.invoice_no, inv.tr_no, inv.consignee, p.awbNo, p.flightCode, p.pebNo]
+            const hay = [inv.invoice_no, inv.po_no, inv.tr_no, inv.consignee, p.awbNo, p.flightCode, p.pebNo]
               .map(v => String(v ?? '').toLowerCase()).join(' | ');
             if (!hay.includes(keyword)) return false;
           }
@@ -1522,7 +1544,7 @@
         return `
           <tr>
             <td><strong>${escAttr(inv.invoice_no || '-')}</strong></td>
-            <td>${escAttr(inv.tr_no || '-')}</td>
+            <td>${renderPoWithTrRefHtml(inv)}</td>
             <td>${escAttr(inv.consignee || '-')}</td>
             <td>${stHtml}</td>
             <td>${awbHtml}</td>
@@ -1629,6 +1651,27 @@
       renderPurchasingInvoiceTable();
     }
 
+    function hapusInvoiceAdmin(invId) {
+      if (!isAdmin) return alert('Hanya Admin Purchasing yang dapat menghapus invoice.');
+
+      const idx = allInvoices.findIndex(item => String(item.id) === String(invId));
+      if (idx === -1) return alert('Invoice tidak ditemukan.');
+
+      const inv = allInvoices[idx];
+      const ap = getInvoiceApprovalStage(inv);
+      if (ap === 'approved') {
+        return alert('Invoice yang sudah Approved tidak dapat dihapus.');
+      }
+
+      if (!confirm(`Yakin ingin menghapus Invoice ${inv.invoice_no || '-'}? Dokumen TR terkait akan kembali siap dibuatkan invoice.`)) {
+        return;
+      }
+
+      allInvoices.splice(idx, 1);
+      localStorage.setItem('invoices', JSON.stringify(allInvoices));
+      refreshAllDashboard();
+    }
+
     function renderPurchasingInvoiceTable() {
       const statusFilter = document.getElementById('purInvStatusFilter').value;
       const keyword = document.getElementById('purInvSearchInput').value.trim().toLowerCase();
@@ -1637,29 +1680,18 @@
         .sort((a, b) => new Date(b.created_at || b.doc_date || 0) - new Date(a.created_at || a.doc_date || 0))
         .filter(inv => {
           const ap = getInvoiceApprovalStage(inv);
-          const stage = getInvoiceLogisticsStage(inv);
-          const p = getInvProgress(inv);
 
-          if (statusFilter === 'waiting_approval' && ap !== 'waiting_approval') return false;
-          if (statusFilter === 'approved' && ap !== 'approved') return false;
-          if (statusFilter === 'rejected' && ap !== 'rejected') return false;
-          if (statusFilter === 'sent_forwarder' && stage !== 'sent_forwarder') return false;
-          if (statusFilter === 'awb_received' && !p.awbNo) return false;
-          if (statusFilter === 'peb_sent' && !p.pebNo) return false;
+          if (statusFilter !== 'all' && ap !== statusFilter) return false;
 
           if (keyword) {
+            const factoryLabel = getFactoryLabel(getInvoiceFactoryKey(inv));
             const hay = [
               inv.invoice_no,
-              inv.tr_no,
-              inv.si_no,
+              inv.doc_date,
               inv.po_no,
-              inv.consignee,
-              p.awbNo,
-              p.flightCode,
-              p.pebNo,
-              p.billingInvoiceNo,
-              p.gpNo,
-              inv.doc_date
+              inv.tr_no,
+              factoryLabel,
+              inv.consignee
             ].map(v => String(v ?? '').toLowerCase()).join(' | ');
             if (!hay.includes(keyword)) return false;
           }
@@ -1670,56 +1702,37 @@
       const tbody = document.getElementById('purInvoiceBody');
 
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Belum ada dokumen invoice yang cocok.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Belum ada dokumen invoice yang cocok.</td></tr>';
         return;
       }
 
       tbody.innerHTML = filtered.map(inv => {
+        const invId = escAttr(String(inv.id ?? ''));
         const invIdParam = encodeURIComponent(String(inv.id ?? ''));
         const ap = getInvoiceApprovalStage(inv);
-        const p = getInvProgress(inv);
+        const factoryKey = getInvoiceFactoryKey(inv);
 
-        const approvalBadge = ap === 'approved'
+        const statusBadge = ap === 'approved'
           ? '<span class="pill-mini" style="background:#d1fae5;color:#065f46;">Approved</span>'
           : (ap === 'rejected'
               ? `<span class="pill-mini" style="background:#fee2e2;color:#991b1b;">Rejected</span><div style="font-size:11px;color:#991b1b;margin-top:2px;">${escAttr(inv.rejected_reason || '')}</div>`
               : '<span class="pill-mini" style="background:#fef3c7;color:#92400e;">Waiting Approval</span>');
 
-        const fwBadge = inv.forwarder_sent_at
-          ? '<div style="margin-top:3px;"><span class="pill-mini" style="background:#e0f2fe;color:#0369a1;">✓ Forwarder Sent</span></div>'
+        const deleteBtnHtml = ap !== 'approved'
+          ? `<button type="button" class="btn btn-danger btn-small" onclick="hapusInvoiceAdmin('${invId}')">Hapus</button>`
           : '';
-
-        let awbCellHtml = '<span style="color:#64748b;font-size:12px;">Belum diinput</span>';
-        if (p.awbNo) {
-          awbCellHtml = `
-            <div><strong>${escAttr(p.awbNo)}</strong></div>
-            <div class="sub-meta">Tgl: ${escAttr(p.awbDate || '-')} • Flight: ${escAttr(p.flightCode || '-')}</div>
-          `;
-        }
-
-        let pebCellHtml = '<span style="color:#64748b;font-size:12px;">Belum diinput</span>';
-        if (p.pebNo || p.billingInvoiceNo || p.gpNo) {
-          pebCellHtml = `
-            <div>PEB: <strong>${escAttr(p.pebNo || '-')}</strong>${p.pebDate ? ` (${escAttr(p.pebDate)})` : ''}</div>
-            <div class="sub-meta">Tagihan: ${escAttr(p.billingInvoiceNo || '-')} • GP: ${escAttr(p.gpNo || '-')}</div>
-          `;
-        }
 
         return `
           <tr>
-            <td>
-              <strong>${escAttr(inv.invoice_no || '-')}</strong>
-              <div style="font-size:11.5px;color:#64748b;">Tgl: ${escAttr(inv.doc_date || '-')}</div>
-            </td>
-            <td>${escAttr(inv.tr_no || '-')}</td>
-            <td>${escAttr(inv.consignee || '-')}</td>
-            <td>${approvalBadge}${fwBadge}</td>
-            <td>${awbCellHtml}</td>
-            <td>${pebCellHtml}</td>
+            <td><strong>${escAttr(inv.invoice_no || '-')}</strong></td>
+            <td>${escAttr(inv.doc_date || '-')}</td>
+            <td>${renderPoWithTrRefHtml(inv)}</td>
+            <td>${getFactoryBadgeHtml(factoryKey)}</td>
+            <td>${statusBadge}</td>
             <td>
               <div class="action-group">
                 <a href="/preview-invoice.html?id=${invIdParam}&from=dashboard" class="btn btn-primary btn-small">Preview</a>
-                <a href="/awb-peb.html" class="btn btn-sky btn-small" style="text-decoration:none;">AWB &amp; PEB</a>
+                ${deleteBtnHtml}
               </div>
             </td>
           </tr>
@@ -1745,15 +1758,13 @@
           if (modeFilter === 'pending_ppc' && st !== 'pending') return false;
 
           if (keyword) {
-            const p = linkedInv ? getInvProgress(linkedInv) : {};
             const hay = [
               getDocNumber(r),
               getFactoryLabel(getDocFactoryKey(r)),
               r.tanggal,
               r.surindo_pic || r.pic || r.created_by,
               linkedInv?.invoice_no,
-              p.awbNo,
-              p.pebNo
+              linkedInv?.po_no
             ].map(v => String(v ?? '').toLowerCase()).join(' | ');
             if (!hay.includes(keyword)) return false;
           }
@@ -1782,13 +1793,11 @@
 
         if (linkedInv) {
           const invIdParam = encodeURIComponent(String(linkedInv.id ?? ''));
-          const p = getInvProgress(linkedInv);
-          const awbInfo = p.awbNo ? `AWB: ${escAttr(p.awbNo)}` : '';
-          const pebInfo = p.pebNo ? ` • PEB: ${escAttr(p.pebNo)}` : '';
-          statusChainHtml = `<span class="pill-mini" style="background:#f5f3ff;color:#5b21b6;">Inv: ${escAttr(linkedInv.invoice_no || '-')}</span>${(awbInfo || pebInfo) ? `<div style="font-size:11.5px;color:#475569;margin-top:2px;">${awbInfo}${pebInfo}</div>` : ''}`;
+          const poTag = linkedInv.po_no ? ` • PO: ${escAttr(linkedInv.po_no)}` : '';
+          statusChainHtml = `<span class="pill-mini" style="background:#f5f3ff;color:#5b21b6;">Inv: ${escAttr(linkedInv.invoice_no || '-')}${poTag}</span>`;
           actionHtml += ` <a href="/preview-invoice.html?id=${invIdParam}&from=dashboard" class="btn btn-primary btn-small">Lihat Invoice</a>`;
         } else if (isTrApproved) {
-          statusChainHtml = '<span class="pill-mini" style="background:#fef3c7;color:#92400e;">Siap Dibuatkan Invoice</span>';
+          statusChainHtml = '<span class="pill-mini" style="background:#fef3c7;color:#92400e;">Siap Dibuatkan Invoice / PO</span>';
           actionHtml += ` <a href="/tambah-invoice-packing-list.html?trId=${trIdParam}&from=dashboard" class="btn btn-invoice btn-small">+ Buat Invoice</a>`;
         }
 
@@ -2070,7 +2079,7 @@
       refreshAllDashboard();
     }
 
-    // ================= 3. RIWAYAT DOKUMEN (PPC) =================
+    // ================= 3. RIWAYAT DOKUMEN (PPC - STAFF & ATASAN) =================
     function resetHistoryFilter() {
       const scopeInfo = getRoleScopeInfo();
       if (scopeInfo.mode === 'multi') {
@@ -2107,6 +2116,8 @@
           if (keyword) {
             const factoryText = getFactoryLabel(getDocFactoryKey(r));
             const statusDisplay = formatStatusDisplayText(effectiveStatus);
+            const linkedInv = (r.type === 'OUT' && subType === 'export') ? findLinkedInvoiceForTr(r) : null;
+            const p = linkedInv ? getInvProgress(linkedInv) : {};
             const hay = [
               getDocNumber(r),
               factoryText,
@@ -2118,7 +2129,10 @@
               r.production_destination,
               r.remarks,
               r.rejected_reason,
-              r.awb_no
+              r.awb_no,
+              p.awbNo,
+              p.flightCode,
+              linkedInv?.po_no
             ].map(v => String(v ?? '').toLowerCase()).join(' | ');
             if (!hay.includes(keyword)) return false;
           }
@@ -2143,10 +2157,24 @@
         const st = getEffectiveDocStatus(r);
         const linkedInv = (r.type === 'OUT' && subType === 'export') ? findLinkedInvoiceForTr(r) : null;
         const p = linkedInv ? getInvProgress(linkedInv) : {};
+        const resolvedAwb = p.awbNo || String(r.awb_no || '').trim();
 
         let extraAwbBadge = '';
-        if (p.awbNo) {
-          extraAwbBadge = `<div style="margin-top:3px;"><span class="pill-mini" style="background:#e0f2fe;color:#0369a1;">AWB: ${escAttr(p.awbNo)}</span></div>`;
+        if (resolvedAwb) {
+          const awbSubParts = [];
+          if (p.awbDate) awbSubParts.push(`Tgl: ${escAttr(p.awbDate)}`);
+          if (p.flightCode) awbSubParts.push(`Flight: ${escAttr(p.flightCode)}`);
+          const awbSubHtml = awbSubParts.length > 0
+            ? `<div class="sub-meta">${awbSubParts.join(' • ')}</div>`
+            : '';
+          extraAwbBadge = `
+            <div style="margin-top:4px;">
+              <span class="pill-mini" style="background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;">✈️ AWB: ${escAttr(resolvedAwb)}</span>
+              ${awbSubHtml}
+            </div>
+          `;
+        } else if (r.type === 'OUT' && subType === 'export' && (st === 'approved' || st === 'completed')) {
+          extraAwbBadge = `<div class="sub-meta" style="margin-top:3px;">AWB: Menunggu Purchasing</div>`;
         }
 
         const statusBadge = renderStatusBadgeHtml(st) + extraAwbBadge;
@@ -2205,6 +2233,10 @@
       const moveProd = !isTwoCardSystem() && subType === 'move_produksi';
       const st = getEffectiveDocStatus(doc);
 
+      const linkedInv = (!isIN && subType === 'export') ? findLinkedInvoiceForTr(doc) : null;
+      const p = linkedInv ? getInvProgress(linkedInv) : {};
+      const resolvedAwb = p.awbNo || String(doc.awb_no || '').trim();
+
       document.getElementById('detailModalTitle').textContent = isIN
         ? `📥 Detail Data Barang Masuk (IN)`
         : (scrap
@@ -2235,6 +2267,10 @@
         ? `<div><strong>Tujuan Produksi:</strong> ${escAttr(doc.production_destination || '-')}</div>`
         : '';
 
+      const awbMetaHtml = (!isIN && subType === 'export')
+        ? `<div><strong>No. AWB (Purchasing):</strong> ${resolvedAwb ? `${escAttr(resolvedAwb)}${p.awbDate ? ` (${escAttr(p.awbDate)})` : ''}${p.flightCode ? ` • Flight: ${escAttr(p.flightCode)}` : ''}` : 'Belum diinput'}</div>`
+        : '';
+
       document.getElementById('detailMetaGrid').innerHTML = `
         <div><strong>Doc Number:</strong> ${escAttr(getDocNumber(doc) || '-')}</div>
         <div><strong>Tanggal:</strong> ${escAttr(doc.tanggal || '-')}</div>
@@ -2242,6 +2278,7 @@
         <div><strong>Jenis:</strong> ${escAttr(jenisText)}</div>
         <div><strong>Factory:</strong> ${escAttr(getFactoryLabel(docFactoryKey))}</div>
         <div><strong>Status:</strong> ${escAttr(statusText)}${doc.approved_by ? ` (${escAttr(doc.approved_by)})` : ''}</div>
+        ${awbMetaHtml}
         ${prodDestHtml}
       `;
 
