@@ -137,12 +137,36 @@
       white-space: nowrap;
     }
     .pill-mini {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
       white-space: nowrap;
+    }
+    .pill-forwarder-sent {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+    .btn-view-awb-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 4px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 6px;
+      border: 1px solid #93c5fd;
+      background: #eff6ff;
+      color: #1d4ed8;
+      cursor: pointer;
+    }
+    .btn-view-awb-mini:hover {
+      background: #dbeafe;
     }
     .sub-meta {
       font-size: 11.5px;
@@ -540,6 +564,7 @@
                 <option value="all">Semua Status</option>
                 <option value="waiting_approval">Waiting Approval</option>
                 <option value="approved">Approved</option>
+                <option value="sent_forwarder">✓ Forwarder Sent</option>
                 <option value="rejected">Rejected</option>
               </select>
               <input
@@ -561,7 +586,7 @@
                   <th>No. Invoice</th>
                   <th>PO No. (Ref. TR)</th>
                   <th>Consignee</th>
-                  <th>Approval</th>
+                  <th>Status</th>
                   <th>AWB &amp; Flight</th>
                   <th>PEB</th>
                   <th>Aksi</th>
@@ -643,6 +668,7 @@
                 <option value="all">Semua Status</option>
                 <option value="waiting_approval">Waiting Approval</option>
                 <option value="approved">Approved</option>
+                <option value="sent_forwarder">✓ Forwarder Sent</option>
                 <option value="rejected">Rejected</option>
               </select>
               <input
@@ -722,7 +748,7 @@
         </div>
       </div>
 
-      <!-- ==================== 3. VIEW STANDAR (PPC STAFF & ATASAN PPC) ==================== -->
+      <!-- ==================== 3. VIEW STANDAR (PPC / WT STAFF & ATASAN) ==================== -->
       <div id="standardPpcView">
         <div class="overview-banner">
           <div class="overview-metrics-grid" id="overviewMetricsGrid">
@@ -1113,6 +1139,7 @@
         awbNo: String(p.awb_no || inv?.awb_no || '').trim(),
         awbDate: p.awb_date || inv?.awb_date || '',
         flightCode: String(p.flight_code || inv?.flight_code || '').trim(),
+        awbFileObj: p.awb_file_obj || null,
         pebNo: String(p.peb_no || inv?.peb_no || '').trim(),
         pebDate: p.peb_date || inv?.peb_date || '',
         exportStatus: String(p.export_status || '').trim(),
@@ -1125,6 +1152,92 @@
         gpTaxNo: String(p.gp_tax_no || '').trim(),
         gpTaxAmount: p.gp_tax_amount ?? ''
       };
+    }
+
+    // ================= HELPER STATUS FORWARDER SENT & FILE AWB WT =================
+    function isInvoiceForwarderSent(inv) {
+      const p = inv?.export_progress || {};
+      return Boolean(
+        inv?.forwarder_sent_at ||
+        inv?.sent_to_forwarder ||
+        inv?.email_forwarder_sent_at ||
+        p?.forwarder_sent_at ||
+        p?.sent_to_forwarder
+      );
+    }
+
+    function renderForwarderSentBadgeHtml(inv) {
+      if (!isInvoiceForwarderSent(inv)) return '';
+      return `
+        <div style="margin-top:4px;">
+          <span class="pill-mini pill-forwarder-sent">✓ Forwarder Sent</span>
+        </div>
+      `;
+    }
+
+    function getAwbFileForWtDoc(doc, linkedInv) {
+      const directObj = doc?.wt_export_progress?.awb_file_obj || doc?.awb_file_obj;
+      if (directObj && directObj.name) return directObj;
+
+      const invObj = linkedInv?.export_progress?.awb_file_obj;
+      if (invObj && invObj.name) return invObj;
+
+      return null;
+    }
+
+    function bukaFileAwbWt(lookupKey) {
+      const doc = findDocByLookupKey(lookupKey);
+      if (!doc) return alert('Dokumen tidak ditemukan.');
+
+      const linkedInv = findLinkedInvoiceForTr(doc);
+      const fileObj = getAwbFileForWtDoc(doc, linkedInv);
+      const p = linkedInv ? getInvProgress(linkedInv) : {};
+      const wtProg = doc?.wt_export_progress || {};
+      const awbNo = wtProg.awb_no || p.awbNo || doc.awb_no || '';
+
+      if (!fileObj || !fileObj.name) {
+        alert('File AWB belum diunggah oleh Purchasing.');
+        return;
+      }
+
+      if (!fileObj.dataUrl) {
+        alert(`File AWB tercatat: ${fileObj.name} (pratinjau penuh tidak tersimpan pada data lama).`);
+        return;
+      }
+
+      const win = window.open('', '_blank');
+      if (!win) {
+        alert('Pop-up diblokir browser. Izinkan pop-up untuk melihat file AWB.');
+        return;
+      }
+
+      const lower = String(fileObj.name).toLowerCase();
+      const isImage = fileObj.dataUrl.startsWith('data:image/') || /\.(png|jpe?g|gif|webp)$/i.test(lower);
+      const viewerHtml = isImage
+        ? `<img src="${fileObj.dataUrl}" alt="${escAttr(fileObj.name)}" style="max-width:100%;max-height:85vh;display:block;margin:20px auto;border-radius:8px;border:1px solid #cbd5e1;" />`
+        : `<iframe src="${fileObj.dataUrl}" style="flex:1;border:none;width:100%;height:88vh;background:#fff;"></iframe>`;
+
+      win.document.write(`
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8" />
+          <title>File AWB — ${escAttr(fileObj.name)}</title>
+        </head>
+        <body style="margin:0;font-family:Arial,sans-serif;background:#0f172a;color:#fff;display:flex;flex-direction:column;min-height:100vh;">
+          <div style="padding:12px 18px;background:#1e3a8a;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div>
+              <strong>File AWB — ${escAttr(getDocNumber(doc))}</strong>
+              ${awbNo ? `<span style="margin-left:10px;font-size:13px;opacity:0.95;">AWB No: ${escAttr(awbNo)}</span>` : ''}
+              <span style="margin-left:10px;font-size:12.5px;opacity:0.85;">(${escAttr(fileObj.name)})</span>
+            </div>
+            <a href="${fileObj.dataUrl}" download="${escAttr(fileObj.name)}" style="color:#fff;background:#059669;padding:7px 14px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:700;">Unduh</a>
+          </div>
+          ${viewerHtml}
+        </body>
+        </html>
+      `);
+      win.document.close();
     }
 
     // ================= KONFIGURASI UI BERDASARKAN SISTEM & ROLE =================
@@ -1276,7 +1389,6 @@
       );
     }
 
-    // Format tampilan sel PO No. yang jelas terhubung dengan Ref. TR namun tetap ringkas
     function renderPoWithTrRefHtml(inv) {
       const poNo = String(inv?.po_no || '').trim();
       const trNo = String(inv?.tr_no || '').trim();
@@ -1462,8 +1574,8 @@
         queueBody.innerHTML = pendingInvs.map(inv => {
           const invId = escAttr(String(inv.id ?? ''));
           const invIdParam = encodeURIComponent(String(inv.id ?? ''));
-          const fwBadge = inv.forwarder_sent_at
-            ? '<span class="pill-mini" style="background:#dbeafe;color:#1e40af;">✓ Forwarder Sent</span>'
+          const fwBadge = isInvoiceForwarderSent(inv)
+            ? '<span class="pill-mini pill-forwarder-sent">✓ Forwarder Sent</span>'
             : '<span class="pill-mini" style="background:#f1f5f9;color:#475569;">Draft</span>';
 
           return `
@@ -1497,7 +1609,11 @@
         .sort((a, b) => new Date(b.created_at || b.doc_date || 0) - new Date(a.created_at || a.doc_date || 0))
         .filter(inv => {
           const ap = getInvoiceApprovalStage(inv);
-          if (statusFilter !== 'all' && ap !== statusFilter) return false;
+          if (statusFilter === 'sent_forwarder') {
+            if (!isInvoiceForwarderSent(inv)) return false;
+          } else if (statusFilter !== 'all' && ap !== statusFilter) {
+            return false;
+          }
           if (keyword) {
             const p = getInvProgress(inv);
             const hay = [inv.invoice_no, inv.po_no, inv.tr_no, inv.consignee, p.awbNo, p.flightCode, p.pebNo]
@@ -1520,11 +1636,12 @@
         const invIdParam = encodeURIComponent(String(inv.id ?? ''));
         const ap = getInvoiceApprovalStage(inv);
         const p = getInvProgress(inv);
-        const stHtml = ap === 'approved'
-          ? '<span class="badge" style="background:#d1fae5;color:#065f46;">Approved</span>'
+        const approvalBadge = ap === 'approved'
+          ? '<span class="pill-mini" style="background:#d1fae5;color:#065f46;">Approved</span>'
           : (ap === 'rejected'
-              ? `<span class="badge" style="background:#fee2e2;color:#991b1b;">Rejected</span><div style="font-size:11px;color:#991b1b;margin-top:2px;">${escAttr(inv.rejected_reason || '')}</div>`
-              : '<span class="badge" style="background:#fef3c7;color:#92400e;">Waiting Approval</span>');
+              ? `<span class="pill-mini" style="background:#fee2e2;color:#991b1b;">Rejected</span><div style="font-size:11px;color:#991b1b;margin-top:2px;">${escAttr(inv.rejected_reason || '')}</div>`
+              : '<span class="pill-mini" style="background:#fef3c7;color:#92400e;">Waiting Approval</span>');
+        const stHtml = approvalBadge + renderForwarderSentBadgeHtml(inv);
 
         const awbHtml = p.awbNo
           ? `<div><strong>${escAttr(p.awbNo)}</strong></div><div class="sub-meta">Tgl: ${escAttr(p.awbDate || '-')} • Flight: ${escAttr(p.flightCode || '-')}</div>`
@@ -1681,17 +1798,23 @@
         .filter(inv => {
           const ap = getInvoiceApprovalStage(inv);
 
-          if (statusFilter !== 'all' && ap !== statusFilter) return false;
+          if (statusFilter === 'sent_forwarder') {
+            if (!isInvoiceForwarderSent(inv)) return false;
+          } else if (statusFilter !== 'all' && ap !== statusFilter) {
+            return false;
+          }
 
           if (keyword) {
             const factoryLabel = getFactoryLabel(getInvoiceFactoryKey(inv));
+            const forwarderLabel = isInvoiceForwarderSent(inv) ? 'forwarder sent terkirim' : '';
             const hay = [
               inv.invoice_no,
               inv.doc_date,
               inv.po_no,
               inv.tr_no,
               factoryLabel,
-              inv.consignee
+              inv.consignee,
+              forwarderLabel
             ].map(v => String(v ?? '').toLowerCase()).join(' | ');
             if (!hay.includes(keyword)) return false;
           }
@@ -1712,11 +1835,13 @@
         const ap = getInvoiceApprovalStage(inv);
         const factoryKey = getInvoiceFactoryKey(inv);
 
-        const statusBadge = ap === 'approved'
+        const approvalBadge = ap === 'approved'
           ? '<span class="pill-mini" style="background:#d1fae5;color:#065f46;">Approved</span>'
           : (ap === 'rejected'
               ? `<span class="pill-mini" style="background:#fee2e2;color:#991b1b;">Rejected</span><div style="font-size:11px;color:#991b1b;margin-top:2px;">${escAttr(inv.rejected_reason || '')}</div>`
               : '<span class="pill-mini" style="background:#fef3c7;color:#92400e;">Waiting Approval</span>');
+
+        const statusCellHtml = approvalBadge + renderForwarderSentBadgeHtml(inv);
 
         const deleteBtnHtml = ap !== 'approved'
           ? `<button type="button" class="btn btn-danger btn-small" onclick="hapusInvoiceAdmin('${invId}')">Hapus</button>`
@@ -1728,7 +1853,7 @@
             <td>${escAttr(inv.doc_date || '-')}</td>
             <td>${renderPoWithTrRefHtml(inv)}</td>
             <td>${getFactoryBadgeHtml(factoryKey)}</td>
-            <td>${statusBadge}</td>
+            <td>${statusCellHtml}</td>
             <td>
               <div class="action-group">
                 <a href="/preview-invoice.html?id=${invIdParam}&from=dashboard" class="btn btn-primary btn-small">Preview</a>
@@ -2079,7 +2204,7 @@
       refreshAllDashboard();
     }
 
-    // ================= 3. RIWAYAT DOKUMEN (PPC - STAFF & ATASAN) =================
+    // ================= 3. RIWAYAT DOKUMEN (PPC / WT - STAFF & ATASAN) =================
     function resetHistoryFilter() {
       const scopeInfo = getRoleScopeInfo();
       if (scopeInfo.mode === 'multi') {
@@ -2118,6 +2243,7 @@
             const statusDisplay = formatStatusDisplayText(effectiveStatus);
             const linkedInv = (r.type === 'OUT' && subType === 'export') ? findLinkedInvoiceForTr(r) : null;
             const p = linkedInv ? getInvProgress(linkedInv) : {};
+            const wtProg = r.wt_export_progress || {};
             const hay = [
               getDocNumber(r),
               factoryText,
@@ -2130,6 +2256,7 @@
               r.remarks,
               r.rejected_reason,
               r.awb_no,
+              wtProg.awb_no,
               p.awbNo,
               p.flightCode,
               linkedInv?.po_no
@@ -2155,22 +2282,35 @@
         const factoryKey = getDocFactoryKey(r);
         const subType = getOutSubType(r);
         const st = getEffectiveDocStatus(r);
+        const lookupKey = escAttr(getDocLookupKey(r));
         const linkedInv = (r.type === 'OUT' && subType === 'export') ? findLinkedInvoiceForTr(r) : null;
         const p = linkedInv ? getInvProgress(linkedInv) : {};
-        const resolvedAwb = p.awbNo || String(r.awb_no || '').trim();
+        const wtProg = r.wt_export_progress || {};
+        const resolvedAwb = String(wtProg.awb_no || p.awbNo || r.awb_no || '').trim();
+        const resolvedAwbDate = wtProg.awb_date || p.awbDate || r.awb_date || '';
+        const resolvedFlight = wtProg.flight_code || p.flightCode || r.flight_code || '';
+        const awbFileObj = getAwbFileForWtDoc(r, linkedInv);
 
         let extraAwbBadge = '';
-        if (resolvedAwb) {
+        if (resolvedAwb || (awbFileObj && awbFileObj.name)) {
           const awbSubParts = [];
-          if (p.awbDate) awbSubParts.push(`Tgl: ${escAttr(p.awbDate)}`);
-          if (p.flightCode) awbSubParts.push(`Flight: ${escAttr(p.flightCode)}`);
+          if (resolvedAwbDate) awbSubParts.push(`Tgl: ${escAttr(resolvedAwbDate)}`);
+          if (resolvedFlight) awbSubParts.push(`Flight: ${escAttr(resolvedFlight)}`);
           const awbSubHtml = awbSubParts.length > 0
             ? `<div class="sub-meta">${awbSubParts.join(' • ')}</div>`
             : '';
+          const awbPillHtml = resolvedAwb
+            ? `<span class="pill-mini" style="background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;">✈️ AWB: ${escAttr(resolvedAwb)}</span>`
+            : '';
+          const viewAwbBtnHtml = (awbFileObj && awbFileObj.name)
+            ? `<div><button type="button" class="btn-view-awb-mini" onclick="bukaFileAwbWt('${lookupKey}')">📄 Lihat File AWB</button></div>`
+            : '';
+
           extraAwbBadge = `
             <div style="margin-top:4px;">
-              <span class="pill-mini" style="background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;">✈️ AWB: ${escAttr(resolvedAwb)}</span>
+              ${awbPillHtml}
               ${awbSubHtml}
+              ${viewAwbBtnHtml}
             </div>
           `;
         } else if (r.type === 'OUT' && subType === 'export' && (st === 'approved' || st === 'completed')) {
@@ -2178,7 +2318,6 @@
         }
 
         const statusBadge = renderStatusBadgeHtml(st) + extraAwbBadge;
-        const lookupKey = escAttr(getDocLookupKey(r));
         const detailOrPreviewBtn = getDocumentPreviewActionHtml(r, 'btn-primary');
 
         let roleActionBtns = '';
@@ -2232,10 +2371,15 @@
       const scrap = !isTwoCardSystem() && subType === 'scrap';
       const moveProd = !isTwoCardSystem() && subType === 'move_produksi';
       const st = getEffectiveDocStatus(doc);
+      const safeKey = escAttr(getDocLookupKey(doc));
 
       const linkedInv = (!isIN && subType === 'export') ? findLinkedInvoiceForTr(doc) : null;
       const p = linkedInv ? getInvProgress(linkedInv) : {};
-      const resolvedAwb = p.awbNo || String(doc.awb_no || '').trim();
+      const wtProg = doc?.wt_export_progress || {};
+      const resolvedAwb = String(wtProg.awb_no || p.awbNo || doc.awb_no || '').trim();
+      const resolvedAwbDate = wtProg.awb_date || p.awbDate || doc.awb_date || '';
+      const resolvedFlight = wtProg.flight_code || p.flightCode || doc.flight_code || '';
+      const awbFileObj = getAwbFileForWtDoc(doc, linkedInv);
 
       document.getElementById('detailModalTitle').textContent = isIN
         ? `📥 Detail Data Barang Masuk (IN)`
@@ -2267,8 +2411,12 @@
         ? `<div><strong>Tujuan Produksi:</strong> ${escAttr(doc.production_destination || '-')}</div>`
         : '';
 
+      const viewAwbInlineBtn = (awbFileObj && awbFileObj.name)
+        ? ` <button type="button" class="btn-view-awb-mini" style="margin-top:0;margin-left:6px;" onclick="bukaFileAwbWt('${safeKey}')">📄 Lihat File AWB</button>`
+        : '';
+
       const awbMetaHtml = (!isIN && subType === 'export')
-        ? `<div><strong>No. AWB (Purchasing):</strong> ${resolvedAwb ? `${escAttr(resolvedAwb)}${p.awbDate ? ` (${escAttr(p.awbDate)})` : ''}${p.flightCode ? ` • Flight: ${escAttr(p.flightCode)}` : ''}` : 'Belum diinput'}</div>`
+        ? `<div><strong>No. AWB (Purchasing):</strong> ${resolvedAwb ? `${escAttr(resolvedAwb)}${resolvedAwbDate ? ` (${escAttr(resolvedAwbDate)})` : ''}${resolvedFlight ? ` • Flight: ${escAttr(resolvedFlight)}` : ''}` : 'Belum diinput'}${viewAwbInlineBtn}</div>`
         : '';
 
       document.getElementById('detailMetaGrid').innerHTML = `
@@ -2354,15 +2502,20 @@
       }
 
       const footer = document.getElementById('detailModalFooter');
-      const safeKey = escAttr(getDocLookupKey(doc));
+      const awbFooterBtn = (awbFileObj && awbFileObj.name)
+        ? `<button type="button" class="btn btn-primary" onclick="bukaFileAwbWt('${safeKey}')">📄 Lihat File AWB</button>`
+        : '';
+
       if (canApprove && st === 'pending') {
         footer.innerHTML = `
+          ${awbFooterBtn}
           <button type="button" class="btn btn-approve" onclick="prosesApprovalDoc('${safeKey}', 'approved')">✓ Approve</button>
           <button type="button" class="btn btn-danger" onclick="bukaModalReject('${safeKey}')">✕ Reject</button>
           <button type="button" class="btn btn-secondary" onclick="tutupDetailModal()">Tutup</button>
         `;
       } else {
         footer.innerHTML = `
+          ${awbFooterBtn}
           <button type="button" class="btn btn-secondary" onclick="tutupDetailModal()">Tutup</button>
         `;
       }
@@ -2436,6 +2589,10 @@
       } else if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
         window.location.href = '/index.html';
       }
+    });
+
+    window.addEventListener('export-progress-synced', () => {
+      refreshAllDashboard();
     });
 
     applyRoleLayout();
