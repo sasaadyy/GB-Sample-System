@@ -414,6 +414,7 @@
                 pattern="\d{6}"
                 placeholder="Contoh: 123456"
                 oninput="handlePebNoInput(this)"
+                onblur="updatePebValidationUI(this.value, this.value.trim().length > 0)"
               />
               <span class="field-hint" id="pebNoFeedback">Wajib 6 digit angka (0/6 digit)</span>
             </div>
@@ -430,7 +431,7 @@
             </div>
             <div class="field-group">
               <label for="forwarderEmailInput">Email Forwarder</label>
-              <input type="email" id="forwarderEmailInput" />
+              <input type="email" id="forwarderEmailInput" placeholder="forwarder@contoh.com" />
             </div>
           </div>
           <div class="step-action-row">
@@ -599,7 +600,7 @@
       const feedbackEl = document.getElementById('pebNoFeedback');
       if (!inputEl || !feedbackEl) return;
 
-      const clean = String(val || '').trim();
+      const clean = String(val || '').replace(/\D+/g, '').slice(0, 6);
       const len = clean.length;
       const isValid = PEB_REGEX.test(clean);
 
@@ -748,6 +749,7 @@
             wt_synced_at: prog.wt_sent_at || new Date().toISOString(),
             wt_export_progress: {
               invoice_no: inv.invoice_no || '',
+              po_no: inv.po_no || '',
               awb_no: prog.awb_no,
               awb_date: prog.awb_date,
               flight_code: prog.flight_code,
@@ -1001,10 +1003,18 @@
 
       const inv = getInvoices().find((item) => String(item.id) === String(editingInvoiceId));
       const invNo = inv?.invoice_no || '';
-      const poNo = inv?.po_no || '';
+      const poNo = inv?.po_no || inv?.tr_no || '';
       const pebNo = document.getElementById('pebNo').value.trim();
       const pebDate = document.getElementById('pebDate').value || '';
-      const toEmail = document.getElementById('forwarderEmailInput').value.trim();
+      const emailInputEl = document.getElementById('forwarderEmailInput');
+      const toEmail = emailInputEl.value.trim();
+
+      if (toEmail && emailInputEl.validity && !emailInputEl.validity.valid) {
+        alert('Format Email Forwarder tidak valid.');
+        emailInputEl.focus();
+        return;
+      }
+
       const ccEmail = 'purchasing@sumirubber.co.id';
 
       draftPebMailSentAt = new Date().toISOString();
@@ -1013,12 +1023,12 @@
       refreshActionStatusLabels();
       renderAwbPebTable();
 
-      const subject = `PEB — Invoice ${invNo}${poNo ? ` (PO: ${poNo})` : ''}${pebNo ? ` / ${pebNo}` : ''}`;
+      const subject = `PEB — Invoice ${invNo}${poNo ? ` (PO/TR: ${poNo})` : ''}${pebNo ? ` / ${pebNo}` : ''}`;
       const bodyLines = [
         'Dear Forwarder,',
         '',
         `Invoice: ${invNo}`,
-        `PO No: ${poNo}`,
+        `PO / Ref. TR No: ${poNo}`,
         `PEB No: ${pebNo}`,
         `PEB Date: ${pebDate}`,
         `File PEB: ${draftFiles.peb?.name || ''}`,
@@ -1037,6 +1047,8 @@
 
     function saveProgressData() {
       if (!editingInvoiceId) return;
+      const currentPeb = document.getElementById('pebNo').value.trim();
+      updatePebValidationUI(currentPeb, currentPeb.length > 0);
       if (!validatePebNo({ required: false })) return;
 
       const existing = getInvoices().find((item) => String(item.id) === String(editingInvoiceId));
@@ -1054,7 +1066,7 @@
         if (!q) return true;
         const p = inv.export_progress || {};
         const hay = [
-          inv.invoice_no, inv.po_no, inv.consignee,
+          inv.invoice_no, inv.po_no, inv.tr_no, inv.consignee,
           p.awb_no, p.peb_no, p.billing_invoice_no, p.gp_no, p.gp_tax_no
         ].join(' ').toLowerCase();
         return hay.includes(q);
@@ -1075,11 +1087,12 @@
         const billNo = p.billing_invoice_no || '';
         const gpNo = p.gp_no || '';
         const gpTaxNo = p.gp_tax_no || '';
+        const poDisplay = inv.po_no || inv.tr_no || '';
 
         return `
           <tr>
             <td><strong>${esc(inv.invoice_no || '')}</strong></td>
-            <td>${esc(inv.po_no || '')}</td>
+            <td>${esc(poDisplay)}</td>
             <td>${esc(inv.consignee || '')}</td>
             <td><strong>${esc(awbNo)}</strong></td>
             <td><strong>${esc(pebNo)}</strong></td>
