@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Tambah Invoice &amp; Packing List — Finished Goods</title>
+  <title>Tambah Invoice &amp; Packing List</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     /* ================= SIDEBAR TOGGLE ================= */
@@ -506,10 +506,10 @@
   <div class="main-content">
     <div class="topbar">
       <div class="topbar-left">
-        <h3 style="margin:0;">Tambah Invoice &amp; Packing List — Finished Goods</h3>
+        <h3 style="margin:0;">Tambah Invoice &amp; Packing List</h3>
       </div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <span id="topbarRoleBadge" class="role-pill">Admin Purchasing</span>
+        <span id="topbarRoleBadge" class="role-pill">Role | Dept.</span>
         <a href="/invoice-packing-list.html" id="btnBackTopbar" class="btn btn-secondary btn-small">← Kembali ke Tabel</a>
       </div>
     </div>
@@ -1036,6 +1036,12 @@
       window.location.href = '/index.html';
     }
 
+    const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
+      key: 'FINISHED_GOODS',
+      name: 'Finished Goods (Golf Ball Sample)',
+      picDept: 'WTGB Dept.'
+    };
+
     const fromParam = (new URLSearchParams(location.search).get('from') || '').toLowerCase();
     const btnBackTopbar = document.getElementById('btnBackTopbar');
     if (btnBackTopbar && (fromParam === 'dashboard' || fromParam === 'dashboard.html')) {
@@ -1126,7 +1132,9 @@
     }
     applySidebarState();
     document.getElementById('topbarRoleBadge').textContent =
-      `${formatRoleDisplayName(currentUser)} | Purchasing Dept.`;
+      typeof formatTopbarRoleBadge === 'function'
+        ? formatTopbarRoleBadge(currentUser, activeSystemCfg)
+        : `${formatRoleDisplayName(currentUser)} | Purchasing Dept.`;
 
     // ================= KURS PAJAK (RUJUKAN KEMENKEU + AUTO SYNC) =================
     function todayIso() {
