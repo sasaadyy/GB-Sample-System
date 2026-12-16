@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Report Export — Finished Goods</title>
+  <title>Report Export</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     /* ================= SIDEBAR TOGGLE ================= */
@@ -173,10 +173,10 @@
   <div class="main-content">
     <div class="topbar">
       <div class="topbar-left">
-        <h3 id="topbarPageTitle" style="margin:0;">📈 Report Export — Finished Goods</h3>
+        <h3 id="topbarPageTitle" style="margin:0;">Report Export</h3>
       </div>
       <div>
-        <span id="topbarRoleBadge" class="role-pill">Admin Purchasing</span>
+        <span id="topbarRoleBadge" class="role-pill">Role | Dept.</span>
       </div>
     </div>
 
@@ -290,8 +290,7 @@
     const NUM_COLS = new Set(['QTY', 'Amount', 'Carton', 'Inv Amount', 'GP Tax Amount']);
 
     function applySidebarState() {
-      const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
-      document.body.classList.toggle('sidebar-hidden', isHidden);
+      document.body.classList.toggle('sidebar-hidden', localStorage.getItem(SIDEBAR_STATE_KEY) === 'true');
     }
 
     function toggleSidebar() {
@@ -314,6 +313,13 @@
       window.location.href = '/index.html';
     }
 
+    const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
+      key: 'FINISHED_GOODS',
+      name: 'Finished Goods (Golf Ball Sample)',
+      shortName: 'Export Sample',
+      picDept: 'Purchasing Dept.'
+    };
+
     function handleLogout(e) {
       if (e) e.preventDefault();
       localStorage.removeItem(SESSION_STORAGE_KEY);
@@ -324,8 +330,9 @@
       renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'report-export', handleLogout);
     }
     applySidebarState();
-    document.getElementById('topbarRoleBadge').textContent =
-      `📈 ${currentUser.display_name || 'Admin Purchasing'}`;
+    document.getElementById('topbarRoleBadge').textContent = typeof formatTopbarRoleBadge === 'function'
+      ? formatTopbarRoleBadge(currentUser, activeSystemCfg)
+      : `${currentUser.role_label || currentUser.display_name || currentUser.role} | ${currentUser.dept_name || activeSystemCfg.picDept}`;
 
     const escHtml = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -657,7 +664,7 @@
         </head>
         <body>
           <div style="font-size:15pt; font-weight:bold; color:#1e3a8a; margin-bottom:4px;">
-            REPORT EXPORT — FINISHED GOODS
+            REPORT EXPORT
           </div>
           <div style="font-size:10.5pt; color:#475569; margin-bottom:12px;">
             Periode PEB Date: <strong>${escHtml(start)}</strong> s.d. <strong>${escHtml(end)}</strong>
