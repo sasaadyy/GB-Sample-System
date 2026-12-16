@@ -154,7 +154,6 @@
           <thead>
             <tr>
               <th>Doc Number</th>
-              <th>Factory</th>
               <th>Tanggal</th>
               <th>Status</th>
               <th>Aksi</th>
@@ -169,9 +168,6 @@
           <div class="doc-status-item">
             <strong>Doc Number:</strong>
             <span id="rrNumberPreview" style="font-weight:700;color:#1e3a8a;">-</span>
-          </div>
-          <div class="doc-status-item">
-            <strong>Factory Aktif:</strong>
             <span id="formFactoryBadge" class="factory-tag-pill">Factory 1</span>
           </div>
           <div class="doc-status-item">
@@ -188,13 +184,6 @@
 
           <div class="form-grid-2">
             <div class="form-row">
-              <label for="factorySelect">Factory</label>
-              <select id="factorySelect" onchange="onFactoryChange()">
-                <option value="GB1">Factory 1</option>
-                <option value="GB2">Factory 2</option>
-              </select>
-            </div>
-            <div class="form-row">
               <label for="docDate">Tanggal <span style="color:#dc2626;">*</span></label>
               <input type="date" id="docDate" onchange="resetGeneratedRR()" />
             </div>
@@ -202,7 +191,7 @@
               <label for="invoiceNo">Invoice No. <span style="color:#dc2626;">*</span></label>
               <input type="text" id="invoiceNo" value="" oninput="resetGeneratedRR()" placeholder="Masukkan Invoice No..." />
             </div>
-            <div class="form-row">
+            <div class="form-row" style="grid-column: 1 / -1;">
               <label for="remarksInput">Remarks (Opsional)</label>
               <input type="text" id="remarksInput" placeholder="Note untuk RR Document (opsional)..." />
             </div>
@@ -261,9 +250,9 @@
 
     const roleLower = String(currentUser.role || '').toLowerCase();
     const isAtasanOrAdmin = ['atasan', 'admin'].includes(roleLower);
-    const lockedFactory = !isAtasanOrAdmin
-      ? (String(currentUser.factory_code || '').toUpperCase() === 'GB2' || String(currentUser.sub_role || '').toLowerCase() === 'gb2' ? 'GB2' : 'GB1')
-      : null;
+    const activeFactory = (String(currentUser.factory_code || '').toUpperCase() === 'GB2' || String(currentUser.sub_role || '').toLowerCase() === 'gb2')
+      ? 'GB2'
+      : 'GB1';
 
     let draftRows = [];
     let generatedDocNo = '';
@@ -305,11 +294,10 @@
     }
 
     function syncFactoryBanner() {
-      const facKey = lockedFactory || document.getElementById('factorySelect').value || 'GB1';
-      const isGb2 = String(facKey).toUpperCase() === 'GB2';
+      const isGb2 = String(activeFactory).toUpperCase() === 'GB2';
       const badge = document.getElementById('formFactoryBadge');
       if (badge) {
-        badge.textContent = getFactoryLabel(facKey);
+        badge.textContent = getFactoryLabel(activeFactory);
         badge.classList.toggle('gb2', isGb2);
       }
     }
@@ -342,10 +330,6 @@
     function openFormView() {
       document.getElementById('historySection').style.display = 'none';
       document.getElementById('formSection').style.display = 'block';
-      if (lockedFactory) {
-        document.getElementById('factorySelect').value = lockedFactory;
-        document.getElementById('factorySelect').disabled = true;
-      }
       resetGeneratedRR();
       syncFactoryBanner();
       if (draftRows.length === 0) addCatalogRow('Spare Part');
@@ -359,28 +343,8 @@
       renderRRList();
     }
 
-    function onFactoryChange() {
-      if (lockedFactory) {
-        document.getElementById('factorySelect').value = lockedFactory;
-      }
-      const facKey = document.getElementById('factorySelect').value;
-      draftRows = draftRows.map(row => {
-        const catalog = getSparePartMoldCatalog(facKey, row.item_type);
-        const found = catalog.find(x => String(x.part_no) === String(row.part_no)) || catalog[0] || {};
-        return {
-          ...row,
-          part_no: found.part_no || '',
-          part_name: found.part_name || '',
-          unit: found.unit || (row.item_type === 'Mold' ? 'SET' : 'PCS')
-        };
-      });
-      resetGeneratedRR();
-      syncFactoryBanner();
-      renderDraftRows();
-    }
-
     function generateRRNumber() {
-      const facKey = document.getElementById('factorySelect').value;
+      const facKey = activeFactory;
       const dateVal = String(document.getElementById('docDate').value || '').trim();
       const invoiceNo = String(document.getElementById('invoiceNo').value || '').trim();
 
@@ -409,7 +373,7 @@
     }
 
     function addCatalogRow(category) {
-      const facKey = document.getElementById('factorySelect').value;
+      const facKey = activeFactory;
       const catalog = getSparePartMoldCatalog(facKey, category);
       const first = catalog[0] || {};
       draftRows.push({
@@ -431,7 +395,7 @@
     }
 
     function onSelectCatalogPart(rowId, chosenPartNo) {
-      const facKey = document.getElementById('factorySelect').value;
+      const facKey = activeFactory;
       const row = draftRows.find(r => r.id === rowId);
       if (!row) return;
       const catalog = getSparePartMoldCatalog(facKey, row.item_type);
@@ -457,7 +421,7 @@
     }
 
     function renderDraftRows() {
-      const facKey = document.getElementById('factorySelect').value;
+      const facKey = activeFactory;
       const wrap = document.getElementById('itemsContainer');
 
       if (draftRows.length === 0) {
@@ -535,7 +499,7 @@
 
     function submitInSparePartMold() {
       if (isSubmitting) return;
-      const facKey = lockedFactory || document.getElementById('factorySelect').value;
+      const facKey = activeFactory;
       const tanggal = String(document.getElementById('docDate').value || '').trim();
       const invoiceNo = String(document.getElementById('invoiceNo').value || '').trim();
       const remarks = String(document.getElementById('remarksInput').value || '').trim();
@@ -641,7 +605,7 @@
     }
 
     function previewCurrentRR() {
-      const facKey = lockedFactory || document.getElementById('factorySelect').value;
+      const facKey = activeFactory;
       const tanggal = document.getElementById('docDate').value || new Date().toISOString().slice(0, 10);
       const invoiceNo = document.getElementById('invoiceNo').value.trim();
       const remarks = document.getElementById('remarksInput').value.trim() || '-';
@@ -711,22 +675,18 @@
 
     function renderRRList() {
       const list = JSON.parse(localStorage.getItem('requests') || '[]')
-        .filter(r => r.system_key === 'SPARE_PART_MOLD' && r.type === 'IN' && !String(r.id || '').startsWith('preview_rr_draft_'))
-        .filter(r => !lockedFactory || (r.factory_key || 'GB1') === lockedFactory);
+        .filter(r => r.system_key === 'SPARE_PART_MOLD' && r.type === 'IN' && !String(r.id || '').startsWith('preview_rr_draft_'));
 
       document.getElementById('rrCount').textContent = list.length;
       const tbody = document.getElementById('rrListBody');
 
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Belum ada riwayat RR. Klik "+ Tambah Input".</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Belum ada riwayat RR. Klik "+ Tambah Input".</td></tr>';
         return;
       }
 
       tbody.innerHTML = list.slice().reverse().map(r => {
         const docNo = r.request_no || r.doc_no;
-        const facKey = r.factory_key || 'GB1';
-        const isGb2 = String(facKey).toUpperCase() === 'GB2';
-        const facLabel = getFactoryLabel(facKey);
         const reminderSent = Boolean(r.reminder_sent || r.reminder_sent_at || (Array.isArray(r.reminder_log) && r.reminder_log.length > 0));
         const reminderBadgeHtml = reminderSent
           ? `<span class="reminder-badge" title="Dikirim: ${escHtml(r.reminder_sent_at || '')}">✓ Reminder Terkirim</span>`
@@ -735,7 +695,6 @@
         return `
           <tr>
             <td><strong>${escHtml(docNo)}</strong></td>
-            <td><span class="factory-tag-pill ${isGb2 ? 'gb2' : ''}">${escHtml(facLabel)}</span></td>
             <td>${escHtml(r.tanggal || '-')}</td>
             <td><strong>${escHtml(r.status || 'pending')}</strong>${reminderBadgeHtml}</td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -765,10 +724,6 @@
       ? formatTopbarRoleBadge(currentUser, activeSystemCfg)
       : `${currentUser.role_label || currentUser.display_name || currentUser.role} | ${currentUser.dept_name || activeSystemCfg.picDept}`;
     document.getElementById('docDate').value = new Date().toISOString().slice(0, 10);
-    if (lockedFactory) {
-      document.getElementById('factorySelect').value = lockedFactory;
-      document.getElementById('factorySelect').disabled = true;
-    }
     syncFactoryBanner();
     syncFormStepState();
     renderRRList();
