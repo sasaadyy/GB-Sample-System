@@ -186,6 +186,10 @@
       background: #0284c7;
       color: #ffffff;
     }
+    .btn-outlook-web {
+      background: #0f6cbd;
+      color: #ffffff;
+    }
     .btn-danger {
       background: #dc2626;
       color: #ffffff;
@@ -297,6 +301,7 @@
       gap: 8px;
       color: #0f172a;
       font-weight: 600;
+      flex-wrap: wrap;
     }
     .attachment-badge {
       background: #fee2e2;
@@ -305,6 +310,15 @@
       font-weight: 800;
       padding: 2px 6px;
       border-radius: 4px;
+    }
+    .outlook-hint-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 11.5px;
+      line-height: 1.45;
     }
     .modal-footer {
       padding: 12px 20px;
@@ -375,7 +389,7 @@
   <div class="modal-backdrop" id="emailForwarderModal" onclick="handleBackdropClick(event)">
     <div class="modal-card" onclick="event.stopPropagation()">
       <div class="modal-header">
-        <h4>✉️ Kirim Email ke Forwarder (Airindo)</h4>
+        <h4>✉️ Kirim Email ke Forwarder (Airindo — Outlook)</h4>
         <button type="button" class="modal-close-btn" onclick="closeEmailModal()">✕</button>
       </div>
       <div class="modal-body">
@@ -427,6 +441,9 @@
               Unduh PDF
             </button>
           </div>
+          <div class="outlook-hint-box">
+            <strong>Info Outlook:</strong> Browser memblokir auto-attach file lokal ke Outlook secara otomatis. Saat tombol Outlook diklik, sistem otomatis <strong>mengunduh PDF</strong> &amp; <strong>menyalin isi email</strong> lalu membuka Outlook dengan <strong>To, CC, Subject, dan Body</strong> terisi otomatis—tinggal tempel/lampirkan file PDF yang terunduh.
+          </div>
         </div>
 
         <div class="field-group">
@@ -438,8 +455,11 @@
         <button type="button" class="btn-small btn-secondary" onclick="copyEmailContent()">
           Copy Isi Email
         </button>
+        <button type="button" id="btnSendOutlookWeb" class="btn-small btn-outlook-web" onclick="openInOutlookWeb()">
+          Buka Outlook Web
+        </button>
         <button type="button" id="btnSendForwarderEmail" class="btn-small btn-email" onclick="sendEmailToForwarder()">
-          Buka Email &amp; Unduh PDF
+          Buka Outlook Desktop
         </button>
       </div>
     </div>
@@ -1053,6 +1073,7 @@
     let activeEmailInvoice = null;
     let activeInvoicePdf = null;
 
+    // Template email dipertahankan sama persis
     function buildEmailBodyText(inv, recipientName, category, destination) {
       const meta = extractInvoiceMeta(inv);
       const pickupFormatted = formatPickupDate(inv.stuffing_date);
@@ -1097,8 +1118,10 @@
 
       const btnDl = document.getElementById('btnDownloadPdf');
       const btnSend = document.getElementById('btnSendForwarderEmail');
+      const btnWeb = document.getElementById('btnSendOutlookWeb');
       if (btnDl) btnDl.disabled = true;
       if (btnSend) btnSend.disabled = true;
+      if (btnWeb) btnWeb.disabled = true;
 
       syncEmailBodyFromFields();
       document.getElementById('emailForwarderModal').classList.add('open');
@@ -1116,6 +1139,7 @@
       } finally {
         if (btnDl) btnDl.disabled = false;
         if (btnSend) btnSend.disabled = false;
+        if (btnWeb) btnWeb.disabled = false;
       }
     }
 
@@ -1177,50 +1201,64 @@
       }
     }
 
-    async function sendEmailToForwarder() {
-      if (!activeEmailInvoice) return;
+    function parseEmailAddresses(rawText) {
+      return String(rawText || '')
+        .split(/[;,]+/)
+        .map((s) => s.trim())
+        .filter((s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s));
+    }
+
+    async function prepareOutlookPayload() {
+      if (!activeEmailInvoice) return null;
       if (!activeInvoicePdf) {
         activeInvoicePdf = await createInvoicePdfFile(activeEmailInvoice);
       }
 
-      const targetInvoiceId = activeEmailInvoice.id;
-      const to = document.getElementById('emailToInput').value.trim();
-      const ccRaw = document.getElementById('emailCcInput').value.trim();
+      const toList = parseEmailAddresses(document.getElementById('emailToInput').value.trim());
+      const to = toList.length ? toList.join(',') : document.getElementById('emailToInput').value.trim();
+      const ccList = parseEmailAddresses(document.getElementById('emailCcInput').value.trim());
+      const cc = ccList.join(',');
       const subject = document.getElementById('emailSubjectInput').value.trim();
       const body = document.getElementById('emailBodyInput').value;
 
-      if (
-        navigator.canShare &&
-        navigator.canShare({ files: [activeInvoicePdf.file] })
-      ) {
-        try {
-          await navigator.share({
-            title: subject,
-            text: body,
-            files: [activeInvoicePdf.file]
-          });
-          markForwarderSent(targetInvoiceId, to);
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
+      // Salin isi email ke clipboard agar aman jika klien email memotong newline/spasi
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(body);
         }
-      }
+      } catch (_) {}
 
-      markForwarderSent(targetInvoiceId, to);
+      markForwarderSent(activeEmailInvoice.id, to);
       await downloadCurrentInvoicePdf();
 
-      const emailAddressesOnly = ccRaw
-        .split(/[;,]/)
-        .map((entry) => entry.trim())
-        .filter((entry) => entry.includes('@'))
-        .join(',');
+      return { to, cc, subject, body };
+    }
 
-      const params = new URLSearchParams();
-      if (emailAddressesOnly) params.set('cc', emailAddressesOnly);
-      params.set('subject', subject);
-      params.set('body', body);
+    async function openInOutlookWeb() {
+      const payload = await prepareOutlookPayload();
+      if (!payload) return;
 
-      const mailtoUrl = `mailto:${encodeURIComponent(to)}?${params.toString().replace(/\+/g, '%20')}`;
+      const outlookWebUrl = new URL('https://outlook.office.com/mail/deeplink/compose');
+      if (payload.to) outlookWebUrl.searchParams.set('to', payload.to);
+      if (payload.cc) outlookWebUrl.searchParams.set('cc', payload.cc);
+      if (payload.subject) outlookWebUrl.searchParams.set('subject', payload.subject);
+      if (payload.body) outlookWebUrl.searchParams.set('body', payload.body);
+
+      window.open(outlookWebUrl.toString(), '_blank', 'noopener,noreferrer');
+    }
+
+    async function sendEmailToForwarder() {
+      const payload = await prepareOutlookPayload();
+      if (!payload) return;
+
+      // Format CRLF agar baris baru tampil rapi di Outlook Desktop
+      const normalizedBody = payload.body.replace(/\r?\n/g, '\r\n');
+      const queryParts = [];
+      if (payload.cc) queryParts.push(`cc=${encodeURIComponent(payload.cc)}`);
+      if (payload.subject) queryParts.push(`subject=${encodeURIComponent(payload.subject)}`);
+      if (normalizedBody) queryParts.push(`body=${encodeURIComponent(normalizedBody)}`);
+
+      const mailtoUrl = `mailto:${encodeURIComponent(payload.to)}${queryParts.length ? `?${queryParts.join('&')}` : ''}`;
       window.location.href = mailtoUrl;
     }
 
