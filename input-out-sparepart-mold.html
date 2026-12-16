@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Input OUT — Spare Part &amp; Mold</title>
+  <title>Input OUT Barang</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     /* ================= SIDEBAR TOGGLE (SELARAS DENGAN DASHBOARD) ================= */
@@ -197,9 +197,9 @@
   <div class="main-content">
     <div class="topbar">
       <div class="topbar-left">
-        <h3 style="margin:0;">Input OUT Spare Part &amp; Mold</h3>
+        <h3 style="margin:0;">Input OUT Barang</h3>
       </div>
-      <span id="roleBadge" class="role-pill">-</span>
+      <span id="roleBadge" class="role-pill">Role | Dept.</span>
     </div>
 
     <div class="container">
@@ -326,6 +326,13 @@
 
     const currentUser = JSON.parse(localStorage.getItem('current_user') || 'null');
     if (!currentUser || !currentUser.role) window.location.href = '/index.html';
+
+    const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
+      key: 'SPARE_PART_MOLD',
+      name: 'Spare Part & Mold',
+      shortName: 'Import FOC SP & Mold',
+      picDept: 'PPC Dept.'
+    };
 
     const roleLower = String(currentUser.role || '').toLowerCase();
     const isAtasanOrAdmin = ['atasan', 'admin'].includes(roleLower);
@@ -911,7 +918,9 @@
 
     renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'spm-out', handleLogout);
     applySidebarState();
-    document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | PPC Dept.`;
+    document.getElementById('roleBadge').textContent = typeof formatTopbarRoleBadge === 'function'
+      ? formatTopbarRoleBadge(currentUser, activeSystemCfg)
+      : `${currentUser.role_label || currentUser.display_name || currentUser.role} | ${currentUser.dept_name || activeSystemCfg.picDept}`;
     document.getElementById('outDate').value = new Date().toISOString().slice(0, 10);
     if (lockedFactory) {
       document.getElementById('factorySelect').value = lockedFactory;
