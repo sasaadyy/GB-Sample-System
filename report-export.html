@@ -104,11 +104,11 @@
     }
     .filter-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
       margin-bottom: 14px;
     }
-    @media (max-width: 1024px) {
+    @media (max-width: 900px) {
       .filter-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
@@ -270,33 +270,15 @@
               <option value="GB2">GB2</option>
             </select>
           </div>
-          <div class="field-box">
-            <label for="forwarderFilter">Forwarder</label>
-            <select id="forwarderFilter">
-              <option value="all">Semua Forwarder</option>
-            </select>
-          </div>
         </div>
 
-        <div class="filter-grid" style="margin-bottom:10px;">
-          <div class="field-box">
-            <label for="progressFilter">Dokumen Tersedia</label>
-            <select id="progressFilter">
-              <option value="all">Semua</option>
-              <option value="has_bl_awb">Ada AWB No</option>
-              <option value="has_peb">Ada PEB No</option>
-              <option value="has_bill">Ada Inv Tagihan</option>
-              <option value="has_gp">Ada GP No</option>
-            </select>
-          </div>
-          <div class="field-box" style="grid-column: span 3;">
-            <label for="keywordFilter">Cari</label>
-            <input
-              type="text"
-              id="keywordFilter"
-              placeholder="No. Invoice, PO, Consignee, Negara, PEB, GP..."
-            />
-          </div>
+        <div class="field-box" style="margin-bottom:12px;">
+          <label for="keywordFilter">Cari</label>
+          <input
+            type="text"
+            id="keywordFilter"
+            placeholder="No. Invoice, PO, Consignee, Negara, PEB, GP..."
+          />
         </div>
 
         <div class="filter-actions">
@@ -319,7 +301,7 @@
       <!-- Prompt Awal Sebelum Filter Dijalankan -->
       <div class="empty-state-box" id="reportPromptBox">
         <h4>Belum Ada Report Ditampilkan</h4>
-        <p>Pilih periode tanggal PEB atau filter lalu klik <strong>Tampilkan Report</strong>.</p>
+        <p>Pilih tanggal PEB atau factory lalu klik <strong>Tampilkan Report</strong>.</p>
       </div>
 
       <!-- Hasil Tabel Report (33 Kolom sesuai Report Ekspor.xlsx) -->
@@ -557,27 +539,6 @@
       };
     }
 
-    function populateForwarderDropdown() {
-      const select = document.getElementById('forwarderFilter');
-      const currentVal = select.value;
-      const requestsList = getRequests();
-      const set = new Set();
-
-      getInvoices().forEach((inv) => {
-        const row = mapInvoiceToExportRow(inv, requestsList);
-        const fw = String(row.Forwarder || '').trim();
-        if (fw) set.add(fw);
-      });
-
-      const options = ['<option value="all">Semua Forwarder</option>'];
-      [...set].sort((a, b) => a.localeCompare(b)).forEach((fw) => {
-        options.push(`<option value="${esc(fw)}">${esc(fw)}</option>`);
-      });
-
-      select.innerHTML = options.join('');
-      if ([...set].includes(currentVal)) select.value = currentVal;
-    }
-
     function renderReportHeader() {
       const tr = document.getElementById('excelReportHeaderRow');
       tr.innerHTML = EXCEL_COLUMNS.map((col) => `<th>${esc(col)}</th>`).join('');
@@ -587,18 +548,9 @@
       const from = document.getElementById('dateFromInput').value;
       const to = document.getElementById('dateToInput').value;
       const fac = document.getElementById('factoryIdFilter').value;
-      const fw = document.getElementById('forwarderFilter').value;
-      const prog = document.getElementById('progressFilter').value;
       const q = document.getElementById('keywordFilter').value.trim();
 
-      return Boolean(
-        from ||
-        to ||
-        fac !== 'all' ||
-        fw !== 'all' ||
-        prog !== 'all' ||
-        q
-      );
+      return Boolean(from || to || fac !== 'all' || q);
     }
 
     function getFilteredReportRows() {
@@ -608,18 +560,10 @@
       const from = document.getElementById('dateFromInput').value;
       const to = document.getElementById('dateToInput').value;
       const fac = document.getElementById('factoryIdFilter').value;
-      const fw = document.getElementById('forwarderFilter').value;
-      const prog = document.getElementById('progressFilter').value;
       const q = document.getElementById('keywordFilter').value.trim().toLowerCase();
 
       return rows.filter((row) => {
         if (fac !== 'all' && row.ID !== fac) return false;
-        if (fw !== 'all' && String(row.Forwarder || '').trim() !== fw) return false;
-
-        if (prog === 'has_bl_awb' && !String(row['BL No'] || '').trim()) return false;
-        if (prog === 'has_peb' && !String(row['PEB NO'] || '').trim()) return false;
-        if (prog === 'has_bill' && !String(row['Inv No'] || '').trim()) return false;
-        if (prog === 'has_gp' && !String(row['GP No'] || '').trim()) return false;
 
         if (from || to) {
           const pebDateVal = String(row['PEB Date'] || '').slice(0, 10);
@@ -688,7 +632,7 @@
 
     function applyReportFilter() {
       if (!hasAnyFilterOrDateSet()) {
-        alert('Pilih tanggal PEB atau filter terlebih dahulu.');
+        alert('Pilih tanggal PEB atau factory terlebih dahulu.');
         return;
       }
       isReportShown = true;
@@ -699,8 +643,6 @@
       document.getElementById('dateFromInput').value = '';
       document.getElementById('dateToInput').value = '';
       document.getElementById('factoryIdFilter').value = 'all';
-      document.getElementById('forwarderFilter').value = 'all';
-      document.getElementById('progressFilter').value = 'all';
       document.getElementById('keywordFilter').value = '';
       isReportShown = false;
       renderReportResult();
@@ -732,7 +674,6 @@
 
     window.addEventListener('storage', (e) => {
       if (e.key === INVOICES_STORAGE_KEY || e.key === REQUESTS_STORAGE_KEY) {
-        populateForwarderDropdown();
         if (isReportShown) renderReportResult();
       }
       if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
@@ -740,7 +681,6 @@
     });
 
     renderReportHeader();
-    populateForwarderDropdown();
     renderReportResult();
   </script>
 </body>
