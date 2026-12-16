@@ -327,10 +327,10 @@
   <div class="main-content">
     <div class="topbar">
       <div class="topbar-left">
-        <h3 style="margin:0;">🧾 Commercial Invoice &amp; Packing List</h3>
+        <h3 style="margin:0;">Invoice &amp; Packing List</h3>
       </div>
       <div>
-        <span id="topbarRoleBadge" class="role-pill">Admin Purchasing</span>
+        <span id="topbarRoleBadge" class="role-pill">Role | Dept.</span>
       </div>
     </div>
 
@@ -481,6 +481,13 @@
       window.location.href = '/index.html';
     }
 
+    const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
+      key: 'FINISHED_GOODS',
+      name: 'Finished Goods (Golf Ball Sample)',
+      shortName: 'Export Sample',
+      picDept: 'Purchasing Dept.'
+    };
+
     function handleLogout(e) {
       if (e) e.preventDefault();
       localStorage.removeItem(SESSION_STORAGE_KEY);
@@ -554,8 +561,9 @@
       ensureSidebarCloseWired(sidebarEl);
     }
     applySidebarState();
-    document.getElementById('topbarRoleBadge').textContent =
-      `🧾 ${currentUser.display_name || 'Admin Purchasing'} | Purchasing Dept.`;
+    document.getElementById('topbarRoleBadge').textContent = typeof formatTopbarRoleBadge === 'function'
+      ? formatTopbarRoleBadge(currentUser, activeSystemCfg)
+      : `${currentUser.role_label || currentUser.display_name || currentUser.role} | ${currentUser.dept_name || activeSystemCfg.picDept}`;
 
     function getInvoices() {
       try {
