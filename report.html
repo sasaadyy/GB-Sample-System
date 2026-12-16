@@ -195,10 +195,10 @@
   <div class="main-content">
     <div class="topbar">
       <div class="topbar-left">
-        <h3 id="topbarPageTitle" style="margin:0;">Report Data</h3>
+        <h3 id="topbarPageTitle" style="margin:0;">Report</h3>
       </div>
       <div>
-        <span id="topbarRoleBadge" class="role-pill">Role: -</span>
+        <span id="topbarRoleBadge" class="role-pill">Role | Dept.</span>
       </div>
     </div>
 
@@ -326,6 +326,7 @@
     const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
       key: 'FINISHED_GOODS',
       name: 'Finished Goods (Golf Ball Sample)',
+      shortName: 'Export Sample',
       picDept: 'WTGB Dept.',
       factoryCodes: { GB1: 'GB1', GB2: 'GB2' }
     };
@@ -448,18 +449,14 @@
       const thFactoryReport = document.getElementById('thFactoryReport');
       const filterGridReport = document.getElementById('filterGridReport');
 
-      topbarTitle.textContent = `Report ${activeSystemCfg.name} (${activeSystemCfg.picDept})`;
+      topbarTitle.textContent = 'Report';
 
       roleBadge.classList.remove('atasan', 'admin');
-      if (isStaff) {
-        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label} | ${activeSystemCfg.picDept}`;
-      } else if (isAtasan) {
-        roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'} | ${activeSystemCfg.picDept}`;
-        roleBadge.classList.add('atasan');
-      } else if (isAdmin) {
-        roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'} | ${activeSystemCfg.picDept}`;
-        roleBadge.classList.add('admin');
-      }
+      if (isAtasan) roleBadge.classList.add('atasan');
+      if (isAdmin) roleBadge.classList.add('admin');
+      roleBadge.textContent = typeof formatTopbarRoleBadge === 'function'
+        ? formatTopbarRoleBadge(currentUser, activeSystemCfg)
+        : `${currentUser.role_label || currentUser.display_name || currentUser.role} | ${currentUser.dept_name || activeSystemCfg.picDept}`;
 
       if (filterFactoryEl) {
         const optGB1 = filterFactoryEl.querySelector('option[value="GB1"]');
