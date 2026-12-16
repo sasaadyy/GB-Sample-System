@@ -268,6 +268,19 @@
       font-size: 13px;
       background: #ffffff;
     }
+    .field-group input.input-invalid {
+      border-color: #dc2626;
+      background: #fef2f2;
+    }
+    .field-hint {
+      font-size: 11.5px;
+      color: #64748b;
+    }
+    .field-error {
+      font-size: 11.5px;
+      color: #dc2626;
+      font-weight: 600;
+    }
     .step-action-row {
       display: flex;
       align-items: center;
@@ -392,8 +405,17 @@
           <div class="step-heading">2. PEB</div>
           <div class="grid-2">
             <div class="field-group">
-              <label for="pebNo">PEB No.</label>
-              <input type="text" id="pebNo" />
+              <label for="pebNo">PEB No. (6 Digit)</label>
+              <input
+                type="text"
+                id="pebNo"
+                maxlength="6"
+                inputmode="numeric"
+                pattern="\d{6}"
+                placeholder="Contoh: 123456"
+                oninput="handlePebNoInput(this)"
+              />
+              <span class="field-hint" id="pebNoFeedback">Wajib 6 digit angka (0/6 digit)</span>
             </div>
             <div class="field-group">
               <label for="pebDate">PEB Date</label>
@@ -493,6 +515,7 @@
     const INVOICES_STORAGE_KEY = 'invoices';
     const REQUESTS_STORAGE_KEY = 'requests';
     const MAX_FILE_BYTES = 1.5 * 1024 * 1024;
+    const PEB_REGEX = /^\d{6}$/;
 
     function applySidebarState() {
       document.body.classList.toggle('sidebar-hidden', localStorage.getItem(SIDEBAR_STATE_KEY) === 'true');
@@ -561,6 +584,70 @@
     document.getElementById('topbarRoleBadge').textContent =
       `✈️ ${currentUser.display_name || 'Admin Purchasing'}`;
 
+    // ================= VALIDASI NO. PEB (6 DIGIT) =================
+    function handlePebNoInput(inputEl) {
+      if (!inputEl) return;
+      const digitsOnly = String(inputEl.value || '').replace(/\D+/g, '').slice(0, 6);
+      if (inputEl.value !== digitsOnly) {
+        inputEl.value = digitsOnly;
+      }
+      updatePebValidationUI(digitsOnly, false);
+    }
+
+    function updatePebValidationUI(val, showErrorIfIncomplete = false) {
+      const inputEl = document.getElementById('pebNo');
+      const feedbackEl = document.getElementById('pebNoFeedback');
+      if (!inputEl || !feedbackEl) return;
+
+      const clean = String(val || '').trim();
+      const len = clean.length;
+      const isValid = PEB_REGEX.test(clean);
+
+      if (len === 0) {
+        inputEl.classList.toggle('input-invalid', showErrorIfIncomplete);
+        feedbackEl.className = showErrorIfIncomplete ? 'field-error' : 'field-hint';
+        feedbackEl.textContent = showErrorIfIncomplete
+          ? 'No. PEB wajib diisi 6 digit angka.'
+          : 'Wajib 6 digit angka (0/6 digit)';
+        return !showErrorIfIncomplete;
+      }
+
+      if (isValid) {
+        inputEl.classList.remove('input-invalid');
+        feedbackEl.className = 'field-hint';
+        feedbackEl.textContent = 'Valid (6/6 digit)';
+        return true;
+      }
+
+      inputEl.classList.add('input-invalid');
+      feedbackEl.className = 'field-error';
+      feedbackEl.textContent = `No. PEB harus tepat 6 digit angka (${len}/6 digit).`;
+      return false;
+    }
+
+    function validatePebNo({ required = false } = {}) {
+      const inputEl = document.getElementById('pebNo');
+      const val = String(inputEl?.value || '').trim();
+      if (!val) {
+        if (!required) {
+          updatePebValidationUI('', false);
+          return true;
+        }
+        updatePebValidationUI('', true);
+        alert('No. PEB wajib diisi tepat 6 digit angka.');
+        inputEl?.focus();
+        return false;
+      }
+      if (!PEB_REGEX.test(val)) {
+        updatePebValidationUI(val, true);
+        alert(`No. PEB harus tepat 6 digit angka (saat ini ${val.length} digit).`);
+        inputEl?.focus();
+        return false;
+      }
+      updatePebValidationUI(val, false);
+      return true;
+    }
+
     function getInvoices() {
       try {
         const list = JSON.parse(localStorage.getItem(INVOICES_STORAGE_KEY) || '[]');
@@ -586,7 +673,6 @@
       }));
     }
 
-    // Membuka dokumen di tab baru tanpa butuh file doc-viewer.html terpisah
     function openDocumentTab(kindLabel, docNo, fileObj) {
       if (!fileObj || !fileObj.name) return;
       if (!fileObj.dataUrl) {
@@ -769,7 +855,10 @@
       document.getElementById('awbDate').value = p.awb_date || inv.awb_date || '';
       document.getElementById('flightCode').value = p.flight_code || inv.flight_code || '';
 
-      document.getElementById('pebNo').value = p.peb_no || inv.peb_no || '';
+      const rawPeb = String(p.peb_no || inv.peb_no || '').replace(/\D+/g, '').slice(0, 6);
+      document.getElementById('pebNo').value = rawPeb;
+      updatePebValidationUI(rawPeb, false);
+
       document.getElementById('pebDate').value = p.peb_date || inv.peb_date || '';
       document.getElementById('forwarderEmailInput').value = p.forwarder_email || inv.forwarder_email || '';
 
@@ -908,6 +997,8 @@
 
     function sendPebEmailOutlook() {
       if (!editingInvoiceId) return;
+      if (!validatePebNo({ required: true })) return;
+
       const inv = getInvoices().find((item) => String(item.id) === String(editingInvoiceId));
       const invNo = inv?.invoice_no || '';
       const poNo = inv?.po_no || '';
@@ -946,6 +1037,8 @@
 
     function saveProgressData() {
       if (!editingInvoiceId) return;
+      if (!validatePebNo({ required: false })) return;
+
       const existing = getInvoices().find((item) => String(item.id) === String(editingInvoiceId));
       if (!existing) return;
 
