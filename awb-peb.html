@@ -115,12 +115,36 @@
     }
     table.progress-table {
       width: 100%;
-      min-width: 1120px;
+      min-width: 1200px;
       border-collapse: collapse;
     }
     th, td {
       font-size: 13px;
       vertical-align: middle;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .st-pending {
+      background: #f1f5f9;
+      color: #475569;
+    }
+    .st-awb {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .st-peb {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .st-billing {
+      background: #ede9fe;
+      color: #5b21b6;
     }
     .btn-small {
       padding: 6px 11px;
@@ -337,7 +361,7 @@
             type="text"
             id="awbPebSearch"
             class="search-box"
-            placeholder="Cari Invoice, PO, AWB, PEB, GP..."
+            placeholder="Cari Invoice, PO, AWB, PEB, GP, Status..."
             oninput="renderAwbPebTable()"
           />
         </div>
@@ -349,6 +373,7 @@
                 <th>No. Invoice</th>
                 <th>PO No.</th>
                 <th>Consignee</th>
+                <th>Status Progress</th>
                 <th>AWB No.</th>
                 <th>PEB No.</th>
                 <th>Inv Tagihan</th>
@@ -584,6 +609,26 @@
 
     document.getElementById('topbarRoleBadge').textContent =
       `✈️ ${currentUser.display_name || 'Admin Purchasing'}`;
+
+    // ================= STATUS PROGRESS HELPER =================
+    function getExportProgressStatus(inv, prog = {}) {
+      const awbNo = String(prog.awb_no || inv?.awb_no || '').trim();
+      const pebNo = String(prog.peb_no || inv?.peb_no || '').trim();
+      const billNo = String(prog.billing_invoice_no || '').trim();
+      const gpNo = String(prog.gp_no || '').trim();
+      const gpTaxNo = String(prog.gp_tax_no || '').trim();
+
+      if (pebNo && (billNo || gpNo || gpTaxNo)) {
+        return { label: 'Billing Tercatat', cls: 'st-billing' };
+      }
+      if (pebNo) {
+        return { label: 'PEB Terbit', cls: 'st-peb' };
+      }
+      if (awbNo) {
+        return { label: 'AWB Terbit', cls: 'st-awb' };
+      }
+      return { label: 'Belum Diproses', cls: 'st-pending' };
+    }
 
     // ================= VALIDASI NO. PEB (6 DIGIT) =================
     function handlePebNoInput(inputEl) {
@@ -1065,8 +1110,9 @@
       const rows = getInvoices().filter((inv) => {
         if (!q) return true;
         const p = inv.export_progress || {};
+        const st = getExportProgressStatus(inv, p);
         const hay = [
-          inv.invoice_no, inv.po_no, inv.tr_no, inv.consignee,
+          inv.invoice_no, inv.po_no, inv.tr_no, inv.consignee, st.label,
           p.awb_no, p.peb_no, p.billing_invoice_no, p.gp_no, p.gp_tax_no
         ].join(' ').toLowerCase();
         return hay.includes(q);
@@ -1076,12 +1122,13 @@
       const tbody = document.getElementById('awbPebBody');
 
       if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;">Belum ada data.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">Belum ada data.</td></tr>';
         return;
       }
 
       tbody.innerHTML = rows.map((inv) => {
         const p = inv.export_progress || {};
+        const st = getExportProgressStatus(inv, p);
         const awbNo = p.awb_no || inv.awb_no || '';
         const pebNo = p.peb_no || inv.peb_no || '';
         const billNo = p.billing_invoice_no || '';
@@ -1094,6 +1141,7 @@
             <td><strong>${esc(inv.invoice_no || '')}</strong></td>
             <td>${esc(poDisplay)}</td>
             <td>${esc(inv.consignee || '')}</td>
+            <td><span class="status-badge ${st.cls}">${esc(st.label)}</span></td>
             <td><strong>${esc(awbNo)}</strong></td>
             <td><strong>${esc(pebNo)}</strong></td>
             <td><strong>${esc(billNo)}</strong></td>
