@@ -373,12 +373,12 @@
                 <th>No. Invoice</th>
                 <th>PO No.</th>
                 <th>Consignee</th>
-                <th>Status Progress</th>
                 <th>AWB No.</th>
                 <th>PEB No.</th>
                 <th>Inv Tagihan</th>
                 <th>GP No.</th>
                 <th>GP Tax No.</th>
+                <th>Status Progress</th>
                 <th>Aksi</th>
               </tr>
             </thead>
@@ -1141,12 +1141,12 @@
             <td><strong>${esc(inv.invoice_no || '')}</strong></td>
             <td>${esc(poDisplay)}</td>
             <td>${esc(inv.consignee || '')}</td>
-            <td><span class="status-badge ${st.cls}">${esc(st.label)}</span></td>
             <td><strong>${esc(awbNo)}</strong></td>
             <td><strong>${esc(pebNo)}</strong></td>
             <td><strong>${esc(billNo)}</strong></td>
             <td><strong>${esc(gpNo)}</strong></td>
             <td><strong>${esc(gpTaxNo)}</strong></td>
+            <td><span class="status-badge ${st.cls}">${esc(st.label)}</span></td>
             <td>
               <button type="button" class="btn btn-primary btn-small" onclick="openProgressModal('${esc(String(inv.id))}')">
                 Input Progress
