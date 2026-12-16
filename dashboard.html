@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Dashboard</title>
+  <title>Dashboard Operasional</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     /* ================= SIDEBAR TOGGLE ================= */
@@ -469,10 +469,10 @@
   <div class="main-content">
     <div class="topbar">
       <div class="topbar-left">
-        <h3 id="topbarPageTitle" style="margin:0;">Dashboard Overview</h3>
+        <h3 id="topbarPageTitle" style="margin:0;">Dashboard Operasional</h3>
       </div>
       <div>
-        <span id="topbarRoleBadge" class="role-pill">Role: -</span>
+        <span id="topbarRoleBadge" class="role-pill">Role | Dept.</span>
       </div>
     </div>
 
@@ -1008,9 +1008,10 @@
     const activeSys = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
       key: 'FINISHED_GOODS',
       name: 'Finished Goods (Golf Ball Sample)',
-      picDept: 'WTGB Dept.',
+      shortName: 'Export Sample',
+      picDept: 'WT Dept.',
       factoryCodes: { GB1: 'GB1', GB2: 'GB2' },
-      defaultApprover: 'Asst. Manager WTGB',
+      defaultApprover: 'Asst. Manager WT',
       purchasingApprover: 'Indra Ari Yudhanto'
     };
     const ACTIVE_SYSTEM_KEY = activeSys.key;
@@ -1180,6 +1181,11 @@
       const purchasingView = document.getElementById('purchasingAdminView');
       const standardPpcView = document.getElementById('standardPpcView');
 
+      topbarTitle.textContent = 'Dashboard Operasional';
+      roleBadge.textContent = typeof formatTopbarRoleBadge === 'function'
+        ? formatTopbarRoleBadge(currentUser, activeSys)
+        : `${currentUser.role_label || currentUser.role} | ${currentUser.dept_name || activeSys.picDept}`;
+
       roleBadge.classList.remove('atasan', 'admin');
       purchasingAtasanView.style.display = 'none';
       purchasingView.style.display = 'none';
@@ -1187,16 +1193,12 @@
 
       if (isAtasanPurchasing && ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
         purchasingAtasanView.style.display = 'block';
-        topbarTitle.textContent = `Dashboard Approval Invoice — ${activeSys.name}`;
-        roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan Purchasing'} | Purchasing Dept.`;
         roleBadge.classList.add('atasan');
         return;
       }
 
       if (isAdmin && ACTIVE_SYSTEM_KEY === 'FINISHED_GOODS') {
         purchasingView.style.display = 'block';
-        topbarTitle.textContent = `Dashboard Purchasing — ${activeSys.name}`;
-        roleBadge.textContent = `🧾 ${currentUser.display_name || 'Admin Purchasing'} | Purchasing Dept.`;
         roleBadge.classList.add('admin');
         return;
       }
@@ -1215,17 +1217,9 @@
         if (optGB2) optGB2.textContent = getFactoryLabel('GB2');
       }
 
-      if (isStaff) {
-        const facLabel = getFactoryLabel(scopeInfo.lockedFactory);
-        topbarTitle.textContent = `Dashboard Operasional — ${activeSys.name} (${facLabel})`;
-        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label || 'Staff'} | ${activeSys.picDept}`;
-      } else if (isAtasan) {
-        topbarTitle.textContent = `Dashboard Approval Atasan — ${activeSys.name}`;
-        roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'} | ${activeSys.picDept}`;
+      if (isAtasan) {
         roleBadge.classList.add('atasan');
       } else if (isAdmin) {
-        topbarTitle.textContent = `Dashboard Admin — ${activeSys.name}`;
-        roleBadge.textContent = `🧾 ${currentUser.display_name || 'Admin'} | ${activeSys.picDept}`;
         roleBadge.classList.add('admin');
       }
 
@@ -2212,12 +2206,12 @@
       const st = getEffectiveDocStatus(doc);
 
       document.getElementById('detailModalTitle').textContent = isIN
-        ? `📥 Detail Data Barang Masuk (IN) — ${activeSys.name}`
+        ? `📥 Detail Data Barang Masuk (IN)`
         : (scrap
-            ? `🗑️ Detail Data Scrap / Disposal — ${activeSys.name}`
+            ? `🗑️ Detail Data Scrap / Disposal`
             : (moveProd
-                ? `🏭 Detail Data Move to Produksi — ${activeSys.name}`
-                : `📤 Detail Data Barang Keluar (OUT) — ${activeSys.name}`));
+                ? `🏭 Detail Data Move to Produksi`
+                : `📤 Detail Data Barang Keluar (OUT)`));
 
       document.getElementById('detailItemsHeading').textContent = isIN
         ? 'Daftar Barang Masuk (IN)'
