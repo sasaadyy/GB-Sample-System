@@ -421,6 +421,17 @@
       // Feeder Vessel dari invoice
       const feederVessel = String(inv.feeder || inv.send_by || inv.feeder_vessel || p.flight_code || '').trim();
 
+      // Shipping Line disinkronkan dari field shipping di invoice
+      const shippingLine = String(
+        inv.shipping ||
+        inv.shipping_line ||
+        inv.shippingLine ||
+        inv.carrier ||
+        linkedTr.shipping ||
+        linkedTr.shipping_line ||
+        ''
+      ).trim();
+
       // QTY, Unit, Amount dari invoice
       const items = Array.isArray(inv.items) ? inv.items : [];
       const totalQty = items.reduce((sum, it) => sum + Number(it.qty ?? it.qty_out ?? 0), 0);
@@ -450,7 +461,7 @@
         'Feeder Vessel': feederVessel,
         'QTY': items.length ? totalQty : '',
         'Unit': unit,
-        'Shipping Line': String(inv.shipping_line || '').trim(),
+        'Shipping Line': shippingLine,
         'Forwarder': String(inv.forwarder || inv.forwarder_name || '').trim(),
         'Consignee': String(inv.consignee || '').trim(),
         'Country': extractCountryOnly(inv, linkedTr),
