@@ -120,21 +120,6 @@
       color: #065f46;
       border: 1px solid #a7f3d0;
     }
-    .step-lock-hint {
-      font-size: 12.5px;
-      color: #b45309;
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      border-radius: 8px;
-      padding: 9px 12px;
-      margin-bottom: 12px;
-      font-weight: 600;
-    }
-    .items-locked-overlay input,
-    .items-locked-overlay select,
-    .items-locked-overlay button:not(.btn-danger) {
-      opacity: 0.65;
-    }
     button:disabled {
       opacity: 0.55;
       cursor: not-allowed;
@@ -162,20 +147,14 @@
       <div class="card" id="historySection">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
           <h3 style="margin:0;">Riwayat Input IN / RR (<span id="rrCount">0</span>)</h3>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <select id="filterFactoryHistory" onchange="renderRRList()" style="padding:7px 10px;border-radius:6px;border:1px solid #cbd5e1;">
-              <option value="ALL">Semua Factory</option>
-              <option value="GB1">Factory</option>
-              <option value="GB2">Factory 2</option>
-            </select>
-            <button type="button" class="btn btn-primary" onclick="openFormView()">+ Tambah Input</button>
-          </div>
+          <button type="button" class="btn btn-primary" onclick="openFormView()">+ Tambah Input</button>
         </div>
 
         <table>
           <thead>
             <tr>
               <th>Doc Number</th>
+              <th>Factory</th>
               <th>Tanggal</th>
               <th>Status</th>
               <th>Aksi</th>
@@ -193,7 +172,7 @@
           </div>
           <div class="doc-status-item">
             <strong>Factory Aktif:</strong>
-            <span id="formFactoryBadge" class="factory-tag-pill">Factory</span>
+            <span id="formFactoryBadge" class="factory-tag-pill">Factory 1</span>
           </div>
           <div class="doc-status-item">
             <strong>Sistem:</strong>
@@ -211,7 +190,7 @@
             <div class="form-row">
               <label for="factorySelect">Factory</label>
               <select id="factorySelect" onchange="onFactoryChange()">
-                <option value="GB1">Factory</option>
+                <option value="GB1">Factory 1</option>
                 <option value="GB2">Factory 2</option>
               </select>
             </div>
@@ -241,10 +220,6 @@
               <button type="button" class="btn btn-primary btn-small" id="btnAddSparePart" onclick="addCatalogRow('Spare Part')">+ Tambah Spare Part</button>
               <button type="button" class="btn btn-secondary btn-small" id="btnAddMold" onclick="addCatalogRow('Mold')">+ Tambah Mold</button>
             </div>
-          </div>
-
-          <div id="spmStepLockHint" class="step-lock-hint">
-            Isi <strong>Tanggal</strong> dan <strong>Invoice No.</strong>, lalu klik <strong>Generate Doc No</strong> terlebih dahulu sebelum mengisi Data Barang.
           </div>
 
           <div id="itemsContainer"></div>
@@ -306,6 +281,10 @@
       window.location.href = '/index.html';
     }
 
+    function getFactoryLabel(facKey) {
+      return String(facKey || '').toUpperCase() === 'GB2' ? 'Factory 2' : 'Factory 1';
+    }
+
     function getStaffByFactory(facKey) {
       return (SYSTEM_CONFIGS?.SPARE_PART_MOLD?.staffName?.[facKey]) || 'Linda Apriyani';
     }
@@ -327,10 +306,10 @@
 
     function syncFactoryBanner() {
       const facKey = lockedFactory || document.getElementById('factorySelect').value || 'GB1';
-      const isGb2 = facKey === 'GB2';
+      const isGb2 = String(facKey).toUpperCase() === 'GB2';
       const badge = document.getElementById('formFactoryBadge');
       if (badge) {
-        badge.textContent = isGb2 ? 'Factory 2' : 'Factory';
+        badge.textContent = getFactoryLabel(facKey);
         badge.classList.toggle('gb2', isGb2);
       }
     }
@@ -348,17 +327,7 @@
       const docReady = Boolean(generatedDocNo);
       const dateVal = String(document.getElementById('docDate')?.value || '').trim();
       const invVal = String(document.getElementById('invoiceNo')?.value || '').trim();
-
-      const hintEl = document.getElementById('spmStepLockHint');
-      const addSpBtn = document.getElementById('btnAddSparePart');
-      const addMoldBtn = document.getElementById('btnAddMold');
-      const itemsWrap = document.getElementById('itemsContainer');
       const submitBtn = document.getElementById('btnSubmitInSPM');
-
-      if (hintEl) hintEl.style.display = docReady ? 'none' : 'block';
-      if (addSpBtn) addSpBtn.disabled = !docReady;
-      if (addMoldBtn) addMoldBtn.disabled = !docReady;
-      if (itemsWrap) itemsWrap.classList.toggle('items-locked-overlay', !docReady);
       if (submitBtn) {
         submitBtn.disabled = isSubmitting || !docReady || !dateVal || !invVal || !isValidDraftRowsReady();
       }
@@ -440,9 +409,6 @@
     }
 
     function addCatalogRow(category) {
-      if (!generatedDocNo) {
-        return alert('Generate Doc No terlebih dahulu sebelum menambah barang.');
-      }
       const facKey = document.getElementById('factorySelect').value;
       const catalog = getSparePartMoldCatalog(facKey, category);
       const first = catalog[0] || {};
@@ -465,7 +431,6 @@
     }
 
     function onSelectCatalogPart(rowId, chosenPartNo) {
-      if (!generatedDocNo) return;
       const facKey = document.getElementById('factorySelect').value;
       const row = draftRows.find(r => r.id === rowId);
       if (!row) return;
@@ -494,8 +459,6 @@
     function renderDraftRows() {
       const facKey = document.getElementById('factorySelect').value;
       const wrap = document.getElementById('itemsContainer');
-      const docReady = Boolean(generatedDocNo);
-      const disabledAttr = docReady ? '' : 'disabled';
 
       if (draftRows.length === 0) {
         wrap.innerHTML = '<p style="color:#64748b;">Klik "+ Tambah Spare Part" atau "+ Tambah Mold".</p>';
@@ -520,7 +483,7 @@
             <div class="form-grid-2">
               <div class="form-row">
                 <label>Barang</label>
-                <select ${disabledAttr} onchange="onSelectCatalogPart(${row.id}, this.value)">${optionsHtml}</select>
+                <select onchange="onSelectCatalogPart(${row.id}, this.value)">${optionsHtml}</select>
               </div>
               <div class="form-row">
                 <label>Part No</label>
@@ -538,7 +501,7 @@
               </div>
               <div class="form-row">
                 <label>Qty IN <span style="color:#dc2626;">*</span></label>
-                <input type="number" min="1" value="${row.qty === '' ? '' : escHtml(row.qty)}" ${disabledAttr} placeholder="Qty IN..." oninput="updateRowQty(${row.id}, this.value)" />
+                <input type="number" min="1" value="${row.qty === '' ? '' : escHtml(row.qty)}" placeholder="Qty IN..." oninput="updateRowQty(${row.id}, this.value)" />
               </div>
             </div>
           </div>
@@ -547,7 +510,7 @@
     }
 
     function buildAutoReminderPayload({ rrNo, facKey, tanggal, invoiceNo, noteValue, approverName, items }) {
-      const facLabel = facKey === 'GB2' ? 'Factory 2' : 'Factory';
+      const facLabel = getFactoryLabel(facKey);
       const itemsSummary = items
         .map((it, i) => `${i + 1}. ${it.part_no} (${it.part_name}) — ${Number(it.qty).toLocaleString('id-ID')} ${it.unit}`)
         .join('\n');
@@ -646,7 +609,7 @@
           system_key: 'SPARE_PART_MOLD',
           pic_dept: 'PPC Dept.',
           factory_key: facKey,
-          factory_label: facKey === 'GB2' ? 'Factory 2' : 'Factory',
+          factory_label: getFactoryLabel(facKey),
           type: 'IN',
           seq_number: seqNum,
           tanggal,
@@ -700,6 +663,7 @@
         system_key: 'SPARE_PART_MOLD',
         pic_dept: 'PPC Dept.',
         factory_key: facKey,
+        factory_label: getFactoryLabel(facKey),
         type: 'IN',
         tanggal,
         invoice_no: invoiceNo,
@@ -746,30 +710,23 @@
     }
 
     function renderRRList() {
-      const filterEl = document.getElementById('filterFactoryHistory');
-      let selectedFilter = filterEl ? filterEl.value : 'ALL';
-      if (lockedFactory) {
-        selectedFilter = lockedFactory;
-        if (filterEl) {
-          filterEl.value = lockedFactory;
-          filterEl.style.display = 'none';
-        }
-      }
-
       const list = JSON.parse(localStorage.getItem('requests') || '[]')
         .filter(r => r.system_key === 'SPARE_PART_MOLD' && r.type === 'IN' && !String(r.id || '').startsWith('preview_rr_draft_'))
-        .filter(r => selectedFilter === 'ALL' || (r.factory_key || 'GB1') === selectedFilter);
+        .filter(r => !lockedFactory || (r.factory_key || 'GB1') === lockedFactory);
 
       document.getElementById('rrCount').textContent = list.length;
       const tbody = document.getElementById('rrListBody');
 
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Belum ada riwayat RR. Klik "+ Tambah Input".</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Belum ada riwayat RR. Klik "+ Tambah Input".</td></tr>';
         return;
       }
 
       tbody.innerHTML = list.slice().reverse().map(r => {
         const docNo = r.request_no || r.doc_no;
+        const facKey = r.factory_key || 'GB1';
+        const isGb2 = String(facKey).toUpperCase() === 'GB2';
+        const facLabel = getFactoryLabel(facKey);
         const reminderSent = Boolean(r.reminder_sent || r.reminder_sent_at || (Array.isArray(r.reminder_log) && r.reminder_log.length > 0));
         const reminderBadgeHtml = reminderSent
           ? `<span class="reminder-badge" title="Dikirim: ${escHtml(r.reminder_sent_at || '')}">✓ Reminder Terkirim</span>`
@@ -778,6 +735,7 @@
         return `
           <tr>
             <td><strong>${escHtml(docNo)}</strong></td>
+            <td><span class="factory-tag-pill ${isGb2 ? 'gb2' : ''}">${escHtml(facLabel)}</span></td>
             <td>${escHtml(r.tanggal || '-')}</td>
             <td><strong>${escHtml(r.status || 'pending')}</strong>${reminderBadgeHtml}</td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
