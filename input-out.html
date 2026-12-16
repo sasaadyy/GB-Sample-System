@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Database OUT — Finished Goods</title>
+  <title>Database OUT</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     .sidebar {
@@ -245,9 +245,9 @@
 
   <div class="main-content">
     <div class="topbar">
-      <h3 id="topbarPageTitle" style="margin:0;">Database Barang Keluar (OUT) — Finished Goods</h3>
+      <h3 id="topbarPageTitle" style="margin:0;">Database OUT</h3>
       <div>
-        <span id="topbarRoleBadge" class="role-pill">Role: -</span>
+        <span id="topbarRoleBadge" class="role-pill">Role | Dept.</span>
       </div>
     </div>
 
@@ -363,10 +363,17 @@
       throw new Error('Unauthorized');
     }
 
-    const fgSystemCfg = {
+    const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
       key: SYSTEM_KEY,
       name: 'Finished Goods (Golf Ball Sample)',
-      picDept: 'WTGB Dept.'
+      shortName: 'Export Sample',
+      picDept: 'WT Dept.'
+    };
+
+    const fgSystemCfg = {
+      key: SYSTEM_KEY,
+      name: activeSystemCfg.name || 'Finished Goods (Golf Ball Sample)',
+      picDept: activeSystemCfg.picDept || 'WT Dept.'
     };
 
     const userRole = String(currentUser?.role || '').trim().toLowerCase();
@@ -474,19 +481,13 @@
       const thFactory = document.getElementById('thFactoryOut');
 
       roleBadge.classList.remove('atasan', 'admin');
+      if (isAtasan) roleBadge.classList.add('atasan');
+      if (isAdmin) roleBadge.classList.add('admin');
 
-      if (isStaff) {
-        topbarTitle.textContent = `Database Barang Keluar (OUT) — ${fgSystemCfg.name} (${getFactoryLabel(scopeInfo.lockedFactory)})`;
-        roleBadge.textContent = `👤 ${currentUser.display_name || currentUser.role_label}`;
-      } else if (isAtasan) {
-        topbarTitle.textContent = `Database Barang Keluar (OUT) — ${fgSystemCfg.name}`;
-        roleBadge.textContent = `👔 ${currentUser.display_name || 'Atasan'}`;
-        roleBadge.classList.add('atasan');
-      } else if (isAdmin) {
-        topbarTitle.textContent = `Database Barang Keluar (OUT) — ${fgSystemCfg.name}`;
-        roleBadge.textContent = `🛠️ ${currentUser.display_name || 'Admin'}`;
-        roleBadge.classList.add('admin');
-      }
+      topbarTitle.textContent = 'Database OUT';
+      roleBadge.textContent = typeof formatTopbarRoleBadge === 'function'
+        ? formatTopbarRoleBadge(currentUser, fgSystemCfg)
+        : `${currentUser.role_label || currentUser.display_name || currentUser.role} | ${currentUser.dept_name || fgSystemCfg.picDept}`;
 
       if (scopeInfo.mode === 'single') {
         if (filterEl) {
