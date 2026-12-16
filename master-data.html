@@ -122,7 +122,7 @@
         <h3 id="topbarPageTitle" style="margin:0;">Master Data</h3>
       </div>
       <div>
-        <span id="topbarRoleBadge" class="role-pill">Role: -</span>
+        <span id="topbarRoleBadge" class="role-pill">Role | Dept.</span>
       </div>
     </div>
 
@@ -569,8 +569,10 @@
     initFactoryControls();
     initActionColumnVisibility();
     document.getElementById('adminAddMasterCard').style.display = canAddOrDeleteMaster ? '' : 'none';
-    document.getElementById('topbarPageTitle').textContent = `Master Data — ${activeSystemCfg.name}`;
-    document.getElementById('topbarRoleBadge').textContent = `${currentUser.display_name || currentUser.role} | ${activeSystemCfg.picDept}`;
+    document.getElementById('topbarPageTitle').textContent = 'Master Data';
+    document.getElementById('topbarRoleBadge').textContent = typeof formatTopbarRoleBadge === 'function'
+      ? formatTopbarRoleBadge(currentUser, activeSystemCfg)
+      : `${currentUser.role_label || currentUser.display_name || currentUser.role} | ${currentUser.dept_name || activeSystemCfg.picDept}`;
     renderMasterTable();
   </script>
 </body>
