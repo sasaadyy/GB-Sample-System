@@ -2,13 +2,13 @@ const SYSTEM_CONFIGS = {
   FINISHED_GOODS: {
     key: 'FINISHED_GOODS',
     name: 'Finished Goods (Golf Ball Sample)',
-    shortName: 'Finished Goods',
-    picDept: 'WTGB Dept.',
+    shortName: 'Export Sample',
+    picDept: 'WT Dept.',
     landingPage: '/dashboard.html',
     factoryNames: { GB1: 'Factory 1', GB2: 'Factory 2' },
     defaultSupplier: { GB1: 'Customer / Sample Factory 1', GB2: 'Customer / Sample Factory 2' },
-    staffName: { GB1: 'Staff WTGB Factory 1', GB2: 'Staff WTGB Factory 2' },
-    defaultApprover: 'Asst. Manager WTGB',
+    staffName: { GB1: 'Staff WT Factory 1', GB2: 'Staff WT Factory 2' },
+    defaultApprover: 'Asst. Manager WT',
     purchasingApprover: 'Indra Ari Yudhanto'
   },
   SPARE_PART_MOLD: {
@@ -25,8 +25,8 @@ const SYSTEM_CONFIGS = {
   RAW_MATERIAL: {
     key: 'RAW_MATERIAL',
     name: 'Raw Material Sample',
-    shortName: 'Raw Material Sample',
-    picDept: 'WTGB Dept.',
+    shortName: 'Import Sample',
+    picDept: 'WT Dept.',
     landingPage: '/input-in-raw-material.html',
     factoryNames: { GB1: 'Factory 1', GB2: 'Factory 2' },
     defaultSupplier: { GB1: 'Raw Material Supplier Factory 1', GB2: 'Raw Material Supplier Factory 2' },
@@ -80,7 +80,7 @@ function getCleanFactoryLabel(factoryKey, sysCfg = getActiveSystemConfig()) {
 }
 
 function formatSystemFactoryHeader(pageTitle, factoryKey, sysCfg = getActiveSystemConfig()) {
-  const sysName = sysCfg?.name || 'Finished Goods (Golf Ball Sample)';
+  const sysName = sysCfg?.shortName || sysCfg?.name || 'Export Sample';
   const facLabel = getCleanFactoryLabel(factoryKey, sysCfg);
   return pageTitle ? `${pageTitle} ${sysName} — ${facLabel}` : `${sysName} — ${facLabel}`;
 }
@@ -125,17 +125,44 @@ function isDocInFactoryScope(doc, factoryFilter, user) {
   return docFactory === normalizeFactoryKey(filterVal);
 }
 
+// Format standar Badge Role di Topbar: "Nama role | Nama Dept"
+function formatTopbarRoleBadge(user, sysCfg = getActiveSystemConfig()) {
+  if (!user) return 'Role | Dept.';
+
+  const role = String(user.role || '').trim().toLowerCase();
+  const deptName = user.dept_name || (
+    (isPurchasingAdminUser(user) || isPurchasingAtasanUser(user))
+      ? 'Purchasing Dept.'
+      : (sysCfg?.picDept || 'WT Dept.')
+  );
+
+  let roleLabel = String(user.role_label || user.display_name || '').trim();
+  if (!roleLabel) {
+    if (isPurchasingAdminUser(user)) {
+      roleLabel = 'Admin';
+    } else if (isPurchasingAtasanUser(user)) {
+      roleLabel = 'Atasan Purchasing';
+    } else if (role === 'atasan') {
+      roleLabel = sysCfg?.key === 'SPARE_PART_MOLD' ? 'Atasan PPC' : 'Atasan WT';
+    } else {
+      roleLabel = isGB2User(user) ? 'Staff GB2' : 'Staff GB1';
+    }
+  }
+
+  return `${roleLabel} | ${deptName}`;
+}
+
 function getSidebarMenusForUser(user, systemKey) {
   const role = String(user?.role || 'staff').toLowerCase();
 
   if (isPurchasingAtasanUser(user)) {
     return [
-      { href: '/dashboard.html', label: '📊 Dashboard', key: 'dashboard' },
+      { href: '/dashboard.html', label: '📊 Dashboard Operasional', key: 'dashboard' },
       { href: '/invoice-packing-list.html', label: '🧾 Invoice & Packing List', key: 'invoice-pl' },
       { href: '/awb-peb.html', label: '✈️ Export Progress & Billing', key: 'awb-peb' },
       { href: '/report-export.html', label: '📈 Report Export', key: 'report-export' },
-      { href: '/report.html', label: '📑 Report', key: 'report' },
-      { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
+      { href: '/report.html', label: '📑 Report Data Barang', key: 'report' },
+      { href: '/data-movement.html', label: '🔄 Data Movement Barang', key: 'movement' },
       { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' },
       { href: '/master-data.html', label: '🗄️ Master Data', key: 'master-data' }
     ];
@@ -143,9 +170,9 @@ function getSidebarMenusForUser(user, systemKey) {
 
   if (role === 'atasan') {
     return [
-      { href: '/dashboard.html', label: '📊 Dashboard', key: 'dashboard' },
-      { href: '/report.html', label: '📑 Report', key: 'report' },
-      { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
+      { href: '/dashboard.html', label: '📊 Dashboard Operasional', key: 'dashboard' },
+      { href: '/report.html', label: '📑 Report Data Barang', key: 'report' },
+      { href: '/data-movement.html', label: '🔄 Data Movement Barang', key: 'movement' },
       { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' },
       { href: '/master-data.html', label: '🗄️ Master Data', key: 'master-data' }
     ];
@@ -153,12 +180,12 @@ function getSidebarMenusForUser(user, systemKey) {
 
   if (isPurchasingAdminUser(user)) {
     return [
-      { href: '/dashboard.html', label: '📊 Dashboard', key: 'dashboard' },
+      { href: '/dashboard.html', label: '📊 Dashboard Operasional', key: 'dashboard' },
       { href: '/invoice-packing-list.html', label: '🧾 Invoice & Packing List', key: 'invoice-pl' },
       { href: '/awb-peb.html', label: '✈️ Export Progress & Billing', key: 'awb-peb' },
       { href: '/report-export.html', label: '📈 Report Export', key: 'report-export' },
-      { href: '/report.html', label: '📑 Report', key: 'report' },
-      { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
+      { href: '/report.html', label: '📑 Report Data Barang', key: 'report' },
+      { href: '/data-movement.html', label: '🔄 Data Movement Barang', key: 'movement' },
       { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' },
       { href: '/master-data.html', label: '🗄️ Master Data', key: 'master-data' }
     ];
@@ -166,11 +193,11 @@ function getSidebarMenusForUser(user, systemKey) {
 
   if (systemKey === 'RAW_MATERIAL') {
     return [
-      { href: '/dashboard.html', label: '📊 Dashboard', key: 'dashboard' },
-      { href: '/input-in-raw-material.html', label: '📥 Raw Material IN', key: 'rm-in' },
-      { href: '/input-out-raw-material.html', label: '📤 Raw Material OUT', key: 'rm-out' },
-      { href: '/report.html', label: '📑 Report', key: 'report' },
-      { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
+      { href: '/dashboard.html', label: '📊 Dashboard Operasional', key: 'dashboard' },
+      { href: '/input-in-raw-material.html', label: '📥 Database Barang IN', key: 'rm-in' },
+      { href: '/input-out-raw-material.html', label: '📤 Database Barang OUT', key: 'rm-out' },
+      { href: '/report.html', label: '📑 Report Data Barang', key: 'report' },
+      { href: '/data-movement.html', label: '🔄 Data Movement Barang', key: 'movement' },
       { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' },
       { href: '/master-data.html', label: '🗄️ Master Data', key: 'master-data' }
     ];
@@ -178,22 +205,22 @@ function getSidebarMenusForUser(user, systemKey) {
 
   if (systemKey === 'SPARE_PART_MOLD') {
     return [
-      { href: '/dashboard.html', label: '📊 Dashboard', key: 'dashboard' },
-      { href: '/input-in-sparepart-mold.html', label: '📥 Input IN', key: 'spm-in' },
-      { href: '/input-out-sparepart-mold.html', label: '📤 Input OUT', key: 'spm-out' },
-      { href: '/report.html', label: '📑 Report', key: 'report' },
-      { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
+      { href: '/dashboard.html', label: '📊 Dashboard Operasional', key: 'dashboard' },
+      { href: '/input-in-sparepart-mold.html', label: '📥 Database Barang IN', key: 'spm-in' },
+      { href: '/input-out-sparepart-mold.html', label: '📤 Database Barang OUT', key: 'spm-out' },
+      { href: '/report.html', label: '📑 Report Data Barang', key: 'report' },
+      { href: '/data-movement.html', label: '🔄 Data Movement Barang', key: 'movement' },
       { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' },
       { href: '/master-data.html', label: '🗄️ Master Data', key: 'master-data' }
     ];
   }
 
   return [
-    { href: '/dashboard.html', label: '📊 Dashboard', key: 'dashboard' },
-    { href: '/input-in.html', label: '📥 Input IN', key: 'input-in' },
-    { href: '/input-out.html', label: '📤 Input OUT', key: 'input-out' },
-    { href: '/report.html', label: '📑 Report', key: 'report' },
-    { href: '/data-movement.html', label: '🔄 Data Movement', key: 'movement' },
+    { href: '/dashboard.html', label: '📊 Dashboard Operasional', key: 'dashboard' },
+    { href: '/input-in.html', label: '📥 Database Barang IN', key: 'input-in' },
+    { href: '/input-out.html', label: '📤 Database Barang OUT', key: 'input-out' },
+    { href: '/report.html', label: '📑 Report Data Barang', key: 'report' },
+    { href: '/data-movement.html', label: '🔄 Data Movement Barang', key: 'movement' },
     { href: '/stock-opname.html', label: '📋 Stock Opname', key: 'stock-opname' },
     { href: '/master-data.html', label: '🗄️ Master Data', key: 'master-data' }
   ];
@@ -206,13 +233,13 @@ function toTitleCaseLabel(str) {
 }
 
 function formatSidebarPortalFactoryTitle(user, sysCfg) {
-  const portalLabel = toTitleCaseLabel(sysCfg?.shortName || sysCfg?.name || 'Finished Goods');
+  const systemLabel = sysCfg?.shortName || toTitleCaseLabel(sysCfg?.name || 'Export Sample');
 
   if (canUserAccessAllFactories(user)) {
-    return `${portalLabel} | Factory 1 & 2`;
+    return `${systemLabel} | Factory 1 & 2`;
   }
 
-  return `${portalLabel} | ${isGB2User(user) ? 'Factory 2' : 'Factory 1'}`;
+  return `${systemLabel} | ${isGB2User(user) ? 'Factory 2' : 'Factory 1'}`;
 }
 
 function renderSystemSidebar(sidebarEl, user, activeKey, onLogoutFn) {
