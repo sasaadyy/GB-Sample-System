@@ -149,7 +149,7 @@
     }
     table.excel-report-table {
       width: max-content;
-      min-width: 2500px;
+      min-width: 2400px;
       border-collapse: collapse;
     }
     table.excel-report-table th,
@@ -252,43 +252,42 @@
     const INVOICES_STORAGE_KEY = 'invoices';
     const REQUESTS_STORAGE_KEY = 'requests';
 
+    // 31 Kolom sesuai daftar yang diminta
     const EXCEL_COLUMNS = [
-      'F',
-      'Invoice No',
-      'ID',
-      'PO NO',
+      'Invoice No.',
+      'Kode Factory',
+      'PO No.',
       'Request ETD',
       'Stuffing Date',
-      'Port Discharges',
-      'BL No',
-      'BL date',
-      'Feeder_Vessel',
+      'Port Discharge',
+      'BL No.',
+      'BL Date',
+      'Feeder Vessel',
       'QTY',
-      'Satuan',
+      'Unit',
       'Shipping Line',
       'Forwarder',
       'Consignee',
       'Country',
       'Curr',
-      'amount',
+      'Amount',
       'Carton',
       'Description',
-      'ETD_Date',
-      'ETD_Trans',
-      'ETA_Date',
+      'ETD Date',
+      'ETD Trans',
+      'ETA Trans',
       'PEB Date',
-      'PEB NO',
-      'Inv No',
-      'Inv Date',
+      'PEB',
+      'Inv No Tagihan',
+      'Inv Tagihan Date',
       'Inv Amount',
-      'GP No',
+      'GP No.',
       'GP Date',
-      'GP No Amount',
-      'GP Tax No',
+      'GP Tax No.',
       'GP Tax Amount'
     ];
 
-    const NUM_COLS = new Set(['QTY', 'amount', 'Carton', 'Inv Amount', 'GP No Amount', 'GP Tax Amount']);
+    const NUM_COLS = new Set(['QTY', 'Amount', 'Carton', 'Inv Amount', 'GP Tax Amount']);
 
     function applySidebarState() {
       const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
@@ -351,9 +350,41 @@
     }
 
     function normalizeFactoryId(inv, trDoc) {
-      const raw = inv?.factory_key || inv?.factory_code || inv?.factory || trDoc?.factory_key || trDoc?.factory || 'GB1';
-      if (typeof normalizeFactoryKey === 'function') return normalizeFactoryKey(raw);
-      return String(raw).toUpperCase().includes('2') || String(raw).toUpperCase().includes('II') ? 'GB2' : 'GB1';
+      const raw = inv?.factory_key || inv?.factory_code || inv?.factory || trDoc?.factory_key || trDoc?.factory || '';
+      if (raw) {
+        if (typeof normalizeFactoryKey === 'function') return normalizeFactoryKey(raw);
+        const upper = String(raw).toUpperCase();
+        if (upper.includes('2') || upper.includes('II')) return 'GB2';
+        return 'GB1';
+      }
+      const refNo = String(inv?.tr_no || inv?.po_no || inv?.invoice_no || '').toUpperCase();
+      return refNo.includes('-II-') ? 'GB2' : 'GB1';
+    }
+
+    function extractCountryOnly(inv, trDoc) {
+      const direct = String(
+        inv?.country_discharge ||
+        inv?.country ||
+        trDoc?.country_discharge ||
+        trDoc?.country ||
+        ''
+      ).trim();
+      if (direct) return direct;
+
+      // Fallback jika negara digabung di port_discharge (mis. "TOKYO - JAPAN")
+      const portRaw = String(inv?.port_discharge || inv?.port_discharges || trDoc?.port_discharge || '').trim();
+      if (portRaw.includes(' - ')) {
+        return portRaw.split(' - ').pop().trim();
+      }
+      return '';
+    }
+
+    function computeTotalCarton(inv, trDoc) {
+      if (Array.isArray(inv?.packing_boxes) && inv.packing_boxes.length > 0) {
+        return inv.packing_boxes.reduce((sum, b) => sum + Math.max(0, Number(b.jumlah_box || 0)), 0);
+      }
+      const rawVal = inv?.total_box ?? inv?.carton ?? inv?.total_carton ?? trDoc?.carton ?? '';
+      return rawVal === '' || rawVal === null || rawVal === undefined ? '' : Number(rawVal);
     }
 
     function mapInvoiceToExportRow(inv, requestsList) {
@@ -361,71 +392,84 @@
       const linkedTr = requestsList.find(
         (r) =>
           (inv.tr_id && String(r.id) === String(inv.tr_id)) ||
-          (inv.tr_no && String(r.request_no || r.doc_no || '').trim() === String(inv.tr_no).trim())
+          (inv.tr_no && String(r.request_no || r.doc_no || r.doc_number || '').trim() === String(inv.tr_no).trim())
       ) || {};
 
-      const items = Array.isArray(inv.items) ? inv.items : (Array.isArray(linkedTr.items) ? linkedTr.items : []);
+      // PO No. diambil dari TR No.
+      const poFromTr = String(
+        inv.tr_no ||
+        linkedTr.request_no ||
+        linkedTr.doc_no ||
+        linkedTr.doc_number ||
+        inv.po_no ||
+        ''
+      ).trim();
+
+      // Request ETD diambil dari ETD
+      const requestEtd = inv.request_etd || linkedTr.request_etd || inv.etd || inv.etd_date || linkedTr.etd_date || '';
+
+      // Stuffing Date diambil dari TR
+      const stuffingDate = linkedTr.stuffing_date || inv.stuffing_date || linkedTr.tanggal || '';
+
+      // Port Discharge dari invoice
+      const portDischarge = String(inv.port_discharge || inv.port_discharges || '').trim();
+
+      // BL No. & BL Date dari proses export
+      const blNo = String(p.awb_no || inv.awb_no || inv.bl_no || '').trim();
+      const blDate = p.awb_date || inv.awb_date || inv.bl_date || '';
+
+      // Feeder Vessel dari invoice
+      const feederVessel = String(inv.feeder || inv.send_by || inv.feeder_vessel || p.flight_code || '').trim();
+
+      // QTY, Unit, Amount dari invoice
+      const items = Array.isArray(inv.items) ? inv.items : [];
       const totalQty = items.reduce((sum, it) => sum + Number(it.qty ?? it.qty_out ?? 0), 0);
-      const totalAmount = inv.total_amount ?? inv.amount ?? items.reduce(
-        (sum, it) => sum + Number(it.amount ?? it.total_amount ?? 0),
+      const unit = String(inv.unit || inv.satuan || items[0]?.unit || (items.length ? 'DOZEN' : '')).trim();
+
+      const subTotalItems = items.reduce(
+        (sum, it) => sum + Number(it.total ?? it.amount ?? it.total_amount ?? 0),
         0
       );
-      const totalCarton = inv.carton ?? inv.total_carton ?? linkedTr.carton ?? '';
+      const forwardingCharges = Number(inv.forwarding_charges ?? inv.forwarding_charge ?? 0);
+      const freightAmt = Number(inv.freight_amount || 0);
+      const computedGrand = subTotalItems + forwardingCharges + freightAmt;
+      const amount = inv.total_amount ?? inv.amount ?? (items.length ? computedGrand : '');
 
-      const blOrAwbNo = String(p.awb_no || inv.awb_no || inv.bl_no || '').trim();
-      const blOrAwbDate = p.awb_date || inv.awb_date || inv.bl_date || '';
-      const vesselOrFlight = String(p.flight_code || inv.flight_code || inv.feeder_vessel || linkedTr.feeder_vessel || '').trim();
-      const pebDate = p.peb_date || inv.peb_date || '';
-      const pebNo = String(p.peb_no || inv.peb_no || '').trim();
-      const billInvNo = String(p.billing_invoice_no || inv.billing_invoice_no || '').trim();
-      const billInvDate = p.billing_invoice_date || inv.billing_invoice_date || '';
-      const billAmount = p.billing_amount ?? inv.billing_amount ?? '';
-      const gpNo = String(p.gp_no || inv.gp_no || '').trim();
-      const gpDate = p.gp_date || inv.gp_date || '';
-      const gpAmount = p.gp_amount ?? inv.gp_amount ?? '';
-      const gpTaxNo = String(p.gp_tax_no || inv.gp_tax_no || '').trim();
-      const gpTaxAmount = p.gp_tax_amount ?? inv.gp_tax_amount ?? '';
-
-      const stuffingDate = inv.stuffing_date || linkedTr.stuffing_date || '';
-      const requestEtd = inv.request_etd || linkedTr.request_etd || inv.etd || inv.etd_date || '';
-      const etdDate = inv.etd_date || inv.etd || linkedTr.etd_date || '';
-      const etdTrans = inv.etd_trans || linkedTr.etd_trans || '';
-      const etaDate = inv.eta_date || inv.eta || linkedTr.eta_date || '';
+      const carton = computeTotalCarton(inv, linkedTr);
+      const curr = String(inv.payment_currency || inv.currency || inv.curr || 'USD').trim();
 
       return {
-        F: inv.f_type || 'Inv',
-        'Invoice No': inv.invoice_no || '',
-        ID: normalizeFactoryId(inv, linkedTr),
-        'PO NO': inv.po_no || linkedTr.po_no || '',
+        'Invoice No.': String(inv.invoice_no || '').trim(),
+        'Kode Factory': normalizeFactoryId(inv, linkedTr),
+        'PO No.': poFromTr,
         'Request ETD': requestEtd,
         'Stuffing Date': stuffingDate,
-        'Port Discharges': inv.port_discharges || inv.port_discharge || linkedTr.port_discharges || '',
-        'BL No': blOrAwbNo,
-        'BL date': blOrAwbDate,
-        Feeder_Vessel: vesselOrFlight,
-        QTY: totalQty || '',
-        Satuan: inv.unit || inv.satuan || items[0]?.unit || 'DOZEN',
-        'Shipping Line': inv.shipping_line || linkedTr.shipping_line || '',
-        Forwarder: inv.forwarder || inv.forwarder_name || linkedTr.forwarder || '',
-        Consignee: inv.consignee || linkedTr.consignee || '',
-        Country: inv.country || linkedTr.country || '',
-        Curr: inv.currency || inv.curr || 'USD',
-        amount: totalAmount === '' ? '' : totalAmount,
-        Carton: totalCarton,
-        Description: inv.description || items[0]?.part_name || 'GOLF BALL',
-        ETD_Date: etdDate,
-        ETD_Trans: etdTrans,
-        ETA_Date: etaDate,
-        'PEB Date': pebDate,
-        'PEB NO': pebNo,
-        'Inv No': billInvNo,
-        'Inv Date': billInvDate,
-        'Inv Amount': billAmount,
-        'GP No': gpNo,
-        'GP Date': gpDate,
-        'GP No Amount': gpAmount,
-        'GP Tax No': gpTaxNo,
-        'GP Tax Amount': gpTaxAmount
+        'Port Discharge': portDischarge,
+        'BL No.': blNo,
+        'BL Date': blDate,
+        'Feeder Vessel': feederVessel,
+        'QTY': items.length ? totalQty : '',
+        'Unit': unit,
+        'Shipping Line': String(inv.shipping_line || '').trim(),
+        'Forwarder': String(inv.forwarder || inv.forwarder_name || '').trim(),
+        'Consignee': String(inv.consignee || '').trim(),
+        'Country': extractCountryOnly(inv, linkedTr),
+        'Curr': curr,
+        'Amount': amount === '' ? '' : amount,
+        'Carton': carton,
+        'Description': String(inv.description || '').trim(),
+        'ETD Date': inv.etd_date || inv.etd || '',
+        'ETD Trans': inv.etd_trans || '',
+        'ETA Trans': inv.eta_trans || inv.eta_date || inv.eta || '',
+        'PEB Date': p.peb_date || inv.peb_date || '',
+        'PEB': String(p.peb_no || inv.peb_no || '').trim(),
+        'Inv No Tagihan': String(p.billing_invoice_no || '').trim(),
+        'Inv Tagihan Date': p.billing_invoice_date || '',
+        'Inv Amount': p.billing_amount ?? '',
+        'GP No.': String(p.gp_no || '').trim(),
+        'GP Date': p.gp_date || '',
+        'GP Tax No.': String(p.gp_tax_no || '').trim(),
+        'GP Tax Amount': p.gp_tax_amount ?? ''
       };
     }
 
@@ -487,7 +531,7 @@
       const allRows = getInvoices().map((inv) => mapInvoiceToExportRow(inv, requestsList));
 
       baseFilteredRows = allRows.filter((row) => {
-        if (factory !== 'ALL' && row.ID !== factory) return false;
+        if (factory !== 'ALL' && row['Kode Factory'] !== factory) return false;
         if (start || end) {
           const pebDateVal = String(row['PEB Date'] || '').slice(0, 10);
           if (!pebDateVal) return false;
