@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Form Input OUT — Finished Goods</title>
+  <title>Form Tambah Data OUT</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     .sidebar {
@@ -300,9 +300,9 @@
 
   <div class="main-content">
     <div class="topbar">
-      <h3 id="pageTitle" style="margin:0;">Input Movement GB Sample EXPORT (OUT)</h3>
+      <h3 id="pageTitle" style="margin:0;">Form Tambah Data OUT</h3>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <span id="topbarRoleBadge" class="role-pill">Role: -</span>
+        <span id="topbarRoleBadge" class="role-pill">Role | Dept.</span>
         <a href="/input-out.html" class="btn btn-secondary btn-small">← Kembali ke Tabel</a>
       </div>
     </div>
@@ -576,12 +576,21 @@
       window.location.href = '/index.html';
     }
 
-    const fgSystemCfg = {
+    const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
       key: SYSTEM_KEY,
       name: 'Finished Goods (Golf Ball Sample)',
-      picDept: 'WTGB Dept.',
+      shortName: 'Export Sample',
+      picDept: 'WT Dept.',
       factoryCodes: { GB1: 'GB1', GB2: 'GB2' },
-      defaultApprover: 'Asst. Manager WTGB'
+      defaultApprover: 'Asst. Manager WT'
+    };
+
+    const fgSystemCfg = {
+      key: SYSTEM_KEY,
+      name: activeSystemCfg.name || 'Finished Goods (Golf Ball Sample)',
+      picDept: activeSystemCfg.picDept || 'WT Dept.',
+      factoryCodes: activeSystemCfg.factoryCodes || { GB1: 'GB1', GB2: 'GB2' },
+      defaultApprover: activeSystemCfg.defaultApprover || 'Asst. Manager WT'
     };
 
     function normalizeFactoryCode(val) {
@@ -683,9 +692,9 @@
       const adminSwitch = document.getElementById('adminFactorySwitch');
 
       roleBadge.classList.toggle('admin', isAdmin);
-      roleBadge.textContent = isAdmin
-        ? `🛠️ ${currentUser.display_name || 'Admin'}`
-        : `👤 ${currentUser.display_name || currentUser.role_label || ACTIVE_FACTORY_LABEL}`;
+      roleBadge.textContent = typeof formatTopbarRoleBadge === 'function'
+        ? formatTopbarRoleBadge(currentUser, fgSystemCfg)
+        : `${currentUser.role_label || currentUser.display_name || currentUser.role} | ${currentUser.dept_name || fgSystemCfg.picDept}`;
 
       factoryBadge.textContent = ACTIVE_FACTORY_LABEL;
       factoryBadge.className = `badge-factory ${ACTIVE_FACTORY_KEY === 'GB2' ? 'badge-gb2' : 'badge-gb1'}`;
@@ -951,13 +960,7 @@
       const isMoveProd = outType === 'move_produksi';
       currentDoc.out_type = outType;
 
-      if (isExport) {
-        document.getElementById('pageTitle').textContent = `Input Movement GB Sample EXPORT (OUT) — ${ACTIVE_FACTORY_LABEL}`;
-      } else if (isMoveProd) {
-        document.getElementById('pageTitle').textContent = `Input Movement GB Sample MOVE TO PRODUKSI (OUT) — ${ACTIVE_FACTORY_LABEL}`;
-      } else {
-        document.getElementById('pageTitle').textContent = `Input Movement GB Sample SCRAP / DISPOSAL (OUT) — ${ACTIVE_FACTORY_LABEL}`;
-      }
+      document.getElementById('pageTitle').textContent = 'Form Tambah Data OUT';
 
       const badge = document.getElementById('typeBadge');
       badge.textContent = JENIS_LABEL[outType];
