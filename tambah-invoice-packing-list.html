@@ -734,7 +734,7 @@
             <div class="grid-3" style="margin-bottom:0;">
               <div class="form-group">
                 <label for="feederInput">Feeder</label>
-                <input type="text" id="feederInput" />
+                <input type="text" id="feederInput" value="BY AIR" />
               </div>
               <div class="form-group">
                 <label for="vessel1stInput">Vessel 1st</label>
@@ -2065,7 +2065,7 @@
       document.getElementById('portTransitInput').value = '';
       document.getElementById('countryTransitInput').value = '';
 
-      document.getElementById('feederInput').value = '';
+      document.getElementById('feederInput').value = 'BY AIR';
       document.getElementById('vessel1stInput').value = '';
       document.getElementById('vessel2ndInput').value = '';
 
@@ -2175,7 +2175,7 @@
       document.getElementById('countryDischargeInput').value = parsedDest.country || 'JAPAN';
       document.getElementById('eta1PortInput').value = parsedDest.city || 'HYOUGO';
 
-      document.getElementById('feederInput').value = sendBy;
+      document.getElementById('feederInput').value = 'BY AIR';
       document.getElementById('stuffingDateInput').value = stuffing;
       recalcScheduleFromStuffing();
 
