@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Input IN — Raw Material Sample (WTGB Dept.)</title>
+  <title>Input IN Barang</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     /* ================= SIDEBAR TOGGLE (SAMA PERSIS DENGAN DASHBOARD) ================= */
@@ -215,9 +215,9 @@
   <div class="main-content">
     <div class="topbar">
       <div class="topbar-left">
-        <h3 style="margin:0;">Input IN Raw Material Sample (RR)</h3>
+        <h3 style="margin:0;">Input IN Barang</h3>
       </div>
-      <span id="roleBadge" class="role-pill">-</span>
+      <span id="roleBadge" class="role-pill">Role | Dept.</span>
     </div>
 
     <div class="container">
@@ -328,6 +328,13 @@
 
     const currentUser = JSON.parse(localStorage.getItem('current_user') || 'null');
     if (!currentUser || !currentUser.role) window.location.href = '/index.html';
+
+    const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
+      key: 'RAW_MATERIAL',
+      name: 'Raw Material Sample',
+      shortName: 'Import Sample',
+      picDept: 'WT Dept.'
+    };
 
     const roleLower = String(currentUser.role || '').toLowerCase();
     const isAtasanOrAdmin = ['atasan', 'admin'].includes(roleLower);
@@ -745,7 +752,9 @@
 
     renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'rm-in', handleLogout);
     applySidebarState();
-    document.getElementById('roleBadge').textContent = `${currentUser.display_name || currentUser.role} | WTGB Dept.`;
+    document.getElementById('roleBadge').textContent = typeof formatTopbarRoleBadge === 'function'
+      ? formatTopbarRoleBadge(currentUser, activeSystemCfg)
+      : `${currentUser.role_label || currentUser.display_name || currentUser.role} | ${currentUser.dept_name || activeSystemCfg.picDept}`;
     document.getElementById('rmDate').value = new Date().toISOString().slice(0, 10);
     syncFactoryHeader();
     syncFormStepState();
