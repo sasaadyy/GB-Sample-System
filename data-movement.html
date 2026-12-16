@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Data Movement</title>
+  <title>Data Movement Barang</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     .sidebar {
@@ -68,7 +68,7 @@
         <h3 id="topbarPageTitle" style="margin:0;">Data Movement Barang</h3>
       </div>
       <div>
-        <span id="topbarRoleBadge" class="role-pill">Role: -</span>
+        <span id="topbarRoleBadge" class="role-pill">Role | Dept.</span>
       </div>
     </div>
 
@@ -195,7 +195,8 @@
     const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
       key: 'FINISHED_GOODS',
       name: 'Finished Goods (Golf Ball Sample)',
-      picDept: 'WTGB Dept.',
+      shortName: 'Export Sample',
+      picDept: 'WT Dept.',
       factoryCodes: { GB1: 'GB1', GB2: 'GB2' }
     };
     const ACTIVE_SYSTEM_KEY = activeSystemCfg.key;
@@ -316,7 +317,6 @@
       }
       applySidebarState();
 
-      const scopeInfo = getRoleScopeInfo();
       syncFactoryTabButtons();
 
       const roleBadge = document.getElementById('topbarRoleBadge');
@@ -324,10 +324,10 @@
       if (isAtasan) roleBadge.classList.add('atasan');
       if (isAdmin) roleBadge.classList.add('admin');
 
-      document.getElementById('topbarPageTitle').textContent =
-        `Data Movement ${activeSystemCfg.name} — ${getFactoryLabel(scopeInfo.lockedFactory)}`;
-      roleBadge.textContent =
-        `${currentUser.display_name || currentUser.role} | ${activeSystemCfg.picDept}`;
+      document.getElementById('topbarPageTitle').textContent = 'Data Movement Barang';
+      roleBadge.textContent = typeof formatTopbarRoleBadge === 'function'
+        ? formatTopbarRoleBadge(currentUser, activeSystemCfg)
+        : `${currentUser.role_label || currentUser.display_name || currentUser.role} | ${currentUser.dept_name || activeSystemCfg.picDept}`;
     }
 
     const STORAGE_KEYS = {
