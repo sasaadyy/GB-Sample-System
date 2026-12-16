@@ -249,62 +249,52 @@
     </div>
 
     <div class="container">
-      <!-- Panel Rentang Tanggal & Filter -->
+      <!-- Panel Periode Tanggal PEB & Filter -->
       <div class="filter-card">
-        <h4 style="margin:0 0 12px; color:#1e3a8a;">Filter &amp; Rentang Tanggal Report Export</h4>
+        <h4 style="margin:0 0 12px; color:#1e3a8a;">Filter Report (Periode Tanggal PEB)</h4>
 
         <div class="filter-grid">
           <div class="field-box">
-            <label for="dateBasisSelect">Acuan Tanggal</label>
-            <select id="dateBasisSelect">
-              <option value="stuffing_date">Stuffing Date</option>
-              <option value="etd_date">ETD_Date</option>
-              <option value="peb_date">PEB Date</option>
-              <option value="inv_date">Inv Date (Tagihan)</option>
-              <option value="doc_date">Tanggal Invoice</option>
-            </select>
-          </div>
-          <div class="field-box">
-            <label for="dateFromInput">Dari Tanggal</label>
+            <label for="dateFromInput">PEB Dari Tanggal</label>
             <input type="date" id="dateFromInput" />
           </div>
           <div class="field-box">
-            <label for="dateToInput">Sampai Tanggal</label>
+            <label for="dateToInput">PEB Sampai Tanggal</label>
             <input type="date" id="dateToInput" />
           </div>
           <div class="field-box">
-            <label for="factoryIdFilter">ID (Factory)</label>
+            <label for="factoryIdFilter">Factory</label>
             <select id="factoryIdFilter">
-              <option value="all">Semua ID (GB1 &amp; GB2)</option>
+              <option value="all">Semua Factory</option>
               <option value="GB1">GB1</option>
               <option value="GB2">GB2</option>
             </select>
           </div>
-        </div>
-
-        <div class="filter-grid" style="margin-bottom:10px;">
           <div class="field-box">
             <label for="forwarderFilter">Forwarder</label>
             <select id="forwarderFilter">
               <option value="all">Semua Forwarder</option>
             </select>
           </div>
+        </div>
+
+        <div class="filter-grid" style="margin-bottom:10px;">
           <div class="field-box">
-            <label for="progressFilter">Kelengkapan Dokumen</label>
+            <label for="progressFilter">Dokumen Tersedia</label>
             <select id="progressFilter">
-              <option value="all">Semua Data</option>
-              <option value="has_bl_awb">Sudah Ada BL / AWB No</option>
-              <option value="has_peb">Sudah Ada PEB NO</option>
-              <option value="has_bill">Sudah Ada Inv No (Tagihan)</option>
-              <option value="has_gp">Sudah Ada GP No</option>
+              <option value="all">Semua</option>
+              <option value="has_bl_awb">Ada AWB No</option>
+              <option value="has_peb">Ada PEB No</option>
+              <option value="has_bill">Ada Inv Tagihan</option>
+              <option value="has_gp">Ada GP No</option>
             </select>
           </div>
-          <div class="field-box" style="grid-column: span 2;">
-            <label for="keywordFilter">Pencarian Kata Kunci</label>
+          <div class="field-box" style="grid-column: span 3;">
+            <label for="keywordFilter">Cari</label>
             <input
               type="text"
               id="keywordFilter"
-              placeholder="Cari Invoice No, PO NO, Consignee, Country, PEB NO, GP No..."
+              placeholder="No. Invoice, PO, Consignee, Negara, PEB, GP..."
             />
           </div>
         </div>
@@ -312,15 +302,15 @@
         <div class="filter-actions">
           <div class="btn-group">
             <button type="button" class="btn btn-primary btn-small" onclick="applyReportFilter()">
-              🔍 Tampilkan Report
+              Tampilkan Report
             </button>
             <button type="button" class="btn-small btn-secondary" onclick="resetReportFilter()">
-              ↺ Reset Filter
+              Reset
             </button>
           </div>
           <div class="btn-group" id="exportActionGroup" style="display:none;">
             <button type="button" class="btn-small btn-success" onclick="exportReportCsv()">
-              ⬇ Export CSV (Template Kolom)
+              Export CSV
             </button>
           </div>
         </div>
@@ -328,15 +318,15 @@
 
       <!-- Prompt Awal Sebelum Filter Dijalankan -->
       <div class="empty-state-box" id="reportPromptBox">
-        <h4>Report Export Belum Ditampilkan</h4>
-        <p>Atur <strong>rentang tanggal</strong> atau <strong>pilih filter</strong> di atas, lalu klik <strong>Tampilkan Report</strong> untuk memunculkan tabel.</p>
+        <h4>Belum Ada Report Ditampilkan</h4>
+        <p>Pilih periode tanggal PEB atau filter lalu klik <strong>Tampilkan Report</strong>.</p>
       </div>
 
       <!-- Hasil Tabel Report (33 Kolom sesuai Report Ekspor.xlsx) -->
       <div class="card" id="reportResultCard" style="display:none;">
         <div class="report-meta-bar">
           <div>
-            Menampilkan <strong id="reportRowCount">0</strong> baris data ekspor (33 Kolom Template)
+            Total: <strong id="reportRowCount">0</strong> baris
           </div>
           <div id="reportActiveFilterSummary" style="font-size:12px; color:#64748b;"></div>
         </div>
@@ -594,7 +584,6 @@
     }
 
     function hasAnyFilterOrDateSet() {
-      const basis = document.getElementById('dateBasisSelect').value;
       const from = document.getElementById('dateFromInput').value;
       const to = document.getElementById('dateToInput').value;
       const fac = document.getElementById('factoryIdFilter').value;
@@ -608,24 +597,14 @@
         fac !== 'all' ||
         fw !== 'all' ||
         prog !== 'all' ||
-        q ||
-        basis !== 'stuffing_date'
+        q
       );
-    }
-
-    function getDateValueForBasis(row, basis) {
-      if (basis === 'stuffing_date') return row['Stuffing Date'] || '';
-      if (basis === 'etd_date') return row.ETD_Date || row['Request ETD'] || '';
-      if (basis === 'peb_date') return row['PEB Date'] || '';
-      if (basis === 'inv_date') return row['Inv Date'] || '';
-      return row._meta?.doc_date || '';
     }
 
     function getFilteredReportRows() {
       const requestsList = getRequests();
       const rows = getInvoices().map((inv) => mapInvoiceToExportRow(inv, requestsList));
 
-      const basis = document.getElementById('dateBasisSelect').value;
       const from = document.getElementById('dateFromInput').value;
       const to = document.getElementById('dateToInput').value;
       const fac = document.getElementById('factoryIdFilter').value;
@@ -643,10 +622,10 @@
         if (prog === 'has_gp' && !String(row['GP No'] || '').trim()) return false;
 
         if (from || to) {
-          const rawDate = String(getDateValueForBasis(row, basis) || '').slice(0, 10);
-          if (!rawDate) return false;
-          if (from && rawDate < from) return false;
-          if (to && rawDate > to) return false;
+          const pebDateVal = String(row['PEB Date'] || '').slice(0, 10);
+          if (!pebDateVal) return false;
+          if (from && pebDateVal < from) return false;
+          if (to && pebDateVal > to) return false;
         }
 
         if (q) {
@@ -679,15 +658,14 @@
 
       document.getElementById('reportRowCount').textContent = rows.length.toLocaleString('id-ID');
 
-      const basisLabel = document.getElementById('dateBasisSelect').selectedOptions[0]?.textContent || '';
       const from = document.getElementById('dateFromInput').value || '-';
       const to = document.getElementById('dateToInput').value || '-';
       document.getElementById('reportActiveFilterSummary').textContent =
-        `Acuan: ${basisLabel} (${from} s.d. ${to})`;
+        `PEB Date: ${from} s.d. ${to}`;
 
       const tbody = document.getElementById('excelReportBody');
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="${EXCEL_COLUMNS.length}" style="text-align:center; padding:18px;">Tidak ada data report ekspor yang sesuai dengan filter/rentang tanggal.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${EXCEL_COLUMNS.length}" style="text-align:center; padding:18px;">Tidak ada data sesuai filter.</td></tr>`;
         return;
       }
 
@@ -710,7 +688,7 @@
 
     function applyReportFilter() {
       if (!hasAnyFilterOrDateSet()) {
-        alert('Silakan atur rentang tanggal atau pilih filter terlebih dahulu sebelum menampilkan report.');
+        alert('Pilih tanggal PEB atau filter terlebih dahulu.');
         return;
       }
       isReportShown = true;
@@ -718,7 +696,6 @@
     }
 
     function resetReportFilter() {
-      document.getElementById('dateBasisSelect').value = 'stuffing_date';
       document.getElementById('dateFromInput').value = '';
       document.getElementById('dateToInput').value = '';
       document.getElementById('factoryIdFilter').value = 'all';
