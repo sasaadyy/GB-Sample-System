@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Form Input IN — Finished Goods</title>
+  <title>Form Tambah Data IN</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     .sidebar { transition: transform .25s ease, width .25s ease, padding .25s ease; width: 250px; min-width: 250px; position: relative; }
@@ -58,10 +58,10 @@
   <div class="main-content">
     <div class="topbar">
       <div class="topbar-left">
-        <h3 style="margin:0;" id="topbarTitle">Form Tambah Data IN — Finished Goods</h3>
+        <h3 style="margin:0;" id="topbarTitle">Form Tambah Data IN</h3>
       </div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <span id="topbarRoleBadge" class="role-pill">Role: -</span>
+        <span id="topbarRoleBadge" class="role-pill">Role | Dept.</span>
         <a href="/input-in.html" class="btn btn-secondary btn-small">← Kembali ke Tabel</a>
       </div>
     </div>
@@ -221,7 +221,6 @@
     const isAdmin = userRole === 'admin';
     const isAtasan = userRole === 'atasan';
 
-    // Atasan hanya review/view di input-in.html; Staff & Admin dapat menginput
     if (isAtasan) {
       window.location.href = '/input-in.html';
       throw new Error('Atasan view-only');
@@ -234,12 +233,21 @@
       window.location.href = '/index.html';
     }
 
-    const fgSystemCfg = {
+    const activeSystemCfg = (typeof getActiveSystemConfig === 'function' && getActiveSystemConfig()) || {
       key: SYSTEM_KEY,
       name: 'Finished Goods (Golf Ball Sample)',
-      picDept: 'WTGB Dept.',
+      shortName: 'Export Sample',
+      picDept: 'WT Dept.',
       factoryCodes: { GB1: 'GB1', GB2: 'GB2' },
-      defaultApprover: 'Asst. Manager WTGB'
+      defaultApprover: 'Asst. Manager WT'
+    };
+
+    const fgSystemCfg = {
+      key: SYSTEM_KEY,
+      name: activeSystemCfg.name || 'Finished Goods (Golf Ball Sample)',
+      picDept: activeSystemCfg.picDept || 'WT Dept.',
+      factoryCodes: activeSystemCfg.factoryCodes || { GB1: 'GB1', GB2: 'GB2' },
+      defaultApprover: activeSystemCfg.defaultApprover || 'Asst. Manager WT'
     };
 
     function normalizeFactoryCode(val) {
@@ -402,12 +410,11 @@
 
       const roleBadge = document.getElementById('topbarRoleBadge');
       roleBadge.classList.toggle('admin', isAdmin);
-      roleBadge.textContent = isAdmin
-        ? `🛠️ ${currentUser.display_name || 'Admin'}`
-        : `👤 ${currentUser.display_name || currentUser.role_label || ACTIVE_FACTORY_LABEL}`;
+      roleBadge.textContent = typeof formatTopbarRoleBadge === 'function'
+        ? formatTopbarRoleBadge(currentUser, fgSystemCfg)
+        : `${currentUser.role_label || currentUser.display_name || currentUser.role} | ${currentUser.dept_name || fgSystemCfg.picDept}`;
 
-      document.getElementById('topbarTitle').textContent =
-        `Form Tambah Data IN — Finished Goods (${ACTIVE_FACTORY_LABEL})`;
+      document.getElementById('topbarTitle').textContent = 'Form Tambah Data IN';
       document.getElementById('bannerSystemLabel').textContent = `${fgSystemCfg.name} (${fgSystemCfg.picDept})`;
 
       const badge = document.getElementById('bannerFactoryBadge');
