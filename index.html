@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portal 3 Sistem — Factory Golf Ball</title>
+  <title>Portal Sistem</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     body {
@@ -12,14 +12,23 @@
       background: #f1f5f9;
       font-family: Arial, sans-serif;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
+      flex-direction: column;
+      padding: 24px 24px 18px;
       box-sizing: border-box;
     }
     .portal-wrapper {
       width: 100%;
       max-width: 980px;
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .portal-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
     .portal-header {
       text-align: center;
@@ -93,6 +102,7 @@
 
     .role-login-card {
       display: none;
+      width: 100%;
       max-width: 440px;
       margin: 0 auto;
       background: #ffffff;
@@ -100,6 +110,7 @@
       padding: 26px;
       border: 1px solid #e2e8f0;
       box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+      box-sizing: border-box;
     }
     .role-login-card.active {
       display: block;
@@ -178,101 +189,98 @@
       font-weight: 600;
     }
     .portal-footer {
-      margin-top: 28px;
-      padding-top: 14px;
+      margin-top: auto;
+      padding: 24px 0 8px;
       border-top: 1px solid #cbd5e1;
       text-align: center;
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.5px;
       color: #475569;
     }
   </style>
 </head>
 <body>
   <div class="portal-wrapper">
-    <!-- LANGKAH 1: PILIH 1 DARI 3 PORTAL (BENTUK CARD) -->
-    <div id="portalSelectionView">
-      <div class="portal-header">
-        <h1>Pilih Portal Sistem</h1>
-        <p>Silakan pilih salah satu sistem terlebih dahulu untuk melanjutkan ke login role.</p>
+    <div class="portal-main">
+      <!-- LANGKAH 1: PILIH 1 DARI 3 PORTAL (BENTUK CARD) -->
+      <div id="portalSelectionView">
+        <div class="portal-header">
+          <h1>Pilih Sistem</h1>
+          <p>Silakan pilih sistem terlebih dahulu sebelum login.</p>
+        </div>
+
+        <div class="portal-cards-grid">
+          <div class="system-card" onclick="openRoleLogin('FINISHED_GOODS')">
+            <div>
+              <span class="system-badge">WT Dept.</span>
+              <h3>Export Sample</h3>
+            </div>
+            <button type="button" class="btn-select-portal">Pilih Export Sample →</button>
+          </div>
+
+          <div class="system-card" onclick="openRoleLogin('RAW_MATERIAL')">
+            <div>
+              <span class="system-badge">WT Dept.</span>
+              <h3>Import Sample</h3>
+            </div>
+            <button type="button" class="btn-select-portal">Pilih Import Sample →</button>
+          </div>
+
+          <div class="system-card" onclick="openRoleLogin('SPARE_PART_MOLD')">
+            <div>
+              <span class="system-badge">PPC Dept.</span>
+              <h3>Spare Part &amp; Mold</h3>
+            </div>
+            <button type="button" class="btn-select-portal">Pilih Spare Part &amp; Mold →</button>
+          </div>
+        </div>
       </div>
 
-      <div class="portal-cards-grid">
-        <div class="system-card" onclick="openRoleLogin('FINISHED_GOODS')">
-          <div>
-            <span class="system-badge">PIC: WTGB Dept.</span>
-            <h3>Export Sample</h3>
-          </div>
-          <button type="button" class="btn-select-portal">Pilih Export Sample →</button>
+      <!-- LANGKAH 2: LOGIN ROLE SESUAI SISTEM YANG DIPILIH -->
+      <div class="role-login-card" id="roleLoginView">
+        <div class="top-actions">
+          <button type="button" class="btn-back" onclick="backToPortalCards()">← Ganti Sistem</button>
+          <span id="selectedSystemTag" class="system-badge" style="margin:0;">-</span>
         </div>
 
-        <div class="system-card" onclick="openRoleLogin('RAW_MATERIAL')">
-          <div>
-            <span class="system-badge">PIC: WTGB Dept.</span>
-            <h3>Import Sample</h3>
-          </div>
-          <button type="button" class="btn-select-portal">Pilih Import Sample →</button>
-        </div>
+        <h2 id="loginSystemTitle" style="margin:0 0 6px;color:#1e3a8a;">Login</h2>
+        <p id="loginSystemDesc" style="margin:0 0 18px;font-size:13px;color:#64748b;">-</p>
 
-        <div class="system-card" onclick="openRoleLogin('SPARE_PART_MOLD')">
-          <div>
-            <span class="system-badge">PIC: PPC Dept.</span>
-            <h3>Import FOC SP &amp; Mold</h3>
+        <form onsubmit="handleRoleLogin(event)">
+          <div class="form-row">
+            <label for="roleSelect">Role</label>
+            <select id="roleSelect" onchange="syncUsernameBySelection()"></select>
           </div>
-          <button type="button" class="btn-select-portal">Pilih Import FOC SP &amp; Mold →</button>
-        </div>
+
+          <div class="form-row">
+            <label for="usernameInput">Username</label>
+            <input type="text" id="usernameInput" placeholder="Username otomatis sesuai role" oninput="hideLoginError()" required />
+          </div>
+
+          <div class="form-row">
+            <label for="passwordInput">Password</label>
+            <div class="password-input-wrap">
+              <input type="password" id="passwordInput" placeholder="Masukkan password" oninput="hideLoginError()" required />
+              <button
+                type="button"
+                class="toggle-pw-btn"
+                id="togglePwBtn"
+                onclick="togglePasswordVisibility()"
+                title="Tampilkan password"
+                aria-label="Tampilkan atau sembunyikan password"
+              >👁️</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-select-portal">Masuk</button>
+          <div id="loginErrorMsg" class="login-error-msg"></div>
+        </form>
       </div>
-    </div>
-
-    <!-- LANGKAH 2: LOGIN ROLE SESUAI SISTEM YANG DIPILIH -->
-    <div class="role-login-card" id="roleLoginView">
-      <div class="top-actions">
-        <button type="button" class="btn-back" onclick="backToPortalCards()">← Ganti Sistem</button>
-        <span id="selectedSystemTag" class="system-badge" style="margin:0;">-</span>
-      </div>
-
-      <h2 id="loginSystemTitle" style="margin:0 0 6px;color:#1e3a8a;">Login Role</h2>
-      <p id="loginSystemDesc" style="margin:0 0 18px;font-size:13px;color:#64748b;">-</p>
-
-      <form onsubmit="handleRoleLogin(event)">
-        <div class="form-row">
-          <label for="roleSelect">Pilih Role &amp; Factory</label>
-          <select id="roleSelect" onchange="syncUsernameBySelection()">
-            <option value="staff_gb1">Staff — Factory I (GB1)</option>
-            <option value="staff_gb2">Staff — Factory II (GB2)</option>
-            <option value="atasan">Atasan</option>
-            <option value="admin">Admin</option>
-          </select>
-        </div>
-
-        <div class="form-row">
-          <label for="usernameInput">Username</label>
-          <input type="text" id="usernameInput" placeholder="Username otomatis sesuai role" oninput="hideLoginError()" required />
-        </div>
-
-        <div class="form-row">
-          <label for="passwordInput">Password</label>
-          <div class="password-input-wrap">
-            <input type="password" id="passwordInput" placeholder="Masukkan password" oninput="hideLoginError()" required />
-            <button
-              type="button"
-              class="toggle-pw-btn"
-              id="togglePwBtn"
-              onclick="togglePasswordVisibility()"
-              title="Tampilkan password"
-              aria-label="Tampilkan atau sembunyikan password"
-            >👁️</button>
-          </div>
-        </div>
-
-        <button type="submit" class="btn-select-portal">Masuk ke Sistem</button>
-        <div id="loginErrorMsg" class="login-error-msg"></div>
-      </form>
     </div>
 
     <footer class="portal-footer">
-      PT SUMI RUBBER INDONESIA | CREATED BY: PURCHASING DEPT.
+      PT SUMI RUBBER INDONESIA | CREATED BY: SALSA | PURCHASING DEPT.
     </footer>
   </div>
 
@@ -284,7 +292,7 @@
     const PORTAL_DISPLAY_NAMES = {
       FINISHED_GOODS: 'Export Sample',
       RAW_MATERIAL: 'Import Sample',
-      SPARE_PART_MOLD: 'Import FOC Spare Part & Mold'
+      SPARE_PART_MOLD: 'Spare Part & Mold'
     };
 
     const ROLE_MAP = {
@@ -292,7 +300,7 @@
         role: 'staff',
         sub_role: 'gb1',
         factory_code: 'GB1',
-        factory_name: 'Factory Golf Ball 1',
+        factory_name: 'Factory 1',
         role_label: 'Staff GB1',
         display_name: 'Staff GB1'
       },
@@ -300,7 +308,7 @@
         role: 'staff',
         sub_role: 'gb2',
         factory_code: 'GB2',
-        factory_name: 'Factory Golf Ball 2',
+        factory_name: 'Factory 2',
         role_label: 'Staff GB2',
         display_name: 'Staff GB2'
       },
@@ -308,15 +316,15 @@
         role: 'atasan',
         sub_role: 'all',
         factory_code: 'ALL',
-        factory_name: 'Factory Golf Ball 1 & 2',
-        role_label: 'Atasan PPC / WTGB',
-        display_name: 'Atasan PPC / WTGB'
+        factory_name: 'Factory 1 & 2',
+        role_label: 'Atasan WT',
+        display_name: 'Atasan WT'
       },
       atasan_purchasing: {
         role: 'atasan_purchasing',
         sub_role: 'purchasing',
         factory_code: 'ALL',
-        factory_name: 'Factory Golf Ball 1 & 2',
+        factory_name: 'Factory 1 & 2',
         role_label: 'Atasan Purchasing',
         display_name: 'Atasan Purchasing'
       },
@@ -324,9 +332,9 @@
         role: 'admin',
         sub_role: 'all',
         factory_code: 'ALL',
-        factory_name: 'Factory Golf Ball 1 & 2',
-        role_label: 'Admin Purchasing',
-        display_name: 'Admin Purchasing'
+        factory_name: 'Factory 1 & 2',
+        role_label: 'Admin',
+        display_name: 'Admin'
       }
     };
 
@@ -352,24 +360,30 @@
       }
     };
 
+    function getAtasanLabelBySystem(sysKey) {
+      return sysKey === 'SPARE_PART_MOLD' ? 'Atasan PPC' : 'Atasan WT';
+    }
+
     function populateRoleOptionsForSystem(sysKey) {
       const roleSelect = document.getElementById('roleSelect');
       if (!roleSelect) return;
 
+      const atasanLabel = getAtasanLabelBySystem(sysKey);
+
       if (sysKey === 'FINISHED_GOODS') {
         roleSelect.innerHTML = `
-          <option value="staff_gb1">Staff PPC / WTGB — Factory I (GB1)</option>
-          <option value="staff_gb2">Staff PPC / WTGB — Factory II (GB2)</option>
-          <option value="atasan">Atasan PPC / WTGB (Approval TR)</option>
-          <option value="admin">Admin Purchasing (Invoice, AWB &amp; PEB)</option>
-          <option value="atasan_purchasing">Atasan Purchasing (Approval Invoice)</option>
+          <option value="staff_gb1">Staff | Factory 1</option>
+          <option value="staff_gb2">Staff | Factory 2</option>
+          <option value="atasan">${atasanLabel} | Factory 1 &amp; 2</option>
+          <option value="admin">Admin | Factory 1 &amp; 2</option>
+          <option value="atasan_purchasing">Atasan Purchasing | Factory 1 &amp; 2</option>
         `;
       } else {
         roleSelect.innerHTML = `
-          <option value="staff_gb1">Staff — Factory I (GB1)</option>
-          <option value="staff_gb2">Staff — Factory II (GB2)</option>
-          <option value="atasan">Atasan</option>
-          <option value="admin">Admin</option>
+          <option value="staff_gb1">Staff | Factory 1</option>
+          <option value="staff_gb2">Staff | Factory 2</option>
+          <option value="atasan">${atasanLabel} | Factory 1 &amp; 2</option>
+          <option value="admin">Admin | Factory 1 &amp; 2</option>
         `;
       }
     }
@@ -420,7 +434,7 @@
     function openRoleLogin(sysKey) {
       chosenSystemKey = SYSTEM_CONFIGS[sysKey] ? sysKey : 'FINISHED_GOODS';
       const cfg = SYSTEM_CONFIGS[chosenSystemKey];
-      const portalTitle = PORTAL_DISPLAY_NAMES[chosenSystemKey] || cfg.name;
+      const portalTitle = PORTAL_DISPLAY_NAMES[chosenSystemKey] || cfg.shortName || cfg.name;
 
       document.getElementById('portalSelectionView').style.display = 'none';
       const loginCard = document.getElementById('roleLoginView');
@@ -428,10 +442,10 @@
 
       populateRoleOptionsForSystem(chosenSystemKey);
       document.getElementById('roleSelect').value = 'staff_gb1';
-      document.getElementById('selectedSystemTag').textContent = `PIC: ${cfg.picDept}`;
+      document.getElementById('selectedSystemTag').textContent = cfg.picDept;
       document.getElementById('loginSystemTitle').textContent = `Login — ${portalTitle}`;
       document.getElementById('loginSystemDesc').textContent =
-        `Sistem ${portalTitle} (${cfg.picDept}). Pilih role lalu masukkan password.`;
+        `${portalTitle} (${cfg.picDept}). Pilih role lalu masukkan password.`;
 
       syncUsernameBySelection();
       document.getElementById('passwordInput').focus();
@@ -461,23 +475,28 @@
 
       const expectedCred = getCredentialFor(chosenSystemKey, roleKey);
       if (!expectedCred || username !== expectedCred.username || password !== expectedCred.password) {
-        showLoginError('Username atau password tidak sesuai untuk role dan sistem yang dipilih.');
+        showLoginError('Username atau password tidak sesuai.');
         return;
       }
 
       const roleData = ROLE_MAP[roleKey];
       const cfg = SYSTEM_CONFIGS[chosenSystemKey] || SYSTEM_CONFIGS.FINISHED_GOODS;
-      const portalTitle = PORTAL_DISPLAY_NAMES[chosenSystemKey] || cfg.name;
+      const portalTitle = PORTAL_DISPLAY_NAMES[chosenSystemKey] || cfg.shortName || cfg.name;
 
       let approverName = cfg.defaultApprover;
       let staffDocName = cfg.staffName?.[roleData.factory_code] || username;
-      let picDept = cfg.picDept;
+      let deptName = cfg.picDept;
+      let roleLabel = roleData.role_label;
 
-      if (roleKey === 'atasan_purchasing') {
+      if (roleKey === 'atasan') {
+        roleLabel = getAtasanLabelBySystem(chosenSystemKey);
+      } else if (roleKey === 'atasan_purchasing') {
         approverName = cfg.purchasingApprover || 'Indra Ari Yudhanto';
-        picDept = 'Purchasing Dept.';
-      } else if (roleKey === 'admin' && chosenSystemKey === 'FINISHED_GOODS') {
-        picDept = 'Purchasing Dept.';
+        deptName = 'Purchasing Dept.';
+        roleLabel = 'Atasan Purchasing';
+      } else if (roleKey === 'admin') {
+        deptName = 'Purchasing Dept.';
+        roleLabel = 'Admin';
       } else if (chosenSystemKey === 'SPARE_PART_MOLD') {
         approverName = 'Budi Hartoko';
         staffDocName = roleKey === 'staff_gb2' ? 'Bella Sri Wahyuni' : 'Linda Apriyani';
@@ -491,12 +510,13 @@
         sub_role: roleData.sub_role,
         factory_code: roleData.factory_code,
         factory_name: roleData.factory_name,
-        role_label: roleData.role_label,
-        display_name: roleData.display_name,
+        role_label: roleLabel,
+        display_name: roleLabel,
+        dept_name: deptName,
         username,
         system_key: chosenSystemKey,
         system_name: portalTitle,
-        pic_dept: picDept,
+        pic_dept: deptName,
         staff_doc_name: staffDocName,
         approver_name: approverName,
         login_at: new Date().toISOString()
