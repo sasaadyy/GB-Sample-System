@@ -5,60 +5,48 @@
   <title>Report Export — Finished Goods</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
+    /* ================= SIDEBAR TOGGLE ================= */
     .sidebar {
-      width: 250px !important;
-      min-width: 250px !important;
-      max-width: 250px !important;
-      flex-shrink: 0;
+      transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
+      width: 250px;
+      min-width: 250px;
       position: relative;
-      z-index: 1001;
-      overflow-x: hidden;
-      will-change: transform, margin-left, opacity;
-      transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1),
-                  margin-left 0.32s cubic-bezier(0.4, 0, 0.2, 1),
-                  opacity 0.25s ease !important;
     }
     .main-content {
-      flex: 1;
-      min-width: 0;
-      will-change: margin-left, width;
-      transition: margin-left 0.32s cubic-bezier(0.4, 0, 0.2, 1),
-                  width 0.32s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    }
-    .topbar {
-      transition: padding-left 0.32s cubic-bezier(0.4, 0, 0.2, 1) !important;
+      transition: margin-left 0.25s ease, width 0.25s ease;
     }
     body.sidebar-hidden .sidebar {
-      transform: translateX(-100%) !important;
-      margin-left: -250px !important;
-      opacity: 0;
-      pointer-events: none;
+      transform: translateX(-100%);
+      width: 0;
+      min-width: 0;
+      overflow: hidden;
+      padding: 0;
     }
     body.sidebar-hidden .main-content {
-      margin-left: 0 !important;
-      width: 100% !important;
+      margin-left: 0;
+      width: 100%;
     }
     body.sidebar-hidden .topbar {
-      padding-left: 64px !important;
+      padding-left: 64px;
     }
+
     .burger-btn-sidebar {
+      position: absolute;
+      top: 15px;
+      right: 15px;
       background: transparent;
       border: none;
       color: white;
       font-size: 20px;
       cursor: pointer;
-      padding: 5px 8px;
-      border-radius: 6px;
-      line-height: 1;
-      flex-shrink: 0;
-      position: relative;
-      z-index: 1002;
-      pointer-events: auto !important;
-      transition: background 0.15s ease;
+      padding: 5px;
+      border-radius: 4px;
+      transition: background 0.15s;
     }
     .burger-btn-sidebar:hover {
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.1);
     }
+
     .floating-burger-btn {
       display: none;
       position: fixed;
@@ -76,7 +64,6 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
       align-items: center;
       justify-content: center;
-      transition: transform 0.2s ease, opacity 0.2s ease;
     }
     body.sidebar-hidden .floating-burger-btn {
       display: flex;
@@ -95,153 +82,98 @@
       border: 1px solid #ddd6fe;
     }
 
-    .filter-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 18px 20px;
-      margin-bottom: 18px;
-    }
-    .filter-grid {
+    .filter-grid-4 {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 14px;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 14px;
+      align-items: end;
     }
+    .filter-grid-4 .form-row {
+      margin-bottom: 0;
+    }
+    .filter-grid-4 .form-row input,
+    .filter-grid-4 .form-row select {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .filter-col-date {
+      grid-column: span 4;
+    }
+    .filter-col-factory {
+      grid-column: span 4;
+    }
+
     @media (max-width: 900px) {
-      .filter-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+      .filter-col-date,
+      .filter-col-factory {
+        grid-column: span 6;
       }
     }
     @media (max-width: 560px) {
-      .filter-grid {
-        grid-template-columns: 1fr;
+      .filter-col-date,
+      .filter-col-factory {
+        grid-column: span 12;
       }
     }
-    .field-box {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .field-box label {
-      font-size: 12px;
-      font-weight: 700;
-      color: #334155;
-    }
-    .field-box input,
-    .field-box select {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 8px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 7px;
-      font-size: 13px;
-      background: #ffffff;
-    }
-    .filter-actions {
+
+    .result-toolbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
-      padding-top: 10px;
-      border-top: 1px dashed #cbd5e1;
+      margin-bottom: 14px;
     }
-    .btn-group {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
+    .result-search-input {
+      width: 280px;
+      max-width: 100%;
+      padding: 8px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13.5px;
+      background: #ffffff;
     }
-    .btn-small {
-      padding: 7px 13px;
-      font-size: 12.5px;
-      border-radius: 7px;
-      border: none;
-      cursor: pointer;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      text-decoration: none;
-      white-space: nowrap;
-    }
-    .btn-secondary {
-      background: #e2e8f0;
-      color: #1e293b;
-    }
-    .btn-success {
-      background: #059669;
-      color: #ffffff;
-    }
-    .btn-success:hover {
-      background: #047857;
-    }
-
-    .empty-state-box {
-      background: #f8fafc;
-      border: 1px dashed #cbd5e1;
-      border-radius: 12px;
-      padding: 36px 20px;
+    .empty-filter-hint {
       text-align: center;
-      color: #475569;
-    }
-    .empty-state-box h4 {
-      margin: 0 0 6px;
-      color: #0f172a;
-      font-size: 15px;
-    }
-    .empty-state-box p {
-      margin: 0;
-      font-size: 13px;
+      padding: 24px 16px;
+      color: #64748b;
+      font-size: 13.5px;
     }
 
-    .table-wrap {
+    /* Scroll samping wajib aktif karena jumlah kolom banyak */
+    .report-table-scroll {
+      width: 100%;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 6px;
     }
     table.excel-report-table {
+      width: max-content;
+      min-width: 2500px;
       border-collapse: collapse;
-      width: 100%;
-      min-width: 2400px;
     }
     table.excel-report-table th,
     table.excel-report-table td {
-      font-size: 12px;
-      padding: 7px 9px;
-      border: 1px solid #cbd5e1;
+      font-size: 12.5px;
+      padding: 8px 11px;
       white-space: nowrap;
       vertical-align: middle;
-    }
-    table.excel-report-table th {
-      background: #1e3a8a;
-      color: #ffffff;
-      font-weight: 700;
-      text-align: left;
     }
     .num-col {
       text-align: right !important;
       font-variant-numeric: tabular-nums;
     }
-    .report-meta-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-      font-size: 13px;
-      color: #475569;
-    }
   </style>
 </head>
 <body>
   <button type="button" class="floating-burger-btn" onclick="toggleSidebar()" title="Buka Sidebar">☰</button>
+
   <div class="sidebar" id="sidebarNav"></div>
 
   <div class="main-content">
     <div class="topbar">
       <div class="topbar-left">
-        <h3 style="margin:0;">📈 Report Export — Finished Goods</h3>
+        <h3 id="topbarPageTitle" style="margin:0;">📈 Report Export — Finished Goods</h3>
       </div>
       <div>
         <span id="topbarRoleBadge" class="role-pill">Admin Purchasing</span>
@@ -249,76 +181,63 @@
     </div>
 
     <div class="container">
-      <!-- Panel Periode Tanggal PEB & Filter -->
-      <div class="filter-card">
-        <h4 style="margin:0 0 12px; color:#1e3a8a;">Filter Report (Periode Tanggal PEB)</h4>
-
-        <div class="filter-grid">
-          <div class="field-box">
-            <label for="dateFromInput">PEB Dari Tanggal</label>
-            <input type="date" id="dateFromInput" />
+      <div class="card">
+        <div class="filter-grid-4" id="filterGridReport">
+          <div class="form-row filter-col-date">
+            <label for="startDate">PEB Dari Tanggal</label>
+            <input type="date" id="startDate" />
           </div>
-          <div class="field-box">
-            <label for="dateToInput">PEB Sampai Tanggal</label>
-            <input type="date" id="dateToInput" />
+          <div class="form-row filter-col-date">
+            <label for="endDate">PEB Sampai Tanggal</label>
+            <input type="date" id="endDate" />
           </div>
-          <div class="field-box">
-            <label for="factoryIdFilter">Factory</label>
-            <select id="factoryIdFilter">
-              <option value="all">Semua Factory</option>
-              <option value="GB1">GB1</option>
-              <option value="GB2">GB2</option>
+          <div class="form-row filter-col-factory">
+            <label for="filterFactory">Factory</label>
+            <select id="filterFactory">
+              <option value="ALL">Semua Factory (I &amp; II)</option>
+              <option value="GB1">Factory I</option>
+              <option value="GB2">Factory II</option>
             </select>
           </div>
         </div>
 
-        <div class="field-box" style="margin-bottom:12px;">
-          <label for="keywordFilter">Cari</label>
-          <input
-            type="text"
-            id="keywordFilter"
-            placeholder="No. Invoice, PO, Consignee, Negara, PEB, GP..."
-          />
-        </div>
-
-        <div class="filter-actions">
-          <div class="btn-group">
-            <button type="button" class="btn btn-primary btn-small" onclick="applyReportFilter()">
-              Tampilkan Report
-            </button>
-            <button type="button" class="btn-small btn-secondary" onclick="resetReportFilter()">
-              Reset
-            </button>
-          </div>
-          <div class="btn-group" id="exportActionGroup" style="display:none;">
-            <button type="button" class="btn-small btn-success" onclick="exportReportCsv()">
-              Export CSV
-            </button>
-          </div>
+        <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" onclick="applyFilter()">Terapkan</button>
+          <button type="button" class="btn btn-secondary" onclick="resetFilter()">Reset</button>
         </div>
       </div>
 
-      <!-- Prompt Awal Sebelum Filter Dijalankan -->
-      <div class="empty-state-box" id="reportPromptBox">
-        <h4>Belum Ada Report Ditampilkan</h4>
-        <p>Pilih tanggal PEB atau factory lalu klik <strong>Tampilkan Report</strong>.</p>
+      <div class="card" id="preApplyHintCard">
+        <div class="empty-filter-hint">
+          Pilih periode tanggal PEB atau factory lalu tekan tombol <strong>Terapkan</strong> untuk menampilkan hasil data report.
+        </div>
       </div>
 
-      <!-- Hasil Tabel Report (33 Kolom sesuai Report Ekspor.xlsx) -->
-      <div class="card" id="reportResultCard" style="display:none;">
-        <div class="report-meta-bar">
-          <div>
-            Total: <strong id="reportRowCount">0</strong> baris
+      <div class="card" id="reportResultCard" style="display: none;">
+        <div class="result-toolbar">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <input
+              type="text"
+              id="searchPart"
+              class="result-search-input"
+              placeholder="Cari Invoice, PO, Consignee, PEB, GP..."
+              oninput="renderFilteredTableRows()"
+            />
+            <button type="button" class="btn btn-secondary btn-small" onclick="resetSearchOnly()">Hapus Cari</button>
+            <span style="font-size:12.5px; color:#64748b;">
+              Total: <strong id="reportRowCount">0</strong> baris
+            </span>
           </div>
-          <div id="reportActiveFilterSummary" style="font-size:12px; color:#64748b;"></div>
+
+          <button type="button" class="btn btn-success" onclick="exportExcel()">Export ke Excel</button>
         </div>
 
-        <div class="table-wrap">
+        <div class="report-table-scroll">
           <table class="excel-report-table">
             <thead>
               <tr id="excelReportHeaderRow"></tr>
             </thead>
-            <tbody id="excelReportBody"></tbody>
+            <tbody id="reportBody"></tbody>
           </table>
         </div>
       </div>
@@ -333,7 +252,6 @@
     const INVOICES_STORAGE_KEY = 'invoices';
     const REQUESTS_STORAGE_KEY = 'requests';
 
-    // 33 Kolom persis sesuai Report Ekspor.xlsx (Kolom A s.d. AG)
     const EXCEL_COLUMNS = [
       'F',
       'Invoice No',
@@ -370,31 +288,29 @@
       'GP Tax Amount'
     ];
 
+    const NUM_COLS = new Set(['QTY', 'amount', 'Carton', 'Inv Amount', 'GP No Amount', 'GP Tax Amount']);
+
     function applySidebarState() {
-      document.body.classList.toggle('sidebar-hidden', localStorage.getItem(SIDEBAR_STATE_KEY) === 'true');
+      const isHidden = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
+      document.body.classList.toggle('sidebar-hidden', isHidden);
     }
 
     function toggleSidebar() {
-      const next = !document.body.classList.contains('sidebar-hidden');
-      localStorage.setItem(SIDEBAR_STATE_KEY, next ? 'true' : 'false');
+      const nextHidden = !document.body.classList.contains('sidebar-hidden');
+      localStorage.setItem(SIDEBAR_STATE_KEY, nextHidden ? 'true' : 'false');
       applySidebarState();
     }
 
-    document.addEventListener('click', (e) => {
-      const closeTrigger = e.target.closest(
-        '.burger-btn-sidebar, [data-close-sidebar], .btn-close-sidebar, .sidebar-close, #closeSidebar'
-      );
-      if (closeTrigger && closeTrigger.closest('#sidebarNav')) {
-        e.preventDefault();
-        e.stopPropagation();
-        toggleSidebar();
+    function getCurrentUser() {
+      try {
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
       }
-    });
+    }
 
-    const currentUser = (() => {
-      try { return JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null'); }
-      catch (_) { return null; }
-    })();
+    const currentUser = getCurrentUser();
     if (!currentUser || !currentUser.role) {
       window.location.href = '/index.html';
     }
@@ -405,37 +321,16 @@
       window.location.href = '/index.html';
     }
 
-    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[c]));
-
-    function ensureSidebarCloseWired(container) {
-      if (!container) return;
-      container.querySelectorAll('.burger-btn-sidebar, [data-close-sidebar], .btn-close-sidebar, .sidebar-close').forEach((btn) => {
-        btn.setAttribute('type', 'button');
-        btn.style.pointerEvents = 'auto';
-        btn.style.cursor = 'pointer';
-        btn.onclick = (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          toggleSidebar();
-        };
-      });
-    }
-
-    const sidebarEl = document.getElementById('sidebarNav');
-    if (sidebarEl) {
-      const observer = new MutationObserver(() => ensureSidebarCloseWired(sidebarEl));
-      observer.observe(sidebarEl, { childList: true, subtree: true });
-    }
     if (typeof renderSystemSidebar === 'function') {
-      renderSystemSidebar(sidebarEl, currentUser, 'report-export', handleLogout);
+      renderSystemSidebar(document.getElementById('sidebarNav'), currentUser, 'report-export', handleLogout);
     }
-    ensureSidebarCloseWired(sidebarEl);
     applySidebarState();
-
     document.getElementById('topbarRoleBadge').textContent =
-      `📈 ${currentUser.display_name || 'Admin Purchasing'} | Purchasing Dept.`;
+      `📈 ${currentUser.display_name || 'Admin Purchasing'}`;
+
+    const escHtml = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
 
     function getInvoices() {
       try {
@@ -496,7 +391,6 @@
       const etdDate = inv.etd_date || inv.etd || linkedTr.etd_date || '';
       const etdTrans = inv.etd_trans || linkedTr.etd_trans || '';
       const etaDate = inv.eta_date || inv.eta || linkedTr.eta_date || '';
-      const docDate = inv.doc_date || inv.tanggal || '';
 
       return {
         F: inv.f_type || 'Inv',
@@ -531,157 +425,235 @@
         'GP Date': gpDate,
         'GP No Amount': gpAmount,
         'GP Tax No': gpTaxNo,
-        'GP Tax Amount': gpTaxAmount,
-        _meta: {
-          doc_date: docDate,
-          status: String(inv.status || 'pending').toLowerCase()
-        }
+        'GP Tax Amount': gpTaxAmount
       };
     }
 
     function renderReportHeader() {
       const tr = document.getElementById('excelReportHeaderRow');
-      tr.innerHTML = EXCEL_COLUMNS.map((col) => `<th>${esc(col)}</th>`).join('');
+      tr.innerHTML = EXCEL_COLUMNS.map((col) => `<th>${escHtml(col)}</th>`).join('');
     }
 
-    function hasAnyFilterOrDateSet() {
-      const from = document.getElementById('dateFromInput').value;
-      const to = document.getElementById('dateToInput').value;
-      const fac = document.getElementById('factoryIdFilter').value;
-      const q = document.getElementById('keywordFilter').value.trim();
+    let isFilterApplied = false;
+    let appliedFilterState = { factory: 'ALL', start: '', end: '' };
+    let baseFilteredRows = [];
+    let filteredRows = [];
 
-      return Boolean(from || to || fac !== 'all' || q);
+    function syncResultVisibility() {
+      const hintCard = document.getElementById('preApplyHintCard');
+      const resultCard = document.getElementById('reportResultCard');
+      if (hintCard) hintCard.style.display = isFilterApplied ? 'none' : '';
+      if (resultCard) resultCard.style.display = isFilterApplied ? '' : 'none';
     }
 
-    function getFilteredReportRows() {
+    function applyFilter() {
+      const start = document.getElementById('startDate').value;
+      const end = document.getElementById('endDate').value;
+      const factory = document.getElementById('filterFactory').value;
+
+      if (!start && !end && factory === 'ALL') {
+        alert('Pilih tanggal PEB atau factory terlebih dahulu.');
+        return;
+      }
+
+      appliedFilterState = { factory, start, end };
+      isFilterApplied = true;
+      syncResultVisibility();
+      computeAppliedReportData();
+      renderFilteredTableRows();
+    }
+
+    function resetFilter() {
+      document.getElementById('filterFactory').value = 'ALL';
+      document.getElementById('startDate').value = '';
+      document.getElementById('endDate').value = '';
+      const searchEl = document.getElementById('searchPart');
+      if (searchEl) searchEl.value = '';
+      isFilterApplied = false;
+      baseFilteredRows = [];
+      filteredRows = [];
+      syncResultVisibility();
+    }
+
+    function resetSearchOnly() {
+      const searchEl = document.getElementById('searchPart');
+      if (searchEl) searchEl.value = '';
+      renderFilteredTableRows();
+    }
+
+    function computeAppliedReportData() {
+      const { factory, start, end } = appliedFilterState;
       const requestsList = getRequests();
-      const rows = getInvoices().map((inv) => mapInvoiceToExportRow(inv, requestsList));
+      const allRows = getInvoices().map((inv) => mapInvoiceToExportRow(inv, requestsList));
 
-      const from = document.getElementById('dateFromInput').value;
-      const to = document.getElementById('dateToInput').value;
-      const fac = document.getElementById('factoryIdFilter').value;
-      const q = document.getElementById('keywordFilter').value.trim().toLowerCase();
-
-      return rows.filter((row) => {
-        if (fac !== 'all' && row.ID !== fac) return false;
-
-        if (from || to) {
+      baseFilteredRows = allRows.filter((row) => {
+        if (factory !== 'ALL' && row.ID !== factory) return false;
+        if (start || end) {
           const pebDateVal = String(row['PEB Date'] || '').slice(0, 10);
           if (!pebDateVal) return false;
-          if (from && pebDateVal < from) return false;
-          if (to && pebDateVal > to) return false;
+          if (start && pebDateVal < start) return false;
+          if (end && pebDateVal > end) return false;
         }
-
-        if (q) {
-          const hay = EXCEL_COLUMNS.map((c) => row[c]).join(' ').toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-
         return true;
       });
     }
 
-    let isReportShown = false;
+    function matchesAllColumns(row, keyword) {
+      if (!keyword) return true;
+      const text = EXCEL_COLUMNS.map((c) => row[c]).join(' | ').toLowerCase();
+      return text.includes(keyword);
+    }
 
-    function renderReportResult() {
-      const promptBox = document.getElementById('reportPromptBox');
-      const resultCard = document.getElementById('reportResultCard');
-      const exportGroup = document.getElementById('exportActionGroup');
+    function renderFilteredTableRows() {
+      if (!isFilterApplied) return;
+      const keyword = (document.getElementById('searchPart')?.value || '').trim().toLowerCase();
 
-      if (!isReportShown) {
-        promptBox.style.display = 'block';
-        resultCard.style.display = 'none';
-        exportGroup.style.display = 'none';
+      filteredRows = keyword
+        ? baseFilteredRows.filter((row) => matchesAllColumns(row, keyword))
+        : [...baseFilteredRows];
+
+      document.getElementById('reportRowCount').textContent = filteredRows.length.toLocaleString('id-ID');
+
+      const tbody = document.getElementById('reportBody');
+      if (filteredRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${EXCEL_COLUMNS.length}" style="text-align:center;">Tidak ada data sesuai filter.</td></tr>`;
         return;
       }
 
-      const rows = getFilteredReportRows();
-      promptBox.style.display = 'none';
-      resultCard.style.display = 'block';
-      exportGroup.style.display = 'flex';
-
-      document.getElementById('reportRowCount').textContent = rows.length.toLocaleString('id-ID');
-
-      const from = document.getElementById('dateFromInput').value || '-';
-      const to = document.getElementById('dateToInput').value || '-';
-      document.getElementById('reportActiveFilterSummary').textContent =
-        `PEB Date: ${from} s.d. ${to}`;
-
-      const tbody = document.getElementById('excelReportBody');
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="${EXCEL_COLUMNS.length}" style="text-align:center; padding:18px;">Tidak ada data sesuai filter.</td></tr>`;
-        return;
-      }
-
-      const numCols = new Set(['QTY', 'amount', 'Carton', 'Inv Amount', 'GP No Amount', 'GP Tax Amount']);
-
-      tbody.innerHTML = rows.map((row) => {
+      tbody.innerHTML = filteredRows.map((row) => {
         const cells = EXCEL_COLUMNS.map((col) => {
           const val = row[col];
-          const isNum = numCols.has(col);
+          const isNum = NUM_COLS.has(col);
           const displayVal = (val === '' || val === null || val === undefined)
             ? ''
             : (isNum && !Number.isNaN(Number(val))
                 ? Number(val).toLocaleString('id-ID')
                 : String(val));
-          return `<td class="${isNum ? 'num-col' : ''}">${esc(displayVal)}</td>`;
+          return `<td class="${isNum ? 'num-col' : ''}">${escHtml(displayVal)}</td>`;
         }).join('');
         return `<tr>${cells}</tr>`;
       }).join('');
     }
 
-    function applyReportFilter() {
-      if (!hasAnyFilterOrDateSet()) {
-        alert('Pilih tanggal PEB atau factory terlebih dahulu.');
-        return;
+    function exportExcel() {
+      if (!isFilterApplied || filteredRows.length === 0) {
+        return alert('Tidak ada data untuk di-export.');
       }
-      isReportShown = true;
-      renderReportResult();
-    }
 
-    function resetReportFilter() {
-      document.getElementById('dateFromInput').value = '';
-      document.getElementById('dateToInput').value = '';
-      document.getElementById('factoryIdFilter').value = 'all';
-      document.getElementById('keywordFilter').value = '';
-      isReportShown = false;
-      renderReportResult();
-    }
+      const start = appliedFilterState.start || '-';
+      const end = appliedFilterState.end || '-';
+      const factoryLabel = appliedFilterState.factory === 'ALL'
+        ? 'Semua Factory (GB1 & GB2)'
+        : appliedFilterState.factory;
 
-    function exportReportCsv() {
-      if (!isReportShown) return;
-      const rows = getFilteredReportRows();
-      const lines = [EXCEL_COLUMNS.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')];
+      const totals = {};
+      NUM_COLS.forEach((col) => { totals[col] = 0; });
 
-      rows.forEach((row) => {
-        const vals = EXCEL_COLUMNS.map((col) => {
-          const v = row[col] ?? '';
-          return `"${String(v).replace(/"/g, '""')}"`;
-        });
-        lines.push(vals.join(','));
-      });
+      const rowsHtml = filteredRows.map((row, rIdx) => {
+        const rowBg = rIdx % 2 === 1 ? '#f8fafc' : '#ffffff';
+        const tds = EXCEL_COLUMNS.map((col) => {
+          const rawVal = row[col];
+          const isNum = NUM_COLS.has(col);
+          const numVal = isNum && rawVal !== '' && rawVal !== null && rawVal !== undefined && !Number.isNaN(Number(rawVal))
+            ? Number(rawVal)
+            : null;
 
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+          if (numVal !== null) {
+            totals[col] += numVal;
+          }
+
+          const displayVal = numVal !== null
+            ? numVal.toLocaleString('id-ID')
+            : (rawVal ?? '');
+
+          const styleAttr = isNum
+            ? 'text-align:right; mso-number-format:"#,##0.##";'
+            : 'text-align:left; mso-number-format:"@";';
+
+          return `<td style="border:1px solid #cbd5e1; padding:6px 8px; background:${rowBg}; ${styleAttr}">${escHtml(displayVal)}</td>`;
+        }).join('');
+        return `<tr>${tds}</tr>`;
+      }).join('');
+
+      const totalCellsHtml = EXCEL_COLUMNS.map((col, cIdx) => {
+        if (cIdx === 0) {
+          return '<td style="border:1px solid #94a3b8; padding:7px 8px; background:#e2e8f0; font-weight:bold; text-align:left;">TOTAL</td>';
+        }
+        if (NUM_COLS.has(col)) {
+          return `<td style="border:1px solid #94a3b8; padding:7px 8px; background:#e2e8f0; font-weight:bold; text-align:right; mso-number-format:&quot;#,##0.##&quot;;">${totals[col].toLocaleString('id-ID')}</td>`;
+        }
+        return '<td style="border:1px solid #94a3b8; padding:7px 8px; background:#e2e8f0;"></td>';
+      }).join('');
+
+      const headerHtml = EXCEL_COLUMNS.map((c) => (
+        `<th style="border:1px solid #1e3a8a; padding:8px 10px; background:#1e3a8a; color:#ffffff; font-weight:bold; text-align:${NUM_COLS.has(c) ? 'right' : 'left'}; white-space:nowrap;">${escHtml(c)}</th>`
+      )).join('');
+
+      const excelHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="UTF-8" />
+          <style>
+            body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #0f172a; }
+            table { border-collapse: collapse; }
+          </style>
+        </head>
+        <body>
+          <div style="font-size:15pt; font-weight:bold; color:#1e3a8a; margin-bottom:4px;">
+            REPORT EXPORT — FINISHED GOODS
+          </div>
+          <div style="font-size:10.5pt; color:#475569; margin-bottom:12px;">
+            Periode PEB Date: <strong>${escHtml(start)}</strong> s.d. <strong>${escHtml(end)}</strong>
+            &nbsp;|&nbsp; Factory: <strong>${escHtml(factoryLabel)}</strong>
+            &nbsp;|&nbsp; Total Baris: <strong>${filteredRows.length.toLocaleString('id-ID')}</strong>
+          </div>
+          <table border="1" cellspacing="0" cellpadding="0">
+            <thead>
+              <tr>${headerHtml}</tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+              <tr>${totalCellsHtml}</tr>
+            </tbody>
+          </table>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob(['\uFEFF' + excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `report-export-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `Report_Export_${new Date().toISOString().slice(0, 10)}.xls`;
       document.body.appendChild(a);
       a.click();
-      a.remove();
+      document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    window.addEventListener('storage', (e) => {
-      if (e.key === INVOICES_STORAGE_KEY || e.key === REQUESTS_STORAGE_KEY) {
-        if (isReportShown) renderReportResult();
+    window.addEventListener('pageshow', () => {
+      applySidebarState();
+      if (isFilterApplied) {
+        computeAppliedReportData();
+        renderFilteredTableRows();
       }
+    });
+
+    window.addEventListener('storage', (e) => {
       if (e.key === SIDEBAR_STATE_KEY) applySidebarState();
-      if (e.key === SESSION_STORAGE_KEY && !e.newValue) window.location.href = '/index.html';
+      if ((e.key === INVOICES_STORAGE_KEY || e.key === REQUESTS_STORAGE_KEY) && isFilterApplied) {
+        computeAppliedReportData();
+        renderFilteredTableRows();
+      }
+      if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
+        window.location.href = '/index.html';
+      }
     });
 
     renderReportHeader();
-    renderReportResult();
+    syncResultVisibility();
   </script>
 </body>
 </html>
