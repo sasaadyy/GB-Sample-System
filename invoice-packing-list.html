@@ -409,7 +409,7 @@
           <input
             type="text"
             id="emailCcInput"
-            value="billingairindo@gmail.com; Astry Fransiska; Deni Kusdinar; Anggi Octaviana; Ahmad Adilah; Ahmad Nurjaman"
+            value="billingairindo@gmail.com"
           />
         </div>
 
@@ -1202,16 +1202,22 @@
     }
 
     function parseEmailAddresses(rawText) {
-      return String(rawText || '')
+      const parts = String(rawText || '')
         .split(/[;,]+/)
         .map((s) => s.trim())
-        .filter((s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s));
+        .filter(Boolean);
+
+      const valid = [];
+      const invalid = [];
+      for (const p of parts) {
+        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p)) valid.push(p);
+        else invalid.push(p);
+      }
+      return { valid, invalid };
     }
 
-    // Encode RFC-3986 agar spasi selalu %20 (bukan +) di mailto & Outlook
     function encodeEmailParam(val) {
-      return encodeURIComponent(String(val ?? '').replace(/\r\n/g, '\n'))
-        .replace(/%20/g, '%20');
+      return encodeURIComponent(String(val ?? '').replace(/\r\n/g, '\n'));
     }
 
     async function prepareOutlookPayload() {
@@ -1220,10 +1226,15 @@
         activeInvoicePdf = await createInvoicePdfFile(activeEmailInvoice);
       }
 
-      const toList = parseEmailAddresses(document.getElementById('emailToInput').value.trim());
-      const to = toList.length ? toList.join(',') : document.getElementById('emailToInput').value.trim();
-      const ccList = parseEmailAddresses(document.getElementById('emailCcInput').value.trim());
-      const cc = ccList.join(',');
+      const toParsed = parseEmailAddresses(document.getElementById('emailToInput').value.trim());
+      const to = toParsed.valid.length ? toParsed.valid.join(',') : document.getElementById('emailToInput').value.trim();
+
+      const ccParsed = parseEmailAddresses(document.getElementById('emailCcInput').value.trim());
+      const cc = ccParsed.valid.join(',');
+      if (ccParsed.invalid.length) {
+        console.warn('CC diabaikan karena bukan format email valid:', ccParsed.invalid);
+      }
+
       const subject = document.getElementById('emailSubjectInput').value.trim();
       const body = document.getElementById('emailBodyInput').value.replace(/\r\n/g, '\n');
 
