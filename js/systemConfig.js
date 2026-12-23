@@ -8,7 +8,7 @@ const SYSTEM_CONFIGS = {
     factoryNames: { GB1: 'Factory 1', GB2: 'Factory 2' },
     defaultSupplier: { GB1: 'Customer / Sample Factory 1', GB2: 'Customer / Sample Factory 2' },
     staffName: { GB1: 'Staff WT Factory 1', GB2: 'Staff WT Factory 2' },
-    defaultApprover: 'Asst. Manager WT',
+    defaultApprover: 'Baihaqki',
     purchasingApprover: 'Indra Ari Yudhanto'
   },
   SPARE_PART_MOLD: {
