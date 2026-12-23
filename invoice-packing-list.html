@@ -1073,7 +1073,6 @@
     let activeEmailInvoice = null;
     let activeInvoicePdf = null;
 
-    // Template email dipertahankan sama persis
     function buildEmailBodyText(inv, recipientName, category, destination) {
       const meta = extractInvoiceMeta(inv);
       const pickupFormatted = formatPickupDate(inv.stuffing_date);
@@ -1208,6 +1207,12 @@
         .filter((s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s));
     }
 
+    // Encode RFC-3986 agar spasi selalu %20 (bukan +) di mailto & Outlook
+    function encodeEmailParam(val) {
+      return encodeURIComponent(String(val ?? '').replace(/\r\n/g, '\n'))
+        .replace(/%20/g, '%20');
+    }
+
     async function prepareOutlookPayload() {
       if (!activeEmailInvoice) return null;
       if (!activeInvoicePdf) {
@@ -1219,9 +1224,8 @@
       const ccList = parseEmailAddresses(document.getElementById('emailCcInput').value.trim());
       const cc = ccList.join(',');
       const subject = document.getElementById('emailSubjectInput').value.trim();
-      const body = document.getElementById('emailBodyInput').value;
+      const body = document.getElementById('emailBodyInput').value.replace(/\r\n/g, '\n');
 
-      // Salin isi email ke clipboard agar aman jika klien email memotong newline/spasi
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(body);
@@ -1238,27 +1242,26 @@
       const payload = await prepareOutlookPayload();
       if (!payload) return;
 
-      const outlookWebUrl = new URL('https://outlook.office.com/mail/deeplink/compose');
-      if (payload.to) outlookWebUrl.searchParams.set('to', payload.to);
-      if (payload.cc) outlookWebUrl.searchParams.set('cc', payload.cc);
-      if (payload.subject) outlookWebUrl.searchParams.set('subject', payload.subject);
-      if (payload.body) outlookWebUrl.searchParams.set('body', payload.body);
+      const params = [];
+      if (payload.to) params.push(`to=${encodeEmailParam(payload.to)}`);
+      if (payload.cc) params.push(`cc=${encodeEmailParam(payload.cc)}`);
+      if (payload.subject) params.push(`subject=${encodeEmailParam(payload.subject)}`);
+      if (payload.body) params.push(`body=${encodeEmailParam(payload.body)}`);
 
-      window.open(outlookWebUrl.toString(), '_blank', 'noopener,noreferrer');
+      const outlookWebUrl = `https://outlook.office.com/mail/deeplink/compose?${params.join('&')}`;
+      window.open(outlookWebUrl, '_blank', 'noopener,noreferrer');
     }
 
     async function sendEmailToForwarder() {
       const payload = await prepareOutlookPayload();
       if (!payload) return;
 
-      // Format CRLF agar baris baru tampil rapi di Outlook Desktop
-      const normalizedBody = payload.body.replace(/\r?\n/g, '\r\n');
       const queryParts = [];
-      if (payload.cc) queryParts.push(`cc=${encodeURIComponent(payload.cc)}`);
-      if (payload.subject) queryParts.push(`subject=${encodeURIComponent(payload.subject)}`);
-      if (normalizedBody) queryParts.push(`body=${encodeURIComponent(normalizedBody)}`);
+      if (payload.cc) queryParts.push(`cc=${encodeEmailParam(payload.cc)}`);
+      if (payload.subject) queryParts.push(`subject=${encodeEmailParam(payload.subject)}`);
+      if (payload.body) queryParts.push(`body=${encodeEmailParam(payload.body)}`);
 
-      const mailtoUrl = `mailto:${encodeURIComponent(payload.to)}${queryParts.length ? `?${queryParts.join('&')}` : ''}`;
+      const mailtoUrl = `mailto:${encodeEmailParam(payload.to)}${queryParts.length ? `?${queryParts.join('&')}` : ''}`;
       window.location.href = mailtoUrl;
     }
 
