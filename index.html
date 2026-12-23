@@ -142,6 +142,11 @@
     .password-input-wrap input {
       padding-right: 44px;
     }
+    /* Sembunyikan ikon reveal/clear bawaan Edge & IE agar tidak double */
+    .password-input-wrap input::-ms-reveal,
+    .password-input-wrap input::-ms-clear {
+      display: none;
+    }
     .toggle-pw-btn {
       position: absolute;
       right: 8px;
